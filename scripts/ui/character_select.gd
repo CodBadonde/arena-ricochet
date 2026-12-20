@@ -2,6 +2,8 @@ class_name CharacterSelect
 extends Control
 ## Pick one of the 18 characters and the match options. Left: the roster and
 ## match options. Right: a stat card for the picked character and START.
+## Locked characters (docs/ECONOMY.md) show their price or level; picking one
+## turns START into an UNLOCK button. Free-trial characters can be played.
 
 signal start_requested
 signal back_requested
@@ -18,6 +20,12 @@ var _level_buttons: Array[Button] = []
 var _arena_buttons: Array[Button] = []
 var _paint_buttons: Array[Button] = []
 var _start: Button
+var _picked: String = ""
+var _badges: Dictionary = {}  # id -> Label
+var _rarity_label: Label
+var _mastery_label: Label
+var _mastery_bar: ProgressBar
+var _lock_note: Label
 
 
 func _ready() -> void:
@@ -58,9 +66,7 @@ func _ready() -> void:
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	header.add_child(title)
-	var balance := Control.new()
-	balance.custom_minimum_size = Vector2(200, 0)
-	header.add_child(balance)
+	header.add_child(WalletBar.new(true))
 	main.add_child(header)
 
 	var body := HBoxContainer.new()
@@ -117,7 +123,7 @@ func _ready() -> void:
 	_card.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	right.add_child(_card)
 	_card.add_child(_build_card())
-	_start = UiKit.primary_button("START", func() -> void: start_requested.emit(), 620)
+	_start = UiKit.primary_button("START", _on_start, 620)
 	right.add_child(_start)
 	UiKit.animate_in(right, 0.15, Vector2(100, 0), 0.5)
 
@@ -166,7 +172,37 @@ func _make_tile(entry: Dictionary, group: ButtonGroup) -> Button:
 	tile.add_theme_stylebox_override("pressed", picked)
 	tile.add_theme_stylebox_override("hover_pressed", picked)
 	tile.pressed.connect(_select.bind(id, true))
+	var badge := UiKit.label("", 20, UiKit.TEXT, 6)
+	badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	UiKit.place(badge, Vector2(0.5, 0.0), Vector2(-80, -12), Vector2(160, 30))
+	tile.add_child(badge)
+	_badges[id] = badge
+	_update_tile(id)
 	return tile
+
+
+## Locked tiles are dimmed and show how to get them.
+func _update_tile(id: String) -> void:
+	var p: PlayerProgress = PlayerProfile.data
+	var tile: Button = _tiles.get(id, null)
+	var badge: Label = _badges[id]
+	badge.visible = true
+	if p.is_owned(id):
+		badge.visible = false
+	elif p.is_trial(id):
+		badge.text = "FREE THIS WEEK"
+		badge.add_theme_color_override("font_color", UiKit.GOOD)
+	elif EconomyCatalog.road_level(id) > 0:
+		badge.text = "LEVEL %d" % EconomyCatalog.road_level(id)
+		badge.add_theme_color_override("font_color", UiKit.ACCENT_2)
+	else:
+		badge.text = UiKit.thousands(EconomyCatalog.price(id))
+		badge.add_theme_color_override("font_color", UiKit.COIN)
+	if tile != null:
+		var dim: Color = Color(1, 1, 1) if p.can_play(id) else Color(0.42, 0.42, 0.48)
+		for key: String in ["icon_normal_color", "icon_hover_color", "icon_pressed_color", "icon_hover_pressed_color", "icon_focus_color"]:
+			tile.add_theme_color_override(key, dim)
 
 
 func _build_card() -> Control:
@@ -174,18 +210,18 @@ func _build_card() -> Control:
 	box.alignment = BoxContainer.ALIGNMENT_CENTER
 	box.add_theme_constant_override("separation", 6)
 	_preview = TokenPreview.new()
-	_preview.custom_minimum_size = Vector2(250, 250)
+	_preview.custom_minimum_size = Vector2(190, 190)
 	_preview.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	box.add_child(_preview)
-	_name_label = UiKit.label("", 64, UiKit.ACCENT, 12)
+	_name_label = UiKit.label("", 54, UiKit.ACCENT, 12)
 	_name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(_name_label)
 	_tagline = UiKit.label("", 26, UiKit.TEXT)
 	_tagline.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(_tagline)
-	var gap := Control.new()
-	gap.custom_minimum_size.y = 12
-	box.add_child(gap)
+	_rarity_label = UiKit.label("", 20, UiKit.TEXT_DIM)
+	_rarity_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(_rarity_label)
 	for stat: String in CharacterRoster.stats("rammer").keys():
 		var bar := StatBar.new(stat)
 		_bars.append(bar)
@@ -208,6 +244,15 @@ func _build_card() -> Control:
 		cell.add_child(k)
 		record.add_child(cell)
 		_record_values[field[0]] = v
+	var mastery_row := HBoxContainer.new()
+	mastery_row.add_theme_constant_override("separation", 12)
+	_mastery_label = UiKit.label("", 20, UiKit.ACCENT)
+	mastery_row.add_child(_mastery_label)
+	_mastery_bar = UiKit.progress_bar(0.0, UiKit.ACCENT, 12) as ProgressBar
+	_mastery_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_mastery_bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	mastery_row.add_child(_mastery_bar)
+	box.add_child(mastery_row)
 	var record_title := UiKit.label("YOUR RECORD", 20, UiKit.ACCENT_2)
 	record_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var gap2 := Control.new()
@@ -269,8 +314,20 @@ func _set_paint(i: int) -> void:
 
 
 func _select(id: String, animate: bool = true) -> void:
-	GameSettings.player_character = id
+	_picked = id
+	if PlayerProfile.data.can_play(id):
+		GameSettings.player_character = id
 	(_tiles[id] as Button).button_pressed = true
+	_update_start()
+	var rarity: String = EconomyCatalog.rarity(id)
+	_rarity_label.text = rarity + ("  •  FREE THIS WEEK" if PlayerProfile.data.is_trial(id) else "")
+	_rarity_label.add_theme_color_override("font_color", EconomyCatalog.RARITY_COLORS.get(rarity, UiKit.TEXT_DIM))
+	var points: int = PlayerProfile.data.mastery_points(id)
+	var mlevel: int = EconomyCatalog.mastery_level(points)
+	_mastery_label.text = "MASTERY %d" % mlevel
+	var lo: int = 0 if mlevel == 0 else EconomyCatalog.MASTERY_LEVELS[mlevel - 1]
+	var hi: int = EconomyCatalog.MASTERY_LEVELS[mini(mlevel, EconomyCatalog.MASTERY_LEVELS.size() - 1)]
+	_mastery_bar.value = 1.0 if mlevel >= 10 else float(points - lo) / float(maxi(1, hi - lo))
 	var accent: Color = CharacterRoster.accent(id)
 	_preview.set_character(id)
 	_name_label.text = CharacterRoster.display_name(id)
@@ -299,3 +356,35 @@ func _change_count(delta: int) -> void:
 
 func _set_level(i: int) -> void:
 	GameSettings.tuning.bot_difficulty = i
+
+
+## START for playable characters; otherwise UNLOCK (Coins) or how to get it.
+func _update_start() -> void:
+	var p: PlayerProgress = PlayerProfile.data
+	var id: String = _picked
+	_start.disabled = false
+	if p.can_play(id):
+		_start.text = "START"
+	elif EconomyCatalog.price(id) > 0:
+		var cost: int = EconomyCatalog.price(id)
+		if p.coins >= cost:
+			_start.text = "UNLOCK  •  %s COINS" % UiKit.thousands(cost)
+		else:
+			_start.text = "NEED %s COINS" % UiKit.thousands(cost)
+			_start.disabled = true
+	else:
+		_start.text = "UNLOCKS AT LEVEL %d" % EconomyCatalog.road_level(id)
+		_start.disabled = true
+	_start.add_theme_font_size_override("font_size", 46 if _start.text == "START" else 34)
+
+
+func _on_start() -> void:
+	if PlayerProfile.data.can_play(_picked):
+		start_requested.emit()
+		return
+	if PlayerProfile.unlock(_picked):
+		Sound.play("victory", 0.7)
+		Haptics.pulse(80, 0.8)
+		_update_tile(_picked)
+		_select(_picked, true)
+

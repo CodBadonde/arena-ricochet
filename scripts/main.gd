@@ -48,6 +48,8 @@ func _make_menu() -> Node:
 	var menu := MainMenu.new()
 	menu.start_pressed.connect(show_select)
 	menu.settings_pressed.connect(open_settings)
+	menu.progress_pressed.connect(show_progress)
+	menu.shop_pressed.connect(show_shop)
 	menu.quit_pressed.connect(get_tree().quit)
 	return menu
 
@@ -58,6 +60,20 @@ func show_select() -> void:
 		select.start_requested.connect(start_match)
 		select.back_requested.connect(show_menu)
 		return select)
+
+
+func show_progress() -> void:
+	_set_screen(func() -> Node:
+		var screen := ProgressScreen.new()
+		screen.back_requested.connect(show_menu)
+		return screen)
+
+
+func show_shop() -> void:
+	_set_screen(func() -> Node:
+		var screen := ShopScreen.new()
+		screen.back_requested.connect(show_menu)
+		return screen)
 
 
 func start_match() -> void:
@@ -110,7 +126,7 @@ func _handle_back() -> void:
 		close_settings()
 	elif _screen is Match:
 		(_screen as Match).handle_back()
-	elif _screen is CharacterSelect:
+	elif _screen is CharacterSelect or _screen is ProgressScreen or _screen is ShopScreen:
 		show_menu()
 	else:
 		get_tree().quit()

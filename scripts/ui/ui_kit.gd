@@ -300,3 +300,111 @@ static func health_color(ratio: float) -> Color:
 	if ratio > 0.3:
 		return ACCENT
 	return DANGER
+
+
+# --- Economy widgets -------------------------------------------------------------
+
+const COIN: Color = Color("ffc23d")
+const GEM: Color = Color("4fe3ff")
+
+static var _coin_tex: Texture2D
+static var _gem_tex: Texture2D
+
+
+## Small round gold coin icon.
+static func coin_texture() -> Texture2D:
+	if _coin_tex == null:
+		_coin_tex = _circle_texture(44, COIN, COIN.darkened(0.45))
+	return _coin_tex
+
+
+## Small cyan diamond icon.
+static func gem_texture() -> Texture2D:
+	if _gem_tex == null:
+		var s: int = 44
+		var img := Image.create(s, s, false, Image.FORMAT_RGBA8)
+		var c: float = (s - 1) / 2.0
+		for y: int in s:
+			for x: int in s:
+				var d: float = absf(x - c) + absf(y - c) * 1.2
+				var col := Color.TRANSPARENT
+				if d <= c - 4.0:
+					col = GEM.lightened(0.25) if y < c else GEM
+				elif d <= c:
+					col = GEM.darkened(0.5)
+				img.set_pixel(x, y, col)
+		_gem_tex = ImageTexture.create_from_image(img)
+	return _gem_tex
+
+
+## Icon + amount, e.g. a coin and "3,000".
+static func currency(amount: int, gems: bool = false, size: int = 30, color: Color = TEXT) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	var icon := TextureRect.new()
+	icon.texture = gem_texture() if gems else coin_texture()
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icon.custom_minimum_size = Vector2(size, size)
+	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(icon)
+	var l := label(thousands(amount), size, color, 6)
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(l)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return row
+
+
+## 12345 -> "12,345"
+static func thousands(n: int) -> String:
+	var s: String = str(absi(n))
+	var out: String = ""
+	while s.length() > 3:
+		out = "," + s.substr(s.length() - 3) + out
+		s = s.substr(0, s.length() - 3)
+	return ("-" if n < 0 else "") + s + out
+
+
+## A thin horizontal progress bar (0..1).
+static func progress_bar(ratio: float, color: Color, height: float = 14.0) -> Control:
+	var bar := ProgressBar.new()
+	bar.show_percentage = false
+	bar.min_value = 0.0
+	bar.max_value = 1.0
+	bar.value = clampf(ratio, 0.0, 1.0)
+	bar.custom_minimum_size = Vector2(0, height)
+	bar.add_theme_stylebox_override("background", _box(Color(0, 0, 0, 0.45), int(height / 2.0), Color.TRANSPARENT, 0, int(height)))
+	bar.add_theme_stylebox_override("fill", _box(color, int(height / 2.0), Color.TRANSPARENT, 0, int(height)))
+	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return bar
+
+
+## Tab buttons in a row; calls on_pick(index). Returns the buttons.
+static func tabs(names: Array, on_pick: Callable, min_width: float = 260.0) -> Array[Button]:
+	var group := ButtonGroup.new()
+	var out: Array[Button] = []
+	for i: int in names.size():
+		var b := Button.new()
+		b.text = names[i]
+		b.toggle_mode = true
+		b.button_group = group
+		b.custom_minimum_size = Vector2(min_width, 80)
+		b.add_theme_font_size_override("font_size", 28)
+		b.pressed.connect(on_pick.bind(i))
+		out.append(b)
+	return out
+
+
+## The standard screen header: BACK, a title, and the wallet on the right.
+static func screen_header(title_text: String, on_back: Callable) -> HBoxContainer:
+	var header := HBoxContainer.new()
+	var back: Button = with_sound(button("BACK", on_back, 200), "ui_back")
+	header.add_child(back)
+	var title := label(title_text, 58, ACCENT, 14)
+	title.add_theme_color_override("font_outline_color", Color("2a1300"))
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	header.add_child(title)
+	header.add_child(WalletBar.new())
+	return header

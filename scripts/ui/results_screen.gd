@@ -10,6 +10,7 @@ var world: SimWorld
 var player: SimBody
 
 var _t: float = 0.0
+var _drop_button: Button
 
 
 func _init(p_world: SimWorld, p_player: SimBody) -> void:
@@ -86,6 +87,11 @@ func _ready() -> void:
 	right.add_child(table_panel)
 	table_panel.add_child(_standings(ranked))
 	right.add_child(_awards())
+	var report: Dictionary = PlayerProfile.last_report
+	var rewards: Control = null
+	if not report.is_empty() and report.get("character", "") == player.character_id:
+		rewards = _rewards(report)
+		right.add_child(rewards)
 
 	var buttons := HBoxContainer.new()
 	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -105,6 +111,8 @@ func _ready() -> void:
 	UiKit.animate_in(podium, 0.2, Vector2(-80, 0), 0.5)
 	UiKit.animate_in(right, 0.3, Vector2(80, 0), 0.5)
 	UiKit.animate_in(buttons, 0.7, Vector2(0, 60))
+	if rewards != null:
+		UiKit.animate_in(rewards, 1.1, Vector2(0, 50), 0.45)
 
 	Sound.duck(true, -14.0)
 	Sound.play("victory" if won else "defeat")
@@ -308,3 +316,85 @@ class Podium extends Control:
 			draw_string_outline(font, Vector2(x, c.y + r + 38.0), label, HORIZONTAL_ALIGNMENT_CENTER, w - 16.0, 30, 8, Color(0, 0, 0, 0.9))
 			draw_string(font, Vector2(x, c.y + r + 38.0), label, HORIZONTAL_ALIGNMENT_CENTER, w - 16.0, 30,
 				UiKit.ACCENT if b == player else accent.lightened(0.3))
+
+
+## Coins, XP and anything unlocked by this match (docs/ECONOMY.md, Phase A).
+func _rewards(report: Dictionary) -> Control:
+	var panel := PanelContainer.new()
+	var style: StyleBoxFlat = UiKit.panel_box(UiKit.GOOD, 0.92)
+	style.content_margin_top = 12
+	style.content_margin_bottom = 12
+	panel.add_theme_stylebox_override("panel", style)
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 4)
+	panel.add_child(col)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 26)
+	col.add_child(row)
+
+	# Coins with the breakdown underneath
+	var coins := VBoxContainer.new()
+	coins.add_theme_constant_override("separation", 0)
+	var total := UiKit.currency(int(report["coins_total"]), false, 40, UiKit.COIN)
+	total.alignment = BoxContainer.ALIGNMENT_BEGIN
+	(total.get_child(1) as Label).text = "+" + UiKit.thousands(int(report["coins_total"]))
+	coins.add_child(total)
+	var parts: Array[String] = []
+	for line: Array in report["coins"]:
+		parts.append("%s %d" % [line[0], line[1]])
+	if report.get("capped", false):
+		parts.append("DAILY MATCH CAP REACHED")
+	var breakdown := UiKit.label("  •  ".join(parts), 17, UiKit.TEXT_DIM)
+	coins.add_child(breakdown)
+	coins.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(coins)
+
+	# Level and XP bar (animates from before to after)
+	var p: PlayerProgress = PlayerProfile.data
+	var lvl := VBoxContainer.new()
+	lvl.add_theme_constant_override("separation", 4)
+	lvl.custom_minimum_size.x = 300
+	var level_up: bool = p.level > int(report["level_before"])
+	lvl.add_child(UiKit.label(("LEVEL UP!  %d" if level_up else "LEVEL %d") % p.level + "   +%d XP" % int(report["xp"]), 24, UiKit.ACCENT if level_up else UiKit.ACCENT_2, 4))
+	var bar := UiKit.progress_bar(0.0 if level_up else float(report["xp_before"]) / float(EconomyCatalog.xp_for_level(p.level)), UiKit.ACCENT_2, 16) as ProgressBar
+	lvl.add_child(bar)
+	var tw: Tween = bar.create_tween()
+	tw.tween_interval(1.4)
+	tw.tween_property(bar, "value", float(p.xp) / float(p.xp_needed()), 0.8).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	var mastery_text: String = "%s MASTERY %d" % [CharacterRoster.display_name(player.character_id), int(report["mastery_after"])]
+	lvl.add_child(UiKit.label(mastery_text, 18, UiKit.TEXT_DIM))
+	row.add_child(lvl)
+
+	if p.drops_pending > 0:
+		var open: Button = UiKit.primary_button("OPEN DROP%s" % ("" if p.drops_pending == 1 else " (%d)" % p.drops_pending), _open_drop, 300, UiKit.GOOD)
+		open.custom_minimum_size.y = 84
+		open.add_theme_font_size_override("font_size", 30)
+		open.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		row.add_child(open)
+		_drop_button = open
+		if int(report["drops"]) > 0:
+			var pulse: Tween = open.create_tween().set_loops()
+			pulse.tween_property(open, "modulate", Color(1.25, 1.25, 1.25), 0.5)
+			pulse.tween_property(open, "modulate", Color.WHITE, 0.5)
+
+	# Everything else this match unlocked, on one line
+	var events: Array[String] = []
+	for key: String in ["level_rewards", "challenges", "achievements"]:
+		for line: String in report[key]:
+			events.append(line)
+	if not events.is_empty():
+		var shown: Array[String] = events.slice(0, 3)
+		var text: String = "  •  ".join(shown) + ("  •  +%d MORE" % (events.size() - 3) if events.size() > 3 else "")
+		var ev := UiKit.label(text, 19, UiKit.GOOD)
+		ev.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		col.add_child(ev)
+	return panel
+
+
+func _open_drop() -> void:
+	var popup := DropPopup.new()
+	popup.closed.connect(func() -> void:
+		if PlayerProfile.data.drops_pending <= 0 and is_instance_valid(_drop_button):
+			_drop_button.hide())
+	add_child(popup)
+
