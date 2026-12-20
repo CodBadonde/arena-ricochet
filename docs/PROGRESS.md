@@ -38,6 +38,24 @@ Template:
 **Blockers / questions for Conor**
 - None.
 
+## 2026-12-20: Your main character on the home screen
+**By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** #30
+
+**Done**
+- Per-character record now also counts deaths (KO'd in a match). Older saves estimate deaths as losses.
+- Main menu card shows "YOUR MAIN": your most played character with matches, wins, KOs and K/D. If another character has the best K/D (3+ matches), a "BEST K/D" line names it.
+- Character select record shows K/D too.
+- 5 new headless checks for the main / best K/D picks (27 pass).
+
+**Decisions**
+- D-019 home screen features your main character.
+
+**Next up**
+- Conor checks the card after a few matches. Option later: tap the card to play as that character.
+
+**Blockers / questions for Conor**
+- None. Built on top of PR #26 (premium UI); merge #26 first.
+
 ---
 
 ## 2026-12-20: Premium feel: sound, music, haptics, new menus and results

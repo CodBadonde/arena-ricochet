@@ -21,6 +21,7 @@ func _initialize() -> void:
 	_test_mutual_ko_has_winner()
 	_test_exact_mutual_ko_tiebreak()
 	_test_audio_assets()
+	_test_featured_character_picks()
 	print("%d checks, %d failed" % [_count, _failures])
 	quit(1 if _failures > 0 else 0)
 
@@ -227,3 +228,20 @@ func _test_audio_assets() -> void:
 		if not load(sound.AUDIO_DIR + n + ".ogg") is AudioStream:
 			missing.append(n)
 	_check(missing.is_empty(), "all %d sounds load %s" % [names.size(), str(missing) if missing else ""])
+
+
+func _test_featured_character_picks() -> void:
+	var stats_script: GDScript = load("res://scripts/autoload/player_stats.gd")
+	var none: Dictionary = {}
+	_check(stats_script.pick_most_played(none) == "", "no main before any match")
+	var per: Dictionary = {
+		"blaze": {"matches": 10, "wins": 3, "kos": 8, "deaths": 7},
+		"robo": {"matches": 4, "wins": 3, "kos": 9, "deaths": 1},
+		"quake": {"matches": 2, "wins": 2, "kos": 6, "deaths": 0},
+	}
+	_check(stats_script.pick_most_played(per) == "blaze", "most played is the main")
+	_check(stats_script.pick_best_kd(per) == "robo", "best K/D ignores characters under 3 matches")
+	_check(is_equal_approx(stats_script.kd_of(per["quake"]), 6.0), "K/D with no deaths is the KO count")
+	per["robo"]["matches"] = 10
+	per["robo"]["wins"] = 2
+	_check(stats_script.pick_most_played(per) == "blaze", "most played tie goes to more wins")
