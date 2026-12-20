@@ -102,7 +102,7 @@ Networking is deliberately deferred until the prototype is approved (see [ROADMA
 
 ## 7. Arena design
 
-- Fixed top-down camera; the whole arena fits on a phone screen in landscape (TBD: portrait vs landscape).
+- Fixed top-down camera; the whole arena fits on a phone screen in **landscape** (D-007).
 - Enclosed boundaries.
 - Obstacles and collision surfaces, including angled walls designed for ricochets.
 - Open areas for launching.

@@ -51,3 +51,9 @@ Template:
 **Date:** 2026-12-20 · **Status:** Proposed · **Decided by:** to be settled in the character physics issue
 **Context:** `RigidBody2D` gives realistic bounces for free but is harder to control precisely and to reproduce on a server; `CharacterBody2D` with custom velocity/bounce code is fully controllable and easier to keep consistent between server and client.
 **Decision:** Pending. Prototype both quickly if needed and record the choice here.
+
+## D-007: Landscape orientation
+**Date:** 2026-12-20 · **Status:** Accepted · **Decided by:** Conor
+**Context:** Orientation affects arena shape, camera framing and thumb position while aiming (#15).
+**Decision:** The game runs in **landscape** (sensor landscape, so either way up).
+**Consequences:** Arenas are designed wider than tall; the Godot project is set to landscape in #1.

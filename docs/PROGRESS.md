@@ -29,10 +29,11 @@ Template:
 
 **Decisions**
 - D-001 to D-005 recorded in DECISIONS.md (engine version, repo as source of truth, workflow, prototype-first with a separable simulation, tuning in one resource).
+- D-007: Conor chose landscape orientation (#15).
 
 **Next up**
 - Merge the setup PR.
 - Start M1 with #1 (project skeleton), then #11 (tuning), #2 (arena), #3 (character physics) and #4 (aiming input).
 
 **Blockers / questions for Conor**
-- Portrait or landscape orientation? (#15, defaulting to landscape.)
+- First playable APK: waiting on Conor's answers (phone model, package name, first-build scope).
