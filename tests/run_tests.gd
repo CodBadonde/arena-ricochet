@@ -12,9 +12,9 @@ func _initialize() -> void:
 	_test_no_launch_while_moving()
 	_test_head_on_beats_glancing()
 	_test_no_tunnelling_at_max_speed()
-	_test_bot_match_finishes(ArenaLayout.arena_01())
+	_test_bot_match_finishes(ArenaLayout.arena_03())
 	_test_bot_match_finishes(ArenaLayout.arena_02())
-	_test_paint_mask(ArenaLayout.arena_01())
+	_test_paint_mask(ArenaLayout.arena_03())
 	_test_paint_mask(ArenaLayout.arena_02())
 	_test_paint_trail_and_steal()
 	_test_capture_match_ends_on_time()
@@ -32,7 +32,7 @@ func _check(cond: bool, what: String) -> void:
 
 
 func _world(count: int) -> SimWorld:
-	var w := SimWorld.new(ArenaLayout.arena_01(), SimTuning.new())
+	var w := SimWorld.new(ArenaLayout.arena_03(), SimTuning.new())
 	for i: int in count:
 		w.add_body("rammer", true, "B%d" % i, i)
 	w.running = true
@@ -48,7 +48,7 @@ func _test_launch_moves_and_stops() -> void:
 	var w := _world(1)
 	var b: SimBody = w.bodies[0]
 	var start: Vector2 = b.position
-	_check(w.launch(0, Vector2.DOWN, 0.8), "launch accepted at rest")
+	_check(w.launch(0, Vector2.LEFT, 0.8), "launch accepted at rest")
 	_run(w, 0.5)
 	_check(b.position.distance_to(start) > 100.0, "body moved after launch")
 	_run(w, 8.0)
@@ -124,7 +124,7 @@ func _test_paint_mask(layout: ArenaLayout) -> void:
 	var paint := SimPaint.new(layout, 16.0)
 	var floor_share: float = float(paint.paintable_cells) / float(paint.owners.size())
 	_check(floor_share > 0.5 and floor_share < 0.98, "%s: %.0f%% of cells are paintable floor" % [layout.display_name, floor_share * 100.0])
-	var hub: Vector2 = layout.circles[0]["c"]
+	var hub: Vector2 = layout.size / 2.0
 	var hub_cell: int = int(hub.y / 16.0) * paint.columns + int(hub.x / 16.0)
 	_check(paint.owners[hub_cell] == SimPaint.BLOCKED, "%s: centre obstacle is not paintable" % layout.display_name)
 
@@ -136,7 +136,7 @@ func _test_paint_trail_and_steal() -> void:
 	var b: SimBody = w.bodies[1]
 	var start_a: float = w.coverage(a)
 	_check(start_a > 0.0, "spawn splat paints some floor (%.2f%%)" % (start_a * 100.0))
-	w.launch(a.id, Vector2.DOWN, 0.8)
+	w.launch(a.id, Vector2.LEFT, 0.8)
 	_run(w, 6.0)
 	var after_a: float = w.coverage(a)
 	_check(after_a > start_a * 3.0, "travelling paints a trail (%.2f%% -> %.2f%%)" % [start_a * 100.0, after_a * 100.0])

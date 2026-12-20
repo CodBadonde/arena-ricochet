@@ -9,13 +9,15 @@ const PAINT_ON: int = 1
 const PAINT_CAPTURE: int = 2
 
 const SAVE_PATH: String = "user://settings.cfg"
+## Bump when a saved setting changes meaning (see load_settings).
+const SETTINGS_VERSION: int = 2
 const DEFAULT_TUNING_PATH: String = "res://resources/default_tuning.tres"
 
 ## Settings screen rows: [property, label, min, max, step, suffix/format]
 const TUNING_UI: Array[Dictionary] = [
 	{"section": "Launch"},
 	{"key": "max_launch_speed", "label": "Launch power", "min": 1000.0, "max": 4000.0, "step": 50.0},
-	{"key": "max_drag_distance", "label": "Drag for full power", "min": 150.0, "max": 600.0, "step": 10.0},
+	{"key": "max_drag_distance", "label": "Joystick size", "min": 100.0, "max": 400.0, "step": 10.0},
 	{"key": "power_curve", "label": "Power curve", "min": 0.6, "max": 2.5, "step": 0.05},
 	{"section": "Movement"},
 	{"key": "friction", "label": "Floor friction", "min": 0.0, "max": 800.0, "step": 10.0},
@@ -25,7 +27,6 @@ const TUNING_UI: Array[Dictionary] = [
 	{"section": "Bounces"},
 	{"key": "wall_bounce", "label": "Wall bounciness", "min": 0.2, "max": 1.0, "step": 0.02},
 	{"key": "token_bounce", "label": "Token bounciness", "min": 0.2, "max": 1.0, "step": 0.02},
-	{"key": "bumper_bounce", "label": "Centre bumper boost", "min": 0.5, "max": 1.6, "step": 0.05},
 	{"section": "Damage"},
 	{"key": "max_health", "label": "Starting health", "min": 30.0, "max": 300.0, "step": 10.0},
 	{"key": "damage_scale", "label": "Damage amount", "min": 0.1, "max": 2.0, "step": 0.05},
@@ -46,7 +47,7 @@ const TUNING_UI: Array[Dictionary] = [
 var tuning: SimTuning
 var player_character: String = "rammer"
 var opponent_count: int = 3
-## "neon_foundry", "stone_ruins" or "random"
+## "stone_ruins", "ice_temple" or "random"
 var arena_id: String = "random"
 var show_debug: bool = false
 ## Floor paint (D-012): PAINT_OFF, PAINT_ON (score only) or PAINT_CAPTURE (timed, coverage wins).
@@ -81,11 +82,19 @@ func reset_tuning() -> void:
 	save_settings()
 
 
+## Only values the player changed are saved, so improved defaults in new
+## builds still reach players who never touched that setting.
 func save_settings() -> void:
 	var cfg := ConfigFile.new()
+	cfg.set_value("meta", "version", SETTINGS_VERSION)
 	for row: Dictionary in TUNING_UI:
 		if row.has("key"):
-			cfg.set_value("tuning", row["key"], tuning.get(row["key"]))
+			var value: Variant = tuning.get(row["key"])
+			if typeof(value) == TYPE_FLOAT and is_equal_approx(value, float(_defaults.get(row["key"]))):
+				continue
+			if typeof(value) == TYPE_BOOL and value == _defaults.get(row["key"]):
+				continue
+			cfg.set_value("tuning", row["key"], value)
 	cfg.set_value("tuning", "bot_difficulty", tuning.bot_difficulty)
 	cfg.set_value("match", "player_character", player_character)
 	cfg.set_value("match", "opponent_count", opponent_count)
@@ -99,8 +108,12 @@ func load_settings() -> void:
 	var cfg := ConfigFile.new()
 	if cfg.load(SAVE_PATH) != OK:
 		return
+	var version: int = cfg.get_value("meta", "version", 1)
 	if cfg.has_section("tuning"):
 		for key: String in cfg.get_section_keys("tuning"):
+			# Version 1 saved every value; drop ones whose meaning changed since.
+			if version < 2 and key in ["max_drag_distance", "drag_dead_zone", "bumper_bounce"]:
+				continue
 			if key in tuning:
 				tuning.set(key, cfg.get_value("tuning", key))
 	player_character = cfg.get_value("match", "player_character", player_character)

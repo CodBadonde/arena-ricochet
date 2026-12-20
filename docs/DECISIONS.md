@@ -86,3 +86,19 @@ Template:
 **Decision:** A match option on character select with three settings. OFF (default, unchanged game). PAINT: trails paint the floor, live % per player, knockouts still decide the winner. CAPTURE: as PAINT, plus a match clock; at time up the survivor with the most floor wins. Painting over rival paint takes it. Paint lives in the simulation (`scripts/sim/sim_paint.gd`, a 16 px cell grid stamped every substep), so a server can own it later; `scripts/game/paint_view.gd` only draws it. New tuning values: `paint_width`, `paint_cell_size`, `capture_time` (paint width and capture length are on the settings screen).
 **Alternatives considered:** Paint as a pure score with no win condition (kept as PAINT, but alone it would not change how anyone plays). Paint only while a character is fast (more complex, harder to read). Paint fading over time (possible later tuning if the floor fills up too fast).
 **Consequences:** Capture adds a second way to win, which changes the game's goal, so it stays an option until Conor decides after playtesting whether it becomes a standard mode. Network sync (M2) will need to send paint changes (cell lists) as well as positions.
+
+## D-013: Neon Foundry removed, Ice Temple added
+**Date:** 2026-12-20 · **Status:** Accepted · **Decided by:** Conor
+**Context:** Conor didn't like the neon arena and supplied an ice arena.
+**Decision:** Neon Foundry (art and layout) is removed. Arenas are now Stone Ruins and Ice Temple (`assets/arenas/arena_03.jpg`). Ice Temple has a solid diamond of ice blocks in the centre and a slippery floor: `floor_grip` 0.7 scales friction and drag (Claude's addition to match the art; set `floor_grip` to 1.0 in `arena_layout.gd` to remove). Arenas carry their own `floor_grip`; aim preview and bots account for it.
+**Consequences:** No arena has a bumper now; the bumper code stays, and the "Centre bumper boost" setting is hidden until an arena uses one.
+
+## D-014: Full screen by covering, not letterboxing
+**Date:** 2026-12-20 · **Status:** Accepted · **Decided by:** Conor (full screen), Claude (method)
+**Decision:** The match camera zooms so the 16:9 arena covers the whole screen on any aspect ratio. On phones wider than 16:9 (S25 Ultra is 19.5:9) a thin strip of the top and bottom wall art is cut off; the playable floor stays fully visible. Android export also has immersive mode and edge-to-edge on (draws under the camera cutout).
+**Alternatives considered:** Letterboxing (black side bars, what 0.1.4 did); stretching (distorts circles).
+
+## D-015: Floating joystick for aiming
+**Date:** 2026-12-20 · **Status:** Accepted · **Decided by:** Conor
+**Decision:** Aiming works as before (pull back, launch goes the opposite way, distance = power), but touching anywhere now spawns a visible joystick under the finger: base ring, knob that follows the finger up to the joystick radius, power arc, launch arrow and %. Drag is measured in screen units, so the joystick is the same size whatever the camera zoom. Default joystick radius 190 (setting "Joystick size", replaces "Drag for full power"), dead-zone 28.
+**Consequences:** Settings files now store only values the player changed, with a version number; old saved drag distances are dropped so the new joystick default applies.

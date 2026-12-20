@@ -36,7 +36,7 @@ The objective is to collide with opponents, inflict damage through physical impa
 
 **As built in the first test build (all tunable in Settings)**
 
-- Touch down anywhere starts aiming; the drag is measured from where the finger went down, and the launch goes the **opposite** way (pull back like a slingshot).
+- Touch down anywhere: a floating joystick appears under the finger (D-015). Pull the knob back from its centre; the launch goes the **opposite** way (slingshot) and the pull distance (up to the joystick radius) sets power.
 - Releasing within a small dead-zone cancels the shot.
 - Power curve: eased (`power ^ 1.3`), so low power is easier to control.
 - Aim line shows ~45% of the predicted travel distance, plus the first bounce (toggle).
@@ -131,8 +131,10 @@ Chosen on character select as **FLOOR PAINT: OFF / PAINT / CAPTURE** (off by def
 
 | Arena | Layout |
 |---|---|
-| Neon Foundry | Four hollow diamonds, two long bars, four angled brackets, a bouncy centre bumper (adds speed) |
 | Stone Ruins | Open floor with chamfered corners and one large solid stone ring in the centre |
+| Ice Temple | Slippery floor (70% grip), chamfered corners, a solid diamond of ice blocks in the centre that deflects shots at 45 degrees |
+
+Neon Foundry was removed at Conor's request (D-013). The camera zooms to fill the screen (D-014).
 
 **Traps (planned, art ready, #19):** saw wheel, mine, hazard canister, bounce pad, tesla coil, acid grate, turret, black hole, scrap pile.
 

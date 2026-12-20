@@ -84,7 +84,7 @@ func _run() -> void:
 	await _shot("08_results")
 	# Capture mode (floor paint) on the other arena
 	GameSettings.paint_mode = GameSettings.PAINT_CAPTURE
-	GameSettings.arena_id = "neon_foundry"
+	GameSettings.arena_id = "ice_temple"
 	GameSettings.opponent_count = 7
 	_main.show_select()
 	await _wait(0.8)

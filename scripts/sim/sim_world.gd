@@ -128,7 +128,7 @@ func _integrate(h: float) -> void:
 		if speed <= 0.0:
 			continue
 		speed = minf(speed, tuning.max_speed)
-		var new_speed: float = tuning.apply_slowdown(speed, h)
+		var new_speed: float = tuning.apply_slowdown(speed, h, layout.floor_grip)
 		body.velocity = body.velocity / speed * new_speed
 		body.position += body.velocity * h
 		if paint != null:

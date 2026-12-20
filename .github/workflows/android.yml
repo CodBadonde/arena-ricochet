@@ -127,3 +127,17 @@ jobs:
             --target "${{ github.sha }}" --prerelease \
             --title "Test build 0.1.${{ github.run_number }}" \
             --notes "Debug APK built from ${{ github.sha }}. On your phone: download the .apk below, open it, and allow installs from this source if asked. See docs/PROGRESS.md for what changed."
+
+      # PR builds become a "Preview" pre-release (replaced on every push) so the
+      # APK can be installed on a phone before the PR is merged.
+      - name: Publish PR preview build
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="pr-${{ github.event.pull_request.number }}-preview"
+          gh release delete "$tag" --cleanup-tag -y || true
+          gh release create "$tag" build/*.apk \
+            --target "${{ github.event.pull_request.head.sha }}" --prerelease --latest=false \
+            --title "Preview: PR #${{ github.event.pull_request.number }} (0.1.${{ github.run_number }})" \
+            --notes "Preview APK for PR #${{ github.event.pull_request.number }}, replaced on every push. Not merged yet."

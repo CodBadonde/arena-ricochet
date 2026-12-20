@@ -7,10 +7,10 @@ extends Resource
 @export_group("Launch")
 ## Speed of a full-power launch.
 @export var max_launch_speed: float = 2600.0
-## Drag distance (in screen units of the 1920x1080 view) that gives full power.
-@export var max_drag_distance: float = 330.0
+## Joystick radius in screen units: dragging this far from where you touched gives full power.
+@export var max_drag_distance: float = 190.0
 ## Drags shorter than this cancel the shot.
-@export var drag_dead_zone: float = 35.0
+@export var drag_dead_zone: float = 28.0
 ## 1.0 = linear. Above 1 gives finer control at low power.
 @export var power_curve: float = 1.3
 
@@ -67,21 +67,22 @@ extends Resource
 
 
 ## Distance a launch at `speed` would roll on open floor (ignores collisions).
-func travel_distance(speed: float) -> float:
+func travel_distance(speed: float, grip: float = 1.0) -> float:
 	var v: float = speed
 	var dist: float = 0.0
 	var dt: float = 1.0 / 60.0
 	var guard: int = 0
 	while v > stop_speed and guard < 2000:
-		v = apply_slowdown(v, dt)
+		v = apply_slowdown(v, dt, grip)
 		dist += v * dt
 		guard += 1
 	return dist
 
 
-func apply_slowdown(speed: float, dt: float) -> float:
-	var v: float = speed * exp(-linear_damping * dt)
-	return maxf(0.0, v - friction * dt)
+## `grip` scales friction and drag for the arena floor (ice < 1).
+func apply_slowdown(speed: float, dt: float, grip: float = 1.0) -> float:
+	var v: float = speed * exp(-linear_damping * grip * dt)
+	return maxf(0.0, v - friction * grip * dt)
 
 
 func launch_speed_for_power(power: float) -> float:

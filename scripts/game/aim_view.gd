@@ -8,8 +8,6 @@ var body: SimBody
 var accent: Color = Color.WHITE
 
 var active: bool = false
-var touch_start: Vector2 = Vector2.ZERO
-var touch_now: Vector2 = Vector2.ZERO
 var dir: Vector2 = Vector2.ZERO
 var power: float = 0.0
 var can_fire: bool = false
@@ -31,20 +29,14 @@ func _draw() -> void:
 	if not active or body == null or not body.alive:
 		return
 	var t: SimTuning = world.tuning
-	# Drag band from where the finger went down
-	draw_line(touch_start, touch_now, Color(1, 1, 1, 0.25), 4.0, true)
-	draw_circle(touch_start, 14.0, Color(1, 1, 1, 0.25))
-	draw_circle(touch_now, 22.0, Color(1, 1, 1, 0.18))
-
 	var origin: Vector2 = body.position
 	if cancelled:
 		draw_arc(origin, body.radius + 26.0, 0.0, TAU, 48, Color(1, 1, 1, 0.3), 3.0, true)
-		_draw_label(origin + Vector2(0, body.radius + 62.0), "CANCEL", Color(1, 1, 1, 0.6))
 		return
 
 	var col: Color = accent.lerp(UiKit.DANGER, power * 0.6) if can_fire else Color(0.6, 0.65, 0.75, 0.7)
 	var speed: float = t.launch_speed_for_power(power)
-	var length: float = maxf(80.0, t.travel_distance(speed) * t.preview_length)
+	var length: float = maxf(80.0, t.travel_distance(speed, world.layout.floor_grip) * t.preview_length)
 
 	var points: Array[Vector2] = []
 	var hit: Dictionary = world.cast_circle(origin, dir, length, body.radius, body)

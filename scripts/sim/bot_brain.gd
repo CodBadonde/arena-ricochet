@@ -132,7 +132,7 @@ func _plan_paint(me: SimBody) -> Dictionary:
 	for i: int in 12:
 		var dir: Vector2 = Vector2.RIGHT.rotated(offset + TAU * i / 12.0)
 		var power: float = rng.randf_range(0.55, 0.9)
-		var reach: float = world.tuning.travel_distance(world.tuning.launch_speed_for_power(power))
+		var reach: float = world.tuning.travel_distance(world.tuning.launch_speed_for_power(power), world.layout.floor_grip)
 		var cast: Dictionary = world.cast_circle(me.position, dir, reach, me.radius, me)
 		var length: float = cast["distance"]
 		var gain: int = 0

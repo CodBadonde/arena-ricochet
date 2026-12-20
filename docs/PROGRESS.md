@@ -19,6 +19,28 @@ Template:
 
 ---
 
+## 2026-12-20: Ice arena, full screen, joystick aiming
+**By:** Claude (Conor's main account) · **Milestone:** M1 · **PRs/Issues:** #22
+
+**Done**
+- Removed Neon Foundry (Conor: "no good"). Added Ice Temple from Conor's art: walls and centre ice-block diamond traced; slippery floor (70% grip).
+- Full screen: the arena now covers the whole phone screen (no side bars); edge-to-edge enabled in the Android export.
+- Floating joystick: touch anywhere, a joystick appears under the finger; pull back to aim, release to launch. Shows power arc, launch arrow and %.
+- Settings: "Joystick size" replaces "Drag for full power"; saved settings now keep only changed values (old drag value dropped so the new default applies).
+- CI: PR builds now publish a "Preview: PR #N" pre-release so the APK can be tested before merging.
+- Tests updated for the new arenas (21 pass); screenshot tour re-run.
+
+**Decisions**
+- D-013 arenas, D-014 full screen by covering, D-015 floating joystick.
+
+**Next up**
+- Conor plays the preview build. Check: joystick size and feel, how slippery the ice should be, whether the trimmed top and bottom wall strips look OK.
+
+**Blockers / questions for Conor**
+- None.
+
+---
+
 ## 2026-12-20: Floor paint and capture modes
 **By:** Claude (Conor's main account) · **Milestone:** M1 · **PRs/Issues:** #20
 
