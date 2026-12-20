@@ -30,7 +30,7 @@ Template:
 - Capture clock 90 s → 45 s, so the floor decides Capture rather than KOs.
 
 **Decisions**
-- D-018 longer matches, no draws, 45 s Capture.
+- D-021 longer matches, no draws, 45 s Capture.
 
 **Next up**
 - Conor plays the preview: is ~40 s 1v1 the right length, do hits still feel strong, is 45 s Capture right.

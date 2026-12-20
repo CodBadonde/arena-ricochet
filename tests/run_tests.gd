@@ -180,7 +180,7 @@ func _test_capture_match_ends_on_time() -> void:
 
 
 ## Two players on low health collide head-on: both would hit 0 HP in the same
-## step. The one moving into the hit takes less damage and must win (D-018).
+## step. The one moving into the hit takes less damage and must win (D-021).
 func _test_mutual_ko_has_winner() -> void:
 	var w := _world(2)
 	var a: SimBody = w.bodies[0]

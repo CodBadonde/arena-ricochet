@@ -291,7 +291,7 @@ func _resolve_eliminations() -> void:
 	var remaining: int = alive_bodies().size() - newly_out.size()
 	if remaining == 0:
 		# Everyone left went down in the same instant (usually a mutual KO in a
-		# head-on hit). No draws (D-018): the one with the most health left
+		# head-on hit). No draws (D-021): the one with the most health left
 		# before going under, i.e. who took the smaller overkill, survives on 1 HP.
 		var saved: SimBody = _tiebreak(newly_out)
 		if saved != null:

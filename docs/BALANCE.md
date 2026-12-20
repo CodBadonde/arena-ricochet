@@ -1,6 +1,6 @@
 # Balance: match length, damage and draws
 
-How the damage and Capture defaults were chosen (D-018). Re-run any time the
+How the damage and Capture defaults were chosen (D-021). Re-run any time the
 physics or damage tuning changes:
 
 ```
