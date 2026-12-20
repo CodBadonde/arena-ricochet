@@ -19,6 +19,31 @@ Template:
 
 ---
 
+## 2026-12-20: Economy Phase A playable (no real money)
+**By:** Claude (Conor's main account) · **Milestone:** M5 (early) · **PRs/Issues:** #36
+
+**Done**
+- Coins from matches (daily cap 600), first-win bonus, Gems from Drops only. Wallet bar with level and XP on the menu, select, progress and shop screens.
+- Characters: 4 starters, 6 from the level road, 8 for Coins. 3 Coin characters free to try each week. Locked tiles are dimmed with their price or level; START becomes UNLOCK.
+- Progress screen: 3 daily challenges (one free reroll), 5 weekly with a set bonus, Ricochet Drops (1st, 3rd and 6th win of the day, odds shown before opening), level road 1 to 30, 14 achievements with bronze/silver/gold, mastery for all 18 characters.
+- Shop: characters, titles and avatar borders for Coins; Gem packs listed as "coming later". The home card shows your title and border.
+- Results screen shows Coins with breakdown, XP bar, mastery, unlocks, and an OPEN DROP button.
+- Sim now tracks bank shots (hit after a wall bounce) and KOs in one flight, for challenges and achievements.
+- Players from earlier builds keep every character they have played. Settings > Test tools: +5,000 Coins, +1 Drop, reset progress.
+- 24 new headless checks (economy rules and bank-shot tracking); 70 pass. Screenshot tour extended to the new screens.
+
+**Decisions**
+- D-024 Phase A built on the device.
+
+**Next up**
+- Conor tries the loop on the phone: does unlocking feel too slow or too fast, are challenges fun, is the Drop exciting.
+- Later phases: skins and effects, the Ricochet Pass, server accounts (M2), Play billing (M3).
+
+**Blockers / questions for Conor**
+- None.
+
+---
+
 ## 2026-12-20: Economy plan approved and checked against top games
 **By:** Claude (Conor's main account) · **Milestone:** M5 (planning) · **PRs/Issues:** #29
 

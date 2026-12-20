@@ -5,6 +5,8 @@ extends Node
 
 signal start_pressed
 signal settings_pressed
+signal progress_pressed
+signal shop_pressed
 signal quit_pressed
 
 var _logo: Control
@@ -80,15 +82,32 @@ func _ready() -> void:
 	col.add_child(play)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 20)
+	var progress_text: String = "PROGRESS"
+	PlayerProfile.refresh()
+	if PlayerProfile.data.drops_pending > 0:
+		progress_text = "PROGRESS  •  %d DROP%s" % [PlayerProfile.data.drops_pending, "" if PlayerProfile.data.drops_pending == 1 else "S"]
+	var progress: Button = UiKit.button(progress_text, func() -> void: progress_pressed.emit(), 360)
+	if PlayerProfile.data.drops_pending > 0:
+		progress.add_theme_color_override("font_color", UiKit.GOOD)
+	var shop: Button = UiKit.button("SHOP", func() -> void: shop_pressed.emit(), 180)
+	row.add_child(progress)
+	row.add_child(shop)
+	col.add_child(row)
+	var row2 := HBoxContainer.new()
+	row2.add_theme_constant_override("separation", 20)
 	var settings: Button = UiKit.button("SETTINGS", func() -> void: settings_pressed.emit(), 300)
 	var quit: Button = UiKit.with_sound(UiKit.button("QUIT", func() -> void: quit_pressed.emit(), 240), "ui_back")
-	row.add_child(settings)
-	row.add_child(quit)
-	col.add_child(row)
+	row2.add_child(settings)
+	row2.add_child(quit)
+	col.add_child(row2)
+
+	var wallet := WalletBar.new()
+	UiKit.place(wallet, Vector2(1, 0), Vector2(-700, 36), Vector2(620, 70))
+	root.add_child(wallet)
 
 	# Right: your fighter
 	var fighter := _fighter_card()
-	UiKit.place(fighter, Vector2(1.0, 0.5), Vector2(-620, -330), Vector2(520, 640))
+	UiKit.place(fighter, Vector2(1.0, 0.5), Vector2(-620, -310), Vector2(520, 680))
 	root.add_child(fighter)
 
 	var version := UiKit.label("Test build %s" % ProjectSettings.get_setting("application/config/version", "0.1"), 22, UiKit.TEXT_DIM)
@@ -101,6 +120,8 @@ func _ready() -> void:
 	UiKit.animate_in(sub, 0.25, Vector2(-60, 0))
 	UiKit.animate_in(play, 0.35, Vector2(-120, 0))
 	UiKit.animate_in(row, 0.45, Vector2(-120, 0))
+	UiKit.animate_in(row2, 0.52, Vector2(-120, 0))
+	UiKit.animate_in(wallet, 0.3, Vector2(0, -60))
 	UiKit.animate_in(fighter, 0.4, Vector2(120, 0), 0.55)
 
 
@@ -118,7 +139,14 @@ func _fighter_card() -> Control:
 	var id: String = main_id
 	var accent: Color = CharacterRoster.accent(id)
 	var card := PanelContainer.new()
-	card.add_theme_stylebox_override("panel", UiKit.panel_box(accent, 0.72))
+	var p: PlayerProgress = PlayerProfile.data
+	var card_box: StyleBoxFlat = UiKit.panel_box(accent, 0.72)
+	if p.border != "border_none":
+		# The equipped avatar border (shop, achievements or mastery)
+		card_box.border_color = PlayerProgress.border_color(p.border)
+		card_box.set_border_width_all(8)
+		card_box.shadow_color = Color(card_box.border_color, 0.45)
+	card.add_theme_stylebox_override("panel", card_box)
 	var box := VBoxContainer.new()
 	box.alignment = BoxContainer.ALIGNMENT_CENTER
 	box.add_theme_constant_override("separation", 6)
@@ -134,7 +162,10 @@ func _fighter_card() -> Control:
 	var name_label := UiKit.label(CharacterRoster.display_name(id), 60, accent, 12)
 	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(name_label)
-	var tag := UiKit.label(CharacterRoster.tagline(id), 24, UiKit.TEXT)
+	var player_title := UiKit.label(PlayerProgress.title_text(p.title), 26, UiKit.ACCENT, 6)
+	player_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(player_title)
+	var tag := UiKit.label("MASTERY %d  •  %s" % [p.mastery_level_of(id), CharacterRoster.tagline(id)], 22, UiKit.TEXT)
 	tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(tag)
 

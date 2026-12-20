@@ -73,6 +73,30 @@ func _ready() -> void:
 	list.add_child(_make_check("show_debug", "Show debug info in matches", func() -> bool: return GameSettings.show_debug,
 		func(v: bool) -> void: GameSettings.show_debug = v))
 
+	# Test builds only: lets Conor try unlocks without weeks of play (Phase A economy).
+	list.add_child(_section("TEST TOOLS (TEST BUILDS ONLY)"))
+	var tools := HBoxContainer.new()
+	tools.add_theme_constant_override("separation", 16)
+	var status := UiKit.label("", 24, UiKit.TEXT_DIM)
+	tools.add_child(UiKit.button("+5,000 COINS", func() -> void:
+		PlayerProfile.debug_add_coins(5000)
+		status.text = "Coins: %s" % UiKit.thousands(PlayerProfile.data.coins), 340))
+	tools.add_child(UiKit.button("+1 DROP", func() -> void:
+		PlayerProfile.data.drops_pending += 1
+		PlayerProfile.debug_add_coins(0)
+		status.text = "Drops ready: %d" % PlayerProfile.data.drops_pending, 240))
+	var reset_progress: Button = UiKit.button("RESET PROGRESS", func() -> void: pass, 400)
+	reset_progress.pressed.connect(func() -> void:
+		if reset_progress.text != "TAP AGAIN TO RESET":
+			reset_progress.text = "TAP AGAIN TO RESET"
+			return
+		PlayerProfile.debug_reset()
+		reset_progress.text = "RESET PROGRESS"
+		status.text = "Progress reset to a new player")
+	tools.add_child(reset_progress)
+	tools.add_child(status)
+	list.add_child(tools)
+
 	var footer := HBoxContainer.new()
 	footer.alignment = BoxContainer.ALIGNMENT_CENTER
 	footer.add_child(UiKit.button("RESET TO DEFAULTS", _reset, 460))

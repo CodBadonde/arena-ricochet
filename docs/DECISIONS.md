@@ -146,3 +146,9 @@ Template:
 **Decision:** Keep D-020, with four changes: (1) free daily Ricochet Drops for the 1st, 3rd and 6th win, odds shown, never sold; (2) no ads at launch; (3) 4 starter characters and 6 from the level road (levels 2, 3, 5, 7, 10, 15) instead of 6 and 4; (4) premium skins 299 / 599 / 999 Gems. Power upgrades, which top games sell, stay out on purpose. Comparison table in `docs/ECONOMY.md` section 14.
 **Alternatives considered:** Copying Brawl Stars' power levels (rejected: pay-to-win, see Pokémon Unite backlash).
 
+## D-024: Economy Phase A built on the device
+**Date:** 2026-12-20 · **Status:** Accepted · **Decided by:** Conor ("Do it", building Phase A), details by Claude
+**Context:** D-020/D-023 approved; Conor asked for the no-real-money version to try on the phone (issue #36).
+**Decision:** Coins, Gems (earned from Drops only), levels, character locks, daily and weekly challenges, Ricochet Drops, achievements, mastery and a Coin shop for titles and avatar borders are saved on the device in `user://progress.cfg` by the `PlayerProfile` autoload. Rules live in `PlayerProgress` (pure logic, tested headless) and every number in `EconomyCatalog` (a data script, like `CharacterRoster`). The sim only gained bank-shot and KOs-per-flight counters; it never reads the economy (D-004). Three Coin characters are free to try each week. Anyone who played a character before this update keeps it. Settings has test-only tools (+5,000 Coins, +1 Drop, reset progress).
+**Consequences:** Progress is local and can be edited or lost with the app data; it moves to the server with accounts (M2). The test tools must be removed or hidden before a store release.
+

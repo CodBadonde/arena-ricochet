@@ -1,6 +1,6 @@
 # Economy and progression plan
 
-> **Status: approved by Conor on 2026-12-20 (D-020), with small changes from a check against top games (D-023, section 14).** Nothing here is built yet. All numbers are starting points to tune with real play data.
+> **Status: approved by Conor on 2026-12-20 (D-020), with small changes from a check against top games (D-023, section 14).** Phase A (no real money, on the device) is built (D-024, issue #36): Coins, unlocks, level road, challenges, Drops, achievements, mastery and a Coin shop for titles and borders. The Pass, skins, effects, Gem purchases, ads and ranked are not built yet. All numbers are starting points to tune with real play data.
 
 This is the plan for how Arena Ricochet earns money and keeps players coming back, written for a competitive mobile PvP game that aims for the top-grossing charts **without being pay-to-win**.
 

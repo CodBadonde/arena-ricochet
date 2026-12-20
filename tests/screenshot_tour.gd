@@ -56,7 +56,7 @@ func _run() -> void:
 	await _shot("03_settings")
 	_main.close_settings()
 	GameSettings.opponent_count = 5
-	GameSettings.player_character = "blaze"
+	GameSettings.player_character = "dash"
 	GameSettings.arena_id = "stone_ruins"
 	_main.start_match()
 	await _wait(1.5)
@@ -84,6 +84,48 @@ func _run() -> void:
 			b.health = 0.0
 	await _wait(4.5)
 	await _shot("08_results")
+	# Economy (Phase A): Drop, progress, shop, locked characters
+	var results: Node = get_tree().root.find_children("*", "ResultsScreen", true, false)[0]
+	results._open_drop()
+	await _wait(0.6)
+	await _shot("08b_drop_odds")
+	var popup: DropPopup = get_tree().root.find_children("*", "DropPopup", true, false)[0]
+	popup._open()
+	await _wait(0.8)
+	await _shot("08c_drop_opened")
+	popup._close()
+	PlayerProfile.debug_add_coins(4000)
+	_main.show_progress()
+	await _wait(1.0)
+	await _shot("12_progress_challenges")
+	var progress: ProgressScreen = _main.current_screen()
+	for tab: int in [1, 2, 3]:
+		progress.show_tab(tab)
+		await _wait(0.4)
+		await _shot("13_progress_tab%d" % tab)
+	_main.show_shop()
+	await _wait(1.0)
+	await _shot("14_shop_characters")
+	var shop: ShopScreen = _main.current_screen()
+	for tab: int in [1, 2, 3]:
+		shop.show_tab(tab)
+		await _wait(0.4)
+		await _shot("15_shop_tab%d" % tab)
+	_main.show_select()
+	await _wait(1.0)
+	var select: CharacterSelect = _main.current_screen()
+	select._select("volt", false)
+	await _wait(0.4)
+	await _shot("16_select_locked")
+	select._select("gravity", false)
+	await _wait(0.4)
+	await _shot("16b_select_too_expensive")
+	select._select("quake", false)
+	await _wait(0.4)
+	await _shot("16c_select_road")
+	_main.show_menu()
+	await _wait(2.5)
+	await _shot("17_menu_after")
 	# Capture mode (floor paint) on the other arena
 	GameSettings.paint_mode = GameSettings.PAINT_CAPTURE
 	GameSettings.arena_id = "ice_temple"

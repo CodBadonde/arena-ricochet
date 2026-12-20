@@ -25,6 +25,15 @@ var eliminations: int = 0
 var biggest_hit: float = 0.0
 var launches: int = 0
 var eliminated_at: float = -1.0
+## Wall and obstacle bounces since this body's last launch (for bank shots).
+var flight_bounces: int = 0
+## Hits landed after bouncing off a wall or obstacle first in the same flight.
+var bank_hits: int = 0
+## Knockouts whose final hit was a bank shot.
+var bank_kos: int = 0
+## Knockouts during the current flight, and the most in any one flight.
+var flight_kos: int = 0
+var best_flight_kos: int = 0
 var placement: int = 0
 
 

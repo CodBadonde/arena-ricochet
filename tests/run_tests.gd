@@ -22,6 +22,13 @@ func _initialize() -> void:
 	_test_exact_mutual_ko_tiebreak()
 	_test_audio_assets()
 	_test_featured_character_picks()
+	_test_bank_shot_tracking()
+	_test_economy_new_profile()
+	_test_economy_match_rewards()
+	_test_economy_daily_cap_and_drops()
+	_test_economy_level_road_and_unlocks()
+	_test_economy_challenges()
+	_test_economy_achievements_and_save()
 	print("%d checks, %d failed" % [_count, _failures])
 	quit(1 if _failures > 0 else 0)
 
@@ -245,3 +252,121 @@ func _test_featured_character_picks() -> void:
 	per["robo"]["matches"] = 10
 	per["robo"]["wins"] = 2
 	_check(stats_script.pick_most_played(per) == "blaze", "most played tie goes to more wins")
+
+
+func _test_bank_shot_tracking() -> void:
+	# A launches left, bounces off the wall and comes back into B: a bank shot.
+	var open := ArenaLayout.new()
+	open.bounds = Rect2(0, 0, 1920, 1080)
+	open.spawns = [Vector2(200, 540), Vector2(700, 540)]
+	var w := SimWorld.new(open, SimTuning.new())
+	var a: SimBody = w.add_body("rammer", true, "A", 0)
+	var b: SimBody = w.add_body("dash", true, "B", 1)
+	b.health = 1.0
+	w.running = true
+	w.launch(a.id, Vector2.LEFT, 1.0)
+	_run(w, 1.5)
+	_check(a.bank_hits >= 1, "hit after a wall bounce counts as a bank shot")
+	_check(a.bank_kos == 1 and a.best_flight_kos == 1, "bank-shot KO and KOs-per-flight are tracked")
+
+
+func _summary(won: bool, kos: int, extra: Dictionary = {}) -> Dictionary:
+	var s: Dictionary = {"character": "robo", "matches": 1, "wins": 1 if won else 0, "kos": kos,
+		"damage": 40 * kos, "best_hit": 20, "top_half": 1 if won else 0, "field": 4, "placement": 1 if won else 3,
+		"bank_hits": 0, "bank_kos": 0, "multi_ko": 0, "health_ratio": 0.5, "paint_pct": 0, "capture": false}
+	s.merge(extra, true)
+	return s
+
+
+func _test_economy_new_profile() -> void:
+	var p := PlayerProgress.create()
+	p.refresh("2026-12-21")
+	_check(p.owned.size() == 4 and p.is_owned("robo"), "new profile owns the 4 starters")
+	_check(EconomyCatalog.STARTERS.size() + EconomyCatalog.ROAD.size() + EconomyCatalog.PRICES.size() == CharacterRoster.count(),
+		"every character is a starter, a road unlock or for sale")
+	var trials: Array[String] = PlayerProgress.trial_ids(p.week)
+	_check(trials.size() == 3 and p.can_play(trials[0]) and not p.is_owned(trials[0]), "3 free-trial characters this week")
+	_check(PlayerProgress.trial_ids(p.week + 1) != trials, "trial characters rotate weekly")
+	var total: int = 0
+	for e: Dictionary in EconomyCatalog.DROP_TABLE:
+		total += int(e["w"])
+	_check(total == 100, "Drop odds add up to 100%")
+
+
+func _test_economy_match_rewards() -> void:
+	var p := PlayerProgress.create()
+	var r: Dictionary = p.record_match(_summary(true, 2), "2026-12-21")
+	var match_coins: int = EconomyCatalog.COINS_MATCH + 2 * EconomyCatalog.COINS_PER_KO + EconomyCatalog.COINS_WIN + EconomyCatalog.COINS_FIRST_WIN
+	_check(p.coins >= match_coins and int(r["coins_total"]) == p.coins, "win pays match, KO, win and first-win Coins (%d)" % p.coins)
+	_check(p.drops_pending == 1 and int(r["drops"]) == 1, "first win of the day gives a Drop")
+	_check(int(r["xp"]) >= EconomyCatalog.XP_MATCH + 2 * EconomyCatalog.XP_PER_KO + EconomyCatalog.XP_WIN, "match gives XP")
+	_check(p.mastery_points("robo") == 30, "mastery points for the character played")
+	var r2: Dictionary = p.record_match(_summary(true, 0), "2026-12-21")
+	_check(not r2["coins"].any(func(l: Array) -> bool: return l[0] == "FIRST WIN TODAY"), "first-win bonus only once a day")
+
+
+func _test_economy_daily_cap_and_drops() -> void:
+	var p := PlayerProgress.create()
+	for _i: int in 40:
+		p.record_match(_summary(true, 3), "2026-12-21")
+	_check(p.match_coins_today == EconomyCatalog.DAILY_MATCH_COIN_CAP, "match Coins stop at the daily cap")
+	_check(p.drops_pending == EconomyCatalog.DROP_WINS.size(), "at most %d Drops a day" % EconomyCatalog.DROP_WINS.size())
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	var before: int = p.coins + p.gems
+	var reward: Dictionary = p.open_drop(rng)
+	_check(not reward.is_empty() and p.drops_pending == 2, "opening a Drop gives a reward")
+	_check(p.coins + p.gems >= before or reward["label"].ends_with("XP") or reward["label"].begins_with("TITLE"), "Drop reward is paid")
+	p.record_match(_summary(true, 0), "2026-12-22")
+	_check(p.wins_today == 1 and p.match_coins_today < EconomyCatalog.DAILY_MATCH_COIN_CAP, "daily counters reset on a new day")
+
+
+func _test_economy_level_road_and_unlocks() -> void:
+	var p := PlayerProgress.create()
+	var levels: Array[String] = p.add_xp(EconomyCatalog.xp_for_level(1) + EconomyCatalog.xp_for_level(2))
+	_check(p.level == 3 and p.is_owned("champ") and p.is_owned("tide"), "level road unlocks Champ (2) and Tide (3)")
+	_check(levels.size() == 2, "each level reports its reward")
+	_check(not p.unlock("volt"), "can't unlock without enough Coins")
+	p.coins = 3500
+	_check(p.unlock("volt") and p.coins == 500 and p.is_owned("volt"), "unlocking spends Coins")
+	_check(not p.unlock("volt"), "can't buy an owned character twice")
+	_check(not p.unlock("robo"), "starters aren't for sale")
+	p.coins = 600
+	_check(p.buy("title_bumper_car") and p.coins == 100, "buying a title spends Coins")
+	_check(not p.buy("title_lucky"), "earned-only items can't be bought")
+	_check(p.equip("title_bumper_car") and p.title == "title_bumper_car", "equip an owned title")
+	_check(not p.equip("border_gold"), "can't equip an item you don't own")
+
+
+func _test_economy_challenges() -> void:
+	var p := PlayerProgress.create()
+	p.refresh("2026-12-21")
+	var ids: Array = p.daily.map(func(c: Dictionary) -> String: return c["id"])
+	_check(ids.size() == 3 and ids[0] != ids[1] and ids[1] != ids[2] and ids[0] != ids[2], "3 different daily challenges")
+	var rng := RandomNumberGenerator.new()
+	_check(p.reroll(0, rng) and not p.reroll(1, rng), "one free reroll a day")
+	_check(not p.daily[0]["id"] in [ids[1], ids[2]], "reroll gives a different challenge")
+	var coins_before: int = p.coins
+	for _i: int in 6:
+		p.record_match(_summary(true, 5, {"bank_hits": 1, "top_half": 1, "best_hit": 30, "paint_pct": 40, "field": 8}), "2026-12-21")
+	_check(p.daily.all(func(c: Dictionary) -> bool: return c["done"]), "daily challenges complete")
+	_check(p.weekly.filter(func(c: Dictionary) -> bool: return c["done"]).size() >= 2, "weekly challenges progress")
+	_check(p.coins > coins_before, "challenges pay Coins")
+	p.refresh("2026-12-28")
+	_check(p.weekly.all(func(c: Dictionary) -> bool: return not c["done"]), "weekly challenges reset on Monday")
+
+
+func _test_economy_achievements_and_save() -> void:
+	var p := PlayerProgress.create()
+	p.counters["kos"] = 49
+	p.record_match(_summary(false, 1), "2026-12-21")
+	_check(p.tiers_claimed("a_kos") == 1, "50 KOs gives Knockout Artist bronze")
+	p.record_match(_summary(false, 1), "2026-12-21")
+	_check(p.tiers_claimed("a_kos") == 1, "a tier is paid only once")
+	p.counters["bank_kos"] = 1000
+	p.check_achievements()
+	_check(p.has_item("title_bank_shot"), "gold tier gives its earned-only title")
+	var copy: PlayerProgress = PlayerProgress.from_dict(p.to_dict())
+	_check(copy.coins == p.coins and copy.level == p.level and copy.has_item("title_bank_shot") and copy.daily.size() == 3,
+		"progress survives save and load")
+
