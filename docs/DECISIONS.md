@@ -103,7 +103,7 @@ Template:
 **Decision:** Aiming works as before (pull back, launch goes the opposite way, distance = power), but touching anywhere now spawns a visible joystick under the finger: base ring, knob that follows the finger up to the joystick radius, power arc, launch arrow and %. Drag is measured in screen units, so the joystick is the same size whatever the camera zoom. Default joystick radius 190 (setting "Joystick size", replaces "Drag for full power"), dead-zone 28.
 **Consequences:** Settings files now store only values the player changed, with a version number; old saved drag distances are dropped so the new joystick default applies.
 
-## D-019: Economy and progression plan (no pay-to-win)
+## D-020: Economy and progression plan (no pay-to-win)
 **Date:** 2026-12-20 · **Status:** Proposed · **Decided by:** awaiting Conor (drafted by Claude, issue #29)
 **Context:** Conor wants to plan Arena Ricochet as a top-grossing PvP game: locked characters (some free, some paid), currency from matches, challenges and purchases, daily challenges, achievements.
 **Decision (proposed):** Two currencies (Coins earned, Gems bought). 6 starter characters, 4 from the level road, 8 unlocked with Coins or Gems; no character is ever paid-only. Money buys cosmetics and time only: no upgrade levels, boosts, paid maps/modes or loot boxes. Revenue from a monthly Ricochet Pass ($4.99 / Plus $9.99), a direct-purchase cosmetics shop, Gem packs and a starter pack; rewarded-only ads optional after launch. Daily/weekly challenges, achievements, character mastery, level road and ranked seasons for retention. Full plan in `docs/ECONOMY.md`, including seven open questions for Conor.

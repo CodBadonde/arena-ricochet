@@ -28,7 +28,7 @@ Template:
 - No code changed.
 
 **Decisions** (also add to DECISIONS.md)
-- D-019 Proposed: the whole plan, with the "no pay-to-win" rules.
+- D-020 Proposed: the whole plan, with the "no pay-to-win" rules.
 
 **Next up**
 - Conor answers the 7 questions at the end of ECONOMY.md.

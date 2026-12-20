@@ -1,6 +1,6 @@
 # Economy and progression plan
 
-> **Status: design draft for Conor to review (issue #29, decision D-019 Proposed).** Nothing here is built yet. All numbers are starting points to tune with real play data.
+> **Status: design draft for Conor to review (issue #29, decision D-020 Proposed).** Nothing here is built yet. All numbers are starting points to tune with real play data.
 
 This is the plan for how Arena Ricochet earns money and keeps players coming back, written for a competitive mobile PvP game that aims for the top-grossing charts **without being pay-to-win**.
 
@@ -176,7 +176,7 @@ Hidden achievements (e.g. "KO yourself into a wall at full speed and survive") a
 
 - Each character earns **mastery points** from matches with it (more for wins and KOs). 10 mastery levels.
 - Rewards: Coins at each level, a character title ("Rammer Veteran") at 5, a character-specific border at 8, and an **earned-only skin variant** at 10. These can't be bought, so a mastered character shows real time and skill.
-- **Home screen "main":** the home screen shows the player's main character: most played by default, with a toggle for best KO/death ratio or win rate (Conor's request). It shows mastery level, wins and best hit, built on the local stats from D-018 (PR #26).
+- **Home screen "main":** the home screen shows the player's main character: most played by default, with a toggle for best KO/death ratio or win rate (Conor's request). It shows mastery level, wins and best hit, built on the local stats from D-018 (PR #26); the first version of this card is in PR #31.
 
 ## 9. Account level road and ranked
 

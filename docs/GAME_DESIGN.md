@@ -166,4 +166,4 @@ Visual feedback must clearly communicate:
 
 Possible additions after launch scope: multiple character types, skins and cosmetics, additional arenas, arena hazards, power-ups, team battles, ranked matchmaking, leaderboards, player statistics, seasonal competitions.
 
-Monetisation and progression (currencies, character unlocks, season pass, shop, challenges, achievements) are planned in [ECONOMY.md](ECONOMY.md) (draft, D-019 Proposed). Core rule: money buys looks and time, never match power.
+Monetisation and progression (currencies, character unlocks, season pass, shop, challenges, achievements) are planned in [ECONOMY.md](ECONOMY.md) (draft, D-020 Proposed). Core rule: money buys looks and time, never match power.
