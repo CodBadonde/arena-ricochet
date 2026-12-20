@@ -37,7 +37,7 @@ extends Resource
 ## Impacts slower than this (head-on component) deal no damage.
 @export var min_damage_speed: float = 250.0
 ## Overall damage multiplier.
-@export var damage_scale: float = 0.5
+@export var damage_scale: float = 0.25
 ## Above 1 makes fast, direct hits disproportionately stronger.
 @export var damage_exponent: float = 1.5
 ## 0 = both sides take equal damage. 1 = the one moving into the hit takes almost none.
@@ -51,7 +51,7 @@ extends Resource
 ## Size of one paint cell in world px. Smaller = smoother edges, more work.
 @export var paint_cell_size: float = 16.0
 ## Length of a capture-mode match in seconds.
-@export var capture_time: float = 90.0
+@export var capture_time: float = 45.0
 
 @export_group("Feel")
 ## Seconds of freeze per 10 damage on big hits.

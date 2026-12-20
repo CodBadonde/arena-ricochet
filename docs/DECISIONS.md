@@ -102,3 +102,8 @@ Template:
 **Date:** 2026-12-20 · **Status:** Accepted · **Decided by:** Conor
 **Decision:** Aiming works as before (pull back, launch goes the opposite way, distance = power), but touching anywhere now spawns a visible joystick under the finger: base ring, knob that follows the finger up to the joystick radius, power arc, launch arrow and %. Drag is measured in screen units, so the joystick is the same size whatever the camera zoom. Default joystick radius 190 (setting "Joystick size", replaces "Drag for full power"), dead-zone 28.
 **Consequences:** Settings files now store only values the player changed, with a version number; old saved drag distances are dropped so the new joystick default applies.
+
+## D-018: Longer matches, no draws, 45 s Capture clock
+**Date:** 2026-12-20 · **Status:** Accepted (Conor asked for it; values from simulations) · **Decided by:** Conor (goal), Claude (values)
+**Decision:** `damage_scale` 0.5 → 0.25 (health stays 100, exponent 1.5), roughly doubling match length (Normal bots 1v1 ~15 s → ~40 s). Mutual KOs no longer draw: the last player with the most health before going under survives on 1 HP, then most damage dealt, then most knockouts. Capture clock 90 s → 45 s so the floor decides Capture instead of KOs. Evidence and how to re-run: docs/BALANCE.md (`tests/balance_sim.gd`).
+**Alternatives considered:** health 200 with the same damage (same result, but the bar no longer reads as a %); lower exponent 1.3 (longer but flattens the reward for clean hard hits); sudden-death or replay for draws (slower, and mutual KOs were 10 to 40% of matches).

@@ -19,6 +19,27 @@ Template:
 
 ---
 
+## 2026-12-20: Longer matches, no draws, shorter Capture
+**By:** Claude (Conor's main account) · **Milestone:** M1 · **PRs/Issues:** #33
+
+**Done**
+- New `tests/balance_sim.gd`: headless bot-vs-bot matches over both arenas, all bot levels, 2/4/8 players; reports match length, draws, hits per KO. Results in `docs/BALANCE.md`.
+- Found: Normal 1v1 lasted ~15 s, and 10 to 40% of matches were draws (mutual KOs).
+- Damage halved (`damage_scale` 0.25): Normal 1v1 now ~40 s, 8 players ~45 to 50 s, about five good hits per KO.
+- No more draws: in a simultaneous final KO the player with the most health left survives on 1 HP (then damage dealt, then KOs). 2 new tests (28 checks pass).
+- Capture clock 90 s → 45 s, so the floor decides Capture rather than KOs.
+
+**Decisions**
+- D-018 longer matches, no draws, 45 s Capture.
+
+**Next up**
+- Conor plays the preview: is ~40 s 1v1 the right length, do hits still feel strong, is 45 s Capture right.
+
+**Blockers / questions for Conor**
+- None.
+
+---
+
 ## 2026-12-20: Ice arena, full screen, joystick aiming
 **By:** Claude (Conor's main account) · **Milestone:** M1 · **PRs/Issues:** #22
 

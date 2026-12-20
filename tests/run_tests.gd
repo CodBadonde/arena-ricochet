@@ -18,6 +18,8 @@ func _initialize() -> void:
 	_test_paint_mask(ArenaLayout.arena_02())
 	_test_paint_trail_and_steal()
 	_test_capture_match_ends_on_time()
+	_test_mutual_ko_has_winner()
+	_test_exact_mutual_ko_tiebreak()
 	print("%d checks, %d failed" % [_count, _failures])
 	quit(1 if _failures > 0 else 0)
 
@@ -175,3 +177,40 @@ func _test_capture_match_ends_on_time() -> void:
 		if ok and b != top:
 			ok = w.coverage(b) < w.coverage(top)
 	_check(ok, "winner has the most floor (%.1f%%)" % (w.coverage(top) * 100.0 if top else 0.0))
+
+
+## Two players on low health collide head-on: both would hit 0 HP in the same
+## step. The one moving into the hit takes less damage and must win (D-018).
+func _test_mutual_ko_has_winner() -> void:
+	var w := _world(2)
+	var a: SimBody = w.bodies[0]
+	var b: SimBody = w.bodies[1]
+	a.position = Vector2(800, 540)
+	b.position = Vector2(1000, 540)
+	a.health = 3.0
+	b.health = 3.0
+	a.velocity = Vector2(2400, 0)
+	b.velocity = Vector2(-600, 0)
+	a.at_rest = false
+	b.at_rest = false
+	_run(w, 0.5)
+	_check(w.finished, "mutual KO ends the match")
+	_check(w.winner == a, "mutual KO goes to the attacker, not a draw")
+	_check(a.alive and a.health >= 1.0, "mutual KO winner survives on at least 1 HP")
+
+
+func _test_exact_mutual_ko_tiebreak() -> void:
+	var w := _world(2)
+	var a: SimBody = w.bodies[0]
+	var b: SimBody = w.bodies[1]
+	a.health = -4.0
+	b.health = -2.0
+	w._resolve_eliminations()
+	_check(w.finished and w.winner == b, "simultaneous KO: less overkill wins")
+	var w2 := _world(2)
+	w2.bodies[0].health = -2.0
+	w2.bodies[1].health = -2.0
+	w2.bodies[0].damage_dealt = 10.0
+	w2.bodies[1].damage_dealt = 30.0
+	w2._resolve_eliminations()
+	_check(w2.winner == w2.bodies[1], "equal overkill: more damage dealt wins")
