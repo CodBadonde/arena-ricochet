@@ -128,7 +128,7 @@ Template:
 **Alternatives considered:** health 200 with the same damage (same result, but the bar no longer reads as a %); lower exponent 1.3 (longer but flattens the reward for clean hard hits); sudden-death or replay for draws (slower, and mutual KOs were 10 to 40% of matches).
 
 ## D-020: Economy and progression plan (no pay-to-win)
-**Date:** 2026-12-20 · **Status:** Proposed · **Decided by:** awaiting Conor (drafted by Claude, issue #29)
+**Date:** 2026-12-20 · **Status:** Accepted, adjusted by D-023 · **Decided by:** Conor ("7 decisions seem good"), drafted by Claude, issue #29
 **Context:** Conor wants to plan Arena Ricochet as a top-grossing PvP game: locked characters (some free, some paid), currency from matches, challenges and purchases, daily challenges, achievements.
 **Decision (proposed):** Two currencies (Coins earned, Gems bought). 6 starter characters, 4 from the level road, 8 unlocked with Coins or Gems; no character is ever paid-only. Money buys cosmetics and time only: no upgrade levels, boosts, paid maps/modes or loot boxes. Revenue from a monthly Ricochet Pass ($4.99 / Plus $9.99), a direct-purchase cosmetics shop, Gem packs and a starter pack; rewarded-only ads optional after launch. Daily/weekly challenges, achievements, character mastery, level road and ranked seasons for retention. Full plan in `docs/ECONOMY.md`, including seven open questions for Conor.
 **Alternatives considered:** All characters free (cosmetics-only, fairest, less to sell); loot boxes (rejected: Brazil under-18 ban from 2026, Belgium ban, Play odds rules, trust); paid maps (rejected: splits matchmaking).
@@ -139,3 +139,10 @@ Template:
 **Context:** Conor asked for a draft of all 18 characters with stats and abilities (#27). Today every character has identical stats.
 **Proposal:** See `docs/CHARACTERS.md`. Four stats (Power, Speed, Weight, Toughness), 1 to 5 each, 12 points per character, mapped to damage dealt, launch speed, mass and max health. One signature ability per character on a single ability button that recharges on a 12 to 18 s timer (faster when dealing damage). Abilities never allow a launch before the character stops. All values go in the tuning resource (D-005).
 **Alternatives considered:** Stats only, no abilities (simpler, less identity); abilities charged only by hitting (more aggressive, harder for beginners).
+
+## D-023: Economy plan adjusted after checking top games
+**Date:** 2026-12-20 · **Status:** Accepted · **Decided by:** Claude, at Conor's request to "check against what top apps would do"
+**Context:** Conor approved D-020's seven recommendations and asked for a comparison with top games in the category (Brawl Stars, Clash Royale, Stumble Guys, Pokémon Unite).
+**Decision:** Keep D-020, with four changes: (1) free daily Ricochet Drops for the 1st, 3rd and 6th win, odds shown, never sold; (2) no ads at launch; (3) 4 starter characters and 6 from the level road (levels 2, 3, 5, 7, 10, 15) instead of 6 and 4; (4) premium skins 299 / 599 / 999 Gems. Power upgrades, which top games sell, stay out on purpose. Comparison table in `docs/ECONOMY.md` section 14.
+**Alternatives considered:** Copying Brawl Stars' power levels (rejected: pay-to-win, see Pokémon Unite backlash).
+

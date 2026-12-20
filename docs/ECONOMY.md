@@ -1,13 +1,13 @@
 # Economy and progression plan
 
-> **Status: design draft for Conor to review (issue #29, decision D-020 Proposed).** Nothing here is built yet. All numbers are starting points to tune with real play data.
+> **Status: approved by Conor on 2026-12-20 (D-020), with small changes from a check against top games (D-023, section 14).** Nothing here is built yet. All numbers are starting points to tune with real play data.
 
 This is the plan for how Arena Ricochet earns money and keeps players coming back, written for a competitive mobile PvP game that aims for the top-grossing charts **without being pay-to-win**.
 
 ## The short version
 
 - **Two currencies.** **Coins** are earned by playing. **Gems** are bought with real money (plus a small free trickle).
-- **Characters:** 6 free at the start, 4 more free from the account level road, the other 8 unlocked with Coins (or Gems as a shortcut). A regular player can unlock every launch character in about 10 weeks without paying.
+- **Characters:** 4 free at the start, 6 more free from the account level road in the first week or two, the other 8 unlocked with Coins (or Gems as a shortcut). A regular player can unlock every launch character in about 10 weeks without paying.
 - **Money buys looks and time, never power.** No upgrade levels, no stat boosts, no paid maps or modes, no loot boxes.
 - **What earns the money:** a monthly **Ricochet Pass** ($4.99, Plus $9.99), a **cosmetics shop** (skins, trails, KO effects, paint styles, borders, titles, emotes), **Gem packs**, and a one-time starter pack. Optional rewarded ads later.
 - **What keeps people playing:** daily and weekly challenges, achievements, per-character mastery, account level road, ranked seasons, and a "your main" card on the home screen.
@@ -49,6 +49,7 @@ Why only two: every extra currency (keys, tokens, credits, dust) makes the shop 
 | Each daily challenge (3 a day) | 50 |
 | Weekly challenge set (all 5) | 600 |
 | Achievements | 50 to 500 each |
+| Daily Ricochet Drops (up to 3 a day, see section 6) | ~60 on average |
 
 An average match pays about 45 Coins. Simulated weekly earnings:
 
@@ -73,7 +74,7 @@ Roughly 100 Gems = $1. Bigger packs give bonus Gems.
 | Vault | $49.99 | 5,200 |
 | Hoard | $99.99 | 11,000 |
 
-Free Gems: about 150 a month from the free Pass track and achievements, enough for one Rare skin, but **not** enough to buy the Pass with Gems (the Pass is sold for real money only, as Brawl Stars changed to in 2024; otherwise one purchase pays for every future Pass).
+Free Gems: about 150 a month from the free Pass track, achievements and Drops, about half a Rare skin, but **not** enough to buy the Pass with Gems (the Pass is sold for real money only, as Brawl Stars changed to in 2024; otherwise one purchase pays for every future Pass).
 
 ## 3. Characters: what is locked and how to unlock
 
@@ -81,16 +82,16 @@ Free Gems: about 150 a month from the free Pass track and achievements, enough f
 
 | How you get it | Count | Coins | Gems |
 |---|---|---|---|
-| Free from the start | 6 | – | – |
-| Free from the level road (levels 3, 6, 10, 15) | 4 | – | – |
+| Free from the start | 4 | – | – |
+| Free from the level road (levels 2, 3, 5, 7, 10, 15) | 6 | – | – |
 | Rare | 3 | 3,000 | 150 |
 | Epic | 3 | 6,000 | 300 |
 | Legendary | 2 | 9,000 | 450 |
 
 First-pass grouping (simple to play first, trickier ones later):
 
-- **Starter (6):** Robo, Rammer, Dash, Spike, Champ, Tide
-- **Level road (4):** Blaze, Frost, Saw, Quake
+- **Starter (4):** Robo, Rammer, Dash, Spike
+- **Level road (6):** Champ, Tide, Blaze, Frost, Saw, Quake
 - **Rare (3):** Volt, Toxic, Spore
 - **Epic (3):** Magnet, Gravity, Boom
 - **Legendary (2):** Shadow, Void
@@ -106,10 +107,10 @@ All cosmetic. Ideas that fit this game in particular:
 
 | Item | What it is | Typical price |
 |---|---|---|
-| **Character skins** | Redrawn token art (e.g. Frost "Ember", Robo "Gold Plated"); some animated | Rare 149 / Epic 299 / Legendary 599 Gems; some basic recolours 2,000 Coins |
+| **Character skins** | Redrawn token art (e.g. Frost "Ember", Robo "Gold Plated"); some animated | Rare 299 / Epic 599 / Legendary 999 Gems (about $3 / $6 / $10); some basic recolours 2,000 Coins |
 | **Launch trails** | What streams behind you in flight (sparks, bubbles, comet tail) | 99 to 249 Gems |
 | **Impact effects** | The burst when you hit someone (stars, confetti, lightning) | 149 to 299 Gems |
-| **KO effects** | What happens when you knock someone out (firework, ghost, shatter) | 199 to 399 Gems |
+| **KO effects** | What happens when you knock someone out (firework, ghost, shatter) | 199 to 499 Gems |
 | **Paint styles** | Patterns for Paint and Capture modes (stripes, splats, footprints), always in your own colour | 99 to 249 Gems |
 | **Avatar borders** | Frame around your picture in lobbies and results | 1,000 Coins to 299 Gems; best ones earned only |
 | **Titles** | Text under your name ("Bank Shot Artist") | Mostly earned from achievements and mastery; some in the Pass |
@@ -144,6 +145,7 @@ Pricing follows the Brawl Stars ladder ($3.48 Pass / $5.23 Plus in mid-2025) set
 
 - **3 daily challenges**, new each day at local midnight. 50 Coins + 150 Pass XP each. One free reroll a day (more for 20 Gems).
 - **5 weekly challenges**, harder, new each Monday. 600 Coins + 1,000 Pass XP for the set.
+- **Ricochet Drops:** your 1st, 3rd and 6th win each day give a free Drop. Tap to open: a random reward (mostly Coins and Pass XP, sometimes a cosmetic or a few Gems). The odds are shown on the Drop before you open it. Drops are **never sold** and can't be bought with Gems, so this is a free reward, not a loot box. (Brawl Stars' Starr Drops, Clash Royale's Lucky Drops and Stumble Guys' Stumble Drops all work this way.) Check Brazil's under-18 rules before launch there.
 - **Login calendar:** 7-day loop of small rewards. Missing a day pauses it; it never resets to day 1 (no punishment for a day off).
 
 Example challenge pool, built from what the simulation already tracks:
@@ -180,12 +182,12 @@ Hidden achievements (e.g. "KO yourself into a wall at full speed and survive") a
 
 ## 9. Account level road and ranked
 
-- **Account level:** every match gives account XP. Levels 1 to 30 form a "road" of rewards: the 4 free characters (levels 3, 6, 10, 15), Coins, a starter border, and unlocking Ranked at level 8. Front-loaded so new players unlock something nearly every session in week one (Supercell credit early-reward buffs on Brawl Stars' Trophy Road for better early retention).
+- **Account level:** every match gives account XP. Levels 1 to 30 form a "road" of rewards: the 6 free characters (levels 2, 3, 5, 7, 10, 15), Coins, a starter border, and unlocking Ranked at level 8. Front-loaded so new players unlock something nearly every session in week one (Supercell credit early-reward buffs on Brawl Stars' Trophy Road for better early retention).
 - **Ranked (M5):** a rating with leagues (Bronze to Champion). Ranked seasons match Pass seasons. End-of-season rewards are borders, titles and Coins only. Everyone plays with the same balanced stats.
 
 ## 10. Ads (optional)
 
-If used, **rewarded ads only**, chosen by the player:
+**Launch with no ads.** Brawl Stars and Clash Royale have none, and the top PvP games earn from purchases. Add ads later only if few players ever pay, and then **rewarded ads only**, chosen by the player:
 - Watch an ad to double a match's Coins (up to 5 a day), or for a second challenge reroll.
 - **Never** forced ads between matches, never banners on screen during play.
 - Buying anything at all turns off the "double Coins" ad offer and gives the doubled Coins for free on the first 3 matches a day instead (rewards payers without ads).
@@ -218,15 +220,35 @@ Tech rules for all phases:
 | Time to unlock each character | Whether the Coin prices feel fair |
 | Win rate by character, owned vs trial | Early warning if any paid character is too strong |
 
-## 13. Decisions for Conor
+## 13. Decisions (approved by Conor, 2026-12-20)
 
-1. **Should characters with different stats be sold?** Recommended: yes, as balanced sidegrades that are all earnable with Coins (this plan). Alternative: every character free, money only from cosmetics and the Pass (fairest, but less to sell).
-2. **Maps:** recommended free for everyone, with arena-themed cosmetics sold instead. (Conor suggested maps as a Gem purchase; that would split matchmaking.)
-3. **Loot boxes:** recommended none at all, direct purchase only.
-4. **Ads:** recommended rewarded ads only, after launch. Alternative: no ads.
-5. **Pass price:** recommended $4.99 / $9.99 a month, 50 tiers.
-6. **Starting roster:** 6 free + 4 from the level road + 8 to unlock. More free makes week one nicer; fewer gives more to sell.
-7. **Build Phase A now?** A no-real-money version of Coins, unlocks, challenges and achievements on the device, to test whether the loop feels good before online play exists.
+Conor approved all seven recommendations and asked for a check against top games in the category. The check (section 14) kept every decision and made four small changes, marked *changed*.
+
+1. **Characters with different stats are sold,** as balanced sidegrades that are all earnable with Coins.
+2. **Maps are never sold.** Arena-themed cosmetics instead.
+3. **No paid loot boxes.** Direct purchase only. *Changed:* free daily Ricochet Drops with shown odds are added, never sold.
+4. **Ads:** *changed:* launch with no ads; rewarded ads only, and only if needed later.
+5. **Pass:** $4.99 / Plus $9.99 a month, 50 tiers.
+6. **Starting roster:** *changed:* 4 free at the start and 6 from the level road (was 6 and 4). Same 10 free, but new players unlock one every session or two in week one.
+7. **Build Phase A** (no real money, on the device) next.
+
+Also *changed:* premium skin prices raised to 299 / 599 / 999 Gems, still well under Brawl Stars.
+
+## 14. How the plan compares with top games
+
+Checked against Brawl Stars and Clash Royale (Supercell), Stumble Guys (Scopely) and Pokémon Unite, the closest top-grossing real-time PvP games on mobile.
+
+| Topic | What top games do | Our plan |
+|---|---|---|
+| Unlocking characters | Brawl Stars: earned with Credits by rarity (Rare 160 up to Legendary 3,800 since Aug 2026), or Gems. Unite: earned coins or Gems. All sell characters with different stats. | Same model: earn with Coins or buy with Gems. Never paid-only. |
+| Power upgrades | Brawl Stars and Clash Royale sell levels and upgrades. Unite's stat-boosting held items were widely called pay-to-win. | **Deliberately not copied.** This is the biggest difference: we give up upgrade revenue to stay skill-based. |
+| Random rewards | Free daily drops for wins: Brawl Stars Starr Drops, Clash Royale Lucky Drops (replaced chests in 2025), Stumble Guys Stumble Drops. | *Added:* free Ricochet Drops for wins 1, 3 and 6, odds shown, never sold. |
+| Season pass | Brawl Stars Brawl Pass / Plus. Clash Royale Gold $5.99 / Diamond $11.99 (since 2023). Stumble Pass. All monthly-ish with about 50 tiers. | $4.99 / $9.99 a month, 50 tiers. Within the range for a newer game. |
+| Skin prices | Brawl Stars (Aug 2026): Epic 149, Mythic 199, Legendary 299 Gems, roughly $8 to $19 at its Gem rates. | *Raised* to about $3 / $6 / $10. Still cheaper while we have fewer players. |
+| Maps | None sell maps; all arenas are free. | Same. |
+| Ads | Supercell games: none. Stumble Guys' revenue was all purchases in 2022 reporting. | *Changed:* no ads at launch. |
+| New players | Brawl Stars starts with one brawler and unlocks more quickly; its early-reward buffs improved retention. | *Changed:* 4 to start, 6 more from levels 2 to 15. |
+| Currencies | Stumble Guys merged currencies into Coins; Brawl Stars keeps several; Unite was criticised for too many. | Two (Coins, Gems). |
 
 ## Sources
 
@@ -237,3 +259,10 @@ Tech rules for all phases:
 - PocketGamer.biz, [GameRefinery: battle passes in top-grossing games](https://www.pocketgamer.biz/news/78958/gamerefinery-battle-pass-implementation-in-top-grossing-mobile-games/).
 - Google Play, [service fees (2026 changes)](https://support.google.com/googleplay/android-developer/answer/16954621) and [payments policy (loot box odds)](https://support.google.com/googleplay/android-developer/answer/9858738).
 - PC Gamer, [Brazil bans loot box sales to minors](https://www.pcgamer.com/gaming-industry/brazils-president-has-signed-a-ban-on-selling-loot-boxes-to-minors-as-part-of-a-larger-online-child-safety-law).
+- Supercell, [Brawl Stars release notes, August 2026](https://supercell.com/en/games/brawlstars/blog/release-notes/release-notes-august-2026): Brawler Blast credit costs, skin Gem prices, daily drops.
+- Supercell, [Pass Royale price changes](https://supercell.com/en/games/clashroyale/blog/news/pass-royale-price-changes-2/): Gold $5.99 / Diamond $11.99.
+- RoyaleAPI, [Clash Royale replaces chests](https://royaleapi.com/blog/rip-chests-2025-q1-update): Daily Battle Rewards and Lucky Drops.
+- Stumble Guys, [Coins, Drops and the Market](https://stumbleguys.helpshift.com/hc/en/4-stumble-guys/faq/265-what-s-new-stumble-coins-drops-the-market).
+- PocketGamer.biz, [Stumble Guys revenue](https://www.pocketgamer.biz/news/79986/battle-royale-game-stumble-guys-is-making-almost-half-a-million-dollars-every-day).
+- GameSpot, [Pokémon Unite held items backlash](https://www.gamespot.com/articles/pokemon-unite-players-cry-foul-over-expensive-power-boosting-held-items/1100-6494272/).
+- Twinfinite, [Brawl Stars Gem packs](https://twinfinite.net/guides/brawl-stars-gem-packs-how-much/) (2018 prices, used only for a rough Gem-to-dollar rate).
