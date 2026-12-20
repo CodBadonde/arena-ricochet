@@ -133,3 +133,9 @@ Template:
 **Decision (proposed):** Two currencies (Coins earned, Gems bought). 6 starter characters, 4 from the level road, 8 unlocked with Coins or Gems; no character is ever paid-only. Money buys cosmetics and time only: no upgrade levels, boosts, paid maps/modes or loot boxes. Revenue from a monthly Ricochet Pass ($4.99 / Plus $9.99), a direct-purchase cosmetics shop, Gem packs and a starter pack; rewarded-only ads optional after launch. Daily/weekly challenges, achievements, character mastery, level road and ranked seasons for retention. Full plan in `docs/ECONOMY.md`, including seven open questions for Conor.
 **Alternatives considered:** All characters free (cosmetics-only, fairest, less to sell); loot boxes (rejected: Brazil under-18 ban from 2026, Belgium ban, Play odds rules, trust); paid maps (rejected: splits matchmaking).
 **Consequences:** Building it needs server accounts (M2) and Play billing (M3); a local no-money trial can come first. Economy stays outside the simulation (D-004); prices and rewards live in data (D-005 idea).
+
+## D-022: Character stats and signature abilities
+**Date:** 2026-12-20 · **Status:** Proposed · **Decided by:** awaiting Conor
+**Context:** Conor asked for a draft of all 18 characters with stats and abilities (#27). Today every character has identical stats.
+**Proposal:** See `docs/CHARACTERS.md`. Four stats (Power, Speed, Weight, Toughness), 1 to 5 each, 12 points per character, mapped to damage dealt, launch speed, mass and max health. One signature ability per character on a single ability button that recharges on a 12 to 18 s timer (faster when dealing damage). Abilities never allow a launch before the character stops. All values go in the tuning resource (D-005).
+**Alternatives considered:** Stats only, no abilities (simpler, less identity); abilities charged only by hitting (more aggressive, harder for beginners).
