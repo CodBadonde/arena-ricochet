@@ -407,3 +407,4 @@ func _on_match_over(winner: SimBody) -> void:
 	_end_timer = 1.6 if not attract else 3.0
 	if not attract and player != null:
 		PlayerStats.record_match(player, winner == player)
+		PlayerProfile.record_match(PlayerProgress.summary_from_match(world, player, world.time_limit > 0.0))

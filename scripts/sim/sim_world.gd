@@ -31,6 +31,7 @@ var time_limit: float = 0.0
 var match_time: float = 0.0
 
 var _last_hitter: Dictionary = {}
+var _last_hit_bank: Dictionary = {}  # victim id -> was the last hit a bank shot
 
 
 func _init(p_layout: ArenaLayout, p_tuning: SimTuning) -> void:
@@ -97,6 +98,8 @@ func launch(body_id: int, direction: Vector2, power: float) -> bool:
 	body.velocity = direction.normalized() * speed
 	body.at_rest = false
 	body.launches += 1
+	body.flight_bounces = 0
+	body.flight_kos = 0
 	launched.emit(body)
 	return true
 
@@ -234,6 +237,7 @@ func _bounce_bounds(body: SimBody, n: Vector2, corrected: Vector2) -> void:
 
 
 func _on_static_hit(body: SimBody, point: Vector2, n: Vector2, speed: float, bumper: bool) -> void:
+	body.flight_bounces += 1
 	wall_hit.emit(body, point, n, speed, bumper)
 	if tuning.wall_damage > 0.0 and not finished:
 		var dmg: float = impact_damage(speed) * tuning.wall_damage * 0.5
@@ -274,9 +278,13 @@ func _deal(victim: SimBody, attacker: SimBody, amount: float) -> void:
 	victim.damage_taken += amount
 	attacker.damage_dealt += amount
 	attacker.biggest_hit = maxf(attacker.biggest_hit, amount)
+	var bank: bool = attacker.flight_bounces > 0 and not attacker.at_rest
 	if amount >= 1.0:
 		attacker.hits_landed += 1
+		if bank:
+			attacker.bank_hits += 1
 	_last_hitter[victim.id] = attacker.id
+	_last_hit_bank[victim.id] = bank
 
 
 func _resolve_eliminations() -> void:
@@ -307,6 +315,10 @@ func _resolve_eliminations() -> void:
 		var by: SimBody = get_body(_last_hitter.get(body.id, -1))
 		if by != null and by != body:
 			by.eliminations += 1
+			by.flight_kos += 1
+			by.best_flight_kos = maxi(by.best_flight_kos, by.flight_kos)
+			if _last_hit_bank.get(body.id, false):
+				by.bank_kos += 1
 		eliminated.emit(body, by)
 	if remaining <= 1:
 		finished = true
