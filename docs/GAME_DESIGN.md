@@ -108,6 +108,15 @@ Networking is deliberately deferred until the prototype is approved (see [ROADMA
 - **Draw rule:** if the last two players are eliminated by the same collision, the match is a draw.
 - **Stalemate rule (TBD):** e.g. a shrinking arena or sudden death after N minutes.
 
+### Floor paint option (D-012)
+
+Chosen on character select as **FLOOR PAINT: OFF / PAINT / CAPTURE** (off by default).
+
+- **PAINT:** every character paints the floor in its colour wherever it travels (trail width = token width, tunable). Driving over a rival's paint takes it. Each player's share of the paintable floor is shown live as a percentage under their health bar, with the leader marked TOP, and in the results table. Knockouts still decide the match.
+- **CAPTURE:** the same, plus a match clock (90 s by default, tunable). If more than one player is still in when time runs out, the survivor with the most floor wins (a tie is a draw); the rest are ranked by floor. Knocking everyone out still wins early. Knocked-out players' paint stays on the floor until someone paints over it.
+- Walls, obstacles and areas sealed inside them do not count as floor.
+- Bots know about paint: in PAINT they sometimes take a floor-grabbing shot instead of attacking, and in CAPTURE they do so more often.
+
 ## 7. Arena design
 
 - Fixed top-down camera; the whole arena fits on a phone screen in **landscape** (D-007).

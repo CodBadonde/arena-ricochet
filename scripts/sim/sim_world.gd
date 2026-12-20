@@ -23,6 +23,12 @@ var time: float = 0.0
 var running: bool = false
 var finished: bool = false
 var winner: SimBody = null
+## Floor paint (paint and capture modes, D-012). Null when paint is off.
+var paint: SimPaint = null
+## Capture mode: seconds of play before the match ends on coverage. 0 = no limit.
+var time_limit: float = 0.0
+## Seconds the match has been running (excludes the countdown).
+var match_time: float = 0.0
 
 var _last_hitter: Dictionary = {}
 
@@ -44,6 +50,22 @@ func add_body(character_id: String, is_bot: bool, display_name: String, spawn_in
 	body.health = tuning.max_health
 	bodies.append(body)
 	return body
+
+
+## Turns on floor painting. Call after adding bodies: each gets a starting splat.
+func enable_paint() -> void:
+	paint = SimPaint.new(layout, tuning.paint_cell_size)
+	for body: SimBody in bodies:
+		_paint_at(body)
+
+
+func coverage(body: SimBody) -> float:
+	return paint.coverage(body.id) if paint != null else 0.0
+
+
+## Seconds left in a timed (capture) match, or -1 when there is no limit.
+func time_left() -> float:
+	return maxf(0.0, time_limit - match_time) if time_limit > 0.0 else -1.0
 
 
 func get_body(id: int) -> SimBody:
@@ -81,6 +103,8 @@ func launch(body_id: int, direction: Vector2, power: float) -> bool:
 
 func step(dt: float) -> void:
 	time += dt
+	if running:
+		match_time += dt
 	var h: float = dt / SUBSTEPS
 	for _i: int in SUBSTEPS:
 		_integrate(h)
@@ -90,6 +114,7 @@ func step(dt: float) -> void:
 				_collide_static(body)
 	_update_rest()
 	_resolve_eliminations()
+	_check_time_limit()
 
 
 # --- Movement -----------------------------------------------------------------
@@ -106,6 +131,13 @@ func _integrate(h: float) -> void:
 		var new_speed: float = tuning.apply_slowdown(speed, h)
 		body.velocity = body.velocity / speed * new_speed
 		body.position += body.velocity * h
+		if paint != null:
+			_paint_at(body)
+
+
+func _paint_at(body: SimBody) -> void:
+	if paint != null and body.alive and not finished:
+		paint.stamp(body.id, body.position, body.radius * tuning.paint_width)
 
 
 func _update_rest() -> void:
@@ -275,6 +307,24 @@ func _resolve_eliminations() -> void:
 		if winner != null:
 			winner.placement = 1
 		match_over.emit(winner)
+
+
+## Capture mode: when time runs out, survivors are ranked by floor coverage.
+## A tie for the most coverage is a draw.
+func _check_time_limit() -> void:
+	if finished or not running or time_limit <= 0.0 or match_time < time_limit:
+		return
+	finished = true
+	running = false
+	var survivors: Array[SimBody] = alive_bodies()
+	survivors.sort_custom(func(x: SimBody, y: SimBody) -> bool: return coverage(x) > coverage(y))
+	for i: int in survivors.size():
+		survivors[i].placement = i + 1
+	winner = null
+	if survivors.size() == 1 or (survivors.size() > 1 and paint != null \
+			and paint.cells_owned(survivors[0].id) > paint.cells_owned(survivors[1].id)):
+		winner = survivors[0]
+	match_over.emit(winner)
 
 
 # --- Queries (used by aim preview and bots) ------------------------------------

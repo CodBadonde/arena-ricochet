@@ -45,6 +45,14 @@ extends Resource
 ## Damage from hitting walls, as a fraction of a same-speed character hit. 0 = off.
 @export var wall_damage: float = 0.0
 
+@export_group("Paint")
+## Width of the painted path, as a multiple of the token radius.
+@export var paint_width: float = 1.0
+## Size of one paint cell in world px. Smaller = smoother edges, more work.
+@export var paint_cell_size: float = 16.0
+## Length of a capture-mode match in seconds.
+@export var capture_time: float = 90.0
+
 @export_group("Feel")
 ## Seconds of freeze per 10 damage on big hits.
 @export var hit_stop: float = 0.03

@@ -22,6 +22,7 @@ var _content: Node2D
 var _tokens: Node2D
 var _camera: Camera2D
 var _fx: FxLayer
+var _paint_view: PaintView
 var _aim: AimView
 var _hud: MatchHud
 var _hitstop: float = 0.0
@@ -54,6 +55,8 @@ func _build() -> void:
 	bg.scale = layout.size / bg.texture.get_size()
 	_content.add_child(bg)
 
+	_paint_view = PaintView.new()
+	_content.add_child(_paint_view)
 	_tokens = Node2D.new()
 	_content.add_child(_tokens)
 	_aim = AimView.new()
@@ -78,6 +81,15 @@ func _build() -> void:
 		var b: SimBody = world.add_body(cid, true, CharacterRoster.display_name(cid), spawn_order[next_spawn])
 		next_spawn += 1
 		bots.append(BotBrain.new(world, b.id, _rng.randi()))
+
+	if not attract and GameSettings.paint_mode != GameSettings.PAINT_OFF:
+		world.enable_paint()
+		if GameSettings.paint_mode == GameSettings.PAINT_CAPTURE:
+			world.time_limit = GameSettings.tuning.capture_time
+		var paint_colors: Dictionary = {}
+		for b: SimBody in world.bodies:
+			paint_colors[b.id] = CharacterRoster.accent(b.character_id)
+		_paint_view.setup(world.paint, paint_colors)
 
 	for b: SimBody in world.bodies:
 		var v := TokenView.new()
@@ -290,4 +302,6 @@ func _on_eliminated(body: SimBody, by: SimBody) -> void:
 
 
 func _on_match_over(_winner: SimBody) -> void:
+	if _hud and world.time_limit > 0.0 and world.time_left() <= 0.0:
+		_hud.flash_message("TIME!", UiKit.ACCENT, 0.8)
 	_end_timer = 1.6 if not attract else 3.0

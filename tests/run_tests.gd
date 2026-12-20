@@ -14,6 +14,10 @@ func _initialize() -> void:
 	_test_no_tunnelling_at_max_speed()
 	_test_bot_match_finishes(ArenaLayout.arena_01())
 	_test_bot_match_finishes(ArenaLayout.arena_02())
+	_test_paint_mask(ArenaLayout.arena_01())
+	_test_paint_mask(ArenaLayout.arena_02())
+	_test_paint_trail_and_steal()
+	_test_capture_match_ends_on_time()
 	print("%d checks, %d failed" % [_count, _failures])
 	quit(1 if _failures > 0 else 0)
 
@@ -113,3 +117,61 @@ func _test_bot_match_finishes(layout: ArenaLayout) -> void:
 		elapsed += 1.0 / 60.0
 	_check(w.finished, "6-bot match on %s finishes (%.0f s)" % [layout.display_name, elapsed])
 	_check(w.winner != null and w.winner.placement == 1, "match has a winner")
+
+
+
+func _test_paint_mask(layout: ArenaLayout) -> void:
+	var paint := SimPaint.new(layout, 16.0)
+	var floor_share: float = float(paint.paintable_cells) / float(paint.owners.size())
+	_check(floor_share > 0.5 and floor_share < 0.98, "%s: %.0f%% of cells are paintable floor" % [layout.display_name, floor_share * 100.0])
+	var hub: Vector2 = layout.circles[0]["c"]
+	var hub_cell: int = int(hub.y / 16.0) * paint.columns + int(hub.x / 16.0)
+	_check(paint.owners[hub_cell] == SimPaint.BLOCKED, "%s: centre obstacle is not paintable" % layout.display_name)
+
+
+func _test_paint_trail_and_steal() -> void:
+	var w := _world(2)
+	w.enable_paint()
+	var a: SimBody = w.bodies[0]
+	var b: SimBody = w.bodies[1]
+	var start_a: float = w.coverage(a)
+	_check(start_a > 0.0, "spawn splat paints some floor (%.2f%%)" % (start_a * 100.0))
+	w.launch(a.id, Vector2.DOWN, 0.8)
+	_run(w, 6.0)
+	var after_a: float = w.coverage(a)
+	_check(after_a > start_a * 3.0, "travelling paints a trail (%.2f%% -> %.2f%%)" % [start_a * 100.0, after_a * 100.0])
+	# B drives straight over A's start position and takes cells
+	var before_b: int = w.paint.cells_owned(b.id)
+	var a_cells: int = w.paint.cells_owned(a.id)
+	w.paint.stamp(b.id, w.layout.spawns[0], 60.0)
+	_check(w.paint.cells_owned(a.id) < a_cells and w.paint.cells_owned(b.id) > before_b, "painting over a rival takes their cells")
+	var total: int = 0
+	for i: int in w.paint.owners.size():
+		if w.paint.owners[i] >= 0:
+			total += 1
+	_check(total == w.paint.cells_owned(a.id) + w.paint.cells_owned(b.id), "per-player cell counts match the grid")
+
+
+func _test_capture_match_ends_on_time() -> void:
+	var w := SimWorld.new(ArenaLayout.arena_02(), SimTuning.new())
+	var bots: Array[BotBrain] = []
+	for i: int in 4:
+		var b: SimBody = w.add_body(CharacterRoster.ids()[i], true, "B%d" % i, i)
+		bots.append(BotBrain.new(w, b.id, 99 + i))
+	w.tuning.damage_scale = 0.0  # nobody can be knocked out, so time must end it
+	w.enable_paint()
+	w.time_limit = 30.0
+	w.running = true
+	var elapsed: float = 0.0
+	while not w.finished and elapsed < 60.0:
+		for bot: BotBrain in bots:
+			bot.update(1.0 / 60.0)
+		w.step(1.0 / 60.0)
+		elapsed += 1.0 / 60.0
+	_check(w.finished and absf(elapsed - 30.0) < 0.1, "capture match ends when time runs out (%.1f s)" % elapsed)
+	var top: SimBody = w.winner
+	var ok: bool = top != null and top.placement == 1
+	for b: SimBody in w.bodies:
+		if ok and b != top:
+			ok = w.coverage(b) < w.coverage(top)
+	_check(ok, "winner has the most floor (%.1f%%)" % (w.coverage(top) * 100.0 if top else 0.0))

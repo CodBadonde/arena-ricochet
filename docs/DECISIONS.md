@@ -79,3 +79,10 @@ Template:
 ## D-011: First test build scope expanded beyond the bare prototype
 **Date:** 2026-12-20 · **Status:** Accepted · **Decided by:** Conor
 **Decision:** The first APK is a "full test build": main menu, character select (18), you vs AI (1 to 7 opponents, 3 skill levels), and an in-game physics settings screen so the feel can be tuned on the phone. Delivered as one PR covering issues #1 to #12 and #18, as an exception to one-PR-per-issue.
+
+## D-012: Floor paint and capture modes
+**Date:** 2026-12-20 · **Status:** Accepted (try it at prototype review, #13) · **Decided by:** Conor (feature), Claude (rules and details)
+**Context:** Conor asked for an option where a character's travelled path paints the floor in its colour, with a percentage-covered score, to encourage defensive play and arena capture (#20).
+**Decision:** A match option on character select with three settings. OFF (default, unchanged game). PAINT: trails paint the floor, live % per player, knockouts still decide the winner. CAPTURE: as PAINT, plus a match clock; at time up the survivor with the most floor wins. Painting over rival paint takes it. Paint lives in the simulation (`scripts/sim/sim_paint.gd`, a 16 px cell grid stamped every substep), so a server can own it later; `scripts/game/paint_view.gd` only draws it. New tuning values: `paint_width`, `paint_cell_size`, `capture_time` (paint width and capture length are on the settings screen).
+**Alternatives considered:** Paint as a pure score with no win condition (kept as PAINT, but alone it would not change how anyone plays). Paint only while a character is fast (more complex, harder to read). Paint fading over time (possible later tuning if the floor fills up too fast).
+**Consequences:** Capture adds a second way to win, which changes the game's goal, so it stays an option until Conor decides after playtesting whether it becomes a standard mode. Network sync (M2) will need to send paint changes (cell lists) as well as positions.
