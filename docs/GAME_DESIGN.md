@@ -85,7 +85,7 @@ Health is shown above each character and in a player status interface. A player 
 
 ### Characters
 
-18 characters from Conor's art (D-009): Rammer, Dash, Spike, Volt, Blaze, Frost, Toxic, Robo, Gravity, Boom, Shadow, Magnet, Champ, Saw, Quake, Spore, Tide, Void. All share the same stats for now; character-specific attributes come later.
+18 characters from Conor's art (D-009): Rammer, Dash, Spike, Volt, Blaze, Frost, Toxic, Robo, Gravity, Boom, Shadow, Magnet, Champ, Saw, Quake, Spore, Tide, Void. All share the same stats for now. Proposed stats and one signature ability per character: `docs/CHARACTERS.md` (D-017, awaiting Conor).
 
 ## 5. Multiplayer
 

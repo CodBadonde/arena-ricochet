@@ -19,6 +19,25 @@ Template:
 
 ---
 
+## 2026-12-20: Character roster draft (stats and abilities)
+**By:** Claude (Conor's main account) · **Milestone:** M1 · **PRs/Issues:** #27
+
+**Done**
+- New `docs/CHARACTERS.md`: all 18 characters with their token image, a role, four stats (Power, Speed, Weight, Toughness, 1 to 5, 12 points each) and one signature ability with cooldown, how to play it and how to beat it. Balance notes and open questions at the end.
+- Same content as a phone-friendly page for Conor: https://claude.ai/artifact/WyUsqSUHfY6qfZDG4yuoRJ (private to Conor).
+- Design proposal only, no code changed.
+
+**Decisions**
+- D-017 character stats and abilities: Proposed, awaiting Conor.
+
+**Next up**
+- Conor reviews the roster. Once approved: stats first (feed the stat card from PR #26 and the sim), then abilities in batches with bot support.
+
+**Blockers / questions for Conor**
+- The 5 questions at the end of `docs/CHARACTERS.md` (ability button placement, how abilities charge, show stats on select, build order, any swaps).
+
+---
+
 ## 2026-12-20: Ice arena, full screen, joystick aiming
 **By:** Claude (Conor's main account) · **Milestone:** M1 · **PRs/Issues:** #22
 

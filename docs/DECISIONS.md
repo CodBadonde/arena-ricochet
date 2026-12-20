@@ -102,3 +102,9 @@ Template:
 **Date:** 2026-12-20 · **Status:** Accepted · **Decided by:** Conor
 **Decision:** Aiming works as before (pull back, launch goes the opposite way, distance = power), but touching anywhere now spawns a visible joystick under the finger: base ring, knob that follows the finger up to the joystick radius, power arc, launch arrow and %. Drag is measured in screen units, so the joystick is the same size whatever the camera zoom. Default joystick radius 190 (setting "Joystick size", replaces "Drag for full power"), dead-zone 28.
 **Consequences:** Settings files now store only values the player changed, with a version number; old saved drag distances are dropped so the new joystick default applies.
+
+## D-017: Character stats and signature abilities
+**Date:** 2026-12-20 · **Status:** Proposed · **Decided by:** awaiting Conor
+**Context:** Conor asked for a draft of all 18 characters with stats and abilities (#27). Today every character has identical stats.
+**Proposal:** See `docs/CHARACTERS.md`. Four stats (Power, Speed, Weight, Toughness), 1 to 5 each, 12 points per character, mapped to damage dealt, launch speed, mass and max health. One signature ability per character on a single ability button that recharges on a 12 to 18 s timer (faster when dealing damage). Abilities never allow a launch before the character stops. All values go in the tuning resource (D-005).
+**Alternatives considered:** Stats only, no abilities (simpler, less identity); abilities charged only by hitting (more aggressive, harder for beginners).
