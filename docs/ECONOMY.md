@@ -1,0 +1,239 @@
+# Economy and progression plan
+
+> **Status: design draft for Conor to review (issue #29, decision D-019 Proposed).** Nothing here is built yet. All numbers are starting points to tune with real play data.
+
+This is the plan for how Arena Ricochet earns money and keeps players coming back, written for a competitive mobile PvP game that aims for the top-grossing charts **without being pay-to-win**.
+
+## The short version
+
+- **Two currencies.** **Coins** are earned by playing. **Gems** are bought with real money (plus a small free trickle).
+- **Characters:** 6 free at the start, 4 more free from the account level road, the other 8 unlocked with Coins (or Gems as a shortcut). A regular player can unlock every launch character in about 10 weeks without paying.
+- **Money buys looks and time, never power.** No upgrade levels, no stat boosts, no paid maps or modes, no loot boxes.
+- **What earns the money:** a monthly **Ricochet Pass** ($4.99, Plus $9.99), a **cosmetics shop** (skins, trails, KO effects, paint styles, borders, titles, emotes), **Gem packs**, and a one-time starter pack. Optional rewarded ads later.
+- **What keeps people playing:** daily and weekly challenges, achievements, per-character mastery, account level road, ranked seasons, and a "your main" card on the home screen.
+- **When:** a local, no-real-money version (Coins, unlocks, challenges, achievements) can be built now to test the feel. Real payments need online accounts (M2) and Play release builds (M3).
+
+## 1. Fairness rules (the line we never cross)
+
+Skill decides who wins. These rules hold for every feature below:
+
+1. **Money never changes a match.** No character levels, gear, boosts, extra health or ability charge for sale. A character bought today has the same stats as one earned in a month.
+2. **Every character can be earned by playing.** Including new ones on launch day: no character is ever paid-only. (Brawl Stars sold its Kaze brawler for $50 as the only way to get him in 2025; Supercell's own year review says the paid-only route, not the price, was the real problem.)
+3. **No loot boxes or paid random rewards.** Everything in the shop shows exactly what you get and the price. This avoids Brazil's ban on loot boxes for under-18s (in force from March 2026), Belgium's ban, and Google Play's odds-disclosure rules.
+4. **Every map and mode is free for everyone.** Selling maps would split players into separate queues and make matchmaking slower.
+5. **Honest selling.** No fake countdown timers, no "only 2 left", clear real-money prices, and a purchase confirmation every time.
+
+The one grey area is that characters have different stats (D-017 proposal). Selling them is still fair because the stats are balanced (12 points each, sidegrades not upgrades) and every one can be earned with Coins. If Conor would rather remove even that, see decision 1 at the end.
+
+## 2. Currencies
+
+| | **Coins** (soft) | **Gems** (hard) |
+|---|---|---|
+| How you get them | Every match, daily and weekly challenges, achievements, mastery, Pass, level road | Real money; small amounts from the Pass and achievements |
+| What they buy | Characters, some cosmetics (borders, titles, basic skins), challenge rerolls | Everything Coins buy (as a shortcut), premium skins and effects, bundles |
+| Cap | No cap, but match Coins cap at 600 a day so farming bots isn't worth it | None |
+
+Pass XP is a progress bar, not a currency: you can't spend it.
+
+Why only two: every extra currency (keys, tokens, credits, dust) makes the shop harder to read. Brawl Stars has spent years removing currencies for this reason. One "earned" and one "bought" currency is enough.
+
+### Earning Coins (starting numbers)
+
+| Source | Coins |
+|---|---|
+| Finish a match | 20 |
+| Each KO | 15 |
+| Win | 40 |
+| Top half of the field (not the winner) | 15 |
+| First win of the day | 100 |
+| Each daily challenge (3 a day) | 50 |
+| Weekly challenge set (all 5) | 600 |
+| Achievements | 50 to 500 each |
+
+An average match pays about 45 Coins. Simulated weekly earnings:
+
+| Player type | Plays | Coins a week | One Epic character (6,000) | All 8 Coin characters (45,000) |
+|---|---|---|---|---|
+| Casual | 4 matches, 4 days a week | ~1,300 | ~1 month | ~8 months |
+| Regular | 10 matches, 6 days a week | ~4,800 | ~9 days | ~9 to 10 weeks |
+| Grinder | 25 matches, 7 days a week | ~6,500 | ~6 days | ~7 weeks |
+
+The match cap keeps grinders from racing too far ahead; challenges are where most Coins come from, which rewards coming back every day rather than playing for 6 hours.
+
+### Gems
+
+Roughly 100 Gems = $1. Bigger packs give bonus Gems.
+
+| Pack | Price | Gems |
+|---|---|---|
+| Handful | $0.99 | 80 |
+| Pouch | $4.99 | 450 |
+| Bag | $9.99 | 950 |
+| Chest | $19.99 | 2,000 |
+| Vault | $49.99 | 5,200 |
+| Hoard | $99.99 | 11,000 |
+
+Free Gems: about 150 a month from the free Pass track and achievements, enough for one Rare skin, but **not** enough to buy the Pass with Gems (the Pass is sold for real money only, as Brawl Stars changed to in 2024; otherwise one purchase pays for every future Pass).
+
+## 3. Characters: what is locked and how to unlock
+
+18 launch characters, sorted into price groups. The groups only set the price; they are **not** power levels. Which character goes in which group is up to Conor (a first pass is below; the stat draft is in [CHARACTERS.md](CHARACTERS.md), PR #28).
+
+| How you get it | Count | Coins | Gems |
+|---|---|---|---|
+| Free from the start | 6 | – | – |
+| Free from the level road (levels 3, 6, 10, 15) | 4 | – | – |
+| Rare | 3 | 3,000 | 150 |
+| Epic | 3 | 6,000 | 300 |
+| Legendary | 2 | 9,000 | 450 |
+
+First-pass grouping (simple to play first, trickier ones later):
+
+- **Starter (6):** Robo, Rammer, Dash, Spike, Champ, Tide
+- **Level road (4):** Blaze, Frost, Saw, Quake
+- **Rare (3):** Volt, Toxic, Spore
+- **Epic (3):** Magnet, Gravity, Boom
+- **Legendary (2):** Shadow, Void
+
+Other ways in:
+- **Pass tier 25 (free track):** pick any locked Rare or Epic, or 2,000 Coins if you own them all.
+- **Free trial:** every locked character is playable in a weekly "rotation" (3 at a time) in unranked, so you can try before you save up.
+- **New characters after launch:** a free release event (challenges that unlock them in about 2 weeks of normal play), plus Gems for anyone who wants them now.
+
+## 4. What Gems and Coins buy (the shop)
+
+All cosmetic. Ideas that fit this game in particular:
+
+| Item | What it is | Typical price |
+|---|---|---|
+| **Character skins** | Redrawn token art (e.g. Frost "Ember", Robo "Gold Plated"); some animated | Rare 149 / Epic 299 / Legendary 599 Gems; some basic recolours 2,000 Coins |
+| **Launch trails** | What streams behind you in flight (sparks, bubbles, comet tail) | 99 to 249 Gems |
+| **Impact effects** | The burst when you hit someone (stars, confetti, lightning) | 149 to 299 Gems |
+| **KO effects** | What happens when you knock someone out (firework, ghost, shatter) | 199 to 399 Gems |
+| **Paint styles** | Patterns for Paint and Capture modes (stripes, splats, footprints), always in your own colour | 99 to 249 Gems |
+| **Avatar borders** | Frame around your picture in lobbies and results | 1,000 Coins to 299 Gems; best ones earned only |
+| **Titles** | Text under your name ("Bank Shot Artist") | Mostly earned from achievements and mastery; some in the Pass |
+| **Emotes / stickers** | Quick reactions in the lobby, on KO, on the results screen | 49 to 99 Gems |
+| **Player card banners** | Background of your profile card | 500 Coins to 149 Gems |
+| **Bundles** | Skin + trail + border at a discount | Usually 20 to 30% off |
+
+**Maps are not sold** (fairness rule 4). Instead: new arenas arrive free for everyone, seasonal arena variants (e.g. Ice Temple at night) appear in rotation, and arena-themed cosmetics (an Ice Temple trail, border and banner) can be sold alongside each new arena.
+
+**Shop layout:** a "Featured" slot (changes weekly), a "Daily deals" row of 4 items (changes each day), the full catalogue browsable at any time, and Gem packs. No timers on items in the main catalogue.
+
+**Starter pack:** one-time, $1.99: 300 Gems, an Epic character of your choice, and a starter border. Shown after the 5th match, not on first launch.
+
+## 5. Ricochet Pass (season pass)
+
+Most top-grossing mobile games run a pass (about 60% of the top 20% by 2022, per GameRefinery), and it is the most reliable money-maker for a skill game because players pay for rewards they earn by playing.
+
+- **Season length:** 30 days (one per month). Short passes sell more often and are fairer to late joiners.
+- **50 tiers**, earned with Pass XP from matches and challenges. A regular player finishes in about 3 weeks; a casual player reaches about tier 30.
+- **Free track:** Coins, one character pick at tier 25, a border, a few Gems, one emote.
+- **Premium track ($4.99):** a new themed skin at tier 1 (instant reward helps it sell), 3 more skins through the season, trails, effects, borders, titles, about 150 Gems in total, and an exclusive legendary skin at tier 50.
+- **Pass Plus ($9.99):** premium track + 10 tiers skipped + a colour variant of the tier-50 skin.
+- **After tier 50:** a bonus loop of 500 Coins every few tiers so keen players always have something to earn.
+- Pass skins come back in the shop about a year later at full price, so missing one is not permanent.
+- Each season has a theme (e.g. "Frostbite", "Neon Nights") tied to the new skins, arena variant and challenges.
+
+Pricing follows the Brawl Stars ladder ($3.48 Pass / $5.23 Plus in mid-2025) set slightly higher for a smaller game; tune with sales data.
+
+**Later idea: a monthly subscription ("Ricochet Club").** Since mid-2026 Google keeps only 10% of subscription payments versus 20% (plus a 5% billing fee) on one-off purchases for new installs in the US, UK and EU. A $4.99 a month subscription that includes the Pass and a daily Gem drip could therefore earn more per dollar. Test it after launch, not at launch.
+
+## 6. Daily and weekly challenges
+
+- **3 daily challenges**, new each day at local midnight. 50 Coins + 150 Pass XP each. One free reroll a day (more for 20 Gems).
+- **5 weekly challenges**, harder, new each Monday. 600 Coins + 1,000 Pass XP for the set.
+- **Login calendar:** 7-day loop of small rewards. Missing a day pauses it; it never resets to day 1 (no punishment for a day off).
+
+Example challenge pool, built from what the simulation already tracks:
+
+| Daily | Weekly |
+|---|---|
+| Win a match | Win 5 matches |
+| Get 3 KOs | Get 20 KOs |
+| Deal 500 damage | KO someone after bouncing off 2 walls |
+| Land a hit over 80% power | Win a Capture match with the most floor |
+| Paint 30% of the floor in one match | Win with 3 different characters |
+| Play 3 matches with a Speed 4+ character | Finish top half in 10 matches |
+| Bank a shot off a wall into an opponent | Win without taking more than 50 damage |
+
+## 7. Achievements
+
+Permanent goals with Bronze / Silver / Gold steps. Rewards are Coins, a few Gems, and **titles and borders you can't buy**, which is what makes them worth showing off. About 40 at launch in five groups:
+
+| Group | Examples (Bronze / Silver / Gold) | Top reward |
+|---|---|---|
+| **Combat** | KOs: 50 / 500 / 5,000 · Damage dealt: 10k / 100k / 1M · Biggest single hit: 40 / 60 / 80 | "Wrecking Ball" title |
+| **Trick shots** | Wall-bounce KOs: 10 / 100 / 1,000 · Triple-bounce hit · KO two players in one launch · KO someone while you have under 10 health | "Bank Shot Artist" title + border |
+| **Survival** | Wins: 10 / 100 / 1,000 · Win with full health · Win an 8-player match · Win 5 in a row | "Last One Standing" border |
+| **Paint** | Floor painted: 1k / 10k / 100k m² · Capture wins · Steal 50% of a rival's paint in one match | "Painter" title + paint style |
+| **Collector** | Own 10 / 15 / all characters · Reach mastery 5 with 5 characters · Complete a Pass | Animated border |
+
+Hidden achievements (e.g. "KO yourself into a wall at full speed and survive") add surprise.
+
+## 8. Character mastery and "your main"
+
+- Each character earns **mastery points** from matches with it (more for wins and KOs). 10 mastery levels.
+- Rewards: Coins at each level, a character title ("Rammer Veteran") at 5, a character-specific border at 8, and an **earned-only skin variant** at 10. These can't be bought, so a mastered character shows real time and skill.
+- **Home screen "main":** the home screen shows the player's main character: most played by default, with a toggle for best KO/death ratio or win rate (Conor's request). It shows mastery level, wins and best hit, built on the local stats from D-018 (PR #26).
+
+## 9. Account level road and ranked
+
+- **Account level:** every match gives account XP. Levels 1 to 30 form a "road" of rewards: the 4 free characters (levels 3, 6, 10, 15), Coins, a starter border, and unlocking Ranked at level 8. Front-loaded so new players unlock something nearly every session in week one (Supercell credit early-reward buffs on Brawl Stars' Trophy Road for better early retention).
+- **Ranked (M5):** a rating with leagues (Bronze to Champion). Ranked seasons match Pass seasons. End-of-season rewards are borders, titles and Coins only. Everyone plays with the same balanced stats.
+
+## 10. Ads (optional)
+
+If used, **rewarded ads only**, chosen by the player:
+- Watch an ad to double a match's Coins (up to 5 a day), or for a second challenge reroll.
+- **Never** forced ads between matches, never banners on screen during play.
+- Buying anything at all turns off the "double Coins" ad offer and gives the doubled Coins for free on the first 3 matches a day instead (rewards payers without ads).
+
+Rewarded ads earn useful money from the large majority of players who never pay, but they need consent screens (GDPR) and an ad SDK, so they can come after launch.
+
+## 11. How it gets built (phases)
+
+| Phase | When | What |
+|---|---|---|
+| **A. Local trial** | Can start now (M1/M4) | Coins earned and spent on the device, character locks, daily challenges, achievements, mastery, home-screen main. No real money. Lets Conor feel the loop. Wiped when accounts arrive. |
+| **B. Accounts** | With online play (M2) | Coins, Gems, unlocks and stats move to the server so they can't be edited on the phone. Backend choice (e.g. Nakama, which has wallets, purchase checking, leaderboards and a Godot client) is decided with the M2 networking decision. |
+| **C. Store launch** | With Play release builds (M3) | Google Play Billing (official Godot plugin), receipts checked on the server, Gem packs, starter pack, Pass, shop. Privacy policy, age rating, ads consent if ads are used. |
+| **D. Live game** | After launch (M5) | Monthly seasons, ranked, events, subscription test, price tests. |
+
+Tech rules for all phases:
+- Prices, rewards, challenge lists and shop rotation live in data files (and later remote config), not in code, so they can be tuned without an app update (same idea as D-005).
+- The simulation never knows about the economy (D-004). The match reports results; the economy layer turns them into rewards.
+- Once accounts exist, the server is the only source of truth for currency and unlocks.
+
+## 12. Numbers to watch
+
+| Metric | What it tells us |
+|---|---|
+| Day 1 / 7 / 30 retention | Whether people come back (the most important number) |
+| Matches per day per player | Whether challenges and the Pass drive play |
+| Payer conversion (% who ever pay) | Usually low single digits in F2P; the starter pack is aimed at this |
+| Pass purchase rate | The core earner |
+| Average revenue per daily user (ARPDAU) | Overall health |
+| Time to unlock each character | Whether the Coin prices feel fair |
+| Win rate by character, owned vs trial | Early warning if any paid character is too strong |
+
+## 13. Decisions for Conor
+
+1. **Should characters with different stats be sold?** Recommended: yes, as balanced sidegrades that are all earnable with Coins (this plan). Alternative: every character free, money only from cosmetics and the Pass (fairest, but less to sell).
+2. **Maps:** recommended free for everyone, with arena-themed cosmetics sold instead. (Conor suggested maps as a Gem purchase; that would split matchmaking.)
+3. **Loot boxes:** recommended none at all, direct purchase only.
+4. **Ads:** recommended rewarded ads only, after launch. Alternative: no ads.
+5. **Pass price:** recommended $4.99 / $9.99 a month, 50 tiers.
+6. **Starting roster:** 6 free + 4 from the level road + 8 to unlock. More free makes week one nicer; fewer gives more to sell.
+7. **Build Phase A now?** A no-real-money version of Coins, unlocks, challenges and achievements on the device, to test whether the loop feels good before online play exists.
+
+## Sources
+
+- Supercell, [2025 in review (Brawl Stars)](https://supercell.com/en/games/brawlstars/blog/community/2025-in-review-franks-blog-post): Kaze pricing backlash, Trophy Road early-reward buffs.
+- Supercell, [Incoming changes to the Brawl Pass](https://supercell.com/en/games/brawlstars/blog/news/incoming-changes-to-the-brawl-pass/): Pass no longer bought with Gems from 2024.
+- Sportskeeda, [Brawl Stars Season 40 Brawl Pass cost](https://www.sportskeeda.com/mobile-games/brawl-stars-season-40-brawl-pass-cost-rewards): $3.48 / $5.23 pricing, 50 tiers.
+- Deconstructor of Fun, [Battle passes analysis](https://deconstructoroffun.com/blog/2022/6/4/battle-passes-analysis): pricing, monthly seasons, free-Gem loop pitfall.
+- PocketGamer.biz, [GameRefinery: battle passes in top-grossing games](https://www.pocketgamer.biz/news/78958/gamerefinery-battle-pass-implementation-in-top-grossing-mobile-games/).
+- Google Play, [service fees (2026 changes)](https://support.google.com/googleplay/android-developer/answer/16954621) and [payments policy (loot box odds)](https://support.google.com/googleplay/android-developer/answer/9858738).
+- PC Gamer, [Brazil bans loot box sales to minors](https://www.pcgamer.com/gaming-industry/brazils-president-has-signed-a-ban-on-selling-loot-boxes-to-minors-as-part-of-a-larger-online-child-safety-law).
