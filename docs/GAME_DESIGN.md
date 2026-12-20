@@ -77,7 +77,7 @@ damage_b   = base * (1 - share_a) * defense_mult_b
 ```
 
 - `DAMAGE_EXPONENT > 1` rewards fast, direct hits disproportionately.
-- **Attacker vs victim:** each side's share is weighted by how fast the *other* side was moving into the hit (`attacker_advantage`, default 0.7), so the character doing the ramming takes much less damage. A full-power head-on hit on a still target does about 39 damage (of 100 health).
+- **Attacker vs victim:** each side's share is weighted by how fast the *other* side was moving into the hit (`attacker_advantage`, default 0.7), so the character doing the ramming takes much less damage. A full-power head-on hit on a still target does about 20 damage (of 100 health), so a knockout takes about five good hits (D-021, `damage_scale` 0.25; see [BALANCE.md](BALANCE.md)).
 - **Wall impacts:** no self-damage by default (`wall_damage` = 0, tunable).
 - All constants live in a single tuning resource so they can be adjusted without code changes.
 
@@ -105,7 +105,7 @@ Networking is deliberately deferred until the prototype is approved (see [ROADMA
 - Every player starts with the same health in a shared arena.
 - Play continues until one player remains.
 - The winner gets a victory screen and match statistics (damage dealt, hits landed, eliminations, biggest hit, launches).
-- **Draw rule:** if the last two players are eliminated by the same collision, the match is a draw.
+- **No draws (D-021):** if the last players are eliminated in the same instant (usually a mutual KO), the one with the most health left before going under survives on 1 HP; then most damage dealt, then most knockouts. Only an exact tie on all of these is a draw.
 - **Stalemate rule (TBD):** e.g. a shrinking arena or sudden death after N minutes.
 
 ### Floor paint option (D-012)
@@ -113,7 +113,7 @@ Networking is deliberately deferred until the prototype is approved (see [ROADMA
 Chosen on character select as **FLOOR PAINT: OFF / PAINT / CAPTURE** (off by default).
 
 - **PAINT:** every character paints the floor in its colour wherever it travels (trail width = token width, tunable). Driving over a rival's paint takes it. Each player's share of the paintable floor is shown live as a percentage under their health bar, with the leader marked TOP, and in the results table. Knockouts still decide the match.
-- **CAPTURE:** the same, plus a match clock (90 s by default, tunable). If more than one player is still in when time runs out, the survivor with the most floor wins (a tie is a draw); the rest are ranked by floor. Knocking everyone out still wins early. Knocked-out players' paint stays on the floor until someone paints over it.
+- **CAPTURE:** the same, plus a match clock (45 s by default, tunable; D-021). If more than one player is still in when time runs out, the survivor with the most floor wins (a floor tie goes to the one with more health); the rest are ranked by floor. Knocking everyone out still wins early. Knocked-out players' paint stays on the floor until someone paints over it.
 - Walls, obstacles and areas sealed inside them do not count as floor.
 - Bots know about paint: in PAINT they sometimes take a floor-grabbing shot instead of attacking, and in CAPTURE they do so more often.
 

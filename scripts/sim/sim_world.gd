@@ -289,6 +289,15 @@ func _resolve_eliminations() -> void:
 	if newly_out.is_empty():
 		return
 	var remaining: int = alive_bodies().size() - newly_out.size()
+	if remaining == 0:
+		# Everyone left went down in the same instant (usually a mutual KO in a
+		# head-on hit). No draws (D-021): the one with the most health left
+		# before going under, i.e. who took the smaller overkill, survives on 1 HP.
+		var saved: SimBody = _tiebreak(newly_out)
+		if saved != null:
+			saved.health = 1.0
+			newly_out.erase(saved)
+			remaining = 1
 	for body: SimBody in newly_out:
 		body.health = 0.0
 		body.alive = false
@@ -309,22 +318,48 @@ func _resolve_eliminations() -> void:
 		match_over.emit(winner)
 
 
-## Capture mode: when time runs out, survivors are ranked by floor coverage.
-## A tie for the most coverage is a draw.
+## Picks who survives a simultaneous final KO: highest health (smallest
+## overkill), then most damage dealt, then most eliminations. Null only if
+## the leaders are equal on all three, which is the one remaining draw.
+func _tiebreak(candidates: Array[SimBody]) -> SimBody:
+	var ranked: Array[SimBody] = candidates.duplicate()
+	ranked.sort_custom(_ranks_above)
+	if ranked.size() > 1 and not _ranks_above(ranked[0], ranked[1]):
+		return null
+	return ranked[0]
+
+
+func _ranks_above(x: SimBody, y: SimBody) -> bool:
+	if not is_equal_approx(x.health, y.health):
+		return x.health > y.health
+	if not is_equal_approx(x.damage_dealt, y.damage_dealt):
+		return x.damage_dealt > y.damage_dealt
+	return x.eliminations > y.eliminations
+
+
+## Capture mode: when time runs out, survivors are ranked by floor coverage,
+## then health. Only an exact tie on both is a draw.
 func _check_time_limit() -> void:
 	if finished or not running or time_limit <= 0.0 or match_time < time_limit:
 		return
 	finished = true
 	running = false
 	var survivors: Array[SimBody] = alive_bodies()
-	survivors.sort_custom(func(x: SimBody, y: SimBody) -> bool: return coverage(x) > coverage(y))
+	survivors.sort_custom(_capture_ranks_above)
 	for i: int in survivors.size():
 		survivors[i].placement = i + 1
 	winner = null
-	if survivors.size() == 1 or (survivors.size() > 1 and paint != null \
-			and paint.cells_owned(survivors[0].id) > paint.cells_owned(survivors[1].id)):
+	if survivors.size() == 1 or (survivors.size() > 1 and _capture_ranks_above(survivors[0], survivors[1])):
 		winner = survivors[0]
 	match_over.emit(winner)
+
+
+func _capture_ranks_above(x: SimBody, y: SimBody) -> bool:
+	var cx: int = paint.cells_owned(x.id) if paint != null else 0
+	var cy: int = paint.cells_owned(y.id) if paint != null else 0
+	if cx != cy:
+		return cx > cy
+	return x.health > y.health and not is_equal_approx(x.health, y.health)
 
 
 # --- Queries (used by aim preview and bots) ------------------------------------

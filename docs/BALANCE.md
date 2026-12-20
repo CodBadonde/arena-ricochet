@@ -1,0 +1,79 @@
+# Balance: match length, damage and draws
+
+How the damage and Capture defaults were chosen (D-021). Re-run any time the
+physics or damage tuning changes:
+
+```
+godot --headless --path . -s res://tests/balance_sim.gd -- 30 current   # shipped tuning, all arenas / bot levels / 2-4-8 players
+godot --headless --path . -s res://tests/balance_sim.gd -- 20 sweep     # damage_scale x damage_exponent grid
+godot --headless --path . -s res://tests/balance_sim.gd -- 20 capture   # when does Capture end by KO vs by the clock
+```
+
+All numbers are bots vs bots. Humans take longer to aim than bots, so real
+matches run somewhat longer. "Hits/KO" counts every hit of 1+ damage a knocked-out
+player took, including small knocks.
+
+## 2026-12-20: before (0.1.8 tuning: health 100, damage_scale 0.5)
+
+Normal bots, median match length: 15 to 17 s in 1v1, 21 to 26 s with 8 players.
+Hard bots 1v1: about 10 s. **Draws in 10 to 40% of matches**, all of them
+mutual KOs: the final two hit each other and both drop to 0 HP in the same
+collision (the attacker still takes ~15% of the hit).
+
+## Sweep (Normal bots, 20 matches per cell, health 100, draw tiebreak on)
+
+| damage_scale | exponent | median s 2p (Stone/Ice) | 4p | 8p | hits/KO |
+|---|---|---|---|---|---|
+| 0.50 | 1.5 | 18/17 | 21/24 | 25/27 | 9 |
+| 0.50 | 1.3 | 32/32 | 34/39 | 35/42 | 15 |
+| 0.35 | 1.5 | 26/27 | 30/32 | 35/39 | 13 |
+| 0.35 | 1.3 | 42/53 | 49/55 | 51/58 | 19 |
+| **0.25** | **1.5** | **38/43** | **39/45** | **45/49** | **17** |
+| 0.25 | 1.3 | 63/78 | 68/75 | 67/77 | 22 |
+| 0.20 | 1.5 | 43/56 | 50/59 | 52/65 | 18 |
+| 0.20 | 1.3 | 75/96 | 83/89 | 83/96 | 25 |
+
+Picked **damage_scale 0.25, exponent 1.5**: roughly 2.3x longer matches, while
+the exponent stays at 1.5 so a clean full-power hit is still worth far more than
+a glancing knock (skill stays rewarded). Health stays 100 so the bar reads as a
+percentage. A full-power head-on hit on a still target now does about 20 damage,
+so a KO takes about five good hits.
+
+## After (shipped: health 100, damage_scale 0.25, exponent 1.5), 30 matches per row
+
+| arena | bots | 2p median (p10-p90) | 4p | 8p | draws |
+|---|---|---|---|---|---|
+| Stone Ruins | Easy | 92 s (56-123) | 73 s | 74 s | 0% |
+| Stone Ruins | Normal | 35 s (25-42) | 40 s | 45 s | 0% |
+| Stone Ruins | Hard | 21 s (17-32) | 29 s | 30 s | 0% |
+| Ice Temple | Easy | 98 s (67-176) | 87 s | 89 s | 0% |
+| Ice Temple | Normal | 43 s (28-56) | 45 s | 50 s | 0% |
+| Ice Temple | Hard | 26 s (17-39) | 32 s | 36 s | 0% |
+
+Each player gets about 10 launches in a Normal match (was about 5).
+
+## Capture clock
+
+With the new damage, Capture with no clock ends by KO after a median of
+85 to 110 s (Normal bots) and 59 to 68 s (Hard). Share of matches the clock
+would decide:
+
+| bots | 30 s | 45 s | 60 s | 90 s (old) |
+|---|---|---|---|---|
+| Easy | 100% | 100% | 100% | 100% |
+| Normal | 100% | 95-100% | 90-100% | 30-65% |
+| Hard | 90-100% | 75-100% | 40-75% | 0-20% |
+
+Picked **45 s**: Capture becomes a short paint sprint where the floor almost
+always decides, and a KO-everyone win is still possible against strong
+players. 30 s gave bots only ~6 shots each, which felt too little to swing the
+floor.
+
+## Draw rule
+
+The match no longer ends in a draw when the last players go down together:
+the one with the most health left before going under (smallest overkill)
+survives on 1 HP. Because the attacker takes much less of a hit, this nearly
+always rewards whoever made the hit. Further ties: most damage dealt, then most
+knockouts. Capture's time-up ranking uses floor, then health. A draw is now
+only possible on an exact tie of all of these.
