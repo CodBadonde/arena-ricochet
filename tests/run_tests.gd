@@ -18,6 +18,7 @@ func _initialize() -> void:
 	_test_paint_mask(ArenaLayout.arena_02())
 	_test_paint_trail_and_steal()
 	_test_capture_match_ends_on_time()
+	_test_audio_assets()
 	print("%d checks, %d failed" % [_count, _failures])
 	quit(1 if _failures > 0 else 0)
 
@@ -175,3 +176,15 @@ func _test_capture_match_ends_on_time() -> void:
 		if ok and b != top:
 			ok = w.coverage(b) < w.coverage(top)
 	_check(ok, "winner has the most floor (%.1f%%)" % (w.coverage(top) * 100.0 if top else 0.0))
+
+
+func _test_audio_assets() -> void:
+	var sound: GDScript = load("res://scripts/autoload/sound.gd")
+	var names: Array[String] = []
+	names.append_array(sound.SFX_NAMES)
+	names.append_array(sound.MUSIC_NAMES)
+	var missing: Array[String] = []
+	for n: String in names:
+		if not load(sound.AUDIO_DIR + n + ".ogg") is AudioStream:
+			missing.append(n)
+	_check(missing.is_empty(), "all %d sounds load %s" % [names.size(), str(missing) if missing else ""])

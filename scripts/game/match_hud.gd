@@ -16,6 +16,7 @@ var _overlay: Control
 var _results_shown: bool = false
 var _player_out_shown: bool = false
 var _message_tween: Tween
+var _pause: Button
 
 
 func _ready() -> void:
@@ -34,6 +35,7 @@ func _ready() -> void:
 	_root.add_child(_status)
 
 	var pause := Button.new()
+	_pause = pause
 	pause.text = "II"
 	pause.custom_minimum_size = Vector2(96, 96)
 	UiKit.place(pause, Vector2(1.0, 0.0), Vector2(-124, 14), Vector2(100, 100))
@@ -201,62 +203,10 @@ func _show_player_out() -> void:
 
 func show_results() -> void:
 	_results_shown = true
-	var world: SimWorld = game.world
-	var p: SimBody = game.player
-	var box: VBoxContainer = _make_overlay(0.7)
-	var title_text: String = "DRAW"
-	var title_col: Color = UiKit.TEXT
-	if world.winner == p:
-		title_text = "VICTORY!"
-		title_col = UiKit.ACCENT
-	elif world.winner != null:
-		title_text = "%s WINS" % world.winner.display_name
-		title_col = CharacterRoster.accent(world.winner.character_id)
-	var title := UiKit.label(title_text, 76, title_col, 12)
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	box.add_child(title)
-	var sub_text: String = "You placed #%d of %d" % [maxi(p.placement, 1), world.bodies.size()]
-	if world.time_limit > 0.0 and world.time_left() <= 0.0:
-		sub_text = "Time up: most floor captured wins. " + sub_text
-	var sub := UiKit.label(sub_text, 32, UiKit.TEXT_DIM)
-	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	box.add_child(sub)
-
-	var with_paint: bool = world.paint != null
-	var headers: Array[String] = ["#", "PLAYER", "DAMAGE", "HITS", "KOs", "BIGGEST HIT"]
-	if with_paint:
-		headers.append("FLOOR")
-	var grid := GridContainer.new()
-	grid.columns = headers.size()
-	grid.add_theme_constant_override("h_separation", 34)
-	grid.add_theme_constant_override("v_separation", 6)
-	for h: String in headers:
-		grid.add_child(UiKit.label(h, 24, UiKit.TEXT_DIM))
-	var ranked: Array[SimBody] = world.bodies.duplicate()
-	ranked.sort_custom(func(a: SimBody, b: SimBody) -> bool:
-		return (a.placement if a.placement > 0 else 99) < (b.placement if b.placement > 0 else 99))
-	for b: SimBody in ranked:
-		var col: Color = UiKit.ACCENT if b == p else UiKit.TEXT
-		grid.add_child(UiKit.label(str(b.placement) if b.placement > 0 else "-", 28, col))
-		var who := HBoxContainer.new()
-		var icon := TextureRect.new()
-		icon.texture = CharacterRoster.texture(b.character_id)
-		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		icon.custom_minimum_size = Vector2(44, 44)
-		who.add_child(icon)
-		who.add_child(UiKit.label(("YOU (%s)" % CharacterRoster.display_name(b.character_id)) if b == p else b.display_name, 28, col))
-		grid.add_child(who)
-		grid.add_child(UiKit.label(str(roundi(b.damage_dealt)), 28, col))
-		grid.add_child(UiKit.label(str(b.hits_landed), 28, col))
-		grid.add_child(UiKit.label(str(b.eliminations), 28, col))
-		grid.add_child(UiKit.label(str(roundi(b.biggest_hit)), 28, col))
-		if with_paint:
-			grid.add_child(UiKit.label("%.1f%%" % (world.coverage(b) * 100.0), 28, col))
-	box.add_child(grid)
-
-	var buttons := HBoxContainer.new()
-	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
-	buttons.add_child(UiKit.button("REMATCH", func() -> void: game.exit_requested.emit("rematch"), 330))
-	buttons.add_child(UiKit.button("CHARACTERS", func() -> void: game.exit_requested.emit("select"), 330))
-	buttons.add_child(UiKit.button("MENU", func() -> void: game.exit_requested.emit("menu"), 330))
-	box.add_child(buttons)
+	_clear_overlay()
+	for c: CanvasItem in [_status, _feed, _timer, _hint, _pause, _center_label]:
+		c.hide()
+	var results := ResultsScreen.new(game.world, game.player)
+	results.choice_made.connect(func(target: String) -> void: game.exit_requested.emit(target))
+	_overlay = results
+	_root.add_child(results)

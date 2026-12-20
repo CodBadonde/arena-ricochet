@@ -17,6 +17,9 @@ boot_splash/show_image=false
 [autoload]
 
 GameSettings="*res://scripts/autoload/game_settings.gd"
+PlayerStats="*res://scripts/autoload/player_stats.gd"
+Sound="*res://scripts/autoload/sound.gd"
+Haptics="*res://scripts/autoload/haptics.gd"
 
 [display]
 
