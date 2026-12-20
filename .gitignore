@@ -1,0 +1,31 @@
+# Godot 4 project data (imported assets cache, editor state)
+.godot/
+
+# Godot-generated Android build template (re-installed from the editor)
+/android/
+
+# Export output
+/builds/
+/export/
+*.apk
+*.aab
+
+# Signing keys and credentials: never commit these
+*.keystore
+*.jks
+export_credentials.cfg
+
+# .NET / Mono (not used, GDScript only, kept for safety)
+.mono/
+data_*/
+mono_crash.*.json
+
+# Translations compiled by Godot
+*.translation
+
+# OS / editor noise
+.DS_Store
+Thumbs.db
+*.tmp
+.vscode/
+.idea/
