@@ -244,7 +244,7 @@ Checked against Brawl Stars and Clash Royale (Supercell), Stumble Guys (Scopely)
 | Power upgrades | Brawl Stars and Clash Royale sell levels and upgrades. Unite's stat-boosting held items were widely called pay-to-win. | **Deliberately not copied.** This is the biggest difference: we give up upgrade revenue to stay skill-based. |
 | Random rewards | Free daily drops for wins: Brawl Stars Starr Drops, Clash Royale Lucky Drops (replaced chests in 2025), Stumble Guys Stumble Drops. | *Added:* free Ricochet Drops for wins 1, 3 and 6, odds shown, never sold. |
 | Season pass | Brawl Stars Brawl Pass / Plus. Clash Royale Gold $5.99 / Diamond $11.99 (since 2023). Stumble Pass. All monthly-ish with about 50 tiers. | $4.99 / $9.99 a month, 50 tiers. Within the range for a newer game. |
-| Skin prices | Brawl Stars (Aug 2026): Epic 149, Mythic 199, Legendary 299 Gems, roughly $8 to $19 at its Gem rates. | *Raised* to about $3 / $6 / $10. Still cheaper while we have fewer players. |
+| Skin prices | Brawl Stars (Aug 2026): Epic 149, Mythic 199, Legendary 299 Gems, roughly $8 to $17 at its Gem pack rates. | *Raised* to about $3 / $6 / $10. Still cheaper while we have fewer players. |
 | Maps | None sell maps; all arenas are free. | Same. |
 | Ads | Supercell games: none. Stumble Guys' revenue was all purchases in 2022 reporting. | *Changed:* no ads at launch. |
 | New players | Brawl Stars starts with one brawler and unlocks more quickly; its early-reward buffs improved retention. | *Changed:* 4 to start, 6 more from levels 2 to 15. |
