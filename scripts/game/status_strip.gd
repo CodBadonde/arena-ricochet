@@ -1,0 +1,46 @@
+class_name StatusStrip
+extends Control
+## Row of player chips across the top of the screen: token, name and health.
+
+const CHIP_W: float = 196.0
+const CHIP_H: float = 70.0
+const GAP: float = 10.0
+
+var world: SimWorld
+var player: SimBody
+var _font: Font
+
+
+static func size_for(count: int) -> Vector2:
+	return Vector2(count * CHIP_W + (count - 1) * GAP, CHIP_H)
+
+
+func _ready() -> void:
+	_font = UiKit.font()
+
+
+func _draw() -> void:
+	var x: float = 0.0
+	for b: SimBody in world.bodies:
+		_draw_chip(Rect2(x, 0, CHIP_W, CHIP_H), b)
+		x += CHIP_W + GAP
+
+
+func _draw_chip(r: Rect2, b: SimBody) -> void:
+	var accent: Color = CharacterRoster.accent(b.character_id)
+	var alpha: float = 1.0 if b.alive else 0.4
+	var bg := Color(0.06, 0.08, 0.12, 0.82 * alpha + 0.1)
+	draw_rect(r, bg)
+	if b == player:
+		draw_rect(r, Color(UiKit.ACCENT, alpha), false, 3.0)
+	var icon := Rect2(r.position + Vector2(6, 6), Vector2(58, 58))
+	draw_texture_rect(CharacterRoster.texture(b.character_id), icon, false, Color(1, 1, 1, alpha))
+	var name_text: String = "YOU" if b == player else b.display_name
+	draw_string(_font, r.position + Vector2(72, 28), name_text, HORIZONTAL_ALIGNMENT_LEFT, CHIP_W - 80, 20, Color(accent, alpha))
+	var bar := Rect2(r.position + Vector2(72, 40), Vector2(CHIP_W - 84, 14))
+	draw_rect(bar, Color(0, 0, 0, 0.7))
+	var ratio: float = b.health_ratio()
+	draw_rect(Rect2(bar.position, Vector2(bar.size.x * ratio, bar.size.y)), Color(UiKit.health_color(ratio), alpha))
+	if not b.alive:
+		draw_line(icon.position, icon.end, UiKit.DANGER, 5.0, true)
+		draw_line(Vector2(icon.end.x, icon.position.y), Vector2(icon.position.x, icon.end.y), UiKit.DANGER, 5.0, true)
