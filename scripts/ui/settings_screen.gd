@@ -27,7 +27,7 @@ func _ready() -> void:
 	col.add_theme_constant_override("separation", 16)
 	panel.add_child(col)
 
-	var title := UiKit.label("PHYSICS SETTINGS", 54, UiKit.ACCENT, 10)
+	var title := UiKit.label("SETTINGS", 54, UiKit.ACCENT, 10)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	col.add_child(title)
 	var sub := UiKit.label("Changes apply instantly and are saved on this device. Highlighted values differ from the defaults.", 24, UiKit.TEXT_DIM)
@@ -43,6 +43,16 @@ func _ready() -> void:
 	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	list.add_theme_constant_override("separation", 6)
 	scroll.add_child(list)
+
+	list.add_child(_section("SOUND & VIBRATION"))
+	list.add_child(_pref_slider("Music volume", "music_volume", 0.0, 1.0))
+	list.add_child(_pref_slider("Sound effects volume", "sfx_volume", 0.0, 1.0))
+	list.add_child(_make_check("vibration", "Vibration", func() -> bool: return GameSettings.vibration,
+		func(v: bool) -> void:
+			GameSettings.vibration = v
+			if v:
+				Haptics.pulse(40, 0.8)))
+	list.add_child(_pref_slider("Vibration strength", "vibration_strength", 0.1, 1.0))
 
 	for row: Dictionary in GameSettings.TUNING_UI:
 		if row.has("section"):
@@ -66,9 +76,49 @@ func _ready() -> void:
 	var footer := HBoxContainer.new()
 	footer.alignment = BoxContainer.ALIGNMENT_CENTER
 	footer.add_child(UiKit.button("RESET TO DEFAULTS", _reset, 460))
-	footer.add_child(UiKit.button("DONE", func() -> void: closed.emit(), 300))
+	footer.add_child(UiKit.with_sound(UiKit.primary_button("DONE", func() -> void: closed.emit(), 300), ""))
 	col.add_child(footer)
 	_refresh_all()
+
+
+func _section(text: String) -> Label:
+	var h := UiKit.label(text, 30, UiKit.ACCENT_2)
+	h.custom_minimum_size.y = 64
+	h.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+	return h
+
+
+## Slider for a sound/vibration preference (a GameSettings property, 0..1 shown as %).
+func _pref_slider(text: String, prop: String, lo: float, hi: float) -> Control:
+	var line := HBoxContainer.new()
+	line.custom_minimum_size.y = 74
+	var caption := UiKit.label(text, 30)
+	caption.custom_minimum_size.x = 470
+	caption.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	line.add_child(caption)
+	var slider := HSlider.new()
+	slider.min_value = lo
+	slider.max_value = hi
+	slider.step = 0.05
+	slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	slider.size_flags_vertical = Control.SIZE_FILL
+	slider.custom_minimum_size.y = 64
+	slider.value = float(GameSettings.get(prop))
+	line.add_child(slider)
+	var value := UiKit.label("%d%%" % roundi(slider.value * 100.0), 30)
+	value.custom_minimum_size.x = 150
+	value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	value.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	line.add_child(value)
+	slider.value_changed.connect(func(v: float) -> void:
+		GameSettings.set(prop, v)
+		value.text = "%d%%" % roundi(v * 100.0)
+		Sound.apply_volumes()
+		if prop == "sfx_volume":
+			Sound.play("ui_click")
+		elif prop == "vibration_strength":
+			Haptics.pulse(30, 0.7))
+	return line
 
 
 func _make_slider(row: Dictionary) -> Control:

@@ -54,13 +54,15 @@ Scope:
 
 **Exit criteria:** signed release build installed from the Play internal testing track.
 
-## M4: Arenas and presentation ⏳
+## M4: Arenas and presentation 🔄
+
+Started early at Conor's request (premium feel): SFX, music, haptics, screen transitions and the menu/select/results UI pass are in (#24, #25). Arenas, traps and character identity are still to do.
 
 - Modular tile set and arena authoring workflow
 - 3+ visually distinct arenas designed for ricochets
-- Physics obstacles, character art, VFX, SFX and music
+- Physics obstacles, character art, VFX, SFX and music (VFX, SFX, music done: #24)
 - Traps and hazards (art for 9 ready, #19)
-- Menus and UI art pass
+- Menus and UI art pass (done: #25)
 
 **Exit criteria:** 3 polished arenas, consistent art direction, audio in place.
 

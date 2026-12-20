@@ -1,12 +1,16 @@
 class_name MainMenu
 extends Node
 ## Title screen. Bots battle in the background (attract mode) behind the menu.
+## Left: logo and buttons. Right: the player's current fighter and their record.
 
 signal start_pressed
 signal settings_pressed
 signal quit_pressed
 
-var _title: Label
+var _logo: Control
+var _logo_top: Label
+var _logo_bottom: Label
+var _t: float = 0.0
 
 
 func _ready() -> void:
@@ -20,44 +24,133 @@ func _ready() -> void:
 	var root: Control = UiKit.full_rect(Control.new())
 	root.theme = UiKit.theme()
 	ui.add_child(root)
-	root.add_child(UiKit.dim_layer(0.55))
 
-	var center := CenterContainer.new()
-	UiKit.full_rect(center)
-	root.add_child(center)
-	var box := VBoxContainer.new()
-	box.alignment = BoxContainer.ALIGNMENT_CENTER
-	box.add_theme_constant_override("separation", 22)
-	center.add_child(box)
+	# Dark wash on the left for the logo and buttons, lighter on the right so the
+	# battle stays visible, and a soft fade at the bottom.
+	root.add_child(UiKit.dim_layer(0.25))
+	var side_shade := TextureRect.new()
+	side_shade.texture = UiKit.gradient_texture(
+		[Color(UiKit.BG, 0.94), Color(UiKit.BG, 0.75), Color(UiKit.BG, 0.0)], [0.0, 0.42, 0.75], true)
+	side_shade.stretch_mode = TextureRect.STRETCH_SCALE
+	side_shade.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	side_shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	UiKit.full_rect(side_shade)
+	root.add_child(side_shade)
+	var bottom_shade := TextureRect.new()
+	bottom_shade.texture = UiKit.gradient_texture([Color(UiKit.BG, 0.0), Color(UiKit.BG, 0.85)], [0.55, 1.0])
+	bottom_shade.stretch_mode = TextureRect.STRETCH_SCALE
+	bottom_shade.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	bottom_shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	UiKit.full_rect(bottom_shade)
+	root.add_child(bottom_shade)
 
-	_title = UiKit.label("ARENA RICOCHET", 128, UiKit.ACCENT, 28)
-	_title.add_theme_color_override("font_outline_color", Color("2a1300"))
-	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	box.add_child(_title)
-	var sub := UiKit.label("DRAG  •  LAUNCH  •  RICOCHET  •  SURVIVE", 30, UiKit.ACCENT_2, 8)
-	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	box.add_child(sub)
-	var spacer := Control.new()
-	spacer.custom_minimum_size = Vector2(0, 30)
-	box.add_child(spacer)
+	# Left column: logo + buttons
+	var col := VBoxContainer.new()
+	col.alignment = BoxContainer.ALIGNMENT_CENTER
+	col.add_theme_constant_override("separation", 22)
+	col.anchor_top = 0.0
+	col.anchor_bottom = 1.0
+	col.offset_left = 120
+	col.offset_right = 900
+	root.add_child(col)
 
-	for entry: Array in [
-		["NEW GAME", func() -> void: start_pressed.emit()],
-		["SETTINGS", func() -> void: settings_pressed.emit()],
-		["QUIT", func() -> void: quit_pressed.emit()],
-	]:
-		var b: Button = UiKit.button(entry[0], entry[1], 480)
-		b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-		box.add_child(b)
+	_logo = VBoxContainer.new()
+	_logo.add_theme_constant_override("separation", -34)
+	col.add_child(_logo)
+	_logo_top = UiKit.label("ARENA", 120, UiKit.TEXT, 26)
+	_logo_top.add_theme_color_override("font_outline_color", Color("0b0f16"))
+	_logo.add_child(_logo_top)
+	_logo_bottom = UiKit.label("RICOCHET", 150, UiKit.ACCENT, 30)
+	_logo_bottom.add_theme_color_override("font_outline_color", Color("2a1300"))
+	_logo_bottom.add_theme_color_override("font_shadow_color", Color(UiKit.ACCENT.darkened(0.6), 0.9))
+	_logo_bottom.add_theme_constant_override("shadow_offset_y", 10)
+	_logo_bottom.add_theme_constant_override("shadow_offset_x", 0)
+	_logo.add_child(_logo_bottom)
+	var sub := UiKit.label("AIM  •  LAUNCH  •  RICOCHET  •  SURVIVE", 28, UiKit.ACCENT_2, 8)
+	col.add_child(sub)
 
-	var version := UiKit.label("Test build %s" % ProjectSettings.get_setting("application/config/version", "0.1"), 24, UiKit.TEXT_DIM)
-	UiKit.place(version, Vector2(1, 1), Vector2(-360, -60), Vector2(330, 40))
+	var gap := Control.new()
+	gap.custom_minimum_size = Vector2(0, 26)
+	col.add_child(gap)
+
+	var play: Button = UiKit.primary_button("PLAY", func() -> void: start_pressed.emit(), 560)
+	play.custom_minimum_size.y = 128
+	play.add_theme_font_size_override("font_size", 58)
+	play.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	col.add_child(play)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 20)
+	var settings: Button = UiKit.button("SETTINGS", func() -> void: settings_pressed.emit(), 300)
+	var quit: Button = UiKit.with_sound(UiKit.button("QUIT", func() -> void: quit_pressed.emit(), 240), "ui_back")
+	row.add_child(settings)
+	row.add_child(quit)
+	col.add_child(row)
+
+	# Right: your fighter
+	var fighter := _fighter_card()
+	UiKit.place(fighter, Vector2(1.0, 0.5), Vector2(-620, -330), Vector2(520, 640))
+	root.add_child(fighter)
+
+	var version := UiKit.label("Test build %s" % ProjectSettings.get_setting("application/config/version", "0.1"), 22, UiKit.TEXT_DIM)
+	UiKit.place(version, Vector2(1, 1), Vector2(-360, -56), Vector2(330, 40))
 	version.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	root.add_child(version)
 
+	# Entrance: logo drops in, then the rest slides in one after another
+	UiKit.animate_in(_logo, 0.05, Vector2(0, -80), 0.6)
+	UiKit.animate_in(sub, 0.25, Vector2(-60, 0))
+	UiKit.animate_in(play, 0.35, Vector2(-120, 0))
+	UiKit.animate_in(row, 0.45, Vector2(-120, 0))
+	UiKit.animate_in(fighter, 0.4, Vector2(120, 0), 0.55)
 
-func _process(_delta: float) -> void:
-	var t: float = Time.get_ticks_msec() / 1000.0
-	_title.pivot_offset = _title.size / 2.0
-	_title.rotation = sin(t * 1.3) * 0.015
-	_title.scale = Vector2.ONE * (1.0 + 0.02 * sin(t * 2.1))
+
+func _fighter_card() -> Control:
+	var id: String = GameSettings.player_character
+	var accent: Color = CharacterRoster.accent(id)
+	var card := PanelContainer.new()
+	card.add_theme_stylebox_override("panel", UiKit.panel_box(accent, 0.72))
+	var box := VBoxContainer.new()
+	box.alignment = BoxContainer.ALIGNMENT_CENTER
+	box.add_theme_constant_override("separation", 6)
+	card.add_child(box)
+	var head := UiKit.label("YOUR FIGHTER", 24, UiKit.TEXT_DIM)
+	head.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(head)
+	var preview := TokenPreview.new()
+	preview.custom_minimum_size = Vector2(340, 340)
+	preview.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	preview.set_character(id)
+	box.add_child(preview)
+	var name_label := UiKit.label(CharacterRoster.display_name(id), 60, accent, 12)
+	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(name_label)
+	var tag := UiKit.label(CharacterRoster.tagline(id), 24, UiKit.TEXT)
+	tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(tag)
+
+	var totals: Dictionary = PlayerStats.totals()
+	var stats := HBoxContainer.new()
+	stats.alignment = BoxContainer.ALIGNMENT_CENTER
+	stats.add_theme_constant_override("separation", 34)
+	for entry: Array in [["MATCHES", totals["matches"]], ["WINS", totals["wins"]], ["KOs", totals["kos"]]]:
+		var cell := VBoxContainer.new()
+		cell.add_theme_constant_override("separation", -4)
+		var v := UiKit.label(str(entry[1]), 40, UiKit.TEXT)
+		v.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		cell.add_child(v)
+		var k := UiKit.label(entry[0], 18, UiKit.TEXT_DIM)
+		k.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		cell.add_child(k)
+		stats.add_child(cell)
+	box.add_child(stats)
+	return card
+
+
+func _process(delta: float) -> void:
+	_t += delta
+	# Gentle idle motion on the logo
+	_logo_bottom.pivot_offset = _logo_bottom.size / 2.0
+	_logo_bottom.rotation = sin(_t * 1.3) * 0.012
+	_logo_bottom.scale = Vector2.ONE * (1.0 + 0.018 * sin(_t * 2.1))
+	var glow: float = 0.5 + 0.5 * sin(_t * 2.4)
+	_logo_bottom.add_theme_color_override("font_color", UiKit.ACCENT.lerp(Color("fff1c4"), glow * 0.25))

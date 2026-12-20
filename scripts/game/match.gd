@@ -30,6 +30,12 @@ var _hud: MatchHud
 var _hitstop: float = 0.0
 var _slowmo: float = 0.0
 var _trauma: float = 0.0
+## Directional camera kick (decays quickly) and zoom punch on big impacts.
+var _kick: Vector2 = Vector2.ZERO
+var _zoom_punch: float = 0.0
+var _flash: ColorRect
+var _aim_step: int = 0
+var _last_count: int = -1
 var _countdown: float = 0.0
 var _aim_touch: int = -1
 var _end_timer: float = -1.0
@@ -121,6 +127,11 @@ func _build() -> void:
 		_hud = MatchHud.new()
 		_hud.game = self
 		add_child(_hud)
+		_flash = ColorRect.new()
+		_flash.color = Color(1, 1, 1, 0)
+		_flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		UiKit.full_rect(_flash)
+		_hud.add_child(_flash)
 
 
 func _teardown() -> void:
@@ -128,6 +139,7 @@ func _teardown() -> void:
 		if child != null:
 			child.queue_free()
 	_hud = null
+	_flash = null
 	_joystick_layer = null
 	_joystick = null
 	views.clear()
@@ -136,6 +148,9 @@ func _teardown() -> void:
 	_end_timer = -1.0
 	_hitstop = 0.0
 	_slowmo = 0.0
+	_kick = Vector2.ZERO
+	_zoom_punch = 0.0
+	_last_count = -1
 	paused = false
 	_aim_touch = -1
 
@@ -165,8 +180,14 @@ func _physics_process(delta: float) -> void:
 			world.running = true
 			if _hud:
 				_hud.flash_message("GO!", UiKit.ACCENT)
+				Sound.play("go")
+				Haptics.pulse(40, 0.7)
 		elif _hud:
-			_hud.set_countdown(ceili(_countdown - 0.2))
+			var count: int = maxi(ceili(_countdown - 0.2), 1)
+			if count != _last_count:
+				_last_count = count
+				Sound.play("count", 0.9, 1.0 + (3 - count) * 0.06)
+			_hud.set_countdown(count)
 	for bot: BotBrain in bots:
 		bot.update(dt)
 	world.step(dt)
@@ -182,8 +203,14 @@ func _physics_process(delta: float) -> void:
 func _process(delta: float) -> void:
 	_fit_camera()
 	_trauma = maxf(0.0, _trauma - delta * 1.8)
-	var shake: float = _trauma * _trauma * 30.0 * GameSettings.tuning.screen_shake
-	_camera.offset = Vector2(_rng.randf_range(-1, 1), _rng.randf_range(-1, 1)) * shake
+	var feel: float = GameSettings.tuning.screen_shake
+	var shake: float = _trauma * _trauma * 30.0 * feel
+	_kick = _kick.lerp(Vector2.ZERO, minf(1.0, delta * 14.0))
+	_zoom_punch = lerpf(_zoom_punch, 0.0, minf(1.0, delta * 9.0))
+	_camera.offset = Vector2(_rng.randf_range(-1, 1), _rng.randf_range(-1, 1)) * shake + _kick * feel
+	_camera.zoom *= 1.0 + _zoom_punch * feel
+	if _flash != null and _flash.color.a > 0.0:
+		_flash.color.a = maxf(0.0, _flash.color.a - delta * 2.5)
 
 
 ## Full screen: zoom so the arena covers the whole screen on any aspect ratio.
@@ -245,6 +272,12 @@ func _update_aim() -> void:
 	_joystick.can_fire = _aim.can_fire
 	var v: TokenView = views[player.id]
 	v.set_aim(_aim.dir, _aim.power if (_aim.can_fire and not _aim.cancelled) else 0.0)
+	# Rising tick (and a light buzz) each time power crosses a quarter
+	var step: int = 0 if (_aim.cancelled or not _aim.can_fire) else floori(_aim.power * 4.0 + 0.001)
+	if step > _aim_step:
+		Sound.play("aim_tick", 0.5, 0.9 + 0.18 * step)
+		Haptics.tick()
+	_aim_step = step
 
 
 func _release_aim() -> void:
@@ -255,6 +288,7 @@ func _release_aim() -> void:
 
 func _cancel_aim() -> void:
 	_aim_touch = -1
+	_aim_step = 0
 	_aim.active = false
 	if _joystick != null:
 		_joystick.hide_stick()
@@ -264,18 +298,33 @@ func _cancel_aim() -> void:
 
 func set_paused(value: bool) -> void:
 	paused = value
+	Sound.duck(paused)
 	if paused:
 		_cancel_aim()
+
+
+## Player-facing effects (sound, vibration) only for real matches, not the menu backdrop.
+func _feedback_on() -> bool:
+	return not attract
 
 
 # --- Simulation events → presentation --------------------------------------------
 
 func _on_launched(body: SimBody) -> void:
 	(views[body.id] as TokenView).on_launched()
+	var power: float = body.speed() / maxf(1.0, world.tuning.max_launch_speed)
+	_fx.launch_puff(body.position, body.velocity.normalized(), power, CharacterRoster.accent(body.character_id))
+	if not _feedback_on():
+		return
 	if body == player:
 		_trauma = maxf(_trauma, 0.15)
+		_kick -= body.velocity.normalized() * 14.0 * power
+		Sound.play("launch", 0.6 + 0.5 * power, 0.85 + 0.35 * power)
+		Haptics.launch(power)
 		if _hud:
 			_hud.on_player_launched()
+	else:
+		Sound.play_varied("launch", 0.25 + 0.25 * power, 0.95 + 0.2 * power)
 
 
 func _on_impact(a: SimBody, b: SimBody, point: Vector2, speed: float, dmg_a: float, dmg_b: float) -> void:
@@ -289,10 +338,23 @@ func _on_impact(a: SimBody, b: SimBody, point: Vector2, speed: float, dmg_a: flo
 	_damage_popup(a, dmg_a)
 	_damage_popup(b, dmg_b)
 	var total: float = dmg_a + dmg_b
+	var involves_player: bool = a == player or b == player
 	if total > 0.5:
 		_hitstop = maxf(_hitstop, minf(t.hit_stop * total / 10.0, 0.14))
-		var involves_player: bool = a == player or b == player
 		_trauma = minf(1.0, _trauma + strength * (0.7 if involves_player else 0.35))
+		if involves_player:
+			var away: Vector2 = -n if a == player else n
+			_kick += away * 26.0 * strength
+			_zoom_punch = maxf(_zoom_punch, 0.04 * clampf(strength * 1.5, 0.0, 1.0))
+	if not _feedback_on() or speed < 60.0:
+		return
+	var vol: float = clampf(0.25 + strength * 0.9, 0.2, 1.0) * (1.0 if involves_player else 0.7)
+	if strength > 0.45 or total > 18.0:
+		Sound.play_varied("hit_heavy", vol, 1.0 - strength * 0.1, 0.06)
+	else:
+		Sound.play_varied("hit_light", vol, 1.05, 0.1)
+	if involves_player:
+		Haptics.hit(strength)
 
 
 func _damage_popup(body: SimBody, amount: float) -> void:
@@ -304,13 +366,20 @@ func _damage_popup(body: SimBody, amount: float) -> void:
 
 func _on_wall_hit(body: SimBody, point: Vector2, _normal: Vector2, speed: float, bumper: bool) -> void:
 	var strength: float = speed / maxf(1.0, world.tuning.max_launch_speed)
-	_fx.dust(point, strength)
+	_fx.dust(point, strength, _normal)
 	if bumper and speed > 200.0:
 		for hub: Dictionary in layout.circles:
 			if hub["bumper"] and point.distance_to(hub["c"]) < float(hub["r"]) + 20.0:
 				_fx.ring(hub["c"], UiKit.ACCENT_2, float(hub["r"]), float(hub["r"]) + 60.0, 0.35, 10.0)
 		_trauma = minf(1.0, _trauma + 0.1)
 	(views[body.id] as TokenView).on_impact(_normal, strength * 0.6, false)
+	if not _feedback_on() or speed < 120.0:
+		return
+	var mine: bool = body == player
+	var vol: float = clampf(0.15 + strength * 0.7, 0.1, 0.8) * (1.0 if mine else 0.55)
+	Sound.play_varied("bumper" if bumper else "wall", vol, 1.0 + (0.0 if bumper else 0.2 - strength * 0.3))
+	if mine and strength > 0.25:
+		Haptics.pulse(int(10 + 25 * strength), 0.3 + 0.4 * strength)
 
 
 func _on_eliminated(body: SimBody, by: SimBody) -> void:
@@ -322,9 +391,19 @@ func _on_eliminated(body: SimBody, by: SimBody) -> void:
 		_hud.on_eliminated(body, by)
 	if body == player:
 		_cancel_aim()
+	if not _feedback_on():
+		return
+	Sound.play("ko", 1.0 if (body == player or by == player) else 0.75)
+	_zoom_punch = maxf(_zoom_punch, 0.06)
+	if _flash != null:
+		_flash.color = Color(CharacterRoster.accent(body.character_id).lightened(0.6), 0.35 if by == player or body == player else 0.18)
+	if body == player or by == player:
+		Haptics.knockout()
 
 
-func _on_match_over(_winner: SimBody) -> void:
+func _on_match_over(winner: SimBody) -> void:
 	if _hud and world.time_limit > 0.0 and world.time_left() <= 0.0:
 		_hud.flash_message("TIME!", UiKit.ACCENT, 0.8)
 	_end_timer = 1.6 if not attract else 3.0
+	if not attract and player != null:
+		PlayerStats.record_match(player, winner == player)

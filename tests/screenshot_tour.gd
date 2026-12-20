@@ -47,6 +47,8 @@ func _run() -> void:
 	await _wait(3.0)
 	await _shot("01_menu")
 	_main.show_select()
+	await _wait(0.22)
+	await _shot("01b_transition")
 	await _wait(1.0)
 	await _shot("02_character_select")
 	_main.open_settings()
@@ -80,7 +82,7 @@ func _run() -> void:
 	for b: SimBody in game.world.bodies:
 		if b != p:
 			b.health = 0.0
-	await _wait(2.5)
+	await _wait(4.5)
 	await _shot("08_results")
 	# Capture mode (floor paint) on the other arena
 	GameSettings.paint_mode = GameSettings.PAINT_CAPTURE
@@ -94,7 +96,7 @@ func _run() -> void:
 	await _shot("10_capture_midgame")
 	game = _main.current_screen()
 	game.world.time_limit = game.world.match_time + 0.1
-	await _wait(3.0)
+	await _wait(4.5)
 	await _shot("11_capture_results")
 	GameSettings.paint_mode = GameSettings.PAINT_OFF
 	get_tree().quit()
