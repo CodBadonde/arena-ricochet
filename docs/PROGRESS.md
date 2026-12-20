@@ -19,6 +19,24 @@ Template:
 
 ---
 
+## 2026-12-20: Economy plan approved and checked against top games
+**By:** Claude (Conor's main account) · **Milestone:** M5 (planning) · **PRs/Issues:** #29
+
+**Done**
+- Conor approved the 7 economy decisions and asked for a check against top games. Compared with Brawl Stars, Clash Royale, Stumble Guys and Pokémon Unite; added the comparison to `docs/ECONOMY.md` (section 14).
+- Four changes: free daily Ricochet Drops (odds shown, never sold), no ads at launch, 4 starter + 6 level-road characters, higher premium skin prices.
+
+**Decisions**
+- D-020 marked Accepted; D-023 records the changes.
+
+**Next up**
+- Phase A: a no-real-money version on the device (Coins, character locks, daily challenges, Drops, achievements).
+
+**Blockers / questions for Conor**
+- None.
+
+---
+
 ## 2026-12-20: Character roster draft (stats and abilities)
 **By:** Claude (Conor's main account) · **Milestone:** M1 · **PRs/Issues:** #27
 
