@@ -105,7 +105,17 @@ func _ready() -> void:
 
 
 func _fighter_card() -> Control:
-	var id: String = GameSettings.player_character
+	# Feature the player's main (most played) character; before any match is
+	# played, show the selected fighter instead.
+	var main_id: String = PlayerStats.most_played()
+	var best_id: String = PlayerStats.best_kd()
+	var heading: String = "YOUR MAIN  •  MOST PLAYED"
+	if main_id == "":
+		main_id = GameSettings.player_character
+		heading = "YOUR FIGHTER"
+	elif best_id == main_id:
+		heading = "YOUR MAIN  •  BEST K/D"
+	var id: String = main_id
 	var accent: Color = CharacterRoster.accent(id)
 	var card := PanelContainer.new()
 	card.add_theme_stylebox_override("panel", UiKit.panel_box(accent, 0.72))
@@ -113,11 +123,11 @@ func _fighter_card() -> Control:
 	box.alignment = BoxContainer.ALIGNMENT_CENTER
 	box.add_theme_constant_override("separation", 6)
 	card.add_child(box)
-	var head := UiKit.label("YOUR FIGHTER", 24, UiKit.TEXT_DIM)
+	var head := UiKit.label(heading, 24, UiKit.TEXT_DIM)
 	head.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(head)
 	var preview := TokenPreview.new()
-	preview.custom_minimum_size = Vector2(340, 340)
+	preview.custom_minimum_size = Vector2(290, 290)
 	preview.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	preview.set_character(id)
 	box.add_child(preview)
@@ -128,14 +138,20 @@ func _fighter_card() -> Control:
 	tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(tag)
 
-	var totals: Dictionary = PlayerStats.totals()
+	var record: Dictionary = PlayerStats.for_character(id)
 	var stats := HBoxContainer.new()
 	stats.alignment = BoxContainer.ALIGNMENT_CENTER
-	stats.add_theme_constant_override("separation", 34)
-	for entry: Array in [["MATCHES", totals["matches"]], ["WINS", totals["wins"]], ["KOs", totals["kos"]]]:
+	stats.add_theme_constant_override("separation", 30)
+	var cells: Array = [
+		["MATCHES", str(record["matches"])],
+		["WINS", str(record["wins"])],
+		["KOs", str(record["kos"])],
+		["K/D", "%.1f" % PlayerStats.kd(id)],
+	]
+	for entry: Array in cells:
 		var cell := VBoxContainer.new()
 		cell.add_theme_constant_override("separation", -4)
-		var v := UiKit.label(str(entry[1]), 40, UiKit.TEXT)
+		var v := UiKit.label(entry[1], 40, UiKit.TEXT)
 		v.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		cell.add_child(v)
 		var k := UiKit.label(entry[0], 18, UiKit.TEXT_DIM)
@@ -143,6 +159,16 @@ func _fighter_card() -> Control:
 		cell.add_child(k)
 		stats.add_child(cell)
 	box.add_child(stats)
+
+	# A different character has the better K/D: give it a line of its own.
+	if best_id != "" and best_id != id:
+		var best_line := HBoxContainer.new()
+		best_line.alignment = BoxContainer.ALIGNMENT_CENTER
+		best_line.add_theme_constant_override("separation", 10)
+		best_line.add_child(UiKit.label("BEST K/D", 20, UiKit.TEXT_DIM))
+		best_line.add_child(UiKit.label(CharacterRoster.display_name(best_id), 26, CharacterRoster.accent(best_id), 6))
+		best_line.add_child(UiKit.label("%.1f" % PlayerStats.kd(best_id), 26, UiKit.TEXT))
+		box.add_child(best_line)
 	return card
 
 

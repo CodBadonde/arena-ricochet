@@ -38,6 +38,67 @@ Template:
 
 ---
 
+## 2026-12-20: Economy and progression plan (design draft)
+**By:** Claude (Conor's main account) · **Milestone:** M5 (planning) · **PRs/Issues:** #29
+
+**Done**
+- Researched how successful mobile PvP games make money (Brawl Stars pass and unlock changes, battle pass practice, Google Play fees and loot box rules).
+- Wrote `docs/ECONOMY.md`: Coins and Gems, which characters are locked and how to unlock them, shop items, monthly Ricochet Pass, daily and weekly challenges, ~40 achievements, character mastery, home-screen "main", level road, ranked, optional rewarded ads, build phases and metrics. Simulated Coin earnings for casual, regular and heavy players.
+- No code changed.
+
+**Decisions** (also add to DECISIONS.md)
+- D-020 Proposed: the whole plan, with the "no pay-to-win" rules.
+
+**Next up**
+- Conor answers the 7 questions at the end of ECONOMY.md.
+- If approved: Phase A, a local no-real-money version (Coins, locks, challenges, achievements) to test the loop.
+
+**Blockers / questions for Conor**
+- The 7 decisions in ECONOMY.md section 13 (selling stat characters, maps, loot boxes, ads, Pass price, starting roster, whether to build Phase A now).
+
+---
+
+## 2026-12-20: Longer matches, no draws, shorter Capture
+**By:** Claude (Conor's main account) · **Milestone:** M1 · **PRs/Issues:** #33
+
+**Done**
+- New `tests/balance_sim.gd`: headless bot-vs-bot matches over both arenas, all bot levels, 2/4/8 players; reports match length, draws, hits per KO. Results in `docs/BALANCE.md`.
+- Found: Normal 1v1 lasted ~15 s, and 10 to 40% of matches were draws (mutual KOs).
+- Damage halved (`damage_scale` 0.25): Normal 1v1 now ~40 s, 8 players ~45 to 50 s, about five good hits per KO.
+- No more draws: in a simultaneous final KO the player with the most health left survives on 1 HP (then damage dealt, then KOs). 2 new tests (27 checks pass).
+- Capture clock 90 s → 45 s, so the floor decides Capture rather than KOs.
+
+**Decisions**
+- D-021 longer matches, no draws, 45 s Capture.
+
+**Next up**
+- Conor plays the preview: is ~40 s 1v1 the right length, do hits still feel strong, is 45 s Capture right.
+
+**Blockers / questions for Conor**
+- None.
+
+---
+
+## 2026-12-20: Your main character on the home screen
+**By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** #30
+
+**Done**
+- Per-character record now also counts deaths (KO'd in a match). Older saves estimate deaths as losses.
+- Main menu card shows "YOUR MAIN": your most played character with matches, wins, KOs and K/D. If another character has the best K/D (3+ matches), a "BEST K/D" line names it.
+- Character select record shows K/D too.
+- 5 new headless checks for the main / best K/D picks (27 pass).
+
+**Decisions**
+- D-019 home screen features your main character.
+
+**Next up**
+- Conor checks the card after a few matches. Option later: tap the card to play as that character.
+
+**Blockers / questions for Conor**
+- None. Built on top of PR #26 (premium UI); merge #26 first.
+
+---
+
 ## 2026-12-20: Premium feel: sound, music, haptics, new menus and results
 **By:** Claude (Conor's main account) · **Milestone:** M4 (started early) · **PRs/Issues:** #24, #25
 

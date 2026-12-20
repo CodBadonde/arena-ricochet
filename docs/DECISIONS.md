@@ -117,6 +117,23 @@ Template:
 **Date:** 2026-12-20 · **Status:** Accepted · **Decided by:** Claude
 **Decision:** Finished matches update a local record per character (matches, wins, KOs, damage, best hit) in `user://stats.cfg`, shown on the main menu and the character stat card. Matches quit from the pause menu don't count. Online accounts and server-side stats are M5.
 
+## D-019: Home screen features your main character
+**Date:** 2026-12-20 · **Status:** Accepted · **Decided by:** Conor (asked for it), Claude (rules)
+**Decision:** The main menu card shows the character you have played most (ties: more wins), with its matches, wins, KOs and K/D. If a different character has the best K/D, it gets its own line under the stats. A character needs 3 matches before it can be "best K/D". Deaths are now tracked per character (a match where you were knocked out); for records saved before this, deaths start as losses. K/D with no deaths equals the KO count. Before any match is played, the card shows the selected fighter.
+**Consequences:** The character select record also shows K/D. This local record is a stand-in until online accounts (M5).
+
+## D-021: Longer matches, no draws, 45 s Capture clock
+**Date:** 2026-12-20 · **Status:** Accepted (Conor asked for it; values from simulations) · **Decided by:** Conor (goal), Claude (values)
+**Decision:** `damage_scale` 0.5 → 0.25 (health stays 100, exponent 1.5), roughly doubling match length (Normal bots 1v1 ~15 s → ~40 s). Mutual KOs no longer draw: the last player with the most health before going under survives on 1 HP, then most damage dealt, then most knockouts. Capture clock 90 s → 45 s so the floor decides Capture instead of KOs. Evidence and how to re-run: docs/BALANCE.md (`tests/balance_sim.gd`).
+**Alternatives considered:** health 200 with the same damage (same result, but the bar no longer reads as a %); lower exponent 1.3 (longer but flattens the reward for clean hard hits); sudden-death or replay for draws (slower, and mutual KOs were 10 to 40% of matches).
+
+## D-020: Economy and progression plan (no pay-to-win)
+**Date:** 2026-12-20 · **Status:** Proposed · **Decided by:** awaiting Conor (drafted by Claude, issue #29)
+**Context:** Conor wants to plan Arena Ricochet as a top-grossing PvP game: locked characters (some free, some paid), currency from matches, challenges and purchases, daily challenges, achievements.
+**Decision (proposed):** Two currencies (Coins earned, Gems bought). 6 starter characters, 4 from the level road, 8 unlocked with Coins or Gems; no character is ever paid-only. Money buys cosmetics and time only: no upgrade levels, boosts, paid maps/modes or loot boxes. Revenue from a monthly Ricochet Pass ($4.99 / Plus $9.99), a direct-purchase cosmetics shop, Gem packs and a starter pack; rewarded-only ads optional after launch. Daily/weekly challenges, achievements, character mastery, level road and ranked seasons for retention. Full plan in `docs/ECONOMY.md`, including seven open questions for Conor.
+**Alternatives considered:** All characters free (cosmetics-only, fairest, less to sell); loot boxes (rejected: Brazil under-18 ban from 2026, Belgium ban, Play odds rules, trust); paid maps (rejected: splits matchmaking).
+**Consequences:** Building it needs server accounts (M2) and Play billing (M3); a local no-money trial can come first. Economy stays outside the simulation (D-004); prices and rewards live in data (D-005 idea).
+
 ## D-022: Character stats and signature abilities
 **Date:** 2026-12-20 · **Status:** Proposed · **Decided by:** awaiting Conor
 **Context:** Conor asked for a draft of all 18 characters with stats and abilities (#27). Today every character has identical stats.

@@ -18,7 +18,10 @@ func _initialize() -> void:
 	_test_paint_mask(ArenaLayout.arena_02())
 	_test_paint_trail_and_steal()
 	_test_capture_match_ends_on_time()
+	_test_mutual_ko_has_winner()
+	_test_exact_mutual_ko_tiebreak()
 	_test_audio_assets()
+	_test_featured_character_picks()
 	print("%d checks, %d failed" % [_count, _failures])
 	quit(1 if _failures > 0 else 0)
 
@@ -178,6 +181,43 @@ func _test_capture_match_ends_on_time() -> void:
 	_check(ok, "winner has the most floor (%.1f%%)" % (w.coverage(top) * 100.0 if top else 0.0))
 
 
+## Two players on low health collide head-on: both would hit 0 HP in the same
+## step. The one moving into the hit takes less damage and must win (D-021).
+func _test_mutual_ko_has_winner() -> void:
+	var w := _world(2)
+	var a: SimBody = w.bodies[0]
+	var b: SimBody = w.bodies[1]
+	a.position = Vector2(800, 540)
+	b.position = Vector2(1000, 540)
+	a.health = 3.0
+	b.health = 3.0
+	a.velocity = Vector2(2400, 0)
+	b.velocity = Vector2(-600, 0)
+	a.at_rest = false
+	b.at_rest = false
+	_run(w, 0.5)
+	_check(w.finished, "mutual KO ends the match")
+	_check(w.winner == a, "mutual KO goes to the attacker, not a draw")
+	_check(a.alive and a.health >= 1.0, "mutual KO winner survives on at least 1 HP")
+
+
+func _test_exact_mutual_ko_tiebreak() -> void:
+	var w := _world(2)
+	var a: SimBody = w.bodies[0]
+	var b: SimBody = w.bodies[1]
+	a.health = -4.0
+	b.health = -2.0
+	w._resolve_eliminations()
+	_check(w.finished and w.winner == b, "simultaneous KO: less overkill wins")
+	var w2 := _world(2)
+	w2.bodies[0].health = -2.0
+	w2.bodies[1].health = -2.0
+	w2.bodies[0].damage_dealt = 10.0
+	w2.bodies[1].damage_dealt = 30.0
+	w2._resolve_eliminations()
+	_check(w2.winner == w2.bodies[1], "equal overkill: more damage dealt wins")
+
+
 func _test_audio_assets() -> void:
 	var sound: GDScript = load("res://scripts/autoload/sound.gd")
 	var names: Array[String] = []
@@ -188,3 +228,20 @@ func _test_audio_assets() -> void:
 		if not load(sound.AUDIO_DIR + n + ".ogg") is AudioStream:
 			missing.append(n)
 	_check(missing.is_empty(), "all %d sounds load %s" % [names.size(), str(missing) if missing else ""])
+
+
+func _test_featured_character_picks() -> void:
+	var stats_script: GDScript = load("res://scripts/autoload/player_stats.gd")
+	var none: Dictionary = {}
+	_check(stats_script.pick_most_played(none) == "", "no main before any match")
+	var per: Dictionary = {
+		"blaze": {"matches": 10, "wins": 3, "kos": 8, "deaths": 7},
+		"robo": {"matches": 4, "wins": 3, "kos": 9, "deaths": 1},
+		"quake": {"matches": 2, "wins": 2, "kos": 6, "deaths": 0},
+	}
+	_check(stats_script.pick_most_played(per) == "blaze", "most played is the main")
+	_check(stats_script.pick_best_kd(per) == "robo", "best K/D ignores characters under 3 matches")
+	_check(is_equal_approx(stats_script.kd_of(per["quake"]), 6.0), "K/D with no deaths is the KO count")
+	per["robo"]["matches"] = 10
+	per["robo"]["wins"] = 2
+	_check(stats_script.pick_most_played(per) == "blaze", "most played tie goes to more wins")
