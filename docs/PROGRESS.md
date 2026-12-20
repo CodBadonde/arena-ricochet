@@ -35,6 +35,9 @@ Template:
 
 **Blockers / questions for Conor**
 - The 5 questions at the end of `docs/CHARACTERS.md` (ability button placement, how abilities charge, show stats on select, build order, any swaps).
+
+---
+
 ## 2026-12-20: Premium feel: sound, music, haptics, new menus and results
 **By:** Claude (Conor's main account) · **Milestone:** M4 (started early) · **PRs/Issues:** #24, #25
 
