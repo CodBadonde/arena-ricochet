@@ -1,0 +1,71 @@
+# Roadmap
+
+Each milestone below matches a GitHub milestone. Issues are the unit of work. A milestone is done when its **exit criteria** are met, not just when its issues are closed.
+
+Status key: ✅ done · 🔄 in progress · ⏳ not started
+
+## M0: Project setup 🔄
+
+Repository, documentation, conventions, labels, milestones, prototype issues.
+
+**Exit criteria:** docs merged to `main`; prototype issues created and labelled.
+
+## M1: Playable prototype ⏳
+
+Prove that aiming, launching, movement, collisions and damage are **fun** before investing in content or online infrastructure. Local only (no networking), runs on desktop with mouse and on an Android phone with touch.
+
+Scope:
+- Godot 4.8 project skeleton and folder structure
+- Test arena with walls and obstacles
+- Character physics: launch, momentum, bounce, friction, rest detection
+- Drag-and-release aiming with trajectory and power indicator
+- Launch lockout until the character stops
+- Physics-based collision damage, health bars, elimination, last-player-standing win
+- Local opponents to test against (simple bots and/or multi-touch hot-seat)
+- Impact feedback (hit-stop, shake, damage numbers)
+- Tuning resource and debug overlay
+- Debug Android build for touch feel testing
+
+**Exit criteria:**
+- [ ] A full local FFA match (at least 4 characters) can be played start to finish
+- [ ] Controls work with mouse and touch
+- [ ] Damage clearly rewards fast, direct hits over glancing ones
+- [ ] Simulation code is separated from input and rendering (ready to move server-side)
+- [ ] Conor has playtested and **approved the prototype** (recorded in DECISIONS.md)
+
+## M2: Online multiplayer ⏳
+
+- Choose networking architecture and hosting (decision record required)
+- Headless authoritative server running the simulation
+- Client input sending, state sync, interpolation, own-character prediction
+- Private rooms with join codes
+- Matchmaking (basic queue)
+- Match countdown, elimination, spectator mode, results screen
+
+**Exit criteria:** 2 to 8 players on separate devices finish a match over the internet with consistent results.
+
+## M3: Android builds ⏳
+
+- Release export pipeline, signing (keys kept out of the repo), versioning
+- Performance on mid-range devices, screen sizes and aspect ratios
+- Touch UX polish, app icon, splash
+- Internal testing track on Google Play
+
+**Exit criteria:** signed release build installed from the Play internal testing track.
+
+## M4: Arenas and presentation ⏳
+
+- Modular tile set and arena authoring workflow
+- 3+ visually distinct arenas designed for ricochets
+- Physics obstacles, character art, VFX, SFX and music
+- Menus and UI art pass
+
+**Exit criteria:** 3 polished arenas, consistent art direction, audio in place.
+
+## M5: Competitive features ⏳
+
+- Player accounts and statistics
+- Ranked matchmaking and leaderboards
+- Further candidates from the long-term vision (characters, cosmetics, hazards, power-ups, teams, seasons), prioritised later
+
+**Exit criteria:** defined when M4 is near completion.
