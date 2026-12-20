@@ -117,7 +117,7 @@ Template:
 **Date:** 2026-12-20 · **Status:** Accepted · **Decided by:** Claude
 **Decision:** Finished matches update a local record per character (matches, wins, KOs, damage, best hit) in `user://stats.cfg`, shown on the main menu and the character stat card. Matches quit from the pause menu don't count. Online accounts and server-side stats are M5.
 
-## D-019: Character stats and signature abilities
+## D-022: Character stats and signature abilities
 **Date:** 2026-12-20 · **Status:** Proposed · **Decided by:** awaiting Conor
 **Context:** Conor asked for a draft of all 18 characters with stats and abilities (#27). Today every character has identical stats.
 **Proposal:** See `docs/CHARACTERS.md`. Four stats (Power, Speed, Weight, Toughness), 1 to 5 each, 12 points per character, mapped to damage dealt, launch speed, mass and max health. One signature ability per character on a single ability button that recharges on a 12 to 18 s timer (faster when dealing damage). Abilities never allow a launch before the character stops. All values go in the tuning resource (D-005).

@@ -28,7 +28,7 @@ Template:
 - Design proposal only, no code changed.
 
 **Decisions**
-- D-019 character stats and abilities: Proposed, awaiting Conor.
+- D-022 character stats and abilities: Proposed, awaiting Conor.
 
 **Next up**
 - Conor reviews the roster. Once approved: stats first (feed the stat card from PR #26 and the sim), then abilities in batches with bot support.
