@@ -4,13 +4,13 @@ Each milestone below matches a GitHub milestone. Issues are the unit of work. A 
 
 Status key: ✅ done · 🔄 in progress · ⏳ not started
 
-## M0: Project setup 🔄
+## M0: Project setup ✅
 
 Repository, documentation, conventions, labels, milestones, prototype issues.
 
 **Exit criteria:** docs merged to `main`; prototype issues created and labelled.
 
-## M1: Playable prototype ⏳
+## M1: Playable prototype 🔄
 
 Prove that aiming, launching, movement, collisions and damage are **fun** before investing in content or online infrastructure. Local only (no networking), runs on desktop with mouse and on an Android phone with touch.
 
@@ -25,12 +25,13 @@ Scope:
 - Impact feedback (hit-stop, shake, damage numbers)
 - Tuning resource and debug overlay
 - Debug Android build for touch feel testing
+- Added at Conor's request (D-011): main menu, 18-character select, second arena, in-game physics settings
 
 **Exit criteria:**
-- [ ] A full local FFA match (at least 4 characters) can be played start to finish
-- [ ] Controls work with mouse and touch
-- [ ] Damage clearly rewards fast, direct hits over glancing ones
-- [ ] Simulation code is separated from input and rendering (ready to move server-side)
+- [x] A full local FFA match (at least 4 characters) can be played start to finish
+- [x] Controls work with mouse and touch
+- [x] Damage clearly rewards fast, direct hits over glancing ones
+- [x] Simulation code is separated from input and rendering (ready to move server-side)
 - [ ] Conor has playtested and **approved the prototype** (recorded in DECISIONS.md)
 
 ## M2: Online multiplayer ⏳
@@ -58,6 +59,7 @@ Scope:
 - Modular tile set and arena authoring workflow
 - 3+ visually distinct arenas designed for ricochets
 - Physics obstacles, character art, VFX, SFX and music
+- Traps and hazards (art for 9 ready, #19)
 - Menus and UI art pass
 
 **Exit criteria:** 3 polished arenas, consistent art direction, audio in place.

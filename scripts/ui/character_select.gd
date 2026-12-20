@@ -10,6 +10,7 @@ var _preview: TokenPreview
 var _name_label: Label
 var _count_label: Label
 var _level_buttons: Array[Button] = []
+var _arena_buttons: Array[Button] = []
 
 
 func _ready() -> void:
@@ -87,47 +88,24 @@ func _ready() -> void:
 	body.add_child(side)
 	var col := VBoxContainer.new()
 	col.alignment = BoxContainer.ALIGNMENT_CENTER
-	col.add_theme_constant_override("separation", 16)
+	col.add_theme_constant_override("separation", 14)
 	side.add_child(col)
 
 	_preview = TokenPreview.new()
-	_preview.custom_minimum_size = Vector2(300, 300)
+	_preview.custom_minimum_size = Vector2(250, 250)
 	_preview.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	col.add_child(_preview)
 	_name_label = UiKit.label("", 54, UiKit.ACCENT, 10)
 	_name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	col.add_child(_name_label)
 
-	var opp_title := UiKit.label("AI OPPONENTS", 26, UiKit.TEXT_DIM)
-	opp_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	col.add_child(opp_title)
-	var opp_row := HBoxContainer.new()
-	opp_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	opp_row.add_child(UiKit.button("-", _change_count.bind(-1), 96))
-	_count_label = UiKit.label("", 52)
-	_count_label.custom_minimum_size = Vector2(90, 0)
-	_count_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	opp_row.add_child(_count_label)
-	opp_row.add_child(UiKit.button("+", _change_count.bind(1), 96))
-	col.add_child(opp_row)
-
-	var lvl_title := UiKit.label("AI SKILL", 26, UiKit.TEXT_DIM)
-	lvl_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	col.add_child(lvl_title)
-	var lvl_row := HBoxContainer.new()
-	lvl_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	var lvl_group := ButtonGroup.new()
-	for i: int in BotBrain.LEVELS.size():
-		var b := Button.new()
-		b.text = BotBrain.LEVELS[i]["name"].to_upper()
-		b.toggle_mode = true
-		b.button_group = lvl_group
-		b.custom_minimum_size = Vector2(170, 80)
-		b.add_theme_font_size_override("font_size", 28)
-		b.pressed.connect(_set_level.bind(i))
-		lvl_row.add_child(b)
-		_level_buttons.append(b)
-	col.add_child(lvl_row)
+	col.add_child(_option_row("OPPONENTS", _count_controls()))
+	_level_buttons = _choice_buttons(BotBrain.LEVELS.map(func(l: Dictionary) -> String: return String(l["name"]).to_upper()), _set_level)
+	col.add_child(_option_row("AI SKILL", _level_buttons))
+	var arena_names: Array = ArenaLayout.ARENAS.map(func(a: Dictionary) -> String: return String(a["name"]).split(" ")[1])
+	arena_names.append("RANDOM")
+	_arena_buttons = _choice_buttons(arena_names, _set_arena)
+	col.add_child(_option_row("ARENA", _arena_buttons))
 
 	var start: Button = UiKit.button("START", func() -> void: start_requested.emit(), 440)
 	start.custom_minimum_size.y = 110
@@ -138,6 +116,54 @@ func _ready() -> void:
 	_select(GameSettings.player_character)
 	_change_count(0)
 	_level_buttons[clampi(GameSettings.tuning.bot_difficulty, 0, 2)].button_pressed = true
+	var arena_index: int = ArenaLayout.ARENAS.size()
+	for i: int in ArenaLayout.ARENAS.size():
+		if ArenaLayout.ARENAS[i]["id"] == GameSettings.arena_id:
+			arena_index = i
+	_arena_buttons[arena_index].button_pressed = true
+
+
+func _option_row(title: String, controls: Array) -> Control:
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	var l := UiKit.label(title, 26, UiKit.TEXT_DIM)
+	l.custom_minimum_size.x = 190
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	row.add_child(l)
+	for c: Control in controls:
+		row.add_child(c)
+	return row
+
+
+func _count_controls() -> Array:
+	_count_label = UiKit.label("", 48)
+	_count_label.custom_minimum_size = Vector2(80, 0)
+	_count_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_count_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	var minus: Button = UiKit.button("-", _change_count.bind(-1), 90)
+	var plus: Button = UiKit.button("+", _change_count.bind(1), 90)
+	minus.custom_minimum_size.y = 80
+	plus.custom_minimum_size.y = 80
+	return [minus, _count_label, plus]
+
+
+func _choice_buttons(labels: Array, on_pick: Callable) -> Array[Button]:
+	var group := ButtonGroup.new()
+	var out: Array[Button] = []
+	for i: int in labels.size():
+		var b := Button.new()
+		b.text = labels[i]
+		b.toggle_mode = true
+		b.button_group = group
+		b.custom_minimum_size = Vector2(150, 76)
+		b.add_theme_font_size_override("font_size", 24)
+		b.pressed.connect(on_pick.bind(i))
+		out.append(b)
+	return out
+
+
+func _set_arena(i: int) -> void:
+	GameSettings.arena_id = ArenaLayout.ARENAS[i]["id"] if i < ArenaLayout.ARENAS.size() else "random"
 
 
 func _select(id: String) -> void:

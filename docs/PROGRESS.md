@@ -19,6 +19,32 @@ Template:
 
 ---
 
+## 2026-12-20: First playable test build (you vs AI)
+**By:** Claude (Conor's main account) · **Milestone:** M1 · **PRs/Issues:** PR #17, closes #1 to #12 and #18
+
+**Done**
+- Godot 4.8 project, landscape, app ID `com.codbadonde.arenaricochet`.
+- Conor's art: 18 tokens cut from the two character sheets; two arenas (Neon Foundry, Stone Ruins) resized with walls and obstacles traced into collision data; 9 trap tokens cut into `assets/traps/` for later (#19).
+- Simulation (`scripts/sim/`): launch, drag + friction, bounces off walls, obstacles, the centre bumper and each other, complete-stop detection, physics damage, elimination, win/draw.
+- Drag-and-release aiming with trajectory dots, first-bounce preview, power ring, cancel dead-zone.
+- Tokens animated in code: roll-spin, squash and stretch, breathing, impact wobble, hit flash, low-health pulse, trails, elimination burst. Hit-stop, screen shake, damage numbers, KO feed.
+- AI opponents (easy/normal/hard) that take direct and single-bank shots.
+- Main menu (bots battle in the background), character select (18, opponents 1 to 7, AI skill, arena), physics settings screen (also in the pause menu, saved on device), pause menu, knocked-out panel, results screen with stats.
+- GitHub Actions builds the APK; merges to `main` publish a "Test build" pre-release. See docs/ANDROID_BUILD.md.
+- 11 headless simulation tests (run in CI). Screenshot tour used to check every screen.
+
+**Decisions**
+- D-008 custom circle simulation (replaces Godot physics bodies), D-009 characters and art, D-010 app ID and test-build delivery, D-011 test build scope.
+
+**Next up**
+- Conor installs the test build on the S25 Ultra and plays; feedback goes into issue #13 (prototype review) and new issues.
+- Likely tuning areas: launch power, friction, damage amount, bot skill.
+
+**Blockers / questions for Conor**
+- None. Optional: add the `ANDROID_DEBUG_KEYSTORE_BASE64` secret so the signing key never changes (docs/ANDROID_BUILD.md).
+
+---
+
 ## 2026-12-20: Repository setup
 **By:** Claude (Conor's main account) · **Milestone:** M0 · **PRs/Issues:** #14 (setup), #1 to #13 and #15 (M1)
 

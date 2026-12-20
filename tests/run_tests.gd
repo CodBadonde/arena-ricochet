@@ -12,7 +12,8 @@ func _initialize() -> void:
 	_test_no_launch_while_moving()
 	_test_head_on_beats_glancing()
 	_test_no_tunnelling_at_max_speed()
-	_test_bot_match_finishes()
+	_test_bot_match_finishes(ArenaLayout.arena_01())
+	_test_bot_match_finishes(ArenaLayout.arena_02())
 	print("%d checks, %d failed" % [_count, _failures])
 	quit(1 if _failures > 0 else 0)
 
@@ -97,8 +98,8 @@ func _test_no_tunnelling_at_max_speed() -> void:
 	_check(ok, "body never leaves the arena at full power")
 
 
-func _test_bot_match_finishes() -> void:
-	var w := SimWorld.new(ArenaLayout.arena_01(), SimTuning.new())
+func _test_bot_match_finishes(layout: ArenaLayout) -> void:
+	var w := SimWorld.new(layout, SimTuning.new())
 	var bots: Array[BotBrain] = []
 	for i: int in 6:
 		var b: SimBody = w.add_body(CharacterRoster.ids()[i], true, "B%d" % i, i)
@@ -110,5 +111,5 @@ func _test_bot_match_finishes() -> void:
 			bot.update(1.0 / 60.0)
 		w.step(1.0 / 60.0)
 		elapsed += 1.0 / 60.0
-	_check(w.finished, "6-bot match finishes (%.0f s)" % elapsed)
+	_check(w.finished, "6-bot match on %s finishes (%.0f s)" % [layout.display_name, elapsed])
 	_check(w.winner != null and w.winner.placement == 1, "match has a winner")

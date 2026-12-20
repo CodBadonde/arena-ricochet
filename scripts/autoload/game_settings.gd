@@ -39,6 +39,8 @@ const TUNING_UI: Array[Dictionary] = [
 var tuning: SimTuning
 var player_character: String = "rammer"
 var opponent_count: int = 3
+## "neon_foundry", "stone_ruins" or "random"
+var arena_id: String = "random"
 var show_debug: bool = false
 
 var _defaults: SimTuning
@@ -78,6 +80,7 @@ func save_settings() -> void:
 	cfg.set_value("tuning", "bot_difficulty", tuning.bot_difficulty)
 	cfg.set_value("match", "player_character", player_character)
 	cfg.set_value("match", "opponent_count", opponent_count)
+	cfg.set_value("match", "arena_id", arena_id)
 	cfg.set_value("debug", "show_debug", show_debug)
 	cfg.save(SAVE_PATH)
 
@@ -92,4 +95,5 @@ func load_settings() -> void:
 				tuning.set(key, cfg.get_value("tuning", key))
 	player_character = cfg.get_value("match", "player_character", player_character)
 	opponent_count = clampi(cfg.get_value("match", "opponent_count", opponent_count), 1, 7)
+	arena_id = cfg.get_value("match", "arena_id", arena_id)
 	show_debug = cfg.get_value("debug", "show_debug", false)

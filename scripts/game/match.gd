@@ -41,7 +41,7 @@ func _ready() -> void:
 
 
 func _build() -> void:
-	layout = ArenaLayout.arena_01()
+	layout = ArenaLayout.by_id("random" if attract else GameSettings.arena_id)
 	world = SimWorld.new(layout, GameSettings.tuning)
 	_camera.position = layout.size / 2.0
 	_camera.make_current()
@@ -271,8 +271,9 @@ func _on_wall_hit(body: SimBody, point: Vector2, _normal: Vector2, speed: float,
 	var strength: float = speed / maxf(1.0, world.tuning.max_launch_speed)
 	_fx.dust(point, strength)
 	if bumper and speed > 200.0:
-		var hub: Dictionary = layout.circles[0]
-		_fx.ring(hub["c"], UiKit.ACCENT_2, float(hub["r"]), float(hub["r"]) + 60.0, 0.35, 10.0)
+		for hub: Dictionary in layout.circles:
+			if hub["bumper"] and point.distance_to(hub["c"]) < float(hub["r"]) + 20.0:
+				_fx.ring(hub["c"], UiKit.ACCENT_2, float(hub["r"]), float(hub["r"]) + 60.0, 0.35, 10.0)
 		_trauma = minf(1.0, _trauma + 0.1)
 	(views[body.id] as TokenView).on_impact(_normal, strength * 0.6, false)
 

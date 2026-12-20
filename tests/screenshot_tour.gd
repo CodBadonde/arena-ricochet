@@ -55,6 +55,7 @@ func _run() -> void:
 	_main.close_settings()
 	GameSettings.opponent_count = 5
 	GameSettings.player_character = "blaze"
+	GameSettings.arena_id = "stone_ruins"
 	_main.start_match()
 	await _wait(1.5)
 	await _shot("04_countdown")

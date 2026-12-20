@@ -48,7 +48,7 @@ Template:
 **Consequences:** Feel can be tuned between playtests without code changes; tuning changes are reviewable diffs.
 
 ## D-006: Physics body type for characters
-**Date:** 2026-12-20 · **Status:** Proposed · **Decided by:** to be settled in the character physics issue
+**Date:** 2026-12-20 · **Status:** Superseded by D-008 · **Decided by:** to be settled in the character physics issue
 **Context:** `RigidBody2D` gives realistic bounces for free but is harder to control precisely and to reproduce on a server; `CharacterBody2D` with custom velocity/bounce code is fully controllable and easier to keep consistent between server and client.
 **Decision:** Pending. Prototype both quickly if needed and record the choice here.
 
@@ -57,3 +57,25 @@ Template:
 **Context:** Orientation affects arena shape, camera framing and thumb position while aiming (#15).
 **Decision:** The game runs in **landscape** (sensor landscape, so either way up).
 **Consequences:** Arenas are designed wider than tall; the Godot project is set to landscape in #1.
+
+## D-008: Custom circle simulation instead of Godot physics bodies
+**Date:** 2026-12-20 · **Status:** Accepted (revisit at prototype review) · **Decided by:** Claude
+**Context:** D-006 was open. Characters are circles; walls and obstacles can be described as capsules (segments with thickness) and circles. The game needs exact control over bounces, a clean "complete stop", pre-impact velocities for damage, and code that can later run unchanged on a server.
+**Decision:** Gameplay physics is a small GDScript simulation (`scripts/sim/sim_world.gd`): circles vs circles, capsules, circles and the boundary rectangle, 4 substeps per 60 Hz tick, exponential drag plus constant friction, restitution per surface type. Godot's 2D physics engine is not used for gameplay; Godot is used for rendering, input, UI and export.
+**Alternatives considered:** `RigidBody2D` (damage needs pre-impact velocities, which are awkward to get from contact callbacks; less predictable stopping; harder to keep identical between server and client). `CharacterBody2D` + `move_and_collide` (workable, but still couples simulation to scene nodes).
+**Consequences:** The brief's "Godot 2D physics" line is replaced by this. Arena collision shapes are data (`scripts/data/arena_layout.gd`) traced from the arena art. Simulation is unit-tested headlessly (`tests/run_tests.gd`).
+
+## D-009: Characters and art for the test build
+**Date:** 2026-12-20 · **Status:** Accepted · **Decided by:** Conor
+**Context:** Conor supplied two 3x3 sheets of 18 named character tokens, two arena images and a sheet of 9 trap tokens.
+**Decision:** Tokens are cut into circles (`assets/characters/<id>.png`, 256 px). Names show on character select; in a match only the token is shown (plus the name tag over the health bar). All 18 characters share identical stats for now. Tokens are animated in code (spin, squash and stretch, breathing, impact wobble, hit flash, elimination). Arenas: `assets/arenas/arena_01.jpg` "Neon Foundry" (many walls, centre bumper) and `arena_02.jpg` "Stone Ruins" (open floor, solid stone ring in the middle), both 2560x1440 downscaled from the originals, with collision traced in `arena_layout.gd`. The arena is chosen on character select (Foundry, Ruins or Random). Trap art is cut into `assets/traps/` but not used yet (#19).
+**Consequences:** Character-specific attributes (mass, damage, etc.) are a later decision.
+
+## D-010: App ID and how test builds reach the phone
+**Date:** 2026-12-20 · **Status:** Accepted · **Decided by:** Conor (app ID), Claude (pipeline)
+**Decision:** Android package ID `com.codbadonde.arenaricochet`. GitHub Actions (`.github/workflows/android.yml`) builds a debug APK on every PR (downloadable as a workflow artifact) and on every push to `main` publishes it as a **pre-release** named "Test build 0.1.N" on the Releases page, so Conor can download and install it directly on the phone (Galaxy S25 Ultra). Version code = workflow run number so new builds install over old ones.
+**Consequences:** Builds are signed with a debug key kept in the Actions cache (or the `ANDROID_DEBUG_KEYSTORE_BASE64` secret if Conor adds one). If the cache is ever lost the key changes, and the old app must be uninstalled once before installing the new one. Release signing comes in M3.
+
+## D-011: First test build scope expanded beyond the bare prototype
+**Date:** 2026-12-20 · **Status:** Accepted · **Decided by:** Conor
+**Decision:** The first APK is a "full test build": main menu, character select (18), you vs AI (1 to 7 opponents, 3 skill levels), and an in-game physics settings screen so the feel can be tuned on the phone. Delivered as one PR covering issues #1 to #12 and #18, as an exception to one-PR-per-issue.
