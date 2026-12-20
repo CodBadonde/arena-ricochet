@@ -1,0 +1,80 @@
+class_name SimTuning
+extends Resource
+## Every gameplay number lives here (D-005). Defaults are the starting feel;
+## the in-game Settings screen edits a copy and saves overrides to user://.
+## Units: world pixels (arena is 1920 x 1080) and seconds.
+
+@export_group("Launch")
+## Speed of a full-power launch.
+@export var max_launch_speed: float = 2600.0
+## Drag distance (in screen units of the 1920x1080 view) that gives full power.
+@export var max_drag_distance: float = 330.0
+## Drags shorter than this cancel the shot.
+@export var drag_dead_zone: float = 35.0
+## 1.0 = linear. Above 1 gives finer control at low power.
+@export var power_curve: float = 1.3
+
+@export_group("Movement")
+## Exponential slowdown per second (air drag).
+@export var linear_damping: float = 0.9
+## Constant slowdown in px/s² (rolling friction). Makes characters settle crisply.
+@export var friction: float = 240.0
+## Below this speed a character snaps to a stop and may launch again.
+@export var stop_speed: float = 30.0
+@export var token_radius: float = 46.0
+@export var max_speed: float = 4200.0
+
+@export_group("Bounces")
+## Restitution against walls and obstacles (1 = no energy lost).
+@export var wall_bounce: float = 0.8
+## Restitution between characters.
+@export var token_bounce: float = 0.92
+## Restitution off the central hub bumper (above 1 adds energy).
+@export var bumper_bounce: float = 1.15
+
+@export_group("Damage")
+@export var max_health: float = 100.0
+## Impacts slower than this (head-on component) deal no damage.
+@export var min_damage_speed: float = 250.0
+## Overall damage multiplier.
+@export var damage_scale: float = 0.5
+## Above 1 makes fast, direct hits disproportionately stronger.
+@export var damage_exponent: float = 1.5
+## 0 = both sides take equal damage. 1 = the one moving into the hit takes almost none.
+@export var attacker_advantage: float = 0.7
+## Damage from hitting walls, as a fraction of a same-speed character hit. 0 = off.
+@export var wall_damage: float = 0.0
+
+@export_group("Feel")
+## Seconds of freeze per 10 damage on big hits.
+@export var hit_stop: float = 0.03
+@export var screen_shake: float = 1.0
+## Fraction of the predicted travel distance shown by the aim line.
+@export var preview_length: float = 0.45
+@export var bounce_preview: bool = true
+
+@export_group("Bots")
+## 0 = easy, 1 = normal, 2 = hard.
+@export var bot_difficulty: int = 1
+
+
+## Distance a launch at `speed` would roll on open floor (ignores collisions).
+func travel_distance(speed: float) -> float:
+	var v: float = speed
+	var dist: float = 0.0
+	var dt: float = 1.0 / 60.0
+	var guard: int = 0
+	while v > stop_speed and guard < 2000:
+		v = apply_slowdown(v, dt)
+		dist += v * dt
+		guard += 1
+	return dist
+
+
+func apply_slowdown(speed: float, dt: float) -> float:
+	var v: float = speed * exp(-linear_damping * dt)
+	return maxf(0.0, v - friction * dt)
+
+
+func launch_speed_for_power(power: float) -> float:
+	return max_launch_speed * pow(clampf(power, 0.0, 1.0), power_curve)

@@ -1,0 +1,260 @@
+class_name TokenView
+extends Node2D
+## Draws and animates one character token. Reads SimBody state; never changes it.
+## All animation is procedural: roll-spin, squash and stretch, idle breathing,
+## impact wobble, hit flash, ready ring, low-health pulse and elimination.
+
+var body: SimBody
+var is_player: bool = false
+var accent: Color = Color.WHITE
+## Position before the last physics step, for smooth rendering between ticks.
+var prev_position: Vector2 = Vector2.ZERO
+var show_ready: bool = true
+
+var _squash_node: Node2D
+var _sprite: Sprite2D
+var _overlay: Node2D
+var _trail: Line2D
+var _font: Font
+
+var _time: float = 0.0
+var _phase: float = 0.0
+var _spin: float = 0.0
+var _spin_dir: float = 1.0
+var _wobble: float = 0.0
+var _wobble_vel: float = 0.0
+var _wobble_axis: float = 0.0
+var _flash: float = 0.0
+var _flash_color: Color = Color.WHITE
+var _shake: float = 0.0
+var _shown_health: float = 1.0
+var _ghost_health: float = 1.0
+var _ghost_hold: float = 0.0
+var _death_t: float = -1.0
+var _launch_pop: float = 0.0
+var _aim_power: float = 0.0
+var _aim_dir: Vector2 = Vector2.ZERO
+
+
+func setup(p_body: SimBody, p_is_player: bool) -> void:
+	body = p_body
+	is_player = p_is_player
+	accent = CharacterRoster.accent(body.character_id)
+	prev_position = body.position
+	position = body.position
+	_phase = float(body.id) * 1.7
+	_spin_dir = 1.0 if body.id % 2 == 0 else -1.0
+	_font = UiKit.font()
+
+	_trail = Line2D.new()
+	_trail.top_level = true
+	_trail.width = body.radius * 1.3
+	_trail.joint_mode = Line2D.LINE_JOINT_ROUND
+	_trail.begin_cap_mode = Line2D.LINE_CAP_ROUND
+	var curve := Curve.new()
+	curve.add_point(Vector2(0, 0.05))
+	curve.add_point(Vector2(1, 1))
+	_trail.width_curve = curve
+	var grad := Gradient.new()
+	grad.set_color(0, Color(accent, 0.0))
+	grad.set_color(1, Color(accent, 0.45))
+	_trail.gradient = grad
+	add_child(_trail)
+
+	_squash_node = Node2D.new()
+	add_child(_squash_node)
+	_sprite = Sprite2D.new()
+	_sprite.texture = CharacterRoster.texture(body.character_id)
+	_squash_node.add_child(_sprite)
+
+	_overlay = Node2D.new()
+	_overlay.z_index = 5
+	_overlay.draw.connect(_draw_overlay)
+	add_child(_overlay)
+	_update_scale()
+
+
+func _update_scale() -> void:
+	var tex_size: float = float(_sprite.texture.get_width())
+	_sprite.scale = Vector2.ONE * (body.radius * 2.0 / tex_size)
+
+
+# --- Events from the match ------------------------------------------------------
+
+func on_launched() -> void:
+	_launch_pop = 1.0
+	_spin_dir = 1.0 if randf() < 0.5 else -1.0
+	_aim_power = 0.0
+
+
+func on_impact(normal: Vector2, strength: float, took_damage: bool) -> void:
+	var s: float = clampf(strength, 0.0, 1.0)
+	_wobble_axis = normal.angle()
+	_wobble_vel -= 9.0 * s
+	if took_damage:
+		_flash = 1.0
+		_flash_color = Color(3.0, 1.2, 1.2)
+		_shake = 0.25 + 0.6 * s
+	else:
+		_flash = maxf(_flash, 0.4 * s)
+		_flash_color = Color(2.2, 2.2, 2.2)
+	# Glancing hits flip the spin
+	if body.velocity.length() > 1.0:
+		var tangent: float = normal.orthogonal().dot(body.velocity.normalized())
+		if absf(tangent) > 0.3:
+			_spin_dir = signf(tangent)
+
+
+func on_eliminated() -> void:
+	_death_t = 0.0
+	_trail.clear_points()
+
+
+func set_aim(dir: Vector2, power: float) -> void:
+	_aim_dir = dir
+	_aim_power = power
+
+
+# --- Animation --------------------------------------------------------------------
+
+func _process(delta: float) -> void:
+	if body == null:
+		return
+	_time += delta
+	var frac: float = Engine.get_physics_interpolation_fraction()
+	position = prev_position.lerp(body.position, frac)
+	_update_scale()
+
+	if _death_t >= 0.0:
+		_animate_death(delta)
+		return
+
+	var speed: float = body.velocity.length()
+	var max_speed: float = maxf(1.0, GameSettings.tuning.max_launch_speed)
+	var speed_ratio: float = clampf(speed / max_speed, 0.0, 1.0)
+
+	# Roll-spin while moving, settle upright at rest
+	if speed > 1.0:
+		_spin += _spin_dir * speed * delta / body.radius * 0.45
+	else:
+		_spin = lerp_angle(_spin, 0.0, 1.0 - exp(-6.0 * delta))
+
+	# Impact wobble: damped spring
+	_wobble_vel += (-140.0 * _wobble - 9.0 * _wobble_vel) * delta
+	_wobble += _wobble_vel * delta
+
+	_launch_pop = maxf(0.0, _launch_pop - delta * 4.0)
+	_flash = maxf(0.0, _flash - delta * 5.0)
+	_shake = maxf(0.0, _shake - delta * 2.5)
+
+	var axis: float = 0.0
+	var stretch: float = 1.0
+	if absf(_wobble) > 0.01:
+		axis = _wobble_axis
+		stretch = 1.0 + _wobble * 0.35
+	elif _aim_power > 0.0:
+		axis = _aim_dir.angle()
+		stretch = 1.0 - 0.18 * _aim_power
+	elif speed > 1.0:
+		axis = body.velocity.angle()
+		stretch = 1.0 + 0.2 * speed_ratio + 0.15 * _launch_pop
+	var breathe: float = 1.0
+	if body.at_rest:
+		breathe = 1.0 + 0.03 * sin(_time * 2.4 + _phase)
+	stretch = clampf(stretch, 0.6, 1.5)
+	_squash_node.rotation = axis
+	_squash_node.scale = Vector2(stretch, 1.0 / sqrt(stretch)) * breathe
+	_sprite.rotation = _spin - axis
+	_squash_node.position = Vector2(randf_range(-1, 1), randf_range(-1, 1)) * _shake * 10.0
+
+	var mod: Color = Color.WHITE.lerp(_flash_color, _flash)
+	var ratio: float = body.health_ratio()
+	if ratio < 0.3:
+		mod = mod.lerp(Color(1.6, 0.6, 0.6), 0.35 + 0.35 * sin(_time * 9.0))
+	_sprite.self_modulate = mod
+
+	_update_health_display(delta)
+	_update_trail(speed)
+	queue_redraw()
+	_overlay.queue_redraw()
+
+
+func _update_health_display(delta: float) -> void:
+	var target: float = body.health_ratio()
+	_shown_health = move_toward(_shown_health, target, delta * 2.5)
+	if target < _ghost_health:
+		if _ghost_hold <= 0.0:
+			_ghost_hold = 0.45
+		_ghost_hold -= delta
+		if _ghost_hold <= 0.0:
+			_ghost_health = move_toward(_ghost_health, target, delta * 0.9)
+			_ghost_hold = 0.0001
+	else:
+		_ghost_health = target
+		_ghost_hold = 0.0
+
+
+func _update_trail(speed: float) -> void:
+	_trail.width = body.radius * 1.3
+	if speed > 350.0:
+		_trail.add_point(global_position)
+		while _trail.get_point_count() > 16:
+			_trail.remove_point(0)
+	elif _trail.get_point_count() > 0:
+		_trail.remove_point(0)
+
+
+func _animate_death(delta: float) -> void:
+	_death_t += delta
+	var t: float = clampf(_death_t / 0.6, 0.0, 1.0)
+	_spin += delta * 18.0
+	_sprite.rotation = _spin
+	_squash_node.rotation = 0.0
+	var s: float = (1.0 + 0.35 * sin(t * PI)) * (1.0 - t)
+	_squash_node.scale = Vector2.ONE * maxf(0.0, s)
+	_sprite.self_modulate = Color(3, 3, 3).lerp(Color(1, 1, 1, 0), t)
+	if _trail.get_point_count() > 0:
+		_trail.remove_point(0)
+	queue_redraw()
+	_overlay.queue_redraw()
+	if t >= 1.0:
+		visible = false
+		set_process(false)
+
+
+# --- Drawing ----------------------------------------------------------------------
+
+func _draw() -> void:
+	if body == null or _death_t >= 0.0:
+		return
+	var r: float = body.radius
+	# Soft shadow
+	draw_circle(Vector2(5, 9), r * 1.02, Color(0, 0, 0, 0.35))
+	draw_circle(Vector2(3, 6), r * 1.06, Color(0, 0, 0, 0.18))
+	# Accent rim
+	draw_arc(Vector2.ZERO, r + 3.0, 0.0, TAU, 48, Color(accent, 0.9), 5.0, true)
+	# Ready ring
+	if show_ready and body.alive and body.at_rest:
+		var pulse: float = 0.5 + 0.5 * sin(_time * 5.0 + _phase)
+		var width: float = 6.0 if is_player else 3.0
+		var col := Color(accent, 0.55 + 0.4 * pulse) if is_player else Color(accent, 0.35)
+		draw_arc(Vector2.ZERO, r + 12.0 + pulse * 5.0, 0.0, TAU, 56, col, width, true)
+
+
+func _draw_overlay() -> void:
+	if body == null or _death_t >= 0.0:
+		return
+	var r: float = body.radius
+	var w: float = 96.0
+	var h: float = 12.0
+	var top: Vector2 = Vector2(-w / 2.0, -r - 30.0)
+	_overlay.draw_rect(Rect2(top - Vector2(3, 3), Vector2(w + 6, h + 6)), Color(0, 0, 0, 0.7))
+	_overlay.draw_rect(Rect2(top, Vector2(w * _ghost_health, h)), Color(1, 1, 1, 0.85))
+	_overlay.draw_rect(Rect2(top, Vector2(w * _shown_health, h)), UiKit.health_color(body.health_ratio()))
+	var tag: String = "YOU" if is_player else body.display_name
+	var size: int = 22 if is_player else 18
+	var col: Color = UiKit.ACCENT if is_player else Color(accent, 0.95)
+	var text_w: float = _font.get_string_size(tag, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+	var pos := Vector2(-text_w / 2.0, top.y - 8.0)
+	_overlay.draw_string_outline(_font, pos, tag, HORIZONTAL_ALIGNMENT_LEFT, -1, size, 6, Color(0, 0, 0, 0.9))
+	_overlay.draw_string(_font, pos, tag, HORIZONTAL_ALIGNMENT_LEFT, -1, size, col)

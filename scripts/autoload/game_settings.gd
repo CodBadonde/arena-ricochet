@@ -1,0 +1,99 @@
+extends Node
+## Autoload "GameSettings": the live tuning values, the player's match setup,
+## and saving both to user://settings.cfg so tweaks survive restarts.
+
+signal tuning_changed
+
+const SAVE_PATH: String = "user://settings.cfg"
+const DEFAULT_TUNING_PATH: String = "res://resources/default_tuning.tres"
+
+## Settings screen rows: [property, label, min, max, step, suffix/format]
+const TUNING_UI: Array[Dictionary] = [
+	{"section": "Launch"},
+	{"key": "max_launch_speed", "label": "Launch power", "min": 1000.0, "max": 4000.0, "step": 50.0},
+	{"key": "max_drag_distance", "label": "Drag for full power", "min": 150.0, "max": 600.0, "step": 10.0},
+	{"key": "power_curve", "label": "Power curve", "min": 0.6, "max": 2.5, "step": 0.05},
+	{"section": "Movement"},
+	{"key": "friction", "label": "Floor friction", "min": 0.0, "max": 800.0, "step": 10.0},
+	{"key": "linear_damping", "label": "Air drag", "min": 0.0, "max": 3.0, "step": 0.05},
+	{"key": "stop_speed", "label": "Stop threshold", "min": 5.0, "max": 120.0, "step": 5.0},
+	{"key": "token_radius", "label": "Token size", "min": 30.0, "max": 70.0, "step": 1.0},
+	{"section": "Bounces"},
+	{"key": "wall_bounce", "label": "Wall bounciness", "min": 0.2, "max": 1.0, "step": 0.02},
+	{"key": "token_bounce", "label": "Token bounciness", "min": 0.2, "max": 1.0, "step": 0.02},
+	{"key": "bumper_bounce", "label": "Centre bumper boost", "min": 0.5, "max": 1.6, "step": 0.05},
+	{"section": "Damage"},
+	{"key": "max_health", "label": "Starting health", "min": 30.0, "max": 300.0, "step": 10.0},
+	{"key": "damage_scale", "label": "Damage amount", "min": 0.1, "max": 2.0, "step": 0.05},
+	{"key": "damage_exponent", "label": "Reward for fast hits", "min": 1.0, "max": 2.5, "step": 0.05},
+	{"key": "min_damage_speed", "label": "Min damaging speed", "min": 0.0, "max": 800.0, "step": 10.0},
+	{"key": "attacker_advantage", "label": "Attacker advantage", "min": 0.0, "max": 1.0, "step": 0.05},
+	{"key": "wall_damage", "label": "Wall hit damage", "min": 0.0, "max": 1.0, "step": 0.05},
+	{"section": "Feel"},
+	{"key": "hit_stop", "label": "Hit-stop", "min": 0.0, "max": 0.1, "step": 0.005},
+	{"key": "screen_shake", "label": "Screen shake", "min": 0.0, "max": 2.0, "step": 0.1},
+	{"key": "preview_length", "label": "Aim line length", "min": 0.1, "max": 1.0, "step": 0.05},
+	{"key": "bounce_preview", "label": "Show bounce on aim line", "bool": true},
+]
+
+var tuning: SimTuning
+var player_character: String = "rammer"
+var opponent_count: int = 3
+## "neon_foundry", "stone_ruins" or "random"
+var arena_id: String = "random"
+var show_debug: bool = false
+
+var _defaults: SimTuning
+
+
+func _ready() -> void:
+	_defaults = load(DEFAULT_TUNING_PATH) as SimTuning
+	if _defaults == null:
+		_defaults = SimTuning.new()
+	tuning = _defaults.duplicate() as SimTuning
+	load_settings()
+
+
+func default_value(key: String) -> Variant:
+	return _defaults.get(key)
+
+
+func set_tuning(key: String, value: Variant) -> void:
+	tuning.set(key, value)
+	tuning_changed.emit()
+
+
+## Copies defaults into the live object (a match in progress keeps its reference).
+func reset_tuning() -> void:
+	for row: Dictionary in TUNING_UI:
+		if row.has("key"):
+			tuning.set(row["key"], _defaults.get(row["key"]))
+	tuning_changed.emit()
+	save_settings()
+
+
+func save_settings() -> void:
+	var cfg := ConfigFile.new()
+	for row: Dictionary in TUNING_UI:
+		if row.has("key"):
+			cfg.set_value("tuning", row["key"], tuning.get(row["key"]))
+	cfg.set_value("tuning", "bot_difficulty", tuning.bot_difficulty)
+	cfg.set_value("match", "player_character", player_character)
+	cfg.set_value("match", "opponent_count", opponent_count)
+	cfg.set_value("match", "arena_id", arena_id)
+	cfg.set_value("debug", "show_debug", show_debug)
+	cfg.save(SAVE_PATH)
+
+
+func load_settings() -> void:
+	var cfg := ConfigFile.new()
+	if cfg.load(SAVE_PATH) != OK:
+		return
+	if cfg.has_section("tuning"):
+		for key: String in cfg.get_section_keys("tuning"):
+			if key in tuning:
+				tuning.set(key, cfg.get_value("tuning", key))
+	player_character = cfg.get_value("match", "player_character", player_character)
+	opponent_count = clampi(cfg.get_value("match", "opponent_count", opponent_count), 1, 7)
+	arena_id = cfg.get_value("match", "arena_id", arena_id)
+	show_debug = cfg.get_value("debug", "show_debug", false)

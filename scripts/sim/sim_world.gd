@@ -1,0 +1,324 @@
+class_name SimWorld
+extends RefCounted
+## Authoritative gameplay simulation (D-004).
+## Takes launch commands, advances physics, applies damage, decides the match.
+## It never reads input and never touches nodes, so the same code can run on a
+## headless server later. Presentation listens to the signals below.
+
+signal launched(body: SimBody)
+signal impact(a: SimBody, b: SimBody, point: Vector2, normal_speed: float, damage_a: float, damage_b: float)
+signal wall_hit(body: SimBody, point: Vector2, normal: Vector2, speed: float, bumper: bool)
+signal stopped(body: SimBody)
+signal eliminated(body: SimBody, by: SimBody)
+signal match_over(winner: SimBody)
+
+const SUBSTEPS: int = 4
+const CAST_STEP: float = 8.0
+
+var tuning: SimTuning
+var layout: ArenaLayout
+var bodies: Array[SimBody] = []
+var time: float = 0.0
+## Launches are only accepted while running (false during the countdown).
+var running: bool = false
+var finished: bool = false
+var winner: SimBody = null
+
+var _last_hitter: Dictionary = {}
+
+
+func _init(p_layout: ArenaLayout, p_tuning: SimTuning) -> void:
+	layout = p_layout
+	tuning = p_tuning
+
+
+func add_body(character_id: String, is_bot: bool, display_name: String, spawn_index: int) -> SimBody:
+	var body := SimBody.new()
+	body.id = bodies.size()
+	body.character_id = character_id
+	body.is_bot = is_bot
+	body.display_name = display_name
+	body.position = layout.spawns[spawn_index % layout.spawns.size()]
+	body.radius = tuning.token_radius
+	body.max_health = tuning.max_health
+	body.health = tuning.max_health
+	bodies.append(body)
+	return body
+
+
+func get_body(id: int) -> SimBody:
+	if id < 0 or id >= bodies.size():
+		return null
+	return bodies[id]
+
+
+func alive_bodies() -> Array[SimBody]:
+	var out: Array[SimBody] = []
+	for b: SimBody in bodies:
+		if b.alive:
+			out.append(b)
+	return out
+
+
+func can_launch(body: SimBody) -> bool:
+	return running and not finished and body != null and body.alive and body.at_rest
+
+
+## The only way anything moves on purpose. Returns false if the launch is not allowed.
+func launch(body_id: int, direction: Vector2, power: float) -> bool:
+	var body: SimBody = get_body(body_id)
+	if not can_launch(body) or direction.length_squared() < 0.0001:
+		return false
+	var speed: float = tuning.launch_speed_for_power(power)
+	if speed < tuning.stop_speed * 2.0:
+		return false
+	body.velocity = direction.normalized() * speed
+	body.at_rest = false
+	body.launches += 1
+	launched.emit(body)
+	return true
+
+
+func step(dt: float) -> void:
+	time += dt
+	var h: float = dt / SUBSTEPS
+	for _i: int in SUBSTEPS:
+		_integrate(h)
+		_collide_bodies()
+		for body: SimBody in bodies:
+			if body.alive:
+				_collide_static(body)
+	_update_rest()
+	_resolve_eliminations()
+
+
+# --- Movement -----------------------------------------------------------------
+
+func _integrate(h: float) -> void:
+	for body: SimBody in bodies:
+		if not body.alive:
+			continue
+		body.radius = tuning.token_radius
+		var speed: float = body.velocity.length()
+		if speed <= 0.0:
+			continue
+		speed = minf(speed, tuning.max_speed)
+		var new_speed: float = tuning.apply_slowdown(speed, h)
+		body.velocity = body.velocity / speed * new_speed
+		body.position += body.velocity * h
+
+
+func _update_rest() -> void:
+	for body: SimBody in bodies:
+		if not body.alive:
+			continue
+		var speed: float = body.velocity.length()
+		if body.at_rest:
+			if speed > tuning.stop_speed:
+				body.at_rest = false
+			else:
+				body.velocity = Vector2.ZERO
+		elif speed <= tuning.stop_speed:
+			body.velocity = Vector2.ZERO
+			body.at_rest = true
+			stopped.emit(body)
+
+
+# --- Collisions ---------------------------------------------------------------
+
+func _collide_bodies() -> void:
+	var count: int = bodies.size()
+	for i: int in count:
+		var a: SimBody = bodies[i]
+		if not a.alive:
+			continue
+		for j: int in range(i + 1, count):
+			var b: SimBody = bodies[j]
+			if not b.alive:
+				continue
+			var delta: Vector2 = b.position - a.position
+			var min_dist: float = a.radius + b.radius
+			var dist_sq: float = delta.length_squared()
+			if dist_sq >= min_dist * min_dist:
+				continue
+			var dist: float = sqrt(dist_sq)
+			var n: Vector2 = delta / dist if dist > 0.0001 else Vector2.RIGHT
+			# Push apart, weighted by mass
+			var overlap: float = min_dist - dist
+			var total_mass: float = a.mass + b.mass
+			a.position -= n * overlap * (b.mass / total_mass)
+			b.position += n * overlap * (a.mass / total_mass)
+			# Approach speed along the normal (positive = moving into each other)
+			var approach: float = (a.velocity - b.velocity).dot(n)
+			if approach <= 0.0:
+				continue
+			var s_a: float = maxf(0.0, a.velocity.dot(n))
+			var s_b: float = maxf(0.0, -b.velocity.dot(n))
+			var impulse: float = (1.0 + tuning.token_bounce) * approach / (1.0 / a.mass + 1.0 / b.mass)
+			a.velocity -= n * (impulse / a.mass)
+			b.velocity += n * (impulse / b.mass)
+			_apply_impact_damage(a, b, s_a, s_b, approach, a.position + n * a.radius)
+
+
+func _collide_static(body: SimBody) -> void:
+	var r: float = body.radius
+	for cap: Dictionary in layout.capsules:
+		var closest: Vector2 = Geometry2D.get_closest_point_to_segment(body.position, cap["a"], cap["b"])
+		_resolve_against_point(body, closest, r + float(cap["r"]), tuning.wall_bounce, false)
+	for circ: Dictionary in layout.circles:
+		var bounce: float = tuning.bumper_bounce if circ["bumper"] else tuning.wall_bounce
+		_resolve_against_point(body, circ["c"], r + float(circ["r"]), bounce, bool(circ["bumper"]))
+	var rect: Rect2 = layout.bounds
+	if body.position.x < rect.position.x + r:
+		_bounce_bounds(body, Vector2.RIGHT, Vector2(rect.position.x + r, body.position.y))
+	elif body.position.x > rect.end.x - r:
+		_bounce_bounds(body, Vector2.LEFT, Vector2(rect.end.x - r, body.position.y))
+	if body.position.y < rect.position.y + r:
+		_bounce_bounds(body, Vector2.DOWN, Vector2(body.position.x, rect.position.y + r))
+	elif body.position.y > rect.end.y - r:
+		_bounce_bounds(body, Vector2.UP, Vector2(body.position.x, rect.end.y - r))
+
+
+func _resolve_against_point(body: SimBody, point: Vector2, min_dist: float, bounce: float, bumper: bool) -> void:
+	var delta: Vector2 = body.position - point
+	var dist_sq: float = delta.length_squared()
+	if dist_sq >= min_dist * min_dist:
+		return
+	var dist: float = sqrt(dist_sq)
+	var n: Vector2 = delta / dist if dist > 0.0001 else Vector2.UP
+	body.position = point + n * min_dist
+	var vn: float = body.velocity.dot(n)
+	if vn < 0.0:
+		body.velocity -= (1.0 + bounce) * vn * n
+		_on_static_hit(body, point + n * (min_dist - body.radius), n, -vn, bumper)
+
+
+func _bounce_bounds(body: SimBody, n: Vector2, corrected: Vector2) -> void:
+	body.position = corrected
+	var vn: float = body.velocity.dot(n)
+	if vn < 0.0:
+		body.velocity -= (1.0 + tuning.wall_bounce) * vn * n
+		_on_static_hit(body, body.position - n * body.radius, n, -vn, false)
+
+
+func _on_static_hit(body: SimBody, point: Vector2, n: Vector2, speed: float, bumper: bool) -> void:
+	wall_hit.emit(body, point, n, speed, bumper)
+	if tuning.wall_damage > 0.0 and not finished:
+		var dmg: float = impact_damage(speed) * tuning.wall_damage * 0.5
+		if dmg > 0.0:
+			body.health -= dmg
+			body.damage_taken += dmg
+
+
+# --- Damage -------------------------------------------------------------------
+
+## Total damage produced by a collision with this head-on speed (GAME_DESIGN §4).
+func impact_damage(normal_speed: float) -> float:
+	if normal_speed <= tuning.min_damage_speed:
+		return 0.0
+	return tuning.damage_scale * pow((normal_speed - tuning.min_damage_speed) / 100.0, tuning.damage_exponent)
+
+
+func _apply_impact_damage(a: SimBody, b: SimBody, s_a: float, s_b: float, approach: float, point: Vector2) -> void:
+	var base: float = impact_damage(approach) if not finished else 0.0
+	var dmg_a: float = 0.0
+	var dmg_b: float = 0.0
+	if base > 0.0:
+		var attack_total: float = s_a + s_b
+		var frac_a: float = 0.5 if attack_total < 1.0 else s_a / attack_total
+		var adv: float = tuning.attacker_advantage
+		var total_mass: float = a.mass + b.mass
+		dmg_b = base * lerpf(0.5, frac_a, adv) * (2.0 * a.mass / total_mass)
+		dmg_a = base * lerpf(0.5, 1.0 - frac_a, adv) * (2.0 * b.mass / total_mass)
+		_deal(b, a, dmg_b)
+		_deal(a, b, dmg_a)
+	impact.emit(a, b, point, approach, dmg_a, dmg_b)
+
+
+func _deal(victim: SimBody, attacker: SimBody, amount: float) -> void:
+	if amount <= 0.0:
+		return
+	victim.health -= amount
+	victim.damage_taken += amount
+	attacker.damage_dealt += amount
+	attacker.biggest_hit = maxf(attacker.biggest_hit, amount)
+	if amount >= 1.0:
+		attacker.hits_landed += 1
+	_last_hitter[victim.id] = attacker.id
+
+
+func _resolve_eliminations() -> void:
+	if finished:
+		return
+	var newly_out: Array[SimBody] = []
+	for body: SimBody in bodies:
+		if body.alive and body.health <= 0.0:
+			newly_out.append(body)
+	if newly_out.is_empty():
+		return
+	var remaining: int = alive_bodies().size() - newly_out.size()
+	for body: SimBody in newly_out:
+		body.health = 0.0
+		body.alive = false
+		body.velocity = Vector2.ZERO
+		body.eliminated_at = time
+		body.placement = remaining + 1
+		var by: SimBody = get_body(_last_hitter.get(body.id, -1))
+		if by != null and by != body:
+			by.eliminations += 1
+		eliminated.emit(body, by)
+	if remaining <= 1:
+		finished = true
+		running = false
+		var survivors: Array[SimBody] = alive_bodies()
+		winner = survivors[0] if survivors.size() == 1 else null
+		if winner != null:
+			winner.placement = 1
+		match_over.emit(winner)
+
+
+# --- Queries (used by aim preview and bots) ------------------------------------
+
+## Sweeps a circle of `radius` from `from` along `dir`. Returns
+## {"hit": bool, "point": Vector2 (circle centre at contact), "normal": Vector2, "distance": float, "body": SimBody}.
+func cast_circle(from: Vector2, dir: Vector2, max_dist: float, radius: float, ignore: SimBody = null, hit_bodies: bool = true) -> Dictionary:
+	var d: Vector2 = dir.normalized()
+	var travelled: float = 0.0
+	var prev: Vector2 = from
+	while travelled < max_dist:
+		travelled = minf(travelled + CAST_STEP, max_dist)
+		var p: Vector2 = from + d * travelled
+		var hit: Dictionary = _overlap_at(p, radius, ignore, hit_bodies)
+		if not hit.is_empty():
+			hit["point"] = prev
+			hit["distance"] = maxf(0.0, travelled - CAST_STEP)
+			hit["hit"] = true
+			return hit
+		prev = p
+	return {"hit": false, "point": from + d * max_dist, "normal": Vector2.ZERO, "distance": max_dist, "body": null}
+
+
+func _overlap_at(p: Vector2, radius: float, ignore: SimBody, hit_bodies: bool) -> Dictionary:
+	var rect: Rect2 = layout.bounds
+	if p.x < rect.position.x + radius:
+		return {"normal": Vector2.RIGHT, "body": null}
+	if p.x > rect.end.x - radius:
+		return {"normal": Vector2.LEFT, "body": null}
+	if p.y < rect.position.y + radius:
+		return {"normal": Vector2.DOWN, "body": null}
+	if p.y > rect.end.y - radius:
+		return {"normal": Vector2.UP, "body": null}
+	for cap: Dictionary in layout.capsules:
+		var c: Vector2 = Geometry2D.get_closest_point_to_segment(p, cap["a"], cap["b"])
+		if p.distance_to(c) < radius + float(cap["r"]):
+			return {"normal": (p - c).normalized(), "body": null}
+	for circ: Dictionary in layout.circles:
+		if p.distance_to(circ["c"]) < radius + float(circ["r"]):
+			return {"normal": (p - Vector2(circ["c"])).normalized(), "body": null}
+	if hit_bodies:
+		for b: SimBody in bodies:
+			if b == ignore or not b.alive:
+				continue
+			if p.distance_to(b.position) < radius + b.radius:
+				return {"normal": (p - b.position).normalized(), "body": b}
+	return {}

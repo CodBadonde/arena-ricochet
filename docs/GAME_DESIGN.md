@@ -34,12 +34,16 @@ The objective is to collide with opponents, inflict damage through physical impa
 - A player **cannot launch again until their character has come to a complete stop**.
 - Aim and launch in any direction from any position. No fixed lanes or directional restrictions.
 
-**Open questions (TBD in prototype)**
+**As built in the first test build (all tunable in Settings)**
 
-- Cancel gesture: drag back to the centre (below a dead-zone) cancels the shot?
-- Power curve: linear vs eased mapping from drag distance to launch impulse.
-- Trajectory preview length: first segment only, or first bounce too? (A longer preview lowers the skill ceiling.)
-- "Complete stop" threshold: speed below X for Y ms, or a hard stop when speed drops under a threshold.
+- Touch down anywhere starts aiming; the drag is measured from where the finger went down, and the launch goes the **opposite** way (pull back like a slingshot).
+- Releasing within a small dead-zone cancels the shot.
+- Power curve: eased (`power ^ 1.3`), so low power is easier to control.
+- Aim line shows ~45% of the predicted travel distance, plus the first bounce (toggle).
+- Complete stop: speed below the stop threshold snaps to zero immediately.
+- Aiming is allowed while moving (shown as "WAIT"), but a launch only fires once stopped.
+
+Still open for the prototype review: preview length and bounce preview (skill ceiling), power curve.
 
 ## 3. Core gameplay
 
@@ -73,11 +77,15 @@ damage_b   = base * (1 - share_a) * defense_mult_b
 ```
 
 - `DAMAGE_EXPONENT > 1` rewards fast, direct hits disproportionately.
-- **Attacker vs victim (TBD):** should the faster character take less damage than the slower one? Option: weight each side's share by the other's speed along the normal, so the "rammer" wins the exchange.
-- **Wall impacts (TBD):** do hard wall hits deal self-damage? Default: no for the prototype.
+- **Attacker vs victim:** each side's share is weighted by how fast the *other* side was moving into the hit (`attacker_advantage`, default 0.7), so the character doing the ramming takes much less damage. A full-power head-on hit on a still target does about 39 damage (of 100 health).
+- **Wall impacts:** no self-damage by default (`wall_damage` = 0, tunable).
 - All constants live in a single tuning resource so they can be adjusted without code changes.
 
 Health is shown above each character and in a player status interface. A player is eliminated when health reaches zero.
+
+### Characters
+
+18 characters from Conor's art (D-009): Rammer, Dash, Spike, Volt, Blaze, Frost, Toxic, Robo, Gravity, Boom, Shadow, Magnet, Champ, Saw, Quake, Spore, Tide, Void. All share the same stats for now; character-specific attributes come later.
 
 ## 5. Multiplayer
 
@@ -97,7 +105,7 @@ Networking is deliberately deferred until the prototype is approved (see [ROADMA
 - Every player starts with the same health in a shared arena.
 - Play continues until one player remains.
 - The winner gets a victory screen and match statistics (damage dealt, hits landed, eliminations, biggest hit, launches).
-- **Draw rule (TBD):** if the last two players are eliminated by the same collision.
+- **Draw rule:** if the last two players are eliminated by the same collision, the match is a draw.
 - **Stalemate rule (TBD):** e.g. a shrinking arena or sudden death after N minutes.
 
 ## 7. Arena design
@@ -109,6 +117,15 @@ Networking is deliberately deferred until the prototype is approved (see [ROADMA
 - Strategic positioning opportunities (cover, chokepoints, bank-shot lanes).
 - Visually distinct environments.
 - Built from a modular 2D tile set plus physics-based obstacles (e.g. pushable or bouncy objects).
+
+**Arenas so far** (art by Conor, collision traced by hand):
+
+| Arena | Layout |
+|---|---|
+| Neon Foundry | Four hollow diamonds, two long bars, four angled brackets, a bouncy centre bumper (adds speed) |
+| Stone Ruins | Open floor with chamfered corners and one large solid stone ring in the centre |
+
+**Traps (planned, art ready, #19):** saw wheel, mine, hazard canister, bounce pad, tesla coil, acid grate, turret, black hole, scrap pile.
 
 ## 8. Visual direction
 
@@ -129,7 +146,7 @@ Visual feedback must clearly communicate:
 
 ## 9. Technology
 
-- Godot 4 (4.8 stable), GDScript, Godot 2D physics (Jolt is 3D only).
+- Godot 4 (4.8 stable), GDScript. Gameplay physics is a custom circle simulation (D-008); Godot handles rendering, input, UI and export.
 - Android export builds.
 - GitHub for source control, issues, milestones and all documentation.
 - Server-authoritative online multiplayer (technology choice TBD in Milestone 2: Godot high-level multiplayer with a headless Godot server is the default candidate).

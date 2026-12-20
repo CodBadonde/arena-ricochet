@@ -6,7 +6,7 @@
 |---|---|
 | Genre | 2D top-down multiplayer physics combat |
 | Platform | Android (mobile first) |
-| Engine | Godot 4.8, GDScript, Godot 2D physics |
+| Engine | Godot 4.8, GDScript (custom physics simulation, see D-008) |
 | Players | 2 to 8, online, simultaneous real-time |
 | Style | Competitive arcade, skill-based PvP |
 | Current phase | **Milestone 1: Playable prototype** (see [Roadmap](docs/ROADMAP.md)) |
@@ -19,6 +19,12 @@
 4. You can launch again only once your character has come to a complete stop.
 5. Fast, direct hits deal far more damage than glancing ones. Reach zero health and you are out.
 
+## Play the test build
+
+On your Android phone, open [Releases](../../releases), download the newest **Test build** `.apk` and install it. Details: [docs/ANDROID_BUILD.md](docs/ANDROID_BUILD.md).
+
+The test build has a main menu, 18 characters to choose from, two arenas, 1 to 7 AI opponents (easy, normal, hard), and a physics settings screen (also in the pause menu) for tuning the feel.
+
 ## Documentation
 
 Everything about this project lives in this repository. Start here:
@@ -29,6 +35,7 @@ Everything about this project lives in this repository. Start here:
 | [docs/ROADMAP.md](docs/ROADMAP.md) | Milestones from prototype to competitive features, with exit criteria |
 | [docs/PROGRESS.md](docs/PROGRESS.md) | Running log of every work session: what was done, what is next |
 | [docs/DECISIONS.md](docs/DECISIONS.md) | Decision log: what was decided, why, and what was rejected |
+| [docs/ANDROID_BUILD.md](docs/ANDROID_BUILD.md) | Installing test builds, the APK pipeline, local builds |
 | [CLAUDE.md](CLAUDE.md) | Working conventions for anyone (human or Claude) contributing |
 
 Work is tracked as [GitHub Issues](../../issues), grouped into [Milestones](../../milestones).
@@ -36,15 +43,26 @@ Work is tracked as [GitHub Issues](../../issues), grouped into [Milestones](../.
 ## Getting started (development)
 
 1. Install [Godot 4.8 stable](https://godotengine.org/download) (standard build, not .NET).
-2. Clone this repo and open `project.godot` in the Godot editor (the Godot project is created in the first prototype issue).
-3. Read [CLAUDE.md](CLAUDE.md) and the latest entry in [docs/PROGRESS.md](docs/PROGRESS.md) before starting work.
+2. Clone this repo and open `project.godot` in the Godot editor. Press F5 to play (mouse emulates touch).
+3. Run the simulation tests: `godot --headless --path . -s res://tests/run_tests.gd`
+4. Read [CLAUDE.md](CLAUDE.md) and the latest entry in [docs/PROGRESS.md](docs/PROGRESS.md) before starting work.
 
 ## Repository layout
 
 ```
 .
-├── CLAUDE.md            Working conventions
-├── README.md            This file
-├── docs/                Design, roadmap, progress and decisions
-└── (Godot project)      Added in Milestone 1, see docs/ROADMAP.md
+├── CLAUDE.md                 Working conventions
+├── project.godot             Godot 4.8 project (main scene: scenes/main.tscn)
+├── export_presets.cfg        Android export preset
+├── assets/                   characters/ (18 tokens), arenas/ (2), traps/ (9, unused yet), fonts/
+├── resources/                default_tuning.tres (all gameplay numbers)
+├── scripts/
+│   ├── sim/                  Simulation: world, bodies, tuning, bots (no nodes, no input)
+│   ├── data/                 Character roster, arena collision layout
+│   ├── game/                 Match, token animation, aiming, effects, HUD
+│   ├── ui/                   Menu, character select, settings, shared UI kit
+│   └── autoload/             GameSettings (live tuning + saved settings)
+├── tests/                    Headless sim tests, screenshot tour
+├── docs/                     Design, roadmap, progress, decisions, Android builds
+└── .github/workflows/        APK build
 ```
