@@ -19,6 +19,26 @@ Template:
 
 ---
 
+## 2026-12-20: Economy and progression plan (design draft)
+**By:** Claude (Conor's main account) · **Milestone:** M5 (planning) · **PRs/Issues:** #29
+
+**Done**
+- Researched how successful mobile PvP games make money (Brawl Stars pass and unlock changes, battle pass practice, Google Play fees and loot box rules).
+- Wrote `docs/ECONOMY.md`: Coins and Gems, which characters are locked and how to unlock them, shop items, monthly Ricochet Pass, daily and weekly challenges, ~40 achievements, character mastery, home-screen "main", level road, ranked, optional rewarded ads, build phases and metrics. Simulated Coin earnings for casual, regular and heavy players.
+- No code changed.
+
+**Decisions** (also add to DECISIONS.md)
+- D-020 Proposed: the whole plan, with the "no pay-to-win" rules.
+
+**Next up**
+- Conor answers the 7 questions at the end of ECONOMY.md.
+- If approved: Phase A, a local no-real-money version (Coins, locks, challenges, achievements) to test the loop.
+
+**Blockers / questions for Conor**
+- The 7 decisions in ECONOMY.md section 13 (selling stat characters, maps, loot boxes, ads, Pass price, starting roster, whether to build Phase A now).
+
+---
+
 ## 2026-12-20: Longer matches, no draws, shorter Capture
 **By:** Claude (Conor's main account) · **Milestone:** M1 · **PRs/Issues:** #33
 
@@ -37,6 +57,8 @@ Template:
 
 **Blockers / questions for Conor**
 - None.
+
+---
 
 ## 2026-12-20: Your main character on the home screen
 **By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** #30

@@ -71,5 +71,6 @@ Started early at Conor's request (premium feel): SFX, music, haptics, screen tra
 - Player accounts and statistics
 - Ranked matchmaking and leaderboards
 - Further candidates from the long-term vision (characters, cosmetics, hazards, power-ups, teams, seasons), prioritised later
+- Economy and progression (draft plan in `docs/ECONOMY.md`, D-020 Proposed): server wallet with M2, Play billing with M3, seasons and Pass here
 
 **Exit criteria:** defined when M4 is near completion.
