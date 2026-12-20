@@ -55,7 +55,7 @@ func _ready() -> void:
 	_center_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(_center_label)
 
-	_hint = UiKit.label("Touch anywhere, pull back to aim, release to launch", 30, UiKit.TEXT, 10)
+	_hint = UiKit.label("Touch anywhere for the joystick, pull back to aim, release to launch", 30, UiKit.TEXT, 10)
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	UiKit.place(_hint, Vector2(0.5, 1.0), Vector2(-700, -150), Vector2(1400, 50))
 	_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE

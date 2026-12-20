@@ -54,7 +54,7 @@ Work is tracked as [GitHub Issues](../../issues), grouped into [Milestones](../.
 ├── CLAUDE.md                 Working conventions
 ├── project.godot             Godot 4.8 project (main scene: scenes/main.tscn)
 ├── export_presets.cfg        Android export preset
-├── assets/                   characters/ (18 tokens), arenas/ (2), traps/ (9, unused yet), fonts/
+├── assets/                   characters/ (18 tokens), arenas/ (Stone Ruins, Ice Temple), traps/ (9, unused yet), fonts/
 ├── resources/                default_tuning.tres (all gameplay numbers)
 ├── scripts/
 │   ├── sim/                  Simulation: world, bodies, tuning, bots (no nodes, no input)

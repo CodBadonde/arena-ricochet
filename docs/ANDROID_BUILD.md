@@ -9,7 +9,7 @@
 Every merge to `main` publishes a new test build automatically. New builds install over old ones.
 If Android ever says the app "conflicts with an existing package", uninstall Arena Ricochet once and install again (this happens only if the debug signing key changed, see below).
 
-Pull requests also build an APK: open the PR's **Checks** tab → *Android build* → *Artifacts* (zipped, needs a GitHub login).
+Pull requests also build an APK and publish it as a **Preview: PR #N** pre-release (replaced on every push), so a change can be tried on the phone before merging. It is also on the PR's **Checks** tab → *Android build* → *Artifacts* (zipped, needs a GitHub login).
 
 ## How the pipeline works
 

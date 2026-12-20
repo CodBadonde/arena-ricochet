@@ -18,7 +18,7 @@ func _ready() -> void:
 	UiKit.full_rect(self)
 	theme = UiKit.theme()
 	var bg := TextureRect.new()
-	bg.texture = load(ArenaLayout.arena_01().background_path)
+	bg.texture = load(ArenaLayout.arena_03().background_path)
 	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	UiKit.full_rect(bg)
@@ -103,7 +103,7 @@ func _ready() -> void:
 	col.add_child(_option_row("OPPONENTS", _count_controls()))
 	_level_buttons = _choice_buttons(BotBrain.LEVELS.map(func(l: Dictionary) -> String: return String(l["name"]).to_upper()), _set_level)
 	col.add_child(_option_row("AI SKILL", _level_buttons))
-	var arena_names: Array = ArenaLayout.ARENAS.map(func(a: Dictionary) -> String: return String(a["name"]).split(" ")[1])
+	var arena_names: Array = ArenaLayout.ARENAS.map(func(a: Dictionary) -> String: return String(a["short"]))
 	arena_names.append("RANDOM")
 	_arena_buttons = _choice_buttons(arena_names, _set_arena)
 	col.add_child(_option_row("ARENA", _arena_buttons))

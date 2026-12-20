@@ -24,6 +24,8 @@ var _camera: Camera2D
 var _fx: FxLayer
 var _paint_view: PaintView
 var _aim: AimView
+var _joystick: JoystickView
+var _joystick_layer: CanvasLayer
 var _hud: MatchHud
 var _hitstop: float = 0.0
 var _slowmo: float = 0.0
@@ -109,6 +111,12 @@ func _build() -> void:
 	else:
 		_aim.body = player
 		_aim.accent = CharacterRoster.accent(player.character_id)
+		_joystick_layer = CanvasLayer.new()
+		_joystick_layer.layer = 4
+		add_child(_joystick_layer)
+		_joystick = JoystickView.new()
+		_joystick.accent = _aim.accent
+		_joystick_layer.add_child(_joystick)
 		_countdown = COUNTDOWN_TIME
 		_hud = MatchHud.new()
 		_hud.game = self
@@ -116,10 +124,12 @@ func _build() -> void:
 
 
 func _teardown() -> void:
-	for child: Node in [_content, _hud]:
+	for child: Node in [_content, _hud, _joystick_layer]:
 		if child != null:
 			child.queue_free()
 	_hud = null
+	_joystick_layer = null
+	_joystick = null
 	views.clear()
 	bots.clear()
 	player = null
@@ -170,9 +180,18 @@ func _physics_process(delta: float) -> void:
 
 
 func _process(delta: float) -> void:
+	_fit_camera()
 	_trauma = maxf(0.0, _trauma - delta * 1.8)
 	var shake: float = _trauma * _trauma * 30.0 * GameSettings.tuning.screen_shake
 	_camera.offset = Vector2(_rng.randf_range(-1, 1), _rng.randf_range(-1, 1)) * shake
+
+
+## Full screen: zoom so the arena covers the whole screen on any aspect ratio.
+## On phones wider than 16:9 a thin strip of the top and bottom wall art is cut off.
+func _fit_camera() -> void:
+	var visible: Vector2 = get_viewport_rect().size
+	var z: float = maxf(visible.x / layout.size.x, visible.y / layout.size.y) * 1.02
+	_camera.zoom = Vector2(z, z)
 
 
 func handle_back() -> void:
@@ -189,39 +208,41 @@ func countdown_active() -> bool:
 func _unhandled_input(event: InputEvent) -> void:
 	if attract or paused or player == null or not player.alive or world.finished:
 		return
+	# Touch anywhere: a joystick appears under the finger. Pull back from its
+	# centre to aim (launch goes the opposite way) and set power; release to fire.
 	if event is InputEventScreenTouch:
 		var touch := event as InputEventScreenTouch
 		if touch.pressed and _aim_touch == -1:
 			_aim_touch = touch.index
 			_aim.active = true
-			_aim.touch_start = _to_world(touch.position)
-			_aim.touch_now = _aim.touch_start
+			_joystick.show_at(touch.position)
 			_update_aim()
 		elif not touch.pressed and touch.index == _aim_touch:
-			_aim.touch_now = _to_world(touch.position)
+			_joystick.move_to(touch.position)
 			_update_aim()
 			_release_aim()
 		get_viewport().set_input_as_handled()
 	elif event is InputEventScreenDrag:
 		var drag := event as InputEventScreenDrag
 		if drag.index == _aim_touch:
-			_aim.touch_now = _to_world(drag.position)
+			_joystick.move_to(drag.position)
 			_update_aim()
 			get_viewport().set_input_as_handled()
 
 
-func _to_world(screen_pos: Vector2) -> Vector2:
-	return get_canvas_transform().affine_inverse() * screen_pos
-
-
 func _update_aim() -> void:
 	var t: SimTuning = world.tuning
-	var pull: Vector2 = _aim.touch_start - _aim.touch_now
+	var pull: Vector2 = _joystick.centre - _joystick.finger
 	var length: float = pull.length()
 	_aim.cancelled = length < t.drag_dead_zone
 	_aim.power = clampf((length - t.drag_dead_zone) / maxf(1.0, t.max_drag_distance - t.drag_dead_zone), 0.0, 1.0)
 	_aim.dir = pull.normalized() if length > 0.001 else Vector2.ZERO
 	_aim.can_fire = world.can_launch(player)
+	_joystick.radius = t.max_drag_distance
+	_joystick.dead_zone = t.drag_dead_zone
+	_joystick.power = _aim.power
+	_joystick.cancelled = _aim.cancelled
+	_joystick.can_fire = _aim.can_fire
 	var v: TokenView = views[player.id]
 	v.set_aim(_aim.dir, _aim.power if (_aim.can_fire and not _aim.cancelled) else 0.0)
 
@@ -235,6 +256,8 @@ func _release_aim() -> void:
 func _cancel_aim() -> void:
 	_aim_touch = -1
 	_aim.active = false
+	if _joystick != null:
+		_joystick.hide_stick()
 	if player != null and views.has(player.id):
 		(views[player.id] as TokenView).set_aim(Vector2.ZERO, 0.0)
 
