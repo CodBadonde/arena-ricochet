@@ -4,20 +4,26 @@ extends Node2D
 ## elimination bursts. Pure presentation, driven by simulation signals.
 
 var _rings: Array[Dictionary] = []
+var _flashes: Array[Dictionary] = []
 var _font: Font
 var _spark_tex: Texture2D
+var _shard_tex: Texture2D
 
 
 func _ready() -> void:
 	_font = UiKit.font()
 	z_index = 6
 	_spark_tex = _make_dot_texture(16)
+	_shard_tex = _make_shard_texture()
 
 
 func _process(delta: float) -> void:
 	for ring: Dictionary in _rings:
 		ring["t"] += delta
 	_rings = _rings.filter(func(r: Dictionary) -> bool: return r["t"] < r["life"])
+	for f: Dictionary in _flashes:
+		f["t"] += delta
+	_flashes = _flashes.filter(func(f: Dictionary) -> bool: return f["t"] < f["life"])
 	queue_redraw()
 
 
@@ -28,6 +34,19 @@ func _draw() -> void:
 		var col: Color = ring["color"]
 		col.a *= 1.0 - k
 		draw_arc(ring["pos"], radius, 0.0, TAU, 64, col, ring["width"] * (1.0 - k * 0.7), true)
+	# Impact flashes: a hot white core and a star of streaks that snap outwards
+	for f: Dictionary in _flashes:
+		var k: float = f["t"] / f["life"]
+		var a: float = 1.0 - k
+		var r: float = f["r"] * (0.6 + 0.6 * k)
+		draw_circle(f["pos"], r * (1.0 - k * 0.5), Color(1, 1, 0.9, 0.85 * a * a))
+		var rays: int = f["rays"]
+		for i: int in rays:
+			var ang: float = f["rot"] + TAU * i / rays
+			var dir := Vector2.from_angle(ang)
+			var inner: float = r * (0.8 + 1.2 * k)
+			var outer: float = inner + f["r"] * (1.6 - k) * (0.7 + 0.5 * float(i % 2))
+			draw_line(f["pos"] + dir * inner, f["pos"] + dir * outer, Color(f["color"], a), maxf(2.0, 9.0 * a), true)
 
 
 func sparks(pos: Vector2, color_a: Color, color_b: Color, strength: float) -> void:
@@ -58,13 +77,113 @@ func sparks(pos: Vector2, color_a: Color, color_b: Color, strength: float) -> vo
 	p.emitting = true
 	p.finished.connect(p.queue_free)
 	ring(pos, Color(1, 1, 1, 0.8), 10.0, 60.0 + 120.0 * s, 0.3, 4.0 + 6.0 * s)
+	flash(pos, 26.0 + 50.0 * s, color_a.lerp(color_b, 0.5).lightened(0.3), 0.12 + 0.12 * s)
+	if s > 0.3:
+		shards(pos, color_a, color_b, s)
 
 
-func dust(pos: Vector2, strength: float) -> void:
+## A bright burst at an impact point.
+func flash(pos: Vector2, radius: float, color: Color, life: float) -> void:
+	_flashes.append({"pos": pos, "r": radius, "color": color, "life": life, "t": 0.0,
+		"rays": 8, "rot": randf() * TAU})
+
+
+## Spinning chips of colour thrown out by hard hits.
+func shards(pos: Vector2, color_a: Color, color_b: Color, strength: float) -> void:
+	for col: Color in [color_a, color_b]:
+		var p := CPUParticles2D.new()
+		p.position = pos
+		p.texture = _shard_tex
+		p.one_shot = true
+		p.explosiveness = 1.0
+		p.amount = int(4 + 10 * strength)
+		p.lifetime = 0.6 + 0.3 * strength
+		p.spread = 180.0
+		p.gravity = Vector2.ZERO
+		p.initial_velocity_min = 300.0
+		p.initial_velocity_max = 700.0 + 600.0 * strength
+		p.damping_min = 700.0
+		p.damping_max = 1200.0
+		p.angular_velocity_min = -720.0
+		p.angular_velocity_max = 720.0
+		p.angle_min = 0.0
+		p.angle_max = 360.0
+		p.scale_amount_min = 0.6
+		p.scale_amount_max = 1.3
+		var grad := Gradient.new()
+		grad.set_color(0, col.lightened(0.3))
+		grad.set_color(1, Color(col, 0.0))
+		p.color_ramp = grad
+		add_child(p)
+		p.emitting = true
+		p.finished.connect(p.queue_free)
+
+
+## Puff of dust behind a token as it launches, sized by power.
+func launch_puff(pos: Vector2, dir: Vector2, power: float, color: Color) -> void:
+	var s: float = clampf(power, 0.0, 1.0)
+	if s < 0.05:
+		return
+	var p := CPUParticles2D.new()
+	p.position = pos - dir * 30.0
+	p.texture = _spark_tex
+	p.one_shot = true
+	p.explosiveness = 0.95
+	p.amount = int(10 + 24 * s)
+	p.lifetime = 0.45
+	p.direction = -dir
+	p.spread = 35.0
+	p.gravity = Vector2.ZERO
+	p.initial_velocity_min = 150.0 + 300.0 * s
+	p.initial_velocity_max = 350.0 + 700.0 * s
+	p.damping_min = 900.0
+	p.damping_max = 1400.0
+	p.scale_amount_min = 1.0
+	p.scale_amount_max = 2.6
+	var grad := Gradient.new()
+	grad.set_color(0, Color(color.lightened(0.5), 0.8))
+	grad.set_color(1, Color(1, 1, 1, 0.0))
+	p.color_ramp = grad
+	add_child(p)
+	p.emitting = true
+	p.finished.connect(p.queue_free)
+	ring(pos, Color(color, 0.6), 30.0, 80.0 + 90.0 * s, 0.3, 5.0)
+
+
+func dust(pos: Vector2, strength: float, normal: Vector2 = Vector2.ZERO) -> void:
 	var s: float = clampf(strength, 0.0, 1.0)
 	if s < 0.08:
 		return
 	ring(pos, Color(0.8, 0.9, 1.0, 0.5 * s + 0.2), 6.0, 30.0 + 50.0 * s, 0.25, 3.0)
+	if s < 0.2:
+		return
+	# Grit kicked off the wall, sprayed away from it
+	var p := CPUParticles2D.new()
+	p.position = pos
+	p.texture = _spark_tex
+	p.one_shot = true
+	p.explosiveness = 1.0
+	p.amount = int(6 + 14 * s)
+	p.lifetime = 0.4
+	if normal != Vector2.ZERO:
+		p.direction = normal
+		p.spread = 70.0
+	else:
+		p.spread = 180.0
+	p.gravity = Vector2.ZERO
+	p.initial_velocity_min = 120.0
+	p.initial_velocity_max = 300.0 + 500.0 * s
+	p.damping_min = 600.0
+	p.damping_max = 1000.0
+	p.scale_amount_min = 0.5
+	p.scale_amount_max = 1.4
+	var grad := Gradient.new()
+	grad.set_color(0, Color(0.95, 0.9, 0.8, 0.9))
+	grad.set_color(1, Color(0.6, 0.55, 0.5, 0.0))
+	p.color_ramp = grad
+	add_child(p)
+	p.emitting = true
+	p.finished.connect(p.queue_free)
 
 
 func ring(pos: Vector2, color: Color, r0: float, r1: float, life: float, width: float) -> void:
@@ -120,6 +239,19 @@ func elimination(pos: Vector2, color: Color) -> void:
 	add_child(p)
 	p.emitting = true
 	p.finished.connect(p.queue_free)
+
+
+func _make_shard_texture() -> Texture2D:
+	# A small sharp triangle
+	var w: int = 18
+	var h: int = 10
+	var img := Image.create(w, h, false, Image.FORMAT_RGBA8)
+	for y: int in h:
+		for x: int in w:
+			var half: float = (1.0 - float(x) / w) * h / 2.0
+			var inside: bool = absf(y - (h - 1) / 2.0) <= half
+			img.set_pixel(x, y, Color(1, 1, 1, 1.0 if inside else 0.0))
+	return ImageTexture.create_from_image(img)
 
 
 func _make_dot_texture(size: int) -> Texture2D:

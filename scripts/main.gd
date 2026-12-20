@@ -4,22 +4,36 @@ extends Node
 
 var _screen: Node
 var _settings_layer: CanvasLayer
+var _transition: ScreenTransition
 
 
 func _ready() -> void:
 	get_tree().root.theme = UiKit.theme()
-	show_menu()
+	# Every button in the app gets the same squash, click sound and haptic tick
+	get_tree().node_added.connect(func(n: Node) -> void:
+		if n is BaseButton:
+			UiKit.add_press_feedback(n as BaseButton))
+	_transition = ScreenTransition.new()
+	add_child(_transition)
+	_set_screen_now(_make_menu())
 	if "--tour" in OS.get_cmdline_user_args():
 		var tour: Node = load("res://tests/screenshot_tour.gd").new()
 		add_child(tour)
 
 
-func _set_screen(node: Node) -> void:
+## Swaps screens behind the diamond-wipe transition. `build` makes the new screen.
+func _set_screen(build: Callable) -> void:
 	close_settings()
+	_transition.run(func() -> void: _set_screen_now(build.call()))
+
+
+func _set_screen_now(node: Node) -> void:
 	if _screen != null:
 		_screen.queue_free()
 	_screen = node
 	add_child(node)
+	Sound.duck(false)
+	Sound.music("battle" if node is Match else "menu")
 
 
 func current_screen() -> Node:
@@ -27,26 +41,32 @@ func current_screen() -> Node:
 
 
 func show_menu() -> void:
+	_set_screen(_make_menu)
+
+
+func _make_menu() -> Node:
 	var menu := MainMenu.new()
 	menu.start_pressed.connect(show_select)
 	menu.settings_pressed.connect(open_settings)
 	menu.quit_pressed.connect(get_tree().quit)
-	_set_screen(menu)
+	return menu
 
 
 func show_select() -> void:
-	var select := CharacterSelect.new()
-	select.start_requested.connect(start_match)
-	select.back_requested.connect(show_menu)
-	_set_screen(select)
+	_set_screen(func() -> Node:
+		var select := CharacterSelect.new()
+		select.start_requested.connect(start_match)
+		select.back_requested.connect(show_menu)
+		return select)
 
 
 func start_match() -> void:
 	GameSettings.save_settings()
-	var game := Match.new()
-	game.exit_requested.connect(_on_match_exit)
-	game.settings_requested.connect(open_settings)
-	_set_screen(game)
+	_set_screen(func() -> Node:
+		var game := Match.new()
+		game.exit_requested.connect(_on_match_exit)
+		game.settings_requested.connect(open_settings)
+		return game)
 
 
 func _on_match_exit(target: String) -> void:
@@ -68,12 +88,14 @@ func open_settings() -> void:
 	screen.closed.connect(close_settings)
 	_settings_layer.add_child(screen)
 	add_child(_settings_layer)
+	UiKit.animate_in(screen, 0.0, Vector2(0, 60), 0.35)
 
 
 func close_settings() -> void:
 	if _settings_layer == null:
 		return
 	GameSettings.save_settings()
+	Sound.play("ui_back")
 	_settings_layer.queue_free()
 	_settings_layer = null
 
