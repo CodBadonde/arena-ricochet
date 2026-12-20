@@ -102,3 +102,17 @@ Template:
 **Date:** 2026-12-20 · **Status:** Accepted · **Decided by:** Conor
 **Decision:** Aiming works as before (pull back, launch goes the opposite way, distance = power), but touching anywhere now spawns a visible joystick under the finger: base ring, knob that follows the finger up to the joystick radius, power arc, launch arrow and %. Drag is measured in screen units, so the joystick is the same size whatever the camera zoom. Default joystick radius 190 (setting "Joystick size", replaces "Drag for full power"), dead-zone 28.
 **Consequences:** Settings files now store only values the player changed, with a version number; old saved drag distances are dropped so the new joystick default applies.
+
+## D-016: Audio generated in-house by a script
+**Date:** 2026-12-20 · **Status:** Accepted (Conor to judge the sound on the phone) · **Decided by:** Claude (Conor asked for sound effects and music)
+**Decision:** Every sound effect and both music loops are synthesised by `tools/audio/generate_audio.py` and committed as Ogg Vorbis in `assets/audio/`. No samples or third-party packs, so there are no licences to track and no attribution needed. Sounds play through "Music" and "SFX" buses with volume settings.
+**Alternatives considered:** CC0 packs (e.g. Kenney): good quality, but the download hosts aren't reachable from the build sandbox and each file's licence must be tracked. Can still be swapped in later, file for file, if Conor prefers.
+**Consequences:** Changing a sound means editing the script and re-running it. If the generated music isn't good enough, replace the two `music_*.ogg` files with licensed tracks and record them in `assets/audio/CREDITS.md`.
+
+## D-017: Haptics and player-facing feedback rules
+**Date:** 2026-12-20 · **Status:** Accepted · **Decided by:** Claude
+**Decision:** Vibration (Android `VIBRATE` permission) only for things that happen to you: your launch, your hits, your knockouts, a win, button taps and aim power steps. Other players' collisions only make sound (quieter). The menu backdrop battle makes no sound and no vibration. Requests closer than 60 ms are dropped unless stronger, so a pile-up doesn't buzz constantly.
+
+## D-018: Lifetime player stats on the device
+**Date:** 2026-12-20 · **Status:** Accepted · **Decided by:** Claude
+**Decision:** Finished matches update a local record per character (matches, wins, KOs, damage, best hit) in `user://stats.cfg`, shown on the main menu and the character stat card. Matches quit from the pause menu don't count. Online accounts and server-side stats are M5.
