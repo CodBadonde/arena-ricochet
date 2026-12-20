@@ -19,6 +19,29 @@ Template:
 
 ---
 
+## 2026-12-20: Floor paint and capture modes
+**By:** Claude (Conor's main account) · **Milestone:** M1 · **PRs/Issues:** #20
+
+**Done**
+- New match option on character select: FLOOR PAINT OFF / PAINT / CAPTURE (saved on device).
+- Travelling paints the floor in the character's colour; driving over rival paint takes it. Live % of floor per player under each health bar, leader marked TOP, and a FLOOR column in results.
+- CAPTURE: 90 s clock under the pause button; at time up the survivor with the most floor wins.
+- Bots take floor-grabbing shots in paint modes (more in CAPTURE).
+- Settings screen: paint trail width and capture match length.
+- 10 new headless checks (paint mask per arena, trail painting, stealing, counts, capture timeout and winner). All 21 pass. Screenshot tour extended with a capture match.
+
+**Decisions**
+- D-012 floor paint and capture modes.
+
+**Next up**
+- Conor tries PAINT and CAPTURE on the phone. Questions to answer: is 90 s right, is the trail too wide or narrow, should paint count toward the win in normal matches.
+- Some characters share similar colours (Robo, Quake and Blaze are all orange), which makes paint hard to tell apart in 8-player matches. Possible fix: give each player a distinct paint colour from a fixed palette.
+
+**Blockers / questions for Conor**
+- Should CAPTURE become a standard mode, or stay an option? (D-012)
+
+---
+
 ## 2026-12-20: First playable test build (you vs AI)
 **By:** Claude (Conor's main account) · **Milestone:** M1 · **PRs/Issues:** PR #17, closes #1 to #12 and #18
 

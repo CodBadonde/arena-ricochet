@@ -82,4 +82,19 @@ func _run() -> void:
 			b.health = 0.0
 	await _wait(2.5)
 	await _shot("08_results")
+	# Capture mode (floor paint) on the other arena
+	GameSettings.paint_mode = GameSettings.PAINT_CAPTURE
+	GameSettings.arena_id = "neon_foundry"
+	GameSettings.opponent_count = 7
+	_main.show_select()
+	await _wait(0.8)
+	await _shot("09_select_capture")
+	_main.start_match()
+	await _wait(14.0)
+	await _shot("10_capture_midgame")
+	game = _main.current_screen()
+	game.world.time_limit = game.world.match_time + 0.1
+	await _wait(3.0)
+	await _shot("11_capture_results")
+	GameSettings.paint_mode = GameSettings.PAINT_OFF
 	get_tree().quit()

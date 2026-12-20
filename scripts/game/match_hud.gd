@@ -11,6 +11,7 @@ var _center_label: Label
 var _hint: Label
 var _feed: VBoxContainer
 var _debug: Label
+var _timer: Label
 var _overlay: Control
 var _results_shown: bool = false
 var _player_out_shown: bool = false
@@ -27,7 +28,7 @@ func _ready() -> void:
 	_status = StatusStrip.new()
 	_status.world = game.world
 	_status.player = game.player
-	var strip_size: Vector2 = StatusStrip.size_for(game.world.bodies.size())
+	var strip_size: Vector2 = StatusStrip.size_for(game.world.bodies.size(), game.world.paint != null)
 	UiKit.place(_status, Vector2(0.5, 0.0), Vector2(-strip_size.x / 2.0, 6), strip_size)
 	_status.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(_status)
@@ -38,6 +39,14 @@ func _ready() -> void:
 	UiKit.place(pause, Vector2(1.0, 0.0), Vector2(-124, 14), Vector2(100, 100))
 	pause.pressed.connect(open_pause_menu)
 	_root.add_child(pause)
+
+	# Capture clock sits under the pause button, clear of the arena floor
+	_timer = UiKit.label("", 38, UiKit.TEXT, 10)
+	_timer.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	UiKit.place(_timer, Vector2(1.0, 0.0), Vector2(-194, 130), Vector2(180, 110))
+	_timer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_timer.visible = game.world.time_limit > 0.0
+	_root.add_child(_timer)
 
 	_center_label = UiKit.label("", 180, UiKit.TEXT, 24)
 	_center_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -65,6 +74,11 @@ func _ready() -> void:
 
 func _process(_delta: float) -> void:
 	_status.queue_redraw()
+	if _timer.visible:
+		var left: float = game.world.time_left()
+		var secs: int = ceili(left)
+		_timer.text = "CAPTURE\n%d:%02d" % [secs / 60, secs % 60]
+		_timer.add_theme_color_override("font_color", UiKit.DANGER if left <= 10.0 else UiKit.TEXT)
 	_debug.visible = GameSettings.show_debug
 	if GameSettings.show_debug:
 		var p: SimBody = game.player
@@ -201,15 +215,22 @@ func show_results() -> void:
 	var title := UiKit.label(title_text, 76, title_col, 12)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(title)
-	var sub := UiKit.label("You placed #%d of %d" % [maxi(p.placement, 1), world.bodies.size()], 32, UiKit.TEXT_DIM)
+	var sub_text: String = "You placed #%d of %d" % [maxi(p.placement, 1), world.bodies.size()]
+	if world.time_limit > 0.0 and world.time_left() <= 0.0:
+		sub_text = "Time up: most floor captured wins. " + sub_text
+	var sub := UiKit.label(sub_text, 32, UiKit.TEXT_DIM)
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(sub)
 
+	var with_paint: bool = world.paint != null
+	var headers: Array[String] = ["#", "PLAYER", "DAMAGE", "HITS", "KOs", "BIGGEST HIT"]
+	if with_paint:
+		headers.append("FLOOR")
 	var grid := GridContainer.new()
-	grid.columns = 6
+	grid.columns = headers.size()
 	grid.add_theme_constant_override("h_separation", 34)
 	grid.add_theme_constant_override("v_separation", 6)
-	for h: String in ["#", "PLAYER", "DAMAGE", "HITS", "KOs", "BIGGEST HIT"]:
+	for h: String in headers:
 		grid.add_child(UiKit.label(h, 24, UiKit.TEXT_DIM))
 	var ranked: Array[SimBody] = world.bodies.duplicate()
 	ranked.sort_custom(func(a: SimBody, b: SimBody) -> bool:
@@ -229,6 +250,8 @@ func show_results() -> void:
 		grid.add_child(UiKit.label(str(b.hits_landed), 28, col))
 		grid.add_child(UiKit.label(str(b.eliminations), 28, col))
 		grid.add_child(UiKit.label(str(roundi(b.biggest_hit)), 28, col))
+		if with_paint:
+			grid.add_child(UiKit.label("%.1f%%" % (world.coverage(b) * 100.0), 28, col))
 	box.add_child(grid)
 
 	var buttons := HBoxContainer.new()

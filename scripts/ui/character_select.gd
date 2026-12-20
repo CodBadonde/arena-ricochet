@@ -11,6 +11,7 @@ var _name_label: Label
 var _count_label: Label
 var _level_buttons: Array[Button] = []
 var _arena_buttons: Array[Button] = []
+var _paint_buttons: Array[Button] = []
 
 
 func _ready() -> void:
@@ -106,6 +107,8 @@ func _ready() -> void:
 	arena_names.append("RANDOM")
 	_arena_buttons = _choice_buttons(arena_names, _set_arena)
 	col.add_child(_option_row("ARENA", _arena_buttons))
+	_paint_buttons = _choice_buttons(["OFF", "PAINT", "CAPTURE"], _set_paint)
+	col.add_child(_option_row("FLOOR PAINT", _paint_buttons))
 
 	var start: Button = UiKit.button("START", func() -> void: start_requested.emit(), 440)
 	start.custom_minimum_size.y = 110
@@ -121,6 +124,7 @@ func _ready() -> void:
 		if ArenaLayout.ARENAS[i]["id"] == GameSettings.arena_id:
 			arena_index = i
 	_arena_buttons[arena_index].button_pressed = true
+	_paint_buttons[clampi(GameSettings.paint_mode, 0, 2)].button_pressed = true
 
 
 func _option_row(title: String, controls: Array) -> Control:
@@ -164,6 +168,12 @@ func _choice_buttons(labels: Array, on_pick: Callable) -> Array[Button]:
 
 func _set_arena(i: int) -> void:
 	GameSettings.arena_id = ArenaLayout.ARENAS[i]["id"] if i < ArenaLayout.ARENAS.size() else "random"
+
+
+## OFF: no paint. PAINT: trails paint the floor, % shown, knockouts still decide.
+## CAPTURE: timed match, the survivor with the most floor wins (D-012).
+func _set_paint(i: int) -> void:
+	GameSettings.paint_mode = i
 
 
 func _select(id: String) -> void:

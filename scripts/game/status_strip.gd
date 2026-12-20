@@ -1,9 +1,11 @@
 class_name StatusStrip
 extends Control
-## Row of player chips across the top of the screen: token, name and health.
+## Row of player chips across the top of the screen: token, name and health,
+## plus floor coverage when paint mode is on (the leader's is highlighted).
 
 const CHIP_W: float = 196.0
 const CHIP_H: float = 70.0
+const PAINT_H: float = 26.0
 const GAP: float = 10.0
 
 var world: SimWorld
@@ -11,8 +13,8 @@ var player: SimBody
 var _font: Font
 
 
-static func size_for(count: int) -> Vector2:
-	return Vector2(count * CHIP_W + (count - 1) * GAP, CHIP_H)
+static func size_for(count: int, with_paint: bool = false) -> Vector2:
+	return Vector2(count * CHIP_W + (count - 1) * GAP, CHIP_H + (PAINT_H if with_paint else 0.0))
 
 
 func _ready() -> void:
@@ -20,10 +22,37 @@ func _ready() -> void:
 
 
 func _draw() -> void:
+	var with_paint: bool = world.paint != null
+	var h: float = CHIP_H + (PAINT_H if with_paint else 0.0)
+	var leader: int = _paint_leader() if with_paint else -1
 	var x: float = 0.0
 	for b: SimBody in world.bodies:
-		_draw_chip(Rect2(x, 0, CHIP_W, CHIP_H), b)
+		_draw_chip(Rect2(x, 0, CHIP_W, h), b)
+		if with_paint:
+			_draw_coverage(Rect2(x, CHIP_H - 6.0, CHIP_W, PAINT_H), b, b.id == leader)
 		x += CHIP_W + GAP
+
+
+func _paint_leader() -> int:
+	var best: int = -1
+	var best_cells: int = 0
+	for b: SimBody in world.bodies:
+		var cells: int = world.paint.cells_owned(b.id)
+		if cells > best_cells:
+			best_cells = cells
+			best = b.id
+	return best
+
+
+func _draw_coverage(r: Rect2, b: SimBody, leading: bool) -> void:
+	var accent: Color = CharacterRoster.accent(b.character_id)
+	var alpha: float = 1.0 if b.alive else 0.5
+	var swatch := Rect2(r.position + Vector2(10, 4), Vector2(50, r.size.y - 10))
+	draw_rect(swatch, Color(accent, 0.75 * alpha))
+	var pct: float = world.coverage(b) * 100.0
+	var text: String = ("%.1f%%" % pct) + ("  TOP" if leading else "")
+	var col: Color = UiKit.ACCENT if leading else UiKit.TEXT
+	draw_string(_font, r.position + Vector2(72, r.size.y - 6), text, HORIZONTAL_ALIGNMENT_LEFT, CHIP_W - 80, 20, Color(col, alpha))
 
 
 func _draw_chip(r: Rect2, b: SimBody) -> void:

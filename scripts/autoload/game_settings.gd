@@ -4,6 +4,10 @@ extends Node
 
 signal tuning_changed
 
+const PAINT_OFF: int = 0
+const PAINT_ON: int = 1
+const PAINT_CAPTURE: int = 2
+
 const SAVE_PATH: String = "user://settings.cfg"
 const DEFAULT_TUNING_PATH: String = "res://resources/default_tuning.tres"
 
@@ -29,6 +33,9 @@ const TUNING_UI: Array[Dictionary] = [
 	{"key": "min_damage_speed", "label": "Min damaging speed", "min": 0.0, "max": 800.0, "step": 10.0},
 	{"key": "attacker_advantage", "label": "Attacker advantage", "min": 0.0, "max": 1.0, "step": 0.05},
 	{"key": "wall_damage", "label": "Wall hit damage", "min": 0.0, "max": 1.0, "step": 0.05},
+	{"section": "Paint mode"},
+	{"key": "paint_width", "label": "Paint trail width", "min": 0.4, "max": 2.5, "step": 0.1},
+	{"key": "capture_time", "label": "Capture match length (s)", "min": 30.0, "max": 300.0, "step": 10.0},
 	{"section": "Feel"},
 	{"key": "hit_stop", "label": "Hit-stop", "min": 0.0, "max": 0.1, "step": 0.005},
 	{"key": "screen_shake", "label": "Screen shake", "min": 0.0, "max": 2.0, "step": 0.1},
@@ -42,6 +49,8 @@ var opponent_count: int = 3
 ## "neon_foundry", "stone_ruins" or "random"
 var arena_id: String = "random"
 var show_debug: bool = false
+## Floor paint (D-012): PAINT_OFF, PAINT_ON (score only) or PAINT_CAPTURE (timed, coverage wins).
+var paint_mode: int = PAINT_OFF
 
 var _defaults: SimTuning
 
@@ -81,6 +90,7 @@ func save_settings() -> void:
 	cfg.set_value("match", "player_character", player_character)
 	cfg.set_value("match", "opponent_count", opponent_count)
 	cfg.set_value("match", "arena_id", arena_id)
+	cfg.set_value("match", "paint_mode", paint_mode)
 	cfg.set_value("debug", "show_debug", show_debug)
 	cfg.save(SAVE_PATH)
 
@@ -96,4 +106,5 @@ func load_settings() -> void:
 	player_character = cfg.get_value("match", "player_character", player_character)
 	opponent_count = clampi(cfg.get_value("match", "opponent_count", opponent_count), 1, 7)
 	arena_id = cfg.get_value("match", "arena_id", arena_id)
+	paint_mode = clampi(cfg.get_value("match", "paint_mode", paint_mode), PAINT_OFF, PAINT_CAPTURE)
 	show_debug = cfg.get_value("debug", "show_debug", false)

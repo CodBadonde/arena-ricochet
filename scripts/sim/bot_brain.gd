@@ -42,6 +42,13 @@ func update(dt: float) -> void:
 
 
 func choose_shot(body: SimBody) -> Dictionary:
+	# In paint modes bots sometimes go for floor instead of a hit (more often in capture)
+	if world.paint != null:
+		var paint_chance: float = 0.55 if world.time_limit > 0.0 else 0.3
+		if rng.randf() < paint_chance:
+			var paint_shot: Dictionary = _plan_paint(body)
+			if not paint_shot.is_empty():
+				return paint_shot
 	var targets: Array[SimBody] = []
 	for other: SimBody in world.alive_bodies():
 		if other != body:
@@ -113,4 +120,32 @@ func _plan_to(me: SimBody, t: SimBody) -> Dictionary:
 			var total: float = to_m.length()
 			if best.is_empty() or total < best["length"]:
 				best = {"dir": to_m.normalized(), "length": total}
+	return best
+
+
+## Picks the straight shot that would cross the most floor this bot does not own.
+func _plan_paint(me: SimBody) -> Dictionary:
+	var paint: SimPaint = world.paint
+	var best: Dictionary = {}
+	var best_gain: int = 0
+	var offset: float = rng.randf() * TAU
+	for i: int in 12:
+		var dir: Vector2 = Vector2.RIGHT.rotated(offset + TAU * i / 12.0)
+		var power: float = rng.randf_range(0.55, 0.9)
+		var reach: float = world.tuning.travel_distance(world.tuning.launch_speed_for_power(power))
+		var cast: Dictionary = world.cast_circle(me.position, dir, reach, me.radius, me)
+		var length: float = cast["distance"]
+		var gain: int = 0
+		var d: float = paint.cell_size
+		while d < length:
+			var p: Vector2 = me.position + dir * d
+			var col: int = clampi(int(p.x / paint.cell_size), 0, paint.columns - 1)
+			var row: int = clampi(int(p.y / paint.cell_size), 0, paint.rows - 1)
+			var owner_id: int = paint.owners[row * paint.columns + col]
+			if owner_id != me.id and owner_id != SimPaint.BLOCKED:
+				gain += 2 if owner_id >= 0 else 1  # stealing counts double
+			d += paint.cell_size * 2.0
+		if gain > best_gain:
+			best_gain = gain
+			best = {"dir": dir.rotated(rng.randfn(0.0, deg_to_rad(level()["aim_error_deg"]))), "power": power}
 	return best
