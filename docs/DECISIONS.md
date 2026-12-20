@@ -116,3 +116,8 @@ Template:
 ## D-018: Lifetime player stats on the device
 **Date:** 2026-12-20 · **Status:** Accepted · **Decided by:** Claude
 **Decision:** Finished matches update a local record per character (matches, wins, KOs, damage, best hit) in `user://stats.cfg`, shown on the main menu and the character stat card. Matches quit from the pause menu don't count. Online accounts and server-side stats are M5.
+
+## D-019: Home screen features your main character
+**Date:** 2026-12-20 · **Status:** Accepted · **Decided by:** Conor (asked for it), Claude (rules)
+**Decision:** The main menu card shows the character you have played most (ties: more wins), with its matches, wins, KOs and K/D. If a different character has the best K/D, it gets its own line under the stats. A character needs 3 matches before it can be "best K/D". Deaths are now tracked per character (a match where you were knocked out); for records saved before this, deaths start as losses. K/D with no deaths equals the KO count. Before any match is played, the card shows the selected fighter.
+**Consequences:** The character select record also shows K/D. This local record is a stand-in until online accounts (M5).

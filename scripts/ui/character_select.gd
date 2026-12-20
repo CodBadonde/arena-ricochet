@@ -196,8 +196,8 @@ func _build_card() -> Control:
 
 	var record := HBoxContainer.new()
 	record.alignment = BoxContainer.ALIGNMENT_CENTER
-	record.add_theme_constant_override("separation", 34)
-	for field: Array in [["matches", "MATCHES"], ["wins", "WINS"], ["kos", "KOs"], ["best_hit", "BEST HIT"]]:
+	record.add_theme_constant_override("separation", 28)
+	for field: Array in [["matches", "MATCHES"], ["wins", "WINS"], ["kos", "KOs"], ["kd", "K/D"], ["best_hit", "BEST HIT"]]:
 		var cell := VBoxContainer.new()
 		cell.add_theme_constant_override("separation", -4)
 		var v := UiKit.label("0", 38)
@@ -282,6 +282,7 @@ func _select(id: String, animate: bool = true) -> void:
 	for i: int in _bars.size():
 		_bars[i].set_value(stats[keys[i]], accent)
 	var record: Dictionary = PlayerStats.for_character(id)
+	record["kd"] = "%.1f" % PlayerStats.kd(id)
 	for field: String in _record_values.keys():
 		(_record_values[field] as Label).text = str(record[field])
 	if animate:
