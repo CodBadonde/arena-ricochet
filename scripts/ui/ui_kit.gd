@@ -38,23 +38,38 @@ static func make_theme() -> Theme:
 	t.default_font = font()
 	t.default_font_size = 34
 
-	t.set_stylebox("normal", "Button", _box(PANEL_LIGHT, 18, ACCENT.darkened(0.6), 3))
-	t.set_stylebox("hover", "Button", _box(PANEL_LIGHT.lightened(0.08), 18, ACCENT, 3))
-	t.set_stylebox("pressed", "Button", _box(ACCENT.darkened(0.25), 18, ACCENT, 3))
+	# Chunky arcade buttons: a darker "lip" under each one that flattens when pressed
+	t.set_stylebox("normal", "Button", _button_box(PANEL_LIGHT, PANEL_LIGHT.darkened(0.45), Color(1, 1, 1, 0.08)))
+	t.set_stylebox("hover", "Button", _button_box(PANEL_LIGHT.lightened(0.06), PANEL_LIGHT.darkened(0.45), Color(ACCENT, 0.7)))
+	t.set_stylebox("pressed", "Button", _button_box(ACCENT, ACCENT.darkened(0.45), Color(1, 1, 1, 0.5), true))
+	t.set_stylebox("hover_pressed", "Button", _button_box(ACCENT, ACCENT.darkened(0.45), Color(1, 1, 1, 0.5), true))
 	t.set_stylebox("focus", "Button", StyleBoxEmpty.new())
 	t.set_stylebox("disabled", "Button", _box(PANEL, 18, PANEL_LIGHT, 2))
 	t.set_color("font_color", "Button", TEXT)
-	t.set_color("font_hover_color", "Button", ACCENT)
+	t.set_color("font_hover_color", "Button", TEXT)
 	t.set_color("font_pressed_color", "Button", BG)
+	t.set_color("font_hover_pressed_color", "Button", BG)
 	t.set_color("font_disabled_color", "Button", TEXT_DIM)
 	t.set_font_size("font_size", "Button", 38)
+
+	# On/off switches (settings): plain row, big pill switch on the right
+	var row_box := StyleBoxEmpty.new()
+	row_box.content_margin_left = 0
+	row_box.content_margin_right = 0
+	for state: String in ["normal", "hover", "pressed", "hover_pressed", "focus"]:
+		t.set_stylebox(state, "CheckButton", row_box)
+	for key: String in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color"]:
+		t.set_color(key, "CheckButton", TEXT)
+	t.set_font_size("font_size", "CheckButton", 30)
+	t.set_icon("checked", "CheckButton", _switch_texture(true))
+	t.set_icon("unchecked", "CheckButton", _switch_texture(false))
 
 	t.set_color("font_color", "Label", TEXT)
 	t.set_color("font_outline_color", "Label", Color(0, 0, 0, 0.85))
 	t.set_constant("outline_size", "Label", 0)
 
-	t.set_stylebox("panel", "PanelContainer", _box(Color(PANEL, 0.96), 26, PANEL_LIGHT, 3))
-	t.set_stylebox("panel", "Panel", _box(Color(PANEL, 0.96), 26, PANEL_LIGHT, 3))
+	t.set_stylebox("panel", "PanelContainer", panel_box())
+	t.set_stylebox("panel", "Panel", panel_box())
 
 	# Large touch-friendly sliders
 	t.set_stylebox("slider", "HSlider", _box(PANEL_LIGHT, 8, Color.TRANSPARENT, 0, 14))
@@ -69,6 +84,36 @@ static func make_theme() -> Theme:
 	t.set_constant("separation", "VBoxContainer", 14)
 	t.set_constant("separation", "HBoxContainer", 14)
 	return t
+
+
+## Glassy dark panel with a soft drop shadow and a faint top highlight.
+static func panel_box(tint: Color = PANEL_LIGHT, alpha: float = 0.94) -> StyleBoxFlat:
+	var sb: StyleBoxFlat = _box(Color(PANEL, alpha), 28, Color(tint, 0.9), 3)
+	sb.border_width_top = 4
+	sb.shadow_color = Color(0, 0, 0, 0.45)
+	sb.shadow_size = 24
+	sb.shadow_offset = Vector2(0, 10)
+	sb.content_margin_left = 34
+	sb.content_margin_right = 34
+	sb.content_margin_top = 26
+	sb.content_margin_bottom = 26
+	return sb
+
+
+static func _button_box(fill: Color, lip: Color, rim: Color, pressed: bool = false) -> StyleBoxFlat:
+	var sb: StyleBoxFlat = _box(fill, 20, rim, 2)
+	# The darker "lip" under the button is a hard shadow offset downwards
+	sb.shadow_color = lip
+	sb.shadow_size = 0
+	sb.shadow_offset = Vector2(0, 3 if pressed else 8)
+	sb.content_margin_top = 18 if pressed else 12
+	sb.content_margin_bottom = 10 if pressed else 18
+	return sb
+
+
+## Rounded flat box with a border (shared helper for custom styles).
+static func box(color: Color, radius: int, border: Color, border_w: int) -> StyleBoxFlat:
+	return _box(color, radius, border, border_w)
 
 
 static func _box(color: Color, radius: int, border: Color, border_w: int, height: int = -1) -> StyleBoxFlat:
@@ -88,6 +133,30 @@ static func _box(color: Color, radius: int, border: Color, border_w: int, height
 		sb.content_margin_left = 0
 		sb.content_margin_right = 0
 	return sb
+
+
+static func _switch_texture(on: bool) -> Texture2D:
+	var w: int = 104
+	var h: int = 56
+	var img := Image.create(w, h, false, Image.FORMAT_RGBA8)
+	var r: float = h / 2.0
+	var track: Color = ACCENT_2 if on else PANEL_LIGHT.lightened(0.1)
+	var knob_x: float = w - r if on else r
+	for y: int in h:
+		for x: int in w:
+			var px := Vector2(x + 0.5, y + 0.5)
+			var cx: float = clampf(px.x, r, w - r)
+			var d_track: float = px.distance_to(Vector2(cx, r))
+			var col := Color.TRANSPARENT
+			var a_track: float = clampf(r - d_track, 0.0, 1.0)
+			if a_track > 0.0:
+				col = Color(track, a_track)
+			var d_knob: float = px.distance_to(Vector2(knob_x, r))
+			var a_knob: float = clampf(r - 5.0 - d_knob, 0.0, 1.0)
+			if a_knob > 0.0:
+				col = col.blend(Color(Color.WHITE, a_knob))
+			img.set_pixel(x, y, col)
+	return ImageTexture.create_from_image(img)
 
 
 static func _circle_texture(size: int, fill: Color, ring: Color) -> Texture2D:
@@ -123,6 +192,79 @@ static func button(text: String, callback: Callable, min_width: float = 360.0) -
 	b.custom_minimum_size = Vector2(min_width, 96)
 	b.pressed.connect(callback)
 	return b
+
+
+## The main call to action on a screen: filled with `color`, dark text.
+static func primary_button(text: String, callback: Callable, min_width: float = 420.0, color: Color = ACCENT) -> Button:
+	var b: Button = button(text, callback, min_width)
+	b.custom_minimum_size.y = 112
+	b.add_theme_font_size_override("font_size", 46)
+	var normal: StyleBoxFlat = _button_box(color, color.darkened(0.5), Color(1, 1, 1, 0.55))
+	b.add_theme_stylebox_override("normal", normal)
+	b.add_theme_stylebox_override("hover", _button_box(color.lightened(0.1), color.darkened(0.5), Color.WHITE))
+	b.add_theme_stylebox_override("pressed", _button_box(color.darkened(0.1), color.darkened(0.5), Color.WHITE, true))
+	b.add_theme_stylebox_override("hover_pressed", _button_box(color.darkened(0.1), color.darkened(0.5), Color.WHITE, true))
+	for key: String in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color"]:
+		b.add_theme_color_override(key, BG)
+	b.set_meta("sfx", "ui_confirm")
+	return b
+
+
+## Sets which sound a button makes ("ui_click" by default, "" for none).
+static func with_sound(b: Button, sfx_name: String) -> Button:
+	b.set_meta("sfx", sfx_name)
+	return b
+
+
+## Press feedback for every button in the app (main.gd hooks this up for each
+## new Button): squash on touch, spring back on release, click sound and a
+## light vibration tick.
+static func add_press_feedback(b: BaseButton) -> void:
+	if b.has_meta("_feedback"):
+		return
+	b.set_meta("_feedback", true)
+	b.button_down.connect(func() -> void:
+		b.pivot_offset = b.size / 2.0
+		var tw: Tween = b.create_tween()
+		tw.tween_property(b, "scale", Vector2(0.94, 0.94), 0.06).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		Haptics.tick())
+	b.button_up.connect(func() -> void:
+		var tw: Tween = b.create_tween()
+		tw.tween_property(b, "scale", Vector2.ONE, 0.28).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT))
+	b.pressed.connect(func() -> void:
+		var sfx: String = b.get_meta("sfx", "ui_select" if b.toggle_mode else "ui_click")
+		if sfx != "":
+			Sound.play(sfx))
+
+
+## Slides and fades `c` in from `offset` after `delay` (screen entrance animation).
+static func animate_in(c: CanvasItem, delay: float, offset: Vector2 = Vector2(0, 40), time: float = 0.45) -> void:
+	c.modulate.a = 0.0
+	var tw: Tween = c.create_tween()
+	tw.tween_interval(delay)
+	if c is Control:
+		var ctl: Control = c as Control
+		tw.tween_callback(func() -> void:
+			ctl.pivot_offset = ctl.size / 2.0
+			ctl.position += offset)
+		tw.tween_property(ctl, "position", -offset, time).as_relative().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tw.parallel().tween_property(ctl, "modulate:a", 1.0, time * 0.6)
+	else:
+		tw.tween_property(c, "modulate:a", 1.0, time)
+
+
+## A vertical gradient as a texture (for backdrops and vignettes).
+static func gradient_texture(colors: Array[Color], offsets: Array[float], horizontal: bool = false) -> GradientTexture2D:
+	var g := Gradient.new()
+	g.colors = PackedColorArray(colors)
+	g.offsets = PackedFloat32Array(offsets)
+	var tex := GradientTexture2D.new()
+	tex.gradient = g
+	tex.width = 256
+	tex.height = 256
+	tex.fill_from = Vector2(0, 0)
+	tex.fill_to = Vector2(1, 0) if horizontal else Vector2(0, 1)
+	return tex
 
 
 static func full_rect(c: Control) -> Control:

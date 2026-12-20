@@ -53,6 +53,12 @@ var show_debug: bool = false
 ## Floor paint (D-012): PAINT_OFF, PAINT_ON (score only) or PAINT_CAPTURE (timed, coverage wins).
 var paint_mode: int = PAINT_OFF
 
+# Sound and vibration (presentation only, not part of the simulation tuning)
+var music_volume: float = 0.6
+var sfx_volume: float = 0.9
+var vibration: bool = true
+var vibration_strength: float = 1.0
+
 var _defaults: SimTuning
 
 
@@ -100,6 +106,10 @@ func save_settings() -> void:
 	cfg.set_value("match", "opponent_count", opponent_count)
 	cfg.set_value("match", "arena_id", arena_id)
 	cfg.set_value("match", "paint_mode", paint_mode)
+	cfg.set_value("prefs", "music_volume", music_volume)
+	cfg.set_value("prefs", "sfx_volume", sfx_volume)
+	cfg.set_value("prefs", "vibration", vibration)
+	cfg.set_value("prefs", "vibration_strength", vibration_strength)
 	cfg.set_value("debug", "show_debug", show_debug)
 	cfg.save(SAVE_PATH)
 
@@ -120,4 +130,8 @@ func load_settings() -> void:
 	opponent_count = clampi(cfg.get_value("match", "opponent_count", opponent_count), 1, 7)
 	arena_id = cfg.get_value("match", "arena_id", arena_id)
 	paint_mode = clampi(cfg.get_value("match", "paint_mode", paint_mode), PAINT_OFF, PAINT_CAPTURE)
+	music_volume = clampf(cfg.get_value("prefs", "music_volume", music_volume), 0.0, 1.0)
+	sfx_volume = clampf(cfg.get_value("prefs", "sfx_volume", sfx_volume), 0.0, 1.0)
+	vibration = cfg.get_value("prefs", "vibration", vibration)
+	vibration_strength = clampf(cfg.get_value("prefs", "vibration_strength", vibration_strength), 0.1, 1.0)
 	show_debug = cfg.get_value("debug", "show_debug", false)

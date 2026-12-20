@@ -20,6 +20,7 @@ func _initialize() -> void:
 	_test_capture_match_ends_on_time()
 	_test_mutual_ko_has_winner()
 	_test_exact_mutual_ko_tiebreak()
+	_test_audio_assets()
 	print("%d checks, %d failed" % [_count, _failures])
 	quit(1 if _failures > 0 else 0)
 
@@ -214,3 +215,15 @@ func _test_exact_mutual_ko_tiebreak() -> void:
 	w2.bodies[1].damage_dealt = 30.0
 	w2._resolve_eliminations()
 	_check(w2.winner == w2.bodies[1], "equal overkill: more damage dealt wins")
+
+
+func _test_audio_assets() -> void:
+	var sound: GDScript = load("res://scripts/autoload/sound.gd")
+	var names: Array[String] = []
+	names.append_array(sound.SFX_NAMES)
+	names.append_array(sound.MUSIC_NAMES)
+	var missing: Array[String] = []
+	for n: String in names:
+		if not load(sound.AUDIO_DIR + n + ".ogg") is AudioStream:
+			missing.append(n)
+	_check(missing.is_empty(), "all %d sounds load %s" % [names.size(), str(missing) if missing else ""])
