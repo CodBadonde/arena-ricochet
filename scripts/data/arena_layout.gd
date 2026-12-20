@@ -15,13 +15,19 @@ var spawns: Array[Vector2] = []
 var background_path: String = ""
 var id: String = ""
 var display_name: String = ""
-## Multiplies floor friction and drag. Below 1 = slippery (ice).
+## Multiplies floor friction and drag. Below 1 = slippery (ice), above 1 = grippy (sand).
 var floor_grip: float = 1.0
+## Multiplies how bouncy walls and solid obstacles are (not bumpers). Kept so the
+## result stays below 1, so a wall never adds speed.
+var wall_bounce_scale: float = 1.0
 
 ## "short" is the label on the arena picker buttons.
 const ARENAS: Array[Dictionary] = [
 	{"id": "stone_ruins", "name": "STONE RUINS", "short": "RUINS"},
 	{"id": "ice_temple", "name": "ICE TEMPLE", "short": "ICE"},
+	{"id": "lava_forge", "name": "LAVA FORGE", "short": "LAVA"},
+	{"id": "desert_temple", "name": "DESERT TEMPLE", "short": "DESERT"},
+	{"id": "sunken_ruins", "name": "SUNKEN RUINS", "short": "OCEAN"},
 ]
 
 
@@ -32,7 +38,21 @@ static func by_id(arena_id: String) -> ArenaLayout:
 			return arena_02()
 		"ice_temple":
 			return arena_03()
-	return arena_02() if randi() % 2 == 0 else arena_03()
+		"lava_forge":
+			return arena_04()
+		"desert_temple":
+			return arena_05()
+		"sunken_ruins":
+			return arena_06()
+	return by_id(String(ARENAS[randi() % ARENAS.size()]["id"]))
+
+
+## Every arena, in picker order (for tests and the balance sim).
+static func all() -> Array[ArenaLayout]:
+	var out: Array[ArenaLayout] = []
+	for a: Dictionary in ARENAS:
+		out.append(by_id(String(a["id"])))
+	return out
 
 
 ## Arena 02 ("Stone Ruins"), traced from assets/arenas/arena_02.jpg.
@@ -94,3 +114,105 @@ static func arena_03() -> ArenaLayout:
 	]:
 		layout.spawns.append(p * ART_SCALE)
 	return layout
+
+
+## Arena 04 ("Lava Forge"), traced from assets/arenas/arena_04.jpg.
+## Basalt floor with chamfered corners and a forge diamond in the middle (the
+## lava pit inside is closed off, so it acts as one solid block). The hot
+## walls kick back a little harder than stone.
+static func arena_04() -> ArenaLayout:
+	const ART_SCALE: float = 1.2
+	var layout := ArenaLayout.new()
+	layout.id = "lava_forge"
+	layout.display_name = "LAVA FORGE"
+	layout.background_path = "res://assets/arenas/arena_04.jpg"
+	layout.wall_bounce_scale = 1.12
+	layout.bounds = Rect2(Vector2(80, 80) * ART_SCALE, Vector2(1440, 740) * ART_SCALE)
+	var segs: Array = [
+		# Chamfered corners
+		[Vector2(80, 160), Vector2(160, 80), 8.0],
+		[Vector2(1440, 80), Vector2(1520, 160), 8.0],
+		[Vector2(80, 740), Vector2(160, 820), 8.0],
+		[Vector2(1440, 820), Vector2(1520, 740), 8.0],
+		# Forge diamond
+		[Vector2(628, 440), Vector2(800, 284), 24.0],
+		[Vector2(800, 284), Vector2(972, 440), 24.0],
+		[Vector2(972, 440), Vector2(800, 596), 24.0],
+		[Vector2(800, 596), Vector2(628, 440), 24.0],
+	]
+	_add_capsules(layout, segs, ART_SCALE)
+	_add_spawns(layout, ART_SCALE)
+	return layout
+
+
+## Arena 05 ("Desert Temple"), traced from assets/arenas/arena_05.jpg.
+## Sandstone floor with chamfered corners and a square shrine in the middle,
+## whose flat sides give straight-back and square bank shots. Drifting sand
+## gives a little more grip, so slides are a bit shorter.
+static func arena_05() -> ArenaLayout:
+	const ART_SCALE: float = 1.2
+	var layout := ArenaLayout.new()
+	layout.id = "desert_temple"
+	layout.display_name = "DESERT TEMPLE"
+	layout.background_path = "res://assets/arenas/arena_05.jpg"
+	layout.floor_grip = 1.15
+	layout.bounds = Rect2(Vector2(80, 80) * ART_SCALE, Vector2(1440, 740) * ART_SCALE)
+	var segs: Array = [
+		# Chamfered corners
+		[Vector2(80, 160), Vector2(160, 80), 8.0],
+		[Vector2(1440, 80), Vector2(1520, 160), 8.0],
+		[Vector2(80, 740), Vector2(160, 820), 8.0],
+		[Vector2(1440, 820), Vector2(1520, 740), 8.0],
+		# Square shrine (hollow in the art, closed here so it is one solid block)
+		[Vector2(634, 286), Vector2(966, 286), 22.0],
+		[Vector2(966, 286), Vector2(966, 610), 22.0],
+		[Vector2(966, 610), Vector2(634, 610), 22.0],
+		[Vector2(634, 610), Vector2(634, 286), 22.0],
+	]
+	_add_capsules(layout, segs, ART_SCALE)
+	_add_spawns(layout, ART_SCALE)
+	return layout
+
+
+## Arena 06 ("Sunken Ruins"), traced from assets/arenas/arena_06.jpg.
+## Flooded stone floor with wide chamfered corners and an octagonal coral well
+## in the middle. The water lets tokens glide a little further.
+static func arena_06() -> ArenaLayout:
+	const ART_SCALE: float = 1.2
+	var layout := ArenaLayout.new()
+	layout.id = "sunken_ruins"
+	layout.display_name = "SUNKEN RUINS"
+	layout.background_path = "res://assets/arenas/arena_06.jpg"
+	layout.floor_grip = 0.88
+	layout.bounds = Rect2(Vector2(80, 80) * ART_SCALE, Vector2(1440, 740) * ART_SCALE)
+	var segs: Array = [
+		# Chamfered corners (wider than the other arenas)
+		[Vector2(80, 170), Vector2(170, 80), 8.0],
+		[Vector2(1430, 80), Vector2(1520, 170), 8.0],
+		[Vector2(80, 730), Vector2(170, 820), 8.0],
+		[Vector2(1430, 820), Vector2(1520, 730), 8.0],
+	]
+	# Octagonal coral well: flat sides facing the walls, corners on the diagonals
+	const CENTER: Vector2 = Vector2(800, 452)
+	const CORNER_RADIUS: float = 188.0
+	for i: int in 8:
+		var a: Vector2 = CENTER + Vector2.from_angle(deg_to_rad(22.5 + 45.0 * i)) * CORNER_RADIUS
+		var b: Vector2 = CENTER + Vector2.from_angle(deg_to_rad(22.5 + 45.0 * (i + 1))) * CORNER_RADIUS
+		segs.append([a, b, 22.0])
+	_add_capsules(layout, segs, ART_SCALE)
+	_add_spawns(layout, ART_SCALE)
+	return layout
+
+
+static func _add_capsules(layout: ArenaLayout, segs: Array, art_scale: float) -> void:
+	for s: Array in segs:
+		layout.capsules.append({"a": s[0] * art_scale, "b": s[1] * art_scale, "r": s[2] * art_scale})
+
+
+## Shared spawn ring for the 1600 x 900 traced arenas (top, bottom, sides, corners).
+static func _add_spawns(layout: ArenaLayout, art_scale: float) -> void:
+	for p: Vector2 in [
+		Vector2(800, 150), Vector2(800, 750), Vector2(180, 450), Vector2(1420, 450),
+		Vector2(230, 200), Vector2(1370, 700), Vector2(1370, 200), Vector2(230, 700),
+	]:
+		layout.spawns.append(p * art_scale)

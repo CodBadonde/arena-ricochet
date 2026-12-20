@@ -19,6 +19,26 @@ Template:
 
 ---
 
+## 2026-12-20: Three new arenas (Lava Forge, Desert Temple, Sunken Ruins)
+**By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** #39
+
+**Done**
+- Added Conor's three arena paintings as playable arenas: Lava Forge (forge diamond in the middle), Desert Temple (square shrine) and Sunken Ruins (octagonal coral well). Collision traced to the walls, chamfered corners and centre obstacle; the hollow centres are closed so they act as one solid block.
+- Subtle floor feel: Desert sand grips a bit more (`floor_grip` 1.15, shorter slides), Sunken Ruins glides a bit further (`floor_grip` 0.88), Lava Forge walls kick back a bit harder (new `wall_bounce_scale` 1.12, never above 0.98 bounce).
+- Character select: the ARENA picker is now two rows (RUINS, ICE, LAVA / DESERT, OCEAN, RANDOM). Random picks from all five.
+- Tests now loop over every arena (bot match finishes, paint mask, spawns clear of walls) plus an id/art check: 88 pass. Screenshot tour shows the three new arenas.
+
+**Decisions**
+- D-025 Arena floor feel per arena.
+
+**Next up**
+- Conor plays each new arena: do the floor feels read, should any be stronger or removed?
+
+**Blockers / questions for Conor**
+- None.
+
+---
+
 ## 2026-12-20: Economy Phase A playable (no real money)
 **By:** Claude (Conor's main account) · **Milestone:** M5 (early) · **PRs/Issues:** #36
 
