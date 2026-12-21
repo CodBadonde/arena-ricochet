@@ -53,13 +53,22 @@ func _ready() -> void:
 func _build() -> void:
 	layout = ArenaLayout.by_id("random" if attract else GameSettings.arena_id)
 	world = SimWorld.new(layout, GameSettings.tuning)
-	_camera.position = layout.size / 2.0
+	_camera.position = Vector2(layout.size.x / 2.0, layout.bounds.get_center().y)
 	_camera.make_current()
 
 	_content = Node2D.new()
 	add_child(_content)
+	# Backdrop: a darker, enlarged copy of the arena art fills any thin side
+	# strips when the camera shows the full arena height (see _fit_camera).
+	var tex: Texture2D = load(layout.background_path)
+	var backdrop := Sprite2D.new()
+	backdrop.texture = tex
+	backdrop.position = layout.size / 2.0
+	backdrop.scale = layout.size / tex.get_size() * 1.25
+	backdrop.modulate = Color(0.45, 0.45, 0.5)
+	_content.add_child(backdrop)
 	var bg := Sprite2D.new()
-	bg.texture = load(layout.background_path)
+	bg.texture = tex
 	bg.centered = false
 	bg.scale = layout.size / bg.texture.get_size()
 	_content.add_child(bg)
@@ -219,11 +228,15 @@ func _process(delta: float) -> void:
 		_flash.color.a = maxf(0.0, _flash.color.a - delta * 2.5)
 
 
-## Full screen: zoom so the arena covers the whole screen on any aspect ratio.
-## On phones wider than 16:9 a thin strip of the top and bottom wall art is cut off.
+## Fit (D-028, refines D-014): zoom in as far as "cover", but never so far that
+## the playable floor plus `camera_edge_margin` of wall is cut off at the top or
+## bottom. On very wide phones that leaves thin side strips, filled by the backdrop.
 func _fit_camera() -> void:
 	var visible: Vector2 = get_viewport_rect().size
-	var z: float = maxf(visible.x / layout.size.x, visible.y / layout.size.y) * 1.02
+	var cover: float = maxf(visible.x / layout.size.x, visible.y / layout.size.y)
+	var contain: float = minf(visible.x / layout.size.x, visible.y / layout.size.y)
+	var needed: float = layout.bounds.size.y + 2.0 * GameSettings.tuning.camera_edge_margin
+	var z: float = clampf(visible.y / needed, contain, cover)
 	_camera.zoom = Vector2(z, z)
 
 

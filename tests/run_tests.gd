@@ -17,6 +17,7 @@ func _initialize() -> void:
 		_test_paint_mask(layout)
 		_test_spawns_clear(layout)
 	_test_arena_ids_round_trip()
+	_test_arena_traits()
 	_test_paint_trail_and_steal()
 	_test_capture_match_ends_on_time()
 	_test_mutual_ko_has_winner()
@@ -171,6 +172,14 @@ func _test_arena_ids_round_trip() -> void:
 		var layout: ArenaLayout = ArenaLayout.by_id(String(a["id"]))
 		ok = ok and layout.id == a["id"] and layout.display_name == a["name"] and ResourceLoader.exists(layout.background_path)
 	_check(ok and ArenaLayout.ARENAS.size() == 5, "all 5 arenas load by id with their art")
+
+
+## The arena step of the match setup describes what makes each arena different.
+func _test_arena_traits() -> void:
+	_check(ArenaLayout.by_id("ice_temple").trait_text().contains("Slippery")
+		and ArenaLayout.by_id("lava_forge").trait_text().contains("bouncy")
+		and ArenaLayout.by_id("desert_temple").trait_text().contains("Grippy")
+		and ArenaLayout.by_id("stone_ruins").trait_text() == "Classic bounce", "arena cards name each arena's twist")
 
 
 func _test_paint_trail_and_steal() -> void:

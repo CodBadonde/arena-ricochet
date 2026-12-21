@@ -19,6 +19,27 @@ Template:
 
 ---
 
+## 2026-12-21: Match setup screens, roster scrolling, arena fit
+**By:** Claude (Conor's main account) · **Milestone:** M1 · **PRs/Issues:** #44 (stacked on #43)
+
+**Done**
+- PLAY now opens three steps: MODE (Elimination, Paint Brawl, Capture cards, plus opponents and AI skill), FIGHTER, ARENA (art cards with each arena's twist, plus Random). Each remembers your last pick.
+- Roster: swiping from a character now scrolls (a tap still picks), badges no longer cut off on the top row, chunky yellow scroll bar on the right, 4 rows visible.
+- Locked characters are greyed out (this never worked before: the dimming ran before the tile was registered) and keep a coloured badge with their level or Coin price.
+- Match camera shows the full floor and the wall edge at the top and bottom again; thin side strips on very wide phones are filled with the arena art.
+- Tests: 144 checks pass (1 new). Screenshot tour visits all three steps and checks a swipe that starts on a tile scrolls without picking it.
+
+**Decisions**
+- D-028: three-step match setup and the new camera fit.
+
+**Next up**
+- Conor tries the flow on the S25 and says if the fit or the steps need changing.
+
+**Blockers / questions for Conor**
+- None.
+
+---
+
 ## 2026-12-21: 18 new characters (Fang to Shark)
 **By:** Claude (Conor's main account) · **Milestone:** M1 / M4 · **PRs/Issues:** #42 (stacked on #41)
 
