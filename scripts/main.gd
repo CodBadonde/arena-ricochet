@@ -78,7 +78,7 @@ func _make_menu() -> Node:
 	menu.settings_pressed.connect(open_settings)
 	menu.progress_pressed.connect(show_progress)
 	menu.shop_pressed.connect(show_shop)
-	menu.online_pressed.connect(show_online)
+	menu.online_pressed.connect(show_online_fighter.bind(true))
 	menu.quit_pressed.connect(get_tree().quit)
 	return menu
 
@@ -110,6 +110,18 @@ func show_online() -> void:
 		screen.back_requested.connect(func() -> void:
 			Online.leave()
 			show_menu())
+		screen.fighter_requested.connect(show_online_fighter.bind(false))
+		return screen)
+
+
+## Fighter select inside the online flow; you stay in your room or queue.
+## From the menu it comes first: pick a fighter, then the lobby.
+func show_online_fighter(from_menu: bool = false) -> void:
+	_set_screen(func() -> Node:
+		var screen := OnlineFighterScreen.new()
+		screen.from_menu = from_menu
+		screen.done.connect(show_online)
+		screen.cancelled.connect(show_menu)
 		return screen)
 
 
@@ -195,6 +207,8 @@ func _handle_back() -> void:
 		(_screen as Match).handle_back()
 	elif _screen is MatchSetup:
 		(_screen as MatchSetup).go_back()
+	elif _screen is OnlineFighterScreen:
+		(_screen as OnlineFighterScreen).go_back()
 	elif _screen is OnlineScreen:
 		Online.leave()
 		show_menu()

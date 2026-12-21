@@ -25,7 +25,7 @@ Template:
 **Done**
 - Game server: the same project runs headless (`-- --server`) and owns the real match: physics, damage, abilities, Capture paint, results. Phones only send launches and ability presses.
 - Phones draw the server's match smoothly (100 ms behind, interpolated) and replay hits, KOs and ability effects through the normal match code, so everything looks the same as offline.
-- ONLINE button on the main menu: QUICK MATCH (bots fill empty seats after 8 s), CREATE ROOM with a 5-letter code, JOIN by code, host picks bots and starts. HOST ON THIS PHONE runs the server inside the app for Wi-Fi play.
+- ONLINE button on the main menu opens its own fighter select first (Conor: online needs its own player select), then the lobby, which has a CHANGE button to go back to it without leaving your room. Lobby: QUICK MATCH (bots fill empty seats after 8 s), CREATE ROOM with a 5-letter code, JOIN by code, host picks bots and starts. HOST ON THIS PHONE runs the server inside the app for Wi-Fi play.
 - A bot takes over if a player drops. Version check, input checks and rate limits on the server.
 - Tests: 29 new checks (protocol, room rules, the phone's copy matches the server in Elimination and Capture even with lost snapshots). CI now plays a real two-phone match over UDP every run, and each release includes the server pack. 342 checks pass.
 - Fixed: a screen change requested during a transition could be overwritten by the older one.

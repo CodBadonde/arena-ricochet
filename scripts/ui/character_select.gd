@@ -44,6 +44,9 @@ var _grid_scroll: ScrollContainer
 var _bars: Array[StatBar] = []
 var _record_values: Dictionary = {}  # field -> Label
 var _start: Button
+## Text on the confirm button for playable fighters ("NEXT" in match setup,
+## "CONFIRM" in the online fighter screen).
+var confirm_text: String = "NEXT"
 var _picked: String = ""
 var _badges: Dictionary = {}  # id -> Label
 var _rarity_label: Label
@@ -425,7 +428,7 @@ func _update_start() -> void:
 	var id: String = _picked
 	_start.disabled = false
 	if p.can_play(id):
-		_start.text = "NEXT"
+		_start.text = confirm_text
 	elif EconomyCatalog.price(id) > 0:
 		var cost: int = EconomyCatalog.price(id)
 		if p.coins >= cost:
@@ -436,7 +439,7 @@ func _update_start() -> void:
 	else:
 		_start.text = "UNLOCKS AT LEVEL %d" % EconomyCatalog.road_level(id)
 		_start.disabled = true
-	_start.add_theme_font_size_override("font_size", 50 if _start.text == "NEXT" else 32)
+	_start.add_theme_font_size_override("font_size", 50 if _start.text == confirm_text else 32)
 
 
 func _on_start() -> void:

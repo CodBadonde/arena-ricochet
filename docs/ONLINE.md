@@ -4,6 +4,7 @@
 
 - **One game, two jobs.** The same Godot project runs as the phone app and as a **game server** with no screen. The server runs the real physics, damage and abilities and decides who wins. Phones only send "I launched this way, this hard" and "I pressed my ability", then draw what the server says happened. A hacked phone can't give itself extra health or speed.
 - **Smooth movement.** The server sends the state of every fighter 20 times a second. Phones draw it 0.1 s in the past so they can glide smoothly between two updates, and replay hits, KOs and ability effects at the right moment.
+- **Picking a fighter.** ONLINE opens its own fighter select first (CONFIRM goes to the lobby). CHANGE in the lobby brings it back without leaving your room or queue; the room list updates for everyone.
 - **Finding a match.** QUICK MATCH puts you in a queue. As soon as 4 people are waiting, or after 8 seconds, a match starts and bots fill the empty seats. CREATE ROOM gives a 5-letter code (like `K7QXM`); friends type it and JOIN; the host picks how many bots and presses START.
 - **If someone drops**, a bot takes over their fighter so the match carries on.
 - **Without paying for hosting** you can already play online: **HOST ON THIS PHONE** turns your phone into the server, and anyone on the same Wi-Fi types the address it shows. Or run the server on a computer (below).

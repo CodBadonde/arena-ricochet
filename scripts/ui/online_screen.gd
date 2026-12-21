@@ -5,6 +5,7 @@ extends Control
 ## Main switches to it (Online.match_ready).
 
 signal back_requested
+signal fighter_requested
 
 const MODES: Array[String] = ["ELIMINATION", "CAPTURE"]
 
@@ -112,10 +113,28 @@ func _build_setup_panel() -> Control:
 		tab_row.add_child(t)
 	tabs[0].button_pressed = true
 	box.add_child(tab_row)
-	var fighter := UiKit.label("FIGHTER  %s" % CharacterRoster.display_name(GameSettings.player_character), 34, UiKit.ACCENT)
-	box.add_child(fighter)
-	box.add_child(UiKit.label("Change your fighter under PLAY", 24, UiKit.TEXT_DIM))
+	box.add_child(UiKit.label("FIGHTER", 28, UiKit.TEXT_DIM))
+	box.add_child(_fighter_row())
 	return parts[0]
+
+
+## Your fighter's portrait and name, with a button to the online fighter select.
+func _fighter_row() -> Control:
+	var cid: String = GameSettings.player_character
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 18)
+	var tex: Texture2D = GameArt.portrait(cid)
+	if tex != null:
+		var pic: TextureRect = GameArt.rect(tex, Vector2(96, 96))
+		row.add_child(pic)
+	var name_label := UiKit.label(CharacterRoster.display_name(cid), 40, CharacterRoster.accent(cid), 8)
+	name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	name_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	row.add_child(name_label)
+	var change: Button = UiKit.button("CHANGE", func() -> void: fighter_requested.emit(), 220)
+	change.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(change)
+	return row
 
 
 func _build_play_panel() -> Control:

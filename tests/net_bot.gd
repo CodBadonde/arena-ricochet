@@ -72,10 +72,14 @@ func _request(main: Node) -> bool:
 		print("[net-bot] quick match on ", _addr)
 		Online.request(_addr, [NetProtocol.C_QUICK, NetProtocol.MODE_ELIMINATION])
 		return true
-	if not main.call("current_screen") is OnlineScreen:
+	var current: Node = main.call("current_screen")
+	if current is OnlineFighterScreen and _clock > 4.0:
+		(current as OnlineFighterScreen).fighter.start_requested.emit()  # CONFIRM
+		return false
+	if not current is OnlineScreen:
 		if not _asked_screen:
 			_asked_screen = true
-			main.call("show_online")
+			main.call("show_online_fighter", true)  # like the menu's ONLINE button
 		return false
 	if _room == "create":
 		print("[net-bot] creating a room on ", _addr)
