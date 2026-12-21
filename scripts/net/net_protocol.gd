@@ -7,7 +7,7 @@ extends RefCounted
 ## server owns the simulation and sends back snapshots and events.
 
 ## Bump when packets change shape. Phones on a different version are refused.
-const VERSION: int = 1
+const VERSION: int = 2  # 2: emotes
 const DEFAULT_PORT: int = 7777
 ## Largest packet a phone may send. Anything bigger is dropped.
 const MAX_CLIENT_PACKET: int = 512
@@ -52,6 +52,7 @@ const C_LEAVE: int = 6          # [C_LEAVE]
 const C_LAUNCH: int = 7         # [C_LAUNCH, dir: Vector2, power: float]
 const C_ABILITY: int = 8        # [C_ABILITY]
 const C_CHARACTER: int = 9      # [C_CHARACTER, character_id]
+const C_EMOTE: int = 10         # [C_EMOTE, index] (see Emotes)
 
 # Server → phone
 const S_WELCOME: int = 101      # [S_WELCOME, peer_id]

@@ -1,12 +1,18 @@
 class_name SettingsScreen
 extends Control
-## Physics and feel tuning. Every slider edits GameSettings.tuning live, so
+## Player settings, plus (developer tools only) physics tuning. Every tuning slider edits GameSettings.tuning live, so
 ## changes made from the pause menu apply to the match in progress.
 
 signal closed
 ## "PLAY TUTORIAL" pressed: main.gd closes this and starts the tutorial (D-038).
 signal tutorial_requested
 
+## Tuning rows every player sees; the rest need developer tools.
+const PLAYER_ROWS: Array[String] = ["max_drag_distance", "screen_shake"]
+
+var _version: Label
+var _version_taps: int = 0
+var _version_tap_ms: int = 0
 var _rows: Dictionary = {}  # key -> {"slider": HSlider, "value": Label} or {"check": CheckButton}
 
 
@@ -24,6 +30,7 @@ func _ready() -> void:
 	add_child(margin)
 
 	var panel := PanelContainer.new()
+	panel.add_theme_stylebox_override("panel", GameArt.panel_box())
 	margin.add_child(panel)
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", 16)
@@ -32,7 +39,7 @@ func _ready() -> void:
 	var title := UiKit.label("SETTINGS", 54, UiKit.ACCENT, 10)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	col.add_child(title)
-	var sub := UiKit.label("Changes apply instantly and are saved on this device. Highlighted values differ from the defaults.", 24, UiKit.TEXT_DIM)
+	var sub := UiKit.label("Changes apply straight away and are saved on this phone.", 24, UiKit.TEXT_DIM)
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	col.add_child(sub)
@@ -64,7 +71,62 @@ func _ready() -> void:
 				Haptics.pulse(40, 0.8)))
 	list.add_child(_pref_slider("Vibration strength", "vibration_strength", 0.1, 1.0))
 
+	list.add_child(_section("CONTROLS & MATCH"))
 	for row: Dictionary in GameSettings.TUNING_UI:
+		if row.get("key", "") in PLAYER_ROWS:
+			list.add_child(_make_slider(row))
+	list.add_child(_make_check("show_emotes", "Show other players' emotes", func() -> bool: return GameSettings.show_emotes,
+		func(v: bool) -> void: GameSettings.show_emotes = v))
+
+	if GameSettings.dev_tools:
+		_build_dev_rows(list)
+
+	_version = UiKit.label("Version %s%s" % [ProjectSettings.get_setting("application/config/version", "0.1"),
+		"  •  developer tools on" if GameSettings.dev_tools else ""], 24, UiKit.TEXT_DIM)
+	_version.custom_minimum_size.y = 90
+	_version.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_version.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_version.mouse_filter = Control.MOUSE_FILTER_PASS
+	_version.gui_input.connect(_on_version_input)
+	list.add_child(_version)
+
+	var footer := HBoxContainer.new()
+	footer.alignment = BoxContainer.ALIGNMENT_CENTER
+	if GameSettings.dev_tools:
+		footer.add_child(UiKit.button("RESET PHYSICS", _reset, 460))
+	footer.add_child(UiKit.with_sound(UiKit.primary_button("DONE", func() -> void: closed.emit(), 300), ""))
+	col.add_child(footer)
+	_refresh_all()
+
+
+## Seven quick taps on the version number switch developer tools on or off,
+## like Android's own hidden developer menu.
+func _on_version_input(event: InputEvent) -> void:
+	if not (event is InputEventMouseButton and (event as InputEventMouseButton).pressed):
+		return
+	var now: int = Time.get_ticks_msec()
+	_version_taps = _version_taps + 1 if now - _version_tap_ms < 900 else 1
+	_version_tap_ms = now
+	if _version_taps < 7:
+		return
+	GameSettings.dev_tools = not GameSettings.dev_tools
+	if not GameSettings.dev_tools:
+		GameSettings.show_debug = false
+	GameSettings.save_settings()
+	Sound.play("ui_confirm")
+	for c: Node in get_children():
+		remove_child(c)
+		c.queue_free()
+	_rows.clear()
+	_version_taps = 0
+	_ready()
+
+
+## Physics sliders and test tools: developers only (D-040).
+func _build_dev_rows(list: VBoxContainer) -> void:
+	for row: Dictionary in GameSettings.TUNING_UI:
+		if row.get("key", "") in PLAYER_ROWS:
+			continue
 		if row.has("section"):
 			var h := UiKit.label(String(row["section"]).to_upper(), 30, UiKit.ACCENT_2)
 			h.custom_minimum_size.y = 64
@@ -107,12 +169,6 @@ func _ready() -> void:
 	tools.add_child(status)
 	list.add_child(tools)
 
-	var footer := HBoxContainer.new()
-	footer.alignment = BoxContainer.ALIGNMENT_CENTER
-	footer.add_child(UiKit.button("RESET TO DEFAULTS", _reset, 460))
-	footer.add_child(UiKit.with_sound(UiKit.primary_button("DONE", func() -> void: closed.emit(), 300), ""))
-	col.add_child(footer)
-	_refresh_all()
 
 
 func _section(text: String) -> Label:

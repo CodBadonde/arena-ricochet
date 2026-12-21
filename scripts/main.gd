@@ -1,6 +1,6 @@
 extends Node
 ## App entry point: switches between screens and hosts the settings overlay.
-## Screens: MainMenu → MatchSetup (mode, fighter, arena) → Match (→ results) → ...
+## Screens: LoadingScreen → MainMenu → MatchSetup (mode, fighter, arena) → Match (→ results) → ...
 ## A brand-new player starts in the tutorial match instead of the menu (D-038).
 
 var _screen: Node
@@ -20,11 +20,14 @@ func _ready() -> void:
 	_transition = ScreenTransition.new()
 	add_child(_transition)
 	var args: PackedStringArray = OS.get_cmdline_user_args()
-	var debug_tour: bool = "--tour" in args or "--ability-tour" in args or "--tutorial-tour" in args or "--net-bot" in args
+	var debug_tour: bool = "--tour" in args or "--ability-tour" in args or "--tutorial-tour" in args or "--net-bot" in args or "--ui-tour" in args
+	var first: Callable = _make_menu
 	if "--tutorial" in args or (not GameSettings.tutorial_done and not debug_tour):
-		_set_screen_now(_make_tutorial())
+		first = _make_tutorial
+	if debug_tour and not "--loading" in args:
+		_set_screen_now(first.call())
 	else:
-		_set_screen_now(_make_menu())
+		_show_loading(first)
 	if "--tour" in args:
 		var tour: Node = load("res://tests/screenshot_tour.gd").new()
 		add_child(tour)
@@ -32,9 +35,19 @@ func _ready() -> void:
 		add_child(load("res://tests/ability_tour.gd").new())
 	elif "--tutorial-tour" in args:
 		add_child(load("res://tests/tutorial_tour.gd").new())
+	elif "--ui-tour" in args:
+		add_child(load("res://tests/ui_tour.gd").new())
 	elif "--net-bot" in args:
 		add_child(load("res://tests/net_bot.gd").new())
 	Online.match_ready.connect(_start_online_match)
+
+
+## Key art and a loading bar while the menu art loads, then the first screen.
+func _show_loading(first: Callable) -> void:
+	var loading := LoadingScreen.new()
+	loading.theme = UiKit.theme()
+	loading.finished.connect(func() -> void: _set_screen(first))
+	_set_screen_now(loading)
 
 
 ## True for the headless game server: the server export, or `-- --server`.
@@ -81,13 +94,14 @@ func show_menu() -> void:
 
 
 func _make_menu() -> Node:
+	Online.stop_hosting()  # a server inside the app only runs while you play online
 	var menu := MainMenu.new()
 	menu.start_pressed.connect(show_setup)
 	menu.settings_pressed.connect(open_settings)
 	menu.progress_pressed.connect(show_progress)
 	menu.shop_pressed.connect(show_shop)
 	menu.online_pressed.connect(show_online_fighter.bind(true))
-	menu.quit_pressed.connect(get_tree().quit)
+	menu.fighter_pressed.connect(show_select)
 	return menu
 
 
@@ -244,6 +258,8 @@ func _handle_back() -> void:
 	elif _screen is OnlineScreen:
 		Online.leave()
 		show_menu()
+	elif _screen is LoadingScreen:
+		pass  # nothing to go back to yet
 	elif _screen is ProgressScreen or _screen is ShopScreen:
 		show_menu()
 	else:

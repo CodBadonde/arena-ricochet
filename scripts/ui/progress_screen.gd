@@ -23,14 +23,9 @@ func _ready() -> void:
 	bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	UiKit.full_rect(bg)
 	add_child(bg)
-	add_child(UiKit.dim_layer(0.86))
+	add_child(UiKit.dim_layer(0.72))
 
-	var margin := MarginContainer.new()
-	UiKit.full_rect(margin)
-	for side: String in ["left", "right"]:
-		margin.add_theme_constant_override("margin_" + side, 50)
-	for side: String in ["top", "bottom"]:
-		margin.add_theme_constant_override("margin_" + side, 30)
+	var margin: MarginContainer = UiKit.safe_margin()
 	add_child(margin)
 	var main := VBoxContainer.new()
 	main.add_theme_constant_override("separation", 18)
@@ -80,14 +75,7 @@ func _show_tab(index: int) -> void:
 
 
 static func _card(tint: Color = UiKit.PANEL_LIGHT) -> PanelContainer:
-	var card := PanelContainer.new()
-	var sb: StyleBoxFlat = UiKit.box(Color(UiKit.PANEL, 0.92), 22, Color(tint, 0.8), 3)
-	sb.content_margin_left = 24
-	sb.content_margin_right = 24
-	sb.content_margin_top = 14
-	sb.content_margin_bottom = 14
-	card.add_theme_stylebox_override("panel", sb)
-	return card
+	return UiKit.framed_card(tint if tint != UiKit.PANEL_LIGHT else Color.WHITE)
 
 
 static func _time_to_midnight() -> String:
@@ -119,6 +107,7 @@ func _build_challenges() -> void:
 	var drow := HBoxContainer.new()
 	drow.add_theme_constant_override("separation", 20)
 	drops.add_child(drow)
+	drow.add_child(GameArt.rect(GameArt.ui("drop_closed"), Vector2(112, 104)))
 	var dtext := VBoxContainer.new()
 	dtext.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	dtext.add_theme_constant_override("separation", 0)
@@ -155,6 +144,12 @@ func _challenge_row(c: Dictionary, reward: int, reroll_index: int) -> Control:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 18)
 	card.add_child(row)
+	# Star lights up when done, so progress reads without reading
+	var star: TextureRect = GameArt.rect(GameArt.ui("star"), Vector2(58, 58))
+	star.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	if not c["done"]:
+		star.modulate = Color(0.4, 0.42, 0.5, 0.8)
+	row.add_child(star)
 	var text := VBoxContainer.new()
 	text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	text.add_theme_constant_override("separation", 6)
@@ -204,7 +199,7 @@ func _build_road() -> void:
 		var reached: bool = p.level >= lv
 		var next: bool = p.level + 1 == lv
 		var card := _card(UiKit.GOOD if reached else (UiKit.ACCENT if next else UiKit.PANEL_LIGHT))
-		card.custom_minimum_size = Vector2(285, 0)
+		card.custom_minimum_size = Vector2(272, 0)
 		var box := VBoxContainer.new()
 		box.alignment = BoxContainer.ALIGNMENT_CENTER
 		box.add_theme_constant_override("separation", 4)
@@ -222,7 +217,7 @@ func _build_road() -> void:
 			if not reached:
 				icon.modulate = Color(0.6, 0.6, 0.65)
 			box.add_child(icon)
-			var n := UiKit.label(CharacterRoster.display_name(road_id), 26, CharacterRoster.accent(road_id), 6)
+			var n := UiKit.label(CharacterRoster.display_name(road_id), 26, UiKit.readable(CharacterRoster.accent(road_id)), 6)
 			n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			box.add_child(n)
 		else:
@@ -259,7 +254,7 @@ func _build_achievements() -> void:
 		var t: int = p.tiers_claimed(a["id"])
 		var card := _card(EconomyCatalog.TIER_COLORS[t - 1] if t > 0 else UiKit.PANEL_LIGHT)
 		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		card.custom_minimum_size.x = 880
+		card.custom_minimum_size.x = 840
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 16)
 		card.add_child(row)
@@ -324,7 +319,7 @@ func _build_mastery() -> void:
 		var points: int = p.mastery_points(id)
 		var lv: int = EconomyCatalog.mastery_level(points)
 		var card := _card(CharacterRoster.accent(id) if lv > 0 else UiKit.PANEL_LIGHT)
-		card.custom_minimum_size = Vector2(285, 0)
+		card.custom_minimum_size = Vector2(272, 0)
 		var box := VBoxContainer.new()
 		box.alignment = BoxContainer.ALIGNMENT_CENTER
 		box.add_theme_constant_override("separation", 4)
@@ -337,7 +332,7 @@ func _build_mastery() -> void:
 		if not p.can_play(id):
 			icon.modulate = Color(0.55, 0.55, 0.6)
 		box.add_child(icon)
-		var n := UiKit.label(CharacterRoster.display_name(id), 24, CharacterRoster.accent(id), 6)
+		var n := UiKit.label(CharacterRoster.display_name(id), 24, UiKit.readable(CharacterRoster.accent(id)), 6)
 		n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		box.add_child(n)
 		var l := UiKit.label("MASTERY %d" % lv, 22, UiKit.ACCENT if lv > 0 else UiKit.TEXT_DIM)

@@ -68,6 +68,12 @@ var vibration_strength: float = 1.0
 ## The guided tutorial match plays on first launch until it is finished or skipped (D-038).
 var tutorial_done: bool = false
 
+## Show other fighters' emotes in matches (D-040).
+var show_emotes: bool = true
+## Physics sliders, server address, test tools and debug info (D-040). Off for
+## players; tap the version number in Settings seven times to switch it.
+var dev_tools: bool = false
+
 var _defaults: SimTuning
 
 
@@ -120,6 +126,8 @@ func save_settings() -> void:
 	cfg.set_value("prefs", "vibration", vibration)
 	cfg.set_value("prefs", "vibration_strength", vibration_strength)
 	cfg.set_value("prefs", "tutorial_done", tutorial_done)
+	cfg.set_value("prefs", "show_emotes", show_emotes)
+	cfg.set_value("debug", "dev_tools", dev_tools)
 	cfg.set_value("debug", "show_debug", show_debug)
 	cfg.set_value("online", "name", online_name)
 	cfg.set_value("online", "server", server_address)
@@ -149,6 +157,8 @@ func load_settings() -> void:
 	vibration = cfg.get_value("prefs", "vibration", vibration)
 	vibration_strength = clampf(cfg.get_value("prefs", "vibration_strength", vibration_strength), 0.1, 1.0)
 	tutorial_done = cfg.get_value("prefs", "tutorial_done", false)
-	show_debug = cfg.get_value("debug", "show_debug", false)
+	show_emotes = cfg.get_value("prefs", "show_emotes", true)
+	dev_tools = cfg.get_value("debug", "dev_tools", false)
+	show_debug = cfg.get_value("debug", "show_debug", false) and dev_tools
 	online_name = str(cfg.get_value("online", "name", online_name))
 	server_address = str(cfg.get_value("online", "server", server_address))

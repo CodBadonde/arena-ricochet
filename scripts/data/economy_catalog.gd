@@ -31,6 +31,14 @@ const RARITY_COLORS: Dictionary = {
 ## Locked characters anyone can play for free each week.
 const TRIAL_COUNT: int = 3
 
+## The shop's fighter of the day: changes daily, the same for everyone who is
+## missing the same fighters, and only ever one you can buy and don't own.
+## Same price as always: featured is a spotlight, not a sale. "" if none left.
+static func featured(date: String, is_owned: Callable) -> String:
+	var pool: Array = PRICES.keys().filter(func(id: String) -> bool: return not is_owned.call(id))
+	return String(pool[absi(date.hash()) % pool.size()]) if not pool.is_empty() else ""
+
+
 # --- Match rewards ---------------------------------------------------------------
 
 const COINS_MATCH: int = 20

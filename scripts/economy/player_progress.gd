@@ -441,7 +441,7 @@ func open_drop(rng: RandomNumberGenerator) -> Dictionary:
 		if roll <= 0:
 			pick = entry
 			break
-	var reward: Dictionary = {"label": pick["label"]}
+	var reward: Dictionary = {"label": pick["label"], "kind": pick["kind"], "amount": int(pick.get("amount", 0)), "odds": pick["w"]}
 	match pick["kind"]:
 		"coins":
 			coins += int(pick["amount"])
@@ -456,6 +456,8 @@ func open_drop(rng: RandomNumberGenerator) -> Dictionary:
 			if has_item(pick["item"]):
 				coins += int(pick["fallback_coins"])
 				reward["label"] = "%d COINS" % pick["fallback_coins"]
+				reward["kind"] = "coins"
+				reward["amount"] = int(pick["fallback_coins"])
 			else:
 				items[pick["item"]] = true
 				reward["label"] = "TITLE: %s" % EconomyCatalog.item(pick["item"])["name"]

@@ -27,6 +27,7 @@ var countdown: float = 0.0
 var outbox: Array[Array] = []
 
 var _bots: Dictionary = {}  # body id -> BotBrain
+var _emotes: EmoteBank
 var _events: Array = []
 var _snapshots_sent: int = 0
 var _linger: float = 0.0
@@ -94,7 +95,7 @@ func set_character(peer: int, character: String) -> void:
 func lobby_info(extra: Dictionary = {}) -> Dictionary:
 	var players: Array = []
 	for m: Dictionary in members:
-		players.append({"name": m["name"], "character": m["character"], "host": int(m["peer"]) == host_peer})
+		players.append({"peer": m["peer"], "name": m["name"], "character": m["character"], "host": int(m["peer"]) == host_peer})
 	var info: Dictionary = {"code": code, "quick": quick, "mode": mode, "arena": arena_id,
 		"players": players, "max": NetProtocol.MAX_PLAYERS}
 	info.merge(extra, true)
@@ -148,6 +149,8 @@ func start(bots: int) -> bool:
 	if mode == NetProtocol.MODE_CAPTURE:
 		world.start_capture()
 	_connect_world()
+	_emotes = EmoteBank.new(world, _rng.randi())
+	_emotes.emoted.connect(func(b: SimBody, index: int) -> void: _event(["emote", b.id, index]))
 	countdown = NetProtocol.COUNTDOWN
 	state = State.PLAYING
 	tick = 0
@@ -213,6 +216,11 @@ func use_ability(peer: int) -> bool:
 	return body != null and world.use_ability(body.id)
 
 
+## Shown to everyone in the room. Refused while on cooldown or knocked out.
+func emote(peer: int, index: Variant) -> bool:
+	return _emotes != null and _emotes.request(_body_of(peer), index)
+
+
 func _body_of(peer: int) -> SimBody:
 	if state != State.PLAYING or world == null:
 		return null
@@ -239,6 +247,7 @@ func step(dt: float) -> void:
 			world.running = true
 	for brain: BotBrain in _bots.values():
 		brain.update(dt)
+	_emotes.update(dt)
 	var was_finished: bool = world.finished
 	world.step(dt)
 	tick += 1

@@ -24,14 +24,9 @@ func _ready() -> void:
 	bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	UiKit.full_rect(bg)
 	add_child(bg)
-	add_child(UiKit.dim_layer(0.86))
+	add_child(UiKit.dim_layer(0.72))
 
-	var margin := MarginContainer.new()
-	UiKit.full_rect(margin)
-	for side: String in ["left", "right"]:
-		margin.add_theme_constant_override("margin_" + side, 50)
-	for side: String in ["top", "bottom"]:
-		margin.add_theme_constant_override("margin_" + side, 30)
+	var margin: MarginContainer = UiKit.safe_margin()
 	add_child(margin)
 	var main := VBoxContainer.new()
 	main.add_theme_constant_override("separation", 18)
@@ -111,49 +106,141 @@ func _bought() -> void:
 
 func _build_characters() -> void:
 	var p: PlayerProgress = PlayerProfile.data
-	_note("Every character can be earned with Coins. Prices set how rare a character is, not how strong.")
+	var star_id: String = EconomyCatalog.featured(PlayerProfile.today(), p.is_owned)
+	if star_id != "":
+		_content.add_child(_featured(star_id))
+	_note("Every fighter can be earned with Coins. Price sets how rare a fighter is, not how strong.")
 	var grid := _grid(6)
 	var ids: Array[String] = CharacterRoster.ids()
-	var order: Array[String] = ["STARTER", "ROAD", "RARE", "EPIC", "LEGENDARY"]
-	ids.sort_custom(func(a: String, b: String) -> bool:
-		var ra: int = order.find(EconomyCatalog.rarity(a))
-		var rb: int = order.find(EconomyCatalog.rarity(b))
-		return ra < rb if ra != rb else EconomyCatalog.road_level(a) < EconomyCatalog.road_level(b))
-	for id: String in ids:
-		var rarity: String = EconomyCatalog.rarity(id)
-		var card := ProgressScreen._card(EconomyCatalog.RARITY_COLORS[rarity])
-		card.custom_minimum_size = Vector2(285, 0)
-		var box := VBoxContainer.new()
-		box.alignment = BoxContainer.ALIGNMENT_CENTER
-		box.add_theme_constant_override("separation", 4)
-		card.add_child(box)
-		var icon := TextureRect.new()
-		icon.texture = GameArt.portrait(id)
-		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		icon.custom_minimum_size = Vector2(0, 110)
-		if not p.is_owned(id):
-			icon.modulate = Color(0.6, 0.6, 0.65)
-		box.add_child(icon)
-		var n := UiKit.label(CharacterRoster.display_name(id), 26, CharacterRoster.accent(id), 6)
-		n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		box.add_child(n)
-		var r := UiKit.label(rarity + ("  •  TRIAL" if p.is_trial(id) else ""), 18, EconomyCatalog.RARITY_COLORS[rarity])
-		r.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		box.add_child(r)
+	# What you can buy comes first, then the level road, then what you own
+	var rank := func(id: String) -> int:
 		if p.is_owned(id):
-			box.add_child(_small_button("OWNED", func() -> void: pass, false))
-		elif EconomyCatalog.road_level(id) > 0:
-			box.add_child(_small_button("LEVEL %d" % EconomyCatalog.road_level(id), func() -> void: pass, false))
-		else:
-			var cost: int = EconomyCatalog.price(id)
-			box.add_child(_small_button(UiKit.thousands(cost), func() -> void:
-				if PlayerProfile.unlock(id):
-					_bought(), p.coins >= cost, true))
-			var gem_note := UiKit.label("or %d Gems (later)" % EconomyCatalog.gem_price(id), 16, UiKit.TEXT_DIM)
-			gem_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			box.add_child(gem_note)
-		grid.add_child(card)
+			return 100000
+		return 50000 + EconomyCatalog.road_level(id) if EconomyCatalog.road_level(id) > 0 else EconomyCatalog.price(id)
+	var roster: Array[String] = CharacterRoster.ids()
+	ids.sort_custom(func(a: String, b: String) -> bool:
+		return rank.call(a) < rank.call(b) if rank.call(a) != rank.call(b) else roster.find(a) < roster.find(b))
+	for id: String in ids:
+		grid.add_child(_fighter_card(id))
+
+
+## The spotlight at the top of the shop: a big pose, what the fighter does and
+## one button.
+func _featured(id: String) -> Control:
+	var p: PlayerProgress = PlayerProfile.data
+	var accent: Color = CharacterRoster.accent(id)
+	var rarity: String = EconomyCatalog.rarity(id)
+	var card := PanelContainer.new()
+	card.custom_minimum_size.y = 400
+	card.add_theme_stylebox_override("panel", UiKit.framed_box(accent, 0.8, 0.3))
+	card.clip_contents = true
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 40)
+	card.add_child(row)
+	var stage := HeroStage.new()
+	stage.custom_minimum_size = Vector2(520, 370)
+	row.add_child(stage)
+	stage.set_character(id, true)
+	var text := VBoxContainer.new()
+	text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	text.alignment = BoxContainer.ALIGNMENT_CENTER
+	text.add_theme_constant_override("separation", 6)
+	row.add_child(text)
+	text.add_child(UiKit.label("FIGHTER OF THE DAY", 26, UiKit.ACCENT_2, 6))
+	text.add_child(UiKit.label(CharacterRoster.display_name(id), 84, accent.lightened(0.5), 16))
+	text.add_child(UiKit.label("%s  •  %s" % [rarity, CharacterRoster.role(id).to_upper()], 26, EconomyCatalog.RARITY_COLORS[rarity], 5))
+	var ability := HBoxContainer.new()
+	ability.add_theme_constant_override("separation", 18)
+	ability.add_child(GameArt.rect(GameArt.ability_icon(id), Vector2(104, 104)))
+	var what := VBoxContainer.new()
+	what.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	what.alignment = BoxContainer.ALIGNMENT_CENTER
+	what.add_theme_constant_override("separation", 0)
+	what.add_child(UiKit.label(CharacterAbility.display_name(id).to_upper(), 30, accent.lightened(0.35), 6))
+	var desc := UiKit.label(CharacterAbility.text(id), 24, UiKit.TEXT)
+	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	what.add_child(desc)
+	ability.add_child(what)
+	text.add_child(ability)
+	var buy_box := VBoxContainer.new()
+	buy_box.alignment = BoxContainer.ALIGNMENT_CENTER
+	buy_box.custom_minimum_size.x = 400
+	row.add_child(buy_box)
+	var cost: int = EconomyCatalog.price(id)
+	var price: HBoxContainer = UiKit.currency(cost, false, 52, UiKit.COIN)
+	buy_box.add_child(price)
+	var buy: Button = UiKit.primary_button("UNLOCK", func() -> void:
+		if PlayerProfile.unlock(id):
+			_bought(), 380, UiKit.GOOD)
+	buy.disabled = p.coins < cost
+	buy_box.add_child(buy)
+	if p.coins < cost:
+		buy_box.add_child(UiKit.progress_bar(float(p.coins) / float(cost), UiKit.COIN, 16))
+		var need := UiKit.label("%s MORE COINS TO GO" % UiKit.thousands(cost - p.coins), 22, UiKit.TEXT, 4)
+		need.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		buy_box.add_child(need)
+	return card
+
+
+## A fighter in Conor's rarity frame, like the roster tiles.
+func _fighter_card(id: String) -> Control:
+	var p: PlayerProgress = PlayerProfile.data
+	var rarity: String = EconomyCatalog.rarity(id)
+	var owned: bool = p.is_owned(id)
+	var road: int = EconomyCatalog.road_level(id)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 8)
+	var tile := Control.new()
+	tile.custom_minimum_size = Vector2(264, 316)
+	tile.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.add_child(tile)
+	var back := Panel.new()
+	back.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	UiKit.full_rect(back)
+	back.offset_left = 14
+	back.offset_right = -14
+	back.offset_top = 14
+	back.offset_bottom = -14
+	back.add_theme_stylebox_override("panel", UiKit.box(CharacterRoster.accent(id).darkened(0.6), 14, Color.TRANSPARENT, 0))
+	tile.add_child(back)
+	var art: TextureRect = GameArt.rect(GameArt.portrait(id))
+	art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	art.clip_contents = true
+	UiKit.full_rect(art)
+	art.offset_left = 22
+	art.offset_right = -22
+	art.offset_top = 22
+	art.offset_bottom = -64
+	tile.add_child(art)
+	var frame: TextureRect = GameArt.rect(GameArt.card_frame(rarity))
+	frame.stretch_mode = TextureRect.STRETCH_SCALE
+	UiKit.full_rect(frame)
+	tile.add_child(frame)
+	var n := UiKit.label(CharacterRoster.display_name(id), 30, Color.WHITE, 8)
+	n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	n.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	UiKit.place(n, Vector2(0, 1), Vector2(0, -62), Vector2(264, 40))
+	tile.add_child(n)
+	if p.is_trial(id):
+		var trial := UiKit.label("FREE THIS WEEK", 18, UiKit.GOOD, 6)
+		trial.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		UiKit.place(trial, Vector2(0, 0), Vector2(0, 20), Vector2(264, 28))
+		tile.add_child(trial)
+	if owned:
+		box.add_child(_small_button("OWNED", func() -> void: pass, false))
+	elif road > 0:
+		art.modulate = Color(0.7, 0.7, 0.75)
+		box.add_child(_small_button("LEVEL %d" % road, func() -> void: pass, false))
+	else:
+		var cost: int = EconomyCatalog.price(id)
+		var buy: Button = _small_button(UiKit.thousands(cost), func() -> void:
+			if PlayerProfile.unlock(id):
+				_bought(), p.coins >= cost, true)
+		buy.icon = UiKit.coin_texture()
+		buy.expand_icon = true
+		buy.add_theme_constant_override("icon_max_width", 44)
+		box.add_child(buy)
+	return box
 
 
 # --- Titles and borders ------------------------------------------------------------
@@ -175,19 +262,14 @@ func _build_items(type: String) -> void:
 		var item_name: String = PlayerProgress.border_name(id) if type == "border" else PlayerProgress.title_text(id)
 		var tint: Color = PlayerProgress.border_color(id) if type == "border" else (UiKit.ACCENT if owned else UiKit.PANEL_LIGHT)
 		var card := ProgressScreen._card(tint)
-		if type == "border":
-			var sb: StyleBoxFlat = card.get_theme_stylebox("panel").duplicate()
-			sb.set_border_width_all(3)
-			sb.border_color = Color(tint, 0.7)
-			card.add_theme_stylebox_override("panel", sb)
-		card.custom_minimum_size = Vector2(430 if type == "border" else 580, 0)
+		card.custom_minimum_size = Vector2(410 if type == "border" else 550, 0)
 		var box := VBoxContainer.new()
 		box.alignment = BoxContainer.ALIGNMENT_CENTER
 		box.add_theme_constant_override("separation", 6)
 		card.add_child(box)
 		if type == "border":
 			box.add_child(_border_preview(id, tint))
-		var n := UiKit.label(item_name, 32, UiKit.ACCENT if type == "title" else tint.lightened(0.2), 6)
+		var n := UiKit.label(item_name, 32, UiKit.ACCENT if type == "title" else UiKit.readable(tint), 6)
 		n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		n.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		box.add_child(n)
@@ -232,10 +314,12 @@ func _build_gems() -> void:
 	var grid := _grid(6)
 	for pack: Array in GEM_PACKS:
 		var card := ProgressScreen._card(UiKit.GEM)
-		card.custom_minimum_size = Vector2(285, 0)
+		card.custom_minimum_size = Vector2(272, 0)
 		var box := VBoxContainer.new()
 		box.alignment = BoxContainer.ALIGNMENT_CENTER
 		card.add_child(box)
+		var pile: TextureRect = GameArt.rect(GameArt.ui("gem"), Vector2(150, 140))
+		box.add_child(pile)
 		box.add_child(UiKit.currency(int(pack[1]), true, 34))
 		box.add_child(_small_button(String(pack[0]), func() -> void: pass, false))
 		var soon := UiKit.label("COMING LATER", 18, UiKit.TEXT_DIM)

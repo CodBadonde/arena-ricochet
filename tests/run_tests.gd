@@ -43,6 +43,10 @@ func _initialize() -> void:
 	_test_ability_tuning_never_missing()
 	_test_character_art_complete()
 	_test_round2_art_complete()
+	_test_emote_art_complete()
+	_test_emote_rules()
+	_test_net_emotes()
+	_test_shop_fighter_of_the_day()
 	_test_tutorial_steps()
 	_test_tutorial_hit_is_reachable()
 	_test_net_protocol()
@@ -392,6 +396,8 @@ func _test_economy_daily_cap_and_drops() -> void:
 	var reward: Dictionary = p.open_drop(rng)
 	_check(not reward.is_empty() and p.drops_pending == 2, "opening a Drop gives a reward")
 	_check(p.coins + p.gems >= before or reward["label"].ends_with("XP") or reward["label"].begins_with("TITLE"), "Drop reward is paid")
+	_check(reward.get("kind", "") in ["coins", "gems", "xp", "item"] and (reward["kind"] == "item" or int(reward["amount"]) > 0),
+		"Drop reward says what it is and how much, for the opening")
 	p.record_match(_summary(true, 0), "2026-12-22")
 	_check(p.wins_today == 1 and p.match_coins_today < EconomyCatalog.DAILY_MATCH_COIN_CAP, "daily counters reset on a new day")
 
@@ -1030,3 +1036,83 @@ func _test_round2_art_complete() -> void:
 	for layout: ArenaLayout in ArenaLayout.all():
 		_check(pads.has(layout.id) and ResourceLoader.exists("res://assets/props/%s.png" % pads[layout.id]),
 			"arena %s has a spawn pad" % layout.id)
+
+
+func _test_emote_art_complete() -> void:
+	for id: String in CharacterRoster.ids():
+		_check(ResourceLoader.exists("res://assets/emotes/%s.webp" % id), "%s has an emote sheet" % id)
+	for name: String in ["coach", "splash"]:
+		_check(ResourceLoader.exists("res://assets/ui/%s.png" % name), "UI art %s exists" % name)
+	_check(ResourceLoader.exists("res://assets/ui/key_art.jpg"), "loading screen art exists")
+
+
+func _emote_world() -> SimWorld:
+	var world := SimWorld.new(ArenaLayout.arena_03(), SimTuning.new())
+	world.add_body("dash", false, "ANA", 0)
+	world.add_body("boom", true, "BOT", 1)
+	return world
+
+
+func _test_emote_rules() -> void:
+	_check(Emotes.is_valid(Emotes.SALUTE) and not Emotes.is_valid(Emotes.COUNT) and not Emotes.is_valid(-1) and not Emotes.is_valid("0"),
+		"emotes: only the six faces are valid")
+	_check(Emotes.region(Vector2(768, 512), Emotes.THUMBS_UP) == Rect2(256, 256, 256, 256), "emotes: thumbs up is bottom middle of the sheet")
+	var world: SimWorld = _emote_world()
+	var bank := EmoteBank.new(world, 3)
+	var seen: Array[int] = [0, 0]  # [player, bot]
+	bank.emoted.connect(func(b: SimBody, _index: int) -> void: seen[1 if b.is_bot else 0] += 1)
+	var ana: SimBody = world.bodies[0]
+	_check(bank.request(ana, Emotes.LAUGH) and seen[0] == 1, "emotes: a player can emote")
+	_check(not bank.request(ana, Emotes.LAUGH), "emotes: no spamming, there is a short wait")
+	for _round: int in 12:
+		for _i: int in int(EmoteBank.BOT_COOLDOWN * 60.0) + 10:
+			bank.update(1.0 / 60.0)
+		bank.request(ana, Emotes.LAUGH)
+	_check(seen[0] == 13, "emotes: ready again after the wait")
+	_check(seen[1] >= 4 and seen[1] <= 12, "emotes: bots answer most of the time (%d of 12)" % seen[1])
+	ana.alive = false
+	bank.update(10.0)
+	_check(not bank.request(ana, Emotes.CRY), "emotes: knocked out fighters cannot emote")
+
+
+func _test_net_emotes() -> void:
+	var room := NetRoom.new("EMOTE", 5)
+	room.add_member(1, "ANA", "rammer")
+	_check(not room.emote(1, Emotes.LAUGH), "net emotes: refused before the match")
+	room.start(1)
+	var mirror: NetMirror = null
+	var got: Array = []
+	var sent: bool = false
+	for _i: int in 300:
+		room.step(1.0 / 60.0)
+		if mirror != null and not sent:
+			sent = true
+			_check(not room.emote(99, Emotes.LAUGH) and not room.emote(1, 77) and not room.emote(1, "hi"),
+				"net emotes: strangers and bad numbers are refused")
+			_check(room.emote(1, Emotes.SALUTE), "net emotes: a player in the room can emote")
+			_check(not room.emote(1, Emotes.SALUTE), "net emotes: the server enforces the wait")
+		for item: Array in room.take_outbox():
+			var msg: Array = item[2]
+			match int(msg[0]):
+				NetProtocol.S_START:
+					mirror = NetMirror.new(msg[1])
+					mirror.emoted.connect(func(b: SimBody, index: int) -> void: got.append([b.is_bot, index]))
+				NetProtocol.S_SNAPSHOT:
+					mirror.on_snapshot(msg)
+				NetProtocol.S_EVENTS:
+					mirror.on_events(msg)
+		if mirror != null:
+			mirror.update(1.0 / 60.0)
+	_check([false, Emotes.SALUTE] in got, "net emotes: the emote shows on the phone")
+
+
+func _test_shop_fighter_of_the_day() -> void:
+	var p := PlayerProgress.create()
+	var picks: Dictionary = {}
+	for day: int in range(1, 29):
+		var id: String = EconomyCatalog.featured("2026-12-%02d" % day, p.is_owned)
+		picks[id] = true
+		if p.is_owned(id) or EconomyCatalog.price(id) <= 0:
+			_check(false, "fighter of the day can be bought (%s)" % id)
+	_check(picks.size() > 5, "fighter of the day changes (%d different in 28 days)" % picks.size())
+	_check(EconomyCatalog.featured("2026-12-01", func(_id: String) -> bool: return true) == "", "no fighter of the day once everything is owned")

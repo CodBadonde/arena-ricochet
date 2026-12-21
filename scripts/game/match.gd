@@ -36,6 +36,8 @@ var _content: Node2D
 var _tokens: Node2D
 var _camera: Camera2D
 var _fx: FxLayer
+var _emotes: EmoteBank  # offline only; online the server decides
+var _emote_view: EmoteView
 var _paint_view: PaintView
 var _ability_view: AbilityView
 var _ability_fx: AbilityFx
@@ -133,6 +135,10 @@ func _build() -> void:
 	_fx = FxLayer.new()
 	_content.add_child(_fx)
 	_ability_fx.fx = _fx
+	_emote_view = EmoteView.new()
+	_emote_view.layout = layout
+	_emote_view.views = views
+	_content.add_child(_emote_view)
 
 	if net != null:
 		_setup_online_bodies()
@@ -140,6 +146,7 @@ func _build() -> void:
 		_setup_local_bodies()
 
 	_ability_fx.player = player
+	_emote_view.player = player
 	for b: SimBody in world.bodies:
 		var v := TokenView.new()
 		_tokens.add_child(v)
@@ -154,6 +161,12 @@ func _build() -> void:
 	world.match_over.connect(_on_match_over)
 	world.ability_used.connect(_on_ability_used)
 	world.ability_effect.connect(_on_ability_effect)
+	_emotes = null
+	if net != null:
+		net.emoted.connect(_on_emoted)
+	elif not attract and not tutorial:
+		_emotes = EmoteBank.new(world)
+		_emotes.emoted.connect(_on_emoted)
 
 	if attract:
 		world.running = true
@@ -324,6 +337,8 @@ func _physics_process(delta: float) -> void:
 	if bots_active:
 		for bot: BotBrain in bots:
 			bot.update(dt)
+	if _emotes != null and _countdown <= 0.0:
+		_emotes.update(dt)
 	world.step(dt)
 	if _end_timer > 0.0:
 		_end_timer -= delta
@@ -381,12 +396,11 @@ func _online_physics(delta: float) -> void:
 			_hud.show_results()
 
 
-## Where the arena art is on screen (for keeping HUD buttons over the arena).
-func arena_screen_rect() -> Rect2:
+## Where the playable floor is on screen, ignoring shake (the HUD keeps off it).
+func floor_screen_rect() -> Rect2:
 	var vp: Vector2 = get_viewport_rect().size
-	var z: float = _camera.zoom.x
-	var top_left: Vector2 = vp / 2.0 + (Vector2.ZERO - _camera.position) * z
-	return Rect2(top_left, layout.size * z)
+	var z: float = _fit_zoom()
+	return Rect2(vp / 2.0 + (layout.bounds.position - _camera.position) * z, layout.bounds.size * z)
 
 
 ## Fit (D-029, refines D-014): zoom in as far as "cover", but never so far that
@@ -394,12 +408,15 @@ func arena_screen_rect() -> Rect2:
 ## bottom. On very wide phones that leaves thin side strips, filled by mirrored
 ## copies of the art's edges (D-036).
 func _fit_camera() -> void:
+	_camera.zoom = Vector2.ONE * _fit_zoom()
+
+
+func _fit_zoom() -> float:
 	var visible: Vector2 = get_viewport_rect().size
 	var cover: float = maxf(visible.x / layout.size.x, visible.y / layout.size.y)
 	var contain: float = minf(visible.x / layout.size.x, visible.y / layout.size.y)
 	var needed: float = layout.bounds.size.y + 2.0 * GameSettings.tuning.camera_edge_margin
-	var z: float = clampf(visible.y / needed, contain, cover)
-	_camera.zoom = Vector2(z, z)
+	return clampf(visible.y / needed, contain, cover)
 
 
 func handle_back() -> void:
@@ -420,9 +437,34 @@ func _input(event: InputEvent) -> void:
 		return
 	if event is InputEventScreenTouch and (event as InputEventScreenTouch).pressed:
 		var touch := event as InputEventScreenTouch
+		if touch.index != _aim_touch:
+			var picked: Dictionary = _hud.emote_touch(touch.position)
+			if int(picked["emote"]) >= 0:
+				send_emote(int(picked["emote"]))
+			if picked["used"]:
+				get_viewport().set_input_as_handled()
+				return
 		if touch.index != _aim_touch and _hud.ability_hit(touch.position):
 			use_player_ability()
 			get_viewport().set_input_as_handled()
+
+
+func send_emote(index: int) -> void:
+	if net != null:
+		Online.send_emote(index)
+	elif _emotes != null:
+		_emotes.request(player, index)
+
+
+func _on_emoted(body: SimBody, index: int) -> void:
+	if body != player and not GameSettings.show_emotes:
+		return
+	_emote_view.show_emote(body, index)
+	if body.is_hidden() and body != player:
+		return
+	Sound.play_varied("ui_select", 0.7 if body == player else 0.4, 0.85 + 0.09 * index)
+	if body == player:
+		Haptics.tick()
 
 
 func use_player_ability() -> void:

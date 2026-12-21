@@ -67,6 +67,7 @@ Started early at Conor's request (premium feel): SFX, music, haptics, screen tra
 - Traps and hazards (art for 9 ready, #19)
 - Menus and UI art pass (done: #25)
 - First-launch tutorial match (done: #57)
+- Screen polish, chat emotes, loading screen (done: #60, D-040)
 
 **Exit criteria:** 3 polished arenas, consistent art direction, audio in place.
 

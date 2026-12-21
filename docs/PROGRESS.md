@@ -19,6 +19,35 @@ Template:
 
 ---
 
+## 2026-12-21: Every screen polished, chat emotes, full-screen loading art
+**By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** #60
+
+**Done**
+- **Emotes:** Conor's 36 sheets (6 faces each: laugh, angry, cry, shock, thumbs up, salute). Button bottom-right in a match opens the picker; stickers pop over the fighter. Bots react to big hits and KOs and answer yours. Works online (protocol version 2, the server enforces the wait). Can be turned off in Settings.
+- **Startup:** the key art now covers the whole phone from the first frame, then a loading screen holds the same picture for at least 3 s with a tip and a bar while the menu art really loads. Cause of the side bars: the old `boot_splash/fullsize` setting overrides the new `stretch_mode`; it must stay out of `project.godot`.
+- **Title screen:** everything moved in from the edges, QUIT gone, bigger PLAY ONLINE, daily challenges and the next free Drop visible, smaller fighter card.
+- **Match:** on wide phones player chips, clock and buttons sit over the side walls instead of the floor; names are light text on a dark pill and flip below the fighter at the top wall; brighter aim line with a dark edge.
+- **Results (#60):** banner on the left, buttons always on screen (checked at 2340x1080 and 1920x1080).
+- **Online:** server address hidden behind WI-FI PLAY, player cards fill up while you wait. With no server set, the phone hosts by itself and says so.
+- **Drop opening:** three taps crack the chest, it bursts, the prize counts up. Odds stay visible before opening.
+- **Shop and Progress:** painted frames, a FIGHTER OF THE DAY.
+- **Tutorial:** Conor's robot is the coach.
+- Physics sliders and test tools are hidden: tap the version number in Settings 7 times to show them.
+- The version on the menu is now the real build number (CI writes it to project.godot too).
+- Tests: 477 checks pass, online smoke test passes. New `--ui-tour` takes screenshots of every screen.
+
+**Decisions** (also add to DECISIONS.md)
+- D-040: emotes, HUD over the walls, loading screen, hidden developer tools.
+
+**Next up**
+- Conor plays it on the S25 Ultra. Only checked on screenshots and automated runs, not on a phone.
+- A real internet server (needs Conor's hosting account), then traps (#19).
+
+**Blockers / questions for Conor**
+- None for this PR.
+
+---
+
 ## 2026-12-21: Honest review of every screen (0.1.70)
 **By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** #60
 

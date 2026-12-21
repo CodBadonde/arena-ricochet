@@ -167,6 +167,11 @@ func send_launch(dir: Vector2, power: float) -> void:
 		_put([NetProtocol.C_LAUNCH, dir, power])
 
 
+func send_emote(index: int) -> void:
+	if is_welcomed:
+		_put([NetProtocol.C_EMOTE, index])
+
+
 func send_ability() -> void:
 	if is_welcomed:
 		_put([NetProtocol.C_ABILITY])

@@ -10,6 +10,8 @@ var accent: Color = Color.WHITE
 ## Position before the last physics step, for smooth rendering between ticks.
 var prev_position: Vector2 = Vector2.ZERO
 var show_ready: bool = true
+## Screen height the HUD covers at the top; names stay below it.
+var top_inset: float = 0.0
 
 var _squash_node: Node2D
 var _sprite: Sprite2D
@@ -34,6 +36,7 @@ var _death_t: float = -1.0
 var _launch_pop: float = 0.0
 var _aim_power: float = 0.0
 var _aim_dir: Vector2 = Vector2.ZERO
+var _tag_below: bool = false  # name and health hang under the token near the top edge
 
 
 func setup(p_body: SimBody, p_is_player: bool) -> void:
@@ -315,6 +318,15 @@ func _draw_status(r: float) -> void:
 		draw_line(c - Vector2(0, 10), c + Vector2(0, 10), col, 6.0)
 
 
+static var _pills: Dictionary = {}  # accent -> StyleBoxFlat
+
+
+static func _name_pill(accent_color: Color) -> StyleBox:
+	if not _pills.has(accent_color):
+		_pills[accent_color] = UiKit.box(Color(0.03, 0.04, 0.07, 0.72), 9, Color(accent_color.lightened(0.15), 0.9), 2)
+	return _pills[accent_color]
+
+
 static var _frame_box: StyleBox
 static var _frame_loaded: bool = false
 
@@ -333,7 +345,12 @@ func _draw_overlay() -> void:
 	var r: float = body.radius
 	var w: float = 96.0
 	var h: float = 12.0
-	var top: Vector2 = Vector2(-w / 2.0, -r - 30.0)
+	# Against the top wall the name would leave the screen, so it moves below.
+	# The gap between the two limits stops it flickering back and forth.
+	var canvas: Transform2D = get_global_transform_with_canvas()
+	var name_top: float = canvas.origin.y - (r + 72.0) * canvas.get_scale().y
+	_tag_below = name_top < top_inset + (24.0 if _tag_below else 4.0)
+	var top: Vector2 = Vector2(-w / 2.0, r + 52.0 if _tag_below else -r - 30.0)
 	_overlay.draw_rect(Rect2(top - Vector2(3, 3), Vector2(w + 6, h + 6)), Color(0, 0, 0, 0.7))
 	_overlay.draw_rect(Rect2(top, Vector2(w * _ghost_health, h)), Color(1, 1, 1, 0.85))
 	_overlay.draw_rect(Rect2(top, Vector2(w * _shown_health, h)), UiKit.health_color(body.health_ratio()))
@@ -341,9 +358,13 @@ func _draw_overlay() -> void:
 	if frame != null:
 		_overlay.draw_style_box(frame, Rect2(top, Vector2(w, h)).grow(4.0))
 	var tag: String = "YOU" if is_player else body.display_name
-	var size: int = 22 if is_player else 18
-	var col: Color = UiKit.ACCENT if is_player else Color(accent, 0.95)
+	# Bright name on a dark pill with the fighter's colour as its edge (D-040):
+	# readable on every floor, even for dark-coloured fighters.
+	var size: int = 26 if is_player else 23
+	var col: Color = UiKit.ACCENT if is_player else accent.lerp(Color.WHITE, 0.72)
 	var text_w: float = _font.get_string_size(tag, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
-	var pos := Vector2(-text_w / 2.0, top.y - 8.0)
+	var pos := Vector2(-text_w / 2.0, top.y - 13.0)
+	var pill := Rect2(pos.x - 10.0, pos.y - size * 0.86, text_w + 20.0, size * 1.12)
+	_overlay.draw_style_box(_name_pill(accent), pill)
 	_overlay.draw_string_outline(_font, pos, tag, HORIZONTAL_ALIGNMENT_LEFT, -1, size, 6, Color(0, 0, 0, 0.9))
 	_overlay.draw_string(_font, pos, tag, HORIZONTAL_ALIGNMENT_LEFT, -1, size, col)

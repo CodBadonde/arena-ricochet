@@ -13,6 +13,9 @@ const TELEPORT_DIST: float = 260.0
 ## Further behind than this and the clock jumps instead of catching up.
 const MAX_LAG_TICKS: float = 45.0
 
+## A fighter emoted (D-040); not part of the simulation, so not a world signal.
+signal emoted(body: SimBody, index: int)
+
 var world: SimWorld
 var layout: ArenaLayout
 var setup: Dictionary
@@ -190,6 +193,10 @@ func _play(e: Array) -> void:
 			var s: SimBody = _body(e[3])
 			if s != null:
 				world.ability_effect.emit(str(e[2]), s, _body(e[4]), e[5])
+		"emote":
+			var b: SimBody = _body(e[2])
+			if b != null and Emotes.is_valid(e[3]):
+				emoted.emit(b, int(e[3]))
 		"paint":
 			if world.paint != null:
 				var cells: PackedInt32Array = e[2]

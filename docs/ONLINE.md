@@ -6,8 +6,9 @@
 - **Smooth movement.** The server sends the state of every fighter 20 times a second. Phones draw it 0.1 s in the past so they can glide smoothly between two updates, and replay hits, KOs and ability effects at the right moment.
 - **Picking a fighter.** ONLINE opens its own fighter select first (CONFIRM goes to the lobby). CHANGE in the lobby brings it back without leaving your room or queue; the room list updates for everyone.
 - **Finding a match.** QUICK MATCH puts you in a queue. As soon as 4 people are waiting, or after 8 seconds, a match starts and bots fill the empty seats. CREATE ROOM gives a 5-letter code (like `K7QXM`); friends type it and JOIN; the host picks how many bots and presses START.
+- **Emotes (D-040).** The phone sends "emote 3"; the server checks the wait and tells everyone. Bots answer too.
 - **If someone drops**, a bot takes over their fighter so the match carries on.
-- **Without paying for hosting** you can already play online: **HOST ON THIS PHONE** turns your phone into the server, and anyone on the same Wi-Fi types the address it shows. Or run the server on a computer (below).
+- **Without paying for hosting** you can already play online: with no server address set, your phone becomes the server by itself. Friends on the same Wi-Fi type the address shown under **WI-FI PLAY**. Or run the server on a computer (below).
 
 ## What is built (and what is not yet)
 
@@ -25,9 +26,9 @@ Online matches always use the default physics (`resources/default_tuning.tres`).
 
 ## Try it
 
-**On one phone (no server needed):** ONLINE → HOST ON THIS PHONE → QUICK MATCH. You play against bots, but every launch goes through the real network code.
+**On one phone (no server needed):** PLAY ONLINE → QUICK MATCH. You play against bots, but every launch goes through the real network code.
 
-**Two phones on the same Wi-Fi:** phone A: HOST ON THIS PHONE (it shows its address, e.g. `192.168.1.23`) → CREATE ROOM. Phone B: type that address in GAME SERVER ADDRESS, type the room code, JOIN. Phone A presses START.
+**Two phones on the same Wi-Fi:** phone A: PLAY ONLINE → WI-FI PLAY shows its address (e.g. `192.168.1.23`) → DONE → CREATE ROOM. Phone B: WI-FI PLAY, type that address, DONE, type the room code, JOIN. Phone A presses START.
 
 **On a computer (developers):**
 
@@ -63,7 +64,7 @@ OnlineScreen ─ Online (autoload) ─ NetClient ──UDP/ENet──▶ peers, 
                Match + views (unchanged signals)
 ```
 
-- `scripts/net/net_protocol.gd`: message ids, constants, body packing. Bump `VERSION` whenever packets change.
+- `scripts/net/net_protocol.gd`: message ids, constants, body packing. Bump `VERSION` whenever packets change (now 2: emotes).
 - `scripts/net/net_room.gd`: one match on the server, no sockets (unit-tested).
 - `scripts/net/net_server.gd`: ENet host, lobby, rooms, rate limits.
 - `scripts/net/net_client.gd`: phone connection.

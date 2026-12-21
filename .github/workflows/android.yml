@@ -106,6 +106,8 @@ jobs:
         run: |
           sed -i "s/^version\/code=.*/version\/code=${{ github.run_number }}/" export_presets.cfg
           sed -i "s/^version\/name=.*/version\/name=\"0.1.${{ github.run_number }}\"/" export_presets.cfg
+          # The menu shows this one
+          sed -i "s/^config\/version=.*/config\/version=\"0.1.${{ github.run_number }}\"/" project.godot
 
       - name: Export debug APK
         env:

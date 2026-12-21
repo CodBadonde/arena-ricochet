@@ -91,6 +91,20 @@ func host_here() -> bool:
 	return true
 
 
+## Until there is a public server, an empty (or this phone's own) address means
+## games are hosted here.
+func uses_own_phone() -> bool:
+	return GameSettings.server_address.strip_edges() in ["", "127.0.0.1"]
+
+
+## Where to play, starting the server inside the app first if it is needed.
+## "" if that failed (the `failed` signal says why).
+func play_address() -> String:
+	if not uses_own_phone():
+		return GameSettings.server_address.strip_edges()
+	return "127.0.0.1" if host_here() else ""
+
+
 func stop_hosting() -> void:
 	if local_server != null:
 		if client.address == "127.0.0.1":
@@ -126,6 +140,10 @@ func leave() -> void:
 
 func send_launch(dir: Vector2, power: float) -> void:
 	client.send_launch(dir, power)
+
+
+func send_emote(index: int) -> void:
+	client.send_emote(index)
 
 
 func send_ability() -> void:

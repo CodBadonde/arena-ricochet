@@ -53,8 +53,9 @@ func _draw() -> void:
 		if remaining > 30.0:
 			var start: Vector2 = hit["point"]
 			var hit2: Dictionary = world.cast_circle(start + reflected * 2.0, reflected, remaining, body.radius, body)
-			_dot_path(start, hit2["point"], Color(col, 0.5), 0.7, points)
-		draw_arc(hit["point"], body.radius, 0.0, TAU, 40, Color(col, 0.55), 3.0, true)
+			_dot_path(start, hit2["point"], Color(col, 0.8), 0.8, points)
+		draw_arc(hit["point"], body.radius, 0.0, TAU, 40, Color(0, 0, 0, 0.4), 7.0, true)
+		draw_arc(hit["point"], body.radius, 0.0, TAU, 40, Color(col.lightened(0.45), 0.85), 3.5, true)
 		var target: SimBody = hit["body"]
 		if target != null:
 			draw_arc(target.position, target.radius + 10.0, 0.0, TAU, 40, Color(UiKit.DANGER, 0.8), 5.0, true)
@@ -63,8 +64,11 @@ func _draw() -> void:
 	var tip: Vector2 = origin + dir * (body.radius + 40.0 + 50.0 * power)
 	var side: Vector2 = dir.orthogonal()
 	draw_colored_polygon(PackedVector2Array([
-		tip + dir * 26.0, tip + side * 18.0, tip - side * 18.0,
-	]), col)
+		tip + dir * 38.0, tip + side * 28.0 - dir * 5.0, tip - side * 28.0 - dir * 5.0,
+	]), Color(0, 0, 0, 0.6))
+	draw_colored_polygon(PackedVector2Array([
+		tip + dir * 30.0, tip + side * 21.0, tip - side * 21.0,
+	]), col.lightened(0.35))
 
 	# Power ring
 	draw_arc(origin, body.radius + 22.0, 0.0, TAU, 56, Color(0, 0, 0, 0.45), 10.0, true)
@@ -79,10 +83,16 @@ func _dot_path(a: Vector2, b: Vector2, col: Color, size_mult: float, _acc: Array
 		return
 	var step: float = 30.0
 	var n: int = int(d / step)
+	# Dark edge, bright dot (D-040): reads on every floor and for every fighter
+	# colour, dark or pale. A faint line underneath joins the dots up.
+	draw_line(a, b, Color(0, 0, 0, 0.22 * col.a), 9.0 * size_mult, true)
+	draw_line(a, b, Color(1, 1, 1, 0.22 * col.a), 4.0 * size_mult, true)
 	for i: int in range(1, n + 1):
 		var p: Vector2 = a.lerp(b, float(i) * step / d)
-		var fade: float = 1.0 - float(i) / float(n + 2) * 0.6
-		draw_circle(p, 7.0 * size_mult * fade, Color(col, col.a * fade))
+		var fade: float = 1.0 - float(i) / float(n + 2) * 0.45
+		var r: float = 9.0 * size_mult * fade
+		draw_circle(p, r + 3.0, Color(0, 0, 0, 0.6 * col.a * fade))
+		draw_circle(p, r, Color(col.lightened(0.45), minf(1.0, col.a * (fade + 0.25))))
 
 
 func _draw_label(pos: Vector2, text: String, col: Color) -> void:

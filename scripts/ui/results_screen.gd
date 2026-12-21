@@ -40,32 +40,30 @@ func _ready() -> void:
 		return (a.placement if a.placement > 0 else 99) < (b.placement if b.placement > 0 else 99))
 	_mvp = _pick_mvp()
 
-	# Layout (D-036, modelled on the big mobile PvP games): banner on top, the top
-	# three on a lit podium on the left, your match on the right (summary and
-	# scoreboard tabs, then rewards), next steps along the bottom.
+	# Layout (D-036, D-040, modelled on the big mobile PvP games): banner over a
+	# lit podium on the left; your match on the right (summary and scoreboard
+	# tabs, rewards, next steps). Two independent columns, so everything fits
+	# the height of a phone.
 	var margin := MarginContainer.new()
 	UiKit.full_rect(margin)
 	for side: String in ["left", "right"]:
-		margin.add_theme_constant_override("margin_" + side, 56)
+		margin.add_theme_constant_override("margin_" + side, 80)
 	for side: String in ["top", "bottom"]:
-		margin.add_theme_constant_override("margin_" + side, 22)
+		margin.add_theme_constant_override("margin_" + side, 26)
 	add_child(margin)
-	var main := VBoxContainer.new()
-	main.add_theme_constant_override("separation", 10)
-	margin.add_child(main)
-
-	var banner := _banner(headline, head_col, won)
-	main.add_child(banner)
-
 	var body := HBoxContainer.new()
-	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	body.add_theme_constant_override("separation", 30)
-	main.add_child(body)
+	margin.add_child(body)
 
+	var left := VBoxContainer.new()
+	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	left.add_theme_constant_override("separation", 0)
+	body.add_child(left)
 	var stage := Control.new()
-	stage.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	stage.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	stage.custom_minimum_size.x = 760
-	body.add_child(stage)
+	left.add_child(_banner(headline, head_col, won))
+	left.add_child(stage)
 	var rays := Rays.new()
 	rays.color = Color(head_col, 0.14 if won else 0.06)
 	rays.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -110,11 +108,14 @@ func _ready() -> void:
 
 	var buttons := HBoxContainer.new()
 	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
-	buttons.add_theme_constant_override("separation", 24)
-	buttons.add_child(UiKit.primary_button("REMATCH", func() -> void: choice_made.emit("rematch"), 420))
-	buttons.add_child(UiKit.button("CHARACTERS", func() -> void: choice_made.emit("select"), 360))
-	buttons.add_child(UiKit.with_sound(UiKit.button("MENU", func() -> void: choice_made.emit("menu"), 260), "ui_back"))
-	main.add_child(buttons)
+	buttons.add_theme_constant_override("separation", 16)
+	buttons.add_child(UiKit.primary_button("REMATCH", func() -> void: choice_made.emit("rematch"), 330))
+	buttons.add_child(UiKit.button("CHARACTERS", func() -> void: choice_made.emit("select"), 300))
+	buttons.add_child(UiKit.with_sound(UiKit.button("MENU", func() -> void: choice_made.emit("menu"), 170), "ui_back"))
+	for b: Button in buttons.get_children():
+		b.custom_minimum_size.y = 104
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	right.add_child(buttons)
 
 	if won:
 		var confetti := Confetti.new()
@@ -147,16 +148,16 @@ func _banner(headline: String, col: Color, won: bool) -> Control:
 		# Conor's winged gold (victory) or cracked iron (defeat) banner (D-039)
 		var art_box := StyleBoxTexture.new()
 		art_box.texture = banner_art
-		art_box.texture_margin_left = 230
-		art_box.texture_margin_right = 230
+		art_box.texture_margin_left = 200
+		art_box.texture_margin_right = 200
 		art_box.texture_margin_top = 90
 		art_box.texture_margin_bottom = 90
-		art_box.content_margin_left = 200
-		art_box.content_margin_right = 200
+		art_box.content_margin_left = 130
+		art_box.content_margin_right = 130
 		art_box.content_margin_top = 50
 		art_box.content_margin_bottom = 56
 		ribbon.add_theme_stylebox_override("panel", art_box)
-		ribbon.custom_minimum_size = Vector2(980, 0)
+		ribbon.custom_minimum_size = Vector2(800, 0)
 	else:
 		var sb: StyleBoxFlat = UiKit.box(Color(col.darkened(0.6), 0.95), 10, col.lightened(0.2), 4)
 		sb.skew = Vector2(0.22, 0.0)
@@ -167,7 +168,7 @@ func _banner(headline: String, col: Color, won: bool) -> Control:
 		sb.shadow_color = Color(col, 0.45 if won else 0.2)
 		sb.shadow_size = 28
 		ribbon.add_theme_stylebox_override("panel", sb)
-	var title := UiKit.label(headline, 96, col.lightened(0.3) if won else col.lightened(0.15), 18)
+	var title := UiKit.label(headline, 88 if headline.length() <= 9 else 64, col.lightened(0.3) if won else col.lightened(0.15), 18)
 	title.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	ribbon.add_child(title)
@@ -212,7 +213,7 @@ func _mvp_score(b: SimBody) -> float:
 ## and the match awards.
 func _summary(ranked: Array[SimBody]) -> Control:
 	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 22)
+	box.add_theme_constant_override("separation", 16)
 	box.alignment = BoxContainer.ALIGNMENT_CENTER
 	var accent: Color = CharacterRoster.accent(player.character_id)
 
@@ -301,6 +302,7 @@ func _mvp_tag() -> Control:
 		tex_box.content_margin_bottom = 14
 		tag.add_theme_stylebox_override("normal", tex_box)
 		tag.custom_minimum_size = Vector2(200, 62)
+		tag.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		tag.add_theme_font_size_override("font_size", 26)
 		return tag
 	var sb: StyleBoxFlat = UiKit.box(UiKit.ACCENT, 10, Color.WHITE, 3)
@@ -546,7 +548,7 @@ class Podium extends Control:
 				continue
 			var bounce: float = absf(sin(tk * PI * 1.5)) * (1.0 - tk) * 60.0
 			var pose: Texture2D = GameArt.pose(b.character_id)
-			var ph: float = size.y * (0.56 if idx == 0 else 0.48)
+			var ph: float = size.y * (0.55 if idx == 0 else 0.47)
 			var pw: float = ph * pose.get_width() / pose.get_height()
 			if pw > w * 1.05:
 				pw = w * 1.05
@@ -712,6 +714,7 @@ func _rewards(report: Dictionary) -> Control:
 	if report.get("capped", false):
 		parts.append("DAILY MATCH CAP REACHED")
 	var breakdown := UiKit.label("  •  ".join(parts), 17, UiKit.TEXT_DIM)
+	breakdown.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	coins.add_child(breakdown)
 	coins.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(coins)

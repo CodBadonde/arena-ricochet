@@ -137,7 +137,7 @@ func _handle(peer: int, bytes: PackedByteArray) -> void:
 	if not info["hello"]:
 		return
 	match kind:
-		NetProtocol.C_LAUNCH, NetProtocol.C_ABILITY:
+		NetProtocol.C_LAUNCH, NetProtocol.C_ABILITY, NetProtocol.C_EMOTE:
 			if float(info["budget"]) < 1.0:
 				return
 			info["budget"] = float(info["budget"]) - 1.0
@@ -148,6 +148,8 @@ func _handle(peer: int, bytes: PackedByteArray) -> void:
 				room.launch(peer, msg[1], msg[2])
 			elif kind == NetProtocol.C_ABILITY:
 				room.use_ability(peer)
+			elif kind == NetProtocol.C_EMOTE and msg.size() >= 2:
+				room.emote(peer, msg[1])
 		NetProtocol.C_QUICK:
 			_leave_room(peer)
 			info["queue"] = NetProtocol.valid_mode(msg[1] if msg.size() > 1 else 0)
@@ -284,7 +286,7 @@ func _send_queue_state() -> void:
 		var left: float = maxf(0.0, NetProtocol.QUICK_WAIT - (_clock - float(peers[waiting[0]]["queued_at"])))
 		var players: Array = []
 		for peer: int in waiting:
-			players.append({"name": peers[peer]["name"], "character": peers[peer]["character"], "host": false})
+			players.append({"peer": peer, "name": peers[peer]["name"], "character": peers[peer]["character"], "host": false})
 		var info: Dictionary = {"code": "", "quick": true, "queue": true, "mode": mode, "players": players,
 			"wait": left, "max": NetProtocol.MAX_PLAYERS}
 		for peer: int in waiting:

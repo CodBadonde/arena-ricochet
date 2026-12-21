@@ -13,6 +13,7 @@ extends RefCounted
 ##   assets/ui/borders/          avatar borders (round 2, D-039)
 ##   assets/ui/cards/            rarity card frames
 ##   assets/ui/results/          podiums, medals, victory/defeat banners, MVP tag
+##   assets/emotes/<id>.webp     six emote faces per character (D-040)
 ##   assets/props/               floor objects (spawn pads, crates, blocks)
 ## tools/art/ has the scripts that cut these from Conor's uploads.
 
@@ -38,6 +39,33 @@ static func portrait(id: String) -> Texture2D:
 static func ability_icon(id: String) -> Texture2D:
 	var tex: Texture2D = _load("res://assets/abilities/%s.png" % id)
 	return tex if tex != null else CharacterRoster.texture(id)
+
+
+## The character's emote sheet (3x2 faces, see Emotes). Null if missing.
+static func emotes(id: String) -> Texture2D:
+	return _load("res://assets/emotes/%s.webp" % id)
+
+
+## Art the menus show straight away, for LoadingScreen to load ahead of time.
+static func preload_paths() -> Array[String]:
+	var out: Array[String] = []
+	for name: String in ["coin", "gem", "star", "trophy", "lock", "drop_closed", "drop_open", "button", "button_dark",
+			"button_green", "panel", "badge_pill", "window_frame", "hud_card", "ability_ring", "coach"]:
+		out.append("res://assets/ui/%s.png" % name)
+	for rarity: String in ["starter", "road", "rare", "epic", "legendary"]:
+		out.append("res://assets/ui/cards/card_%s.png" % rarity)
+	for id: String in CharacterRoster.ids():
+		out.append("res://assets/portraits/%s.png" % id)
+	out.append("res://assets/poses/%s.png" % GameSettings.player_character)
+	for layout: Dictionary in ArenaLayout.ARENAS:
+		out.append(ArenaLayout.by_id(String(layout["id"])).background_path)
+	return out.filter(func(p: String) -> bool: return ResourceLoader.exists(p))
+
+
+## Keeps a texture loaded elsewhere (LoadingScreen) in the cache.
+static func keep(path: String, tex: Resource) -> void:
+	if tex is Texture2D:
+		_cache[path] = tex
 
 
 ## UI art by name ("coin", "gem", "logo", ...). Null if missing.

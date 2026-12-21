@@ -198,6 +198,12 @@ func callout(pos: Vector2, text: String, color: Color, big: bool, sub: String = 
 		var small := _label(sub, 30, Color.WHITE, 8)
 		small.position.y += size * 0.85
 		box.add_child(small)
+	# Keep the whole text on screen, even at the top of its pop
+	var half: float = label.get_minimum_size().x * 0.625 + 12.0
+	var seen: Rect2 = get_canvas_transform().affine_inverse() * get_viewport_rect()
+	if seen.size.x > half * 2.0:
+		box.position.x = clampf(box.position.x, seen.position.x + half, seen.end.x - half)
+	box.position.y = maxf(box.position.y, seen.position.y + 130.0)
 	var tw: Tween = box.create_tween()
 	tw.tween_property(box, "scale", Vector2(1.25, 1.25), 0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	tw.tween_property(box, "scale", Vector2.ONE, 0.12)
