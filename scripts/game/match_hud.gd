@@ -197,6 +197,11 @@ func open_pause_menu() -> void:
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(title)
 	box.add_child(UiKit.button("RESUME", close_pause_menu, 460))
+	if game.is_online():
+		# Online the match keeps going on the server; leaving hands your fighter to a bot
+		title.text = "MATCH STILL RUNNING"
+		box.add_child(UiKit.button("LEAVE MATCH", func() -> void: game.exit_requested.emit("menu"), 460))
+		return
 	box.add_child(UiKit.button("PHYSICS SETTINGS", func() -> void: game.settings_requested.emit(), 460))
 	box.add_child(UiKit.button("RESTART", func() -> void: game.exit_requested.emit("rematch"), 460))
 	box.add_child(UiKit.button("QUIT TO MENU", func() -> void: game.exit_requested.emit("menu"), 460))
@@ -232,7 +237,7 @@ func _show_player_out() -> void:
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(sub)
 	box.add_child(UiKit.button("WATCH THE REST", _clear_overlay, 460))
-	box.add_child(UiKit.button("REMATCH", func() -> void: game.exit_requested.emit("rematch"), 460))
+	box.add_child(UiKit.button("PLAY AGAIN" if game.is_online() else "REMATCH", func() -> void: game.exit_requested.emit("rematch"), 460))
 	box.add_child(UiKit.button("MAIN MENU", func() -> void: game.exit_requested.emit("menu"), 460))
 
 

@@ -66,6 +66,21 @@ func stamp(body_id: int, centre: Vector2, radius: float) -> void:
 			dirty.append(i)
 
 
+## Sets one cell's owner directly (online phones copy the server's paint, D-037).
+func set_owner(index: int, body_id: int) -> void:
+	if index < 0 or index >= owners.size():
+		return
+	var old: int = owners[index]
+	if old == body_id or old == BLOCKED or body_id == BLOCKED:
+		return
+	if old >= 0:
+		_counts[old] = int(_counts.get(old, 0)) - 1
+	if body_id >= 0:
+		_counts[body_id] = int(_counts.get(body_id, 0)) + 1
+	owners[index] = body_id
+	dirty.append(index)
+
+
 func cells_owned(body_id: int) -> int:
 	return int(_counts.get(body_id, 0))
 

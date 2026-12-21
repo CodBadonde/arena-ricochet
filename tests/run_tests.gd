@@ -44,6 +44,10 @@ func _initialize() -> void:
 	_test_character_art_complete()
 	_test_tutorial_steps()
 	_test_tutorial_hit_is_reachable()
+	_test_net_protocol()
+	_test_net_room_rules()
+	_test_net_mirror_matches_server(NetProtocol.MODE_ELIMINATION)
+	_test_net_mirror_matches_server(NetProtocol.MODE_CAPTURE)
 	print("%d checks, %d failed" % [_count, _failures])
 	quit(1 if _failures > 0 else 0)
 
@@ -888,3 +892,118 @@ func _test_tutorial_hit_is_reachable() -> void:
 	for i: int in 240:
 		w.step(1.0 / 60.0)
 	_check(dealt[0] >= TutorialSteps.HIT_DAMAGE, "full-power hit on the tutorial dummy deals %.1f (needs %.1f)" % [dealt[0], TutorialSteps.HIT_DAMAGE])
+
+
+# --- Online (D-037) -------------------------------------------------------------------
+
+func _test_net_protocol() -> void:
+	var msg: Array = [NetProtocol.C_LAUNCH, Vector2(0.6, -0.8), 0.75]
+	_check(NetProtocol.decode(NetProtocol.encode(msg)) == msg, "net: packets round-trip")
+	_check(NetProtocol.decode(PackedByteArray([1, 2, 3])).is_empty(), "net: garbage packets are ignored")
+	_check(NetProtocol.decode(var_to_bytes({"a": 1})).is_empty(), "net: non-array packets are ignored")
+	var w := _world(2)
+	var a: SimBody = w.bodies[0]
+	a.position = Vector2(123.5, 456.25)
+	a.velocity = Vector2(-50, 20)
+	a.health = 42.5
+	a.armed = true
+	a.placement = 3
+	a.eliminations = 2
+	var copy := SimBody.new()
+	NetProtocol.unpack_body(copy, NetProtocol.pack_body(a, true))
+	_check(copy.position.is_equal_approx(a.position) and copy.velocity.is_equal_approx(a.velocity)
+		and is_equal_approx(copy.health, 42.5) and copy.armed and copy.placement == 3 and copy.eliminations == 2,
+		"net: body state and stats survive packing")
+	var light := SimBody.new()
+	light.eliminations = 7
+	NetProtocol.unpack_body(light, NetProtocol.pack_body(a, false))
+	_check(light.eliminations == 7 and light.armed, "net: state-only packets leave stats alone")
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5
+	var code: String = NetProtocol.make_code(rng)
+	_check(code.length() == NetProtocol.CODE_LENGTH and NetProtocol.clean_code(code.to_lower() + " ") == code,
+		"net: join codes are %d letters and typing them in lower case works" % NetProtocol.CODE_LENGTH)
+	_check(NetProtocol.clean_name("") == "PLAYER" and NetProtocol.clean_name("A very very long name!").length() <= 14,
+		"net: player names are never empty or too long")
+	_check(NetProtocol.valid_mode(99) == NetProtocol.MODE_ELIMINATION and NetProtocol.valid_mode(2) == NetProtocol.MODE_CAPTURE,
+		"net: unknown modes fall back to Elimination")
+
+
+func _test_net_room_rules() -> void:
+	var room := NetRoom.new("ABCDE", 11)
+	room.arena_id = "ice_temple"
+	_check(room.add_member(10, "ANA", "rammer") and room.add_member(20, "BEN", "boom"), "net room: two players join")
+	_check(room.host_peer == 10, "net room: first to join is the host")
+	_check(not room.add_member(10, "ANA", "rammer"), "net room: the same phone cannot join twice")
+	room.take_outbox()
+	_check(room.start(2) and room.world.bodies.size() == 4, "net room: starts with 2 players + 2 bots")
+	var starts: Dictionary = {}
+	for item: Array in room.take_outbox():
+		if int(item[2][0]) == NetProtocol.S_START:
+			starts[int(item[0][0])] = int(item[2][1]["you"])
+	_check(starts.size() == 2 and starts[10] != starts[20], "net room: each phone is told which fighter is theirs")
+	_check(not room.launch(10, Vector2.RIGHT, 1.0), "net room: no launches during the countdown")
+	for _i: int in 200:
+		room.step(1.0 / 60.0)
+	var ana: SimBody = room.world.get_body(starts[10])
+	_check(not room.launch(99, Vector2.RIGHT, 1.0), "net room: phones not in the room cannot launch")
+	_check(not room.launch(10, "left", 1.0) and not room.launch(10, Vector2.RIGHT, NAN) and not room.launch(10, Vector2.ZERO, 1.0),
+		"net room: malformed launches are refused")
+	_check(room.launch(10, Vector2(5, 0), 7.0) and ana.speed() <= room.world.launch_speed(ana, 1.0) + 1.0,
+		"net room: power is capped at full")
+	_check(not room.launch(10, Vector2.LEFT, 1.0), "net room: no second launch while moving")
+	room.remove_member(20)
+	var ben: SimBody = room.world.get_body(starts[20])
+	_check(ben.is_bot and room.state == NetRoom.State.PLAYING, "net room: a player who drops is replaced by a bot")
+	var join_late := room.add_member(30, "CAL", "tide")
+	_check(not join_late, "net room: nobody joins a match in progress")
+
+
+## The phone's mirror, fed only the packets the server sends, ends up with the
+## same result, KOs, stats and floor paint as the server.
+func _test_net_mirror_matches_server(mode: int) -> void:
+	var label: String = "capture" if mode == NetProtocol.MODE_CAPTURE else "elimination"
+	var room := NetRoom.new("MIRRR", 21)
+	room.mode = mode
+	room.arena_id = "stone_ruins"
+	room.add_member(1, "ANA", "rammer")
+	room.start(3)
+	var mirror: NetMirror = null
+	var outs: Array[int] = [0, 0]  # [phone, server] (lambdas capture arrays by reference)
+	room.world.eliminated.connect(func(_b: SimBody, _by: SimBody) -> void: outs[1] += 1)
+	var steps: int = 0
+	while room.state == NetRoom.State.PLAYING and steps < 60 * 240:
+		room.step(1.0 / 60.0)
+		steps += 1
+		for item: Array in room.take_outbox():
+			var msg: Array = item[2]
+			match int(msg[0]):
+				NetProtocol.S_START:
+					mirror = NetMirror.new(msg[1])
+					mirror.world.eliminated.connect(func(_b: SimBody, _by: SimBody) -> void: outs[0] += 1)
+				NetProtocol.S_SNAPSHOT:
+					if steps % 7 != 0:  # drop some snapshots, as UDP can
+						mirror.on_snapshot(msg)
+				NetProtocol.S_EVENTS:
+					mirror.on_events(msg)
+				NetProtocol.S_OVER:
+					mirror.on_over(msg)
+		if mirror != null:
+			mirror.update(1.0 / 60.0)
+	for _i: int in 30:
+		mirror.update(1.0 / 60.0)
+	var sw: SimWorld = room.world
+	var mw: SimWorld = mirror.world
+	_check(sw.finished and mirror.over and mw.finished, "net mirror (%s): server and phone both finish" % label)
+	_check((sw.winner == null and mw.winner == null) or (sw.winner != null and mw.winner != null and sw.winner.id == mw.winner.id),
+		"net mirror (%s): same winner on the phone" % label)
+	_check((outs[1] > 0 or mode == NetProtocol.MODE_CAPTURE) and outs[0] == outs[1], "net mirror (%s): every KO is replayed on the phone (%d/%d)" % [label, outs[0], outs[1]])
+	var same: bool = true
+	for b: SimBody in sw.bodies:
+		var m: SimBody = mw.get_body(b.id)
+		if m.placement != b.placement or m.alive != b.alive or not is_equal_approx(m.damage_dealt, b.damage_dealt) \
+				or m.eliminations != b.eliminations or m.position.distance_to(b.position) > 1.0:
+			same = false
+	_check(same, "net mirror (%s): placements, stats and final positions match" % label)
+	if mode == NetProtocol.MODE_CAPTURE:
+		_check(mw.paint != null and mw.paint.owners == sw.paint.owners, "net mirror (capture): floor paint matches cell for cell")

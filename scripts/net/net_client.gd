@@ -1,0 +1,172 @@
+class_name NetClient
+extends Node
+## The phone's connection to a game server (D-037). Sends commands and turns
+## server packets into signals. Knows nothing about screens or the simulation.
+
+signal connected
+signal connection_failed(text: String)
+signal disconnected
+signal welcomed
+signal server_error(text: String)
+signal lobby_changed(info: Dictionary)
+signal match_started(setup: Dictionary)
+signal snapshot_received(msg: Array)
+signal events_received(msg: Array)
+signal match_finished(msg: Array)
+
+## Seconds to wait for a server before giving up.
+const CONNECT_TIMEOUT: float = 6.0
+
+var address: String = ""
+var port: int = NetProtocol.DEFAULT_PORT
+var peer_id: int = 0
+var is_welcomed: bool = false
+var player_name: String = "PLAYER"
+var character: String = "rammer"
+
+var _enet: ENetMultiplayerPeer
+var _was_connected: bool = false
+var _connect_clock: float = 0.0
+## Commands sent before the server said welcome go out once it does.
+var _pending: Array[Array] = []
+
+
+func connect_to(p_address: String, p_port: int = NetProtocol.DEFAULT_PORT) -> Error:
+	close()
+	address = p_address.strip_edges()
+	port = p_port
+	_enet = ENetMultiplayerPeer.new()
+	var err: Error = _enet.create_client(address, port, NetProtocol.CHANNEL_COUNT)
+	if err != OK:
+		_enet = null
+		connection_failed.emit("Could not reach %s" % address)
+		return err
+	_connect_clock = 0.0
+	return OK
+
+
+func close() -> void:
+	if _enet != null:
+		_enet.close()
+	_enet = null
+	_was_connected = false
+	is_welcomed = false
+	peer_id = 0
+	_pending.clear()
+
+
+func is_active() -> bool:
+	return _enet != null
+
+
+func is_connected_to(p_address: String, p_port: int) -> bool:
+	return _enet != null and address == p_address.strip_edges() and port == p_port
+
+
+func _physics_process(delta: float) -> void:
+	if _enet == null:
+		return
+	_enet.poll()
+	if _enet == null:
+		return
+	var status: MultiplayerPeer.ConnectionStatus = _enet.get_connection_status()
+	if status == MultiplayerPeer.CONNECTION_CONNECTED and not _was_connected:
+		_was_connected = true
+		connected.emit()
+		_put([NetProtocol.C_HELLO, NetProtocol.VERSION, player_name, character])
+	elif status == MultiplayerPeer.CONNECTION_DISCONNECTED:
+		var was: bool = _was_connected
+		close()
+		if was:
+			disconnected.emit()
+		else:
+			connection_failed.emit("No game server at %s" % address)
+		return
+	elif status == MultiplayerPeer.CONNECTION_CONNECTING:
+		_connect_clock += delta
+		if _connect_clock > CONNECT_TIMEOUT:
+			close()
+			connection_failed.emit("No game server at %s" % address)
+			return
+	while _enet != null and _enet.get_available_packet_count() > 0:
+		var msg: Array = NetProtocol.decode(_enet.get_packet())
+		if not msg.is_empty():
+			_receive(msg)
+
+
+func _receive(msg: Array) -> void:
+	match int(msg[0]):
+		NetProtocol.S_WELCOME:
+			peer_id = int(msg[1])
+			is_welcomed = true
+			welcomed.emit()
+			for queued: Array in _pending:
+				_put(queued)
+			_pending.clear()
+		NetProtocol.S_ERROR:
+			server_error.emit(str(msg[1]))
+		NetProtocol.S_LOBBY:
+			lobby_changed.emit(msg[1] as Dictionary)
+		NetProtocol.S_START:
+			match_started.emit(msg[1] as Dictionary)
+		NetProtocol.S_SNAPSHOT:
+			snapshot_received.emit(msg)
+		NetProtocol.S_EVENTS:
+			events_received.emit(msg)
+		NetProtocol.S_OVER:
+			match_finished.emit(msg)
+
+
+func _put(message: Array, reliable: bool = true) -> void:
+	if _enet == null:
+		return
+	_enet.transfer_channel = NetProtocol.CHANNEL_RELIABLE
+	_enet.transfer_mode = MultiplayerPeer.TRANSFER_MODE_RELIABLE if reliable else MultiplayerPeer.TRANSFER_MODE_UNRELIABLE
+	_enet.set_target_peer(MultiplayerPeer.TARGET_PEER_SERVER)
+	_enet.put_packet(NetProtocol.encode(message))
+
+
+## Sends a lobby command now, or as soon as the server has said welcome.
+func send_command(message: Array) -> void:
+	if is_welcomed:
+		_put(message)
+	else:
+		_pending.append(message)
+
+
+func quick_match(mode: int) -> void:
+	send_command([NetProtocol.C_QUICK, mode])
+
+
+func create_room(mode: int, arena_id: String) -> void:
+	send_command([NetProtocol.C_CREATE, mode, arena_id])
+
+
+func join_room(code: String) -> void:
+	send_command([NetProtocol.C_JOIN, code])
+
+
+func start_room(bots: int) -> void:
+	send_command([NetProtocol.C_START, bots])
+
+
+func leave() -> void:
+	if is_welcomed:
+		_put([NetProtocol.C_LEAVE])
+	_pending.clear()
+
+
+func set_character(cid: String) -> void:
+	character = cid
+	if is_welcomed:
+		_put([NetProtocol.C_CHARACTER, cid])
+
+
+func send_launch(dir: Vector2, power: float) -> void:
+	if is_welcomed:
+		_put([NetProtocol.C_LAUNCH, dir, power])
+
+
+func send_ability() -> void:
+	if is_welcomed:
+		_put([NetProtocol.C_ABILITY])
