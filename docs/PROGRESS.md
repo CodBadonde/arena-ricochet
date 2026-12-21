@@ -19,6 +19,31 @@ Template:
 
 ---
 
+## 2026-12-21: Honest review of every screen (0.1.70)
+**By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** #60
+
+**Done**
+- Looked at every screen at 2340x1080 (S25 Ultra shape), plus the tutorial and a real online match on a local server. No code changed. Judged from still screenshots, so not motion, sound or feel.
+- Findings, biggest first:
+  1. Results: REMATCH / CHARACTERS / MENU are cut off at the bottom on the SUMMARY tab (#60).
+  2. Online looks like a developer tool: server address box, plain text player list, mostly empty panel.
+  3. In a match, the top player strip and the ability button cover fighters, and coloured names are hard to read on the floor.
+  4. Shop, Progress, Online and pause use flat navy boxes; fighter select and results use the painted frames.
+  5. Menu: small ONLINE button, nothing about daily challenges or Drops, a QUIT button, and the version always says 0.1.0 (CI sets the version in export_presets.cfg only, the menu reads project.godot).
+  6. Drop opening has little build-up or celebration on screen.
+  7. Physics sliders and test tools sit in the player settings.
+
+**Decisions** (also add to DECISIONS.md)
+- None.
+
+**Next up**
+- Fix #60, then whichever of the above Conor picks.
+
+**Blockers / questions for Conor**
+- Which of the findings to do after #60.
+
+---
+
 ## 2026-12-21: Round 2 art + tutorial + online in one build
 **By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** #56, #57, #58 (superseded by this PR)
 
