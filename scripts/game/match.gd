@@ -301,7 +301,7 @@ func use_player_ability() -> void:
 	if not world.running:
 		why = "WAIT FOR GO"
 	elif not player.ability_ready():
-		why = "CHARGING  %ds" % ceili(player.ability_wait)
+		why = "%s CHARGING  %ds" % [CharacterRoster.display_name(player.character_id), ceili(player.ability_wait)]
 	elif not world.tuning.abilities_enabled:
 		why = "ABILITIES OFF"
 	_hud.flash_message(why, UiKit.TEXT_DIM, 0.35, 0.45)
