@@ -12,6 +12,10 @@ var velocity: Vector2 = Vector2.ZERO
 var radius: float = 46.0
 var mass: float = 1.0
 
+## Stat multipliers from the roster (1.0 = a 3 on the stat card).
+var power_mult: float = 1.0
+var launch_mult: float = 1.0
+
 var health: float = 100.0
 var max_health: float = 100.0
 var alive: bool = true
@@ -35,6 +39,45 @@ var bank_kos: int = 0
 var flight_kos: int = 0
 var best_flight_kos: int = 0
 var placement: int = 0
+
+# Signature ability (D-022). Effects run in SimWorld.
+## Seconds until the ability is ready (0 = ready).
+var ability_wait: float = 0.0
+var ability_cooldown: float = 15.0
+var abilities_used: int = 0
+## Ability is armed for the next launch (ARMED abilities).
+var armed: bool = false
+## The current flight carries the armed effect; cleared on its first use or at rest.
+var flight_effect: bool = false
+## Seconds left on timed effects.
+var shell_time: float = 0.0     # Spike Shell
+var buzz_time: float = 0.0      # Saw Buzzsaw
+var vanish_time: float = 0.0    # Shadow Vanish
+var repair_left: float = 0.0    # Robo Repair: health still to restore
+var stun_time: float = 0.0      # cannot launch
+var freeze_time: float = 0.0    # cannot launch, slides
+var burn_time: float = 0.0
+var burn_by: int = -1
+var slam_time: float = 0.0      # Champ Body Slam victim window
+var slam_by: int = -1
+var attract_time: float = 0.0   # Magnet attract: pulled toward attract_by
+var attract_by: int = -1
+
+
+func ability_ready() -> bool:
+	return ability_wait <= 0.0
+
+
+func ability_charge() -> float:
+	return 1.0 - clampf(ability_wait / maxf(0.01, ability_cooldown), 0.0, 1.0)
+
+
+func is_hidden() -> bool:
+	return vanish_time > 0.0
+
+
+func is_stunned() -> bool:
+	return stun_time > 0.0 or freeze_time > 0.0
 
 
 func speed() -> float:

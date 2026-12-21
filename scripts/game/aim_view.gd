@@ -3,6 +3,8 @@ extends Node2D
 ## Draws the drag band, trajectory dots, first-bounce preview and power ring
 ## while the player is aiming. Pure presentation.
 
+## Inside an enemy Spore cloud: hide the aim line.
+var blind: bool = false
 var world: SimWorld
 var body: SimBody
 var accent: Color = Color.WHITE
@@ -35,10 +37,13 @@ func _draw() -> void:
 		return
 
 	var col: Color = accent.lerp(UiKit.DANGER, power * 0.6) if can_fire else Color(0.6, 0.65, 0.75, 0.7)
-	var speed: float = t.launch_speed_for_power(power)
+	var speed: float = world.launch_speed(body, power)
 	var length: float = maxf(80.0, t.travel_distance(speed, world.layout.floor_grip) * t.preview_length)
 
+	# Inside Spore's cloud the aim line is hidden: only the arrow and power ring show
 	var points: Array[Vector2] = []
+	if blind:
+		length = 0.0
 	var hit: Dictionary = world.cast_circle(origin, dir, length, body.radius, body)
 	_dot_path(origin, hit["point"], col, 1.0, points)
 	if hit["hit"] and t.bounce_preview:

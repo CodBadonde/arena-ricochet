@@ -1,6 +1,8 @@
 # Characters: stats and signature abilities
 
-> **Status: draft proposal for Conor to review (issue #27).** Nothing here is built yet. All 18 characters currently share the same stats in the game.
+> **Status: built (issue #38, D-026).** Conor approved the draft (issue #27) with the recommended answers. Numbers below are the shipped defaults after balance sims; they all live in `SimTuning` and `AbilityTuning` (D-005).
+
+![Abilities in a match: acid pool, spore cloud, gravity well, fire trail, riptide current, spike shell, frozen token and the ability button bottom-left](screenshots/abilities_match.jpg)
 
 ## The roster at a glance
 
@@ -9,23 +11,23 @@ P = Power, S = Speed, W = Weight, T = Toughness (1 to 5). Every character has 12
 | | Name | Role | P | S | W | T | Ability |
 |:-:|---|---|:-:|:-:|:-:|:-:|---|
 | <img src="../assets/characters/rammer.png" width="48" alt="Rammer"> | **Rammer** | Bruiser | 4 | 2 | 4 | 2 | Stampede (16 s) |
-| <img src="../assets/characters/dash.png" width="48" alt="Dash"> | **Dash** | Speedster | 2 | 5 | 2 | 3 | Nitro (12 s) |
+| <img src="../assets/characters/dash.png" width="48" alt="Dash"> | **Dash** | Speedster | 2 | 5 | 2 | 3 | Nitro (8 s) |
 | <img src="../assets/characters/spike.png" width="48" alt="Spike"> | **Spike** | Counter | 3 | 2 | 3 | 4 | Spike Shell (14 s) |
 | <img src="../assets/characters/volt.png" width="48" alt="Volt"> | **Volt** | Striker | 3 | 4 | 2 | 3 | Chain Lightning (15 s) |
 | <img src="../assets/characters/blaze.png" width="48" alt="Blaze"> | **Blaze** | Zoner | 4 | 3 | 2 | 3 | Fire Trail (15 s) |
 | <img src="../assets/characters/frost.png" width="48" alt="Frost"> | **Frost** | Control | 2 | 3 | 3 | 4 | Deep Freeze (16 s) |
 | <img src="../assets/characters/toxic.png" width="48" alt="Toxic"> | **Toxic** | Attrition tank | 2 | 2 | 3 | 5 | Acid Pool (14 s) |
-| <img src="../assets/characters/robo.png" width="48" alt="Robo"> | **Robo** | All-rounder | 3 | 3 | 3 | 3 | Repair (18 s) |
+| <img src="../assets/characters/robo.png" width="48" alt="Robo"> | **Robo** | All-rounder | 3 | 3 | 3 | 3 | Repair (22 s) |
 | <img src="../assets/characters/gravity.png" width="48" alt="Gravity"> | **Gravity** | Control | 2 | 3 | 4 | 3 | Singularity (17 s) |
 | <img src="../assets/characters/boom.png" width="48" alt="Boom"> | **Boom** | Burst | 5 | 3 | 2 | 2 | Detonate (18 s) |
 | <img src="../assets/characters/shadow.png" width="48" alt="Shadow"> | **Shadow** | Assassin | 4 | 4 | 1 | 3 | Vanish (16 s) |
 | <img src="../assets/characters/magnet.png" width="48" alt="Magnet"> | **Magnet** | Control | 3 | 3 | 4 | 2 | Polarity (15 s) |
-| <img src="../assets/characters/champ.png" width="48" alt="Champ"> | **Champ** | Heavyweight | 4 | 2 | 5 | 1 | Body Slam (16 s) |
+| <img src="../assets/characters/champ.png" width="48" alt="Champ"> | **Champ** | Heavyweight | 3 | 2 | 5 | 2 | Body Slam (18 s) |
 | <img src="../assets/characters/saw.png" width="48" alt="Saw"> | **Saw** | Striker | 4 | 3 | 3 | 2 | Buzzsaw (14 s) |
 | <img src="../assets/characters/quake.png" width="48" alt="Quake"> | **Quake** | Fortress | 3 | 1 | 5 | 3 | Shockwave (15 s) |
 | <img src="../assets/characters/spore.png" width="48" alt="Spore"> | **Spore** | Support tank | 1 | 3 | 3 | 5 | Spore Cloud (16 s) |
-| <img src="../assets/characters/tide.png" width="48" alt="Tide"> | **Tide** | Mover | 2 | 4 | 3 | 3 | Riptide (15 s) |
-| <img src="../assets/characters/void.png" width="48" alt="Void"> | **Void** | Trickster | 3 | 4 | 1 | 4 | Blink (13 s) |
+| <img src="../assets/characters/tide.png" width="48" alt="Tide"> | **Tide** | Mover | 3 | 4 | 3 | 2 | Riptide (12 s) |
+| <img src="../assets/characters/void.png" width="48" alt="Void"> | **Void** | Trickster | 3 | 4 | 1 | 4 | Blink (8 s) |
 
 ## What the stats mean
 
@@ -34,9 +36,9 @@ Each stat is 1 to 5. 3 is today's value for everyone.
 | Stat | Changes | 1 | 2 | 3 | 4 | 5 |
 |---|---|:-:|:-:|:-:|:-:|:-:|
 | **POWER** | Damage you deal | ×0.80 | ×0.90 | ×1.00 | ×1.10 | ×1.20 |
-| **SPEED** | Full-power launch speed | 2210 | 2405 | 2600 | 2795 | 2990 |
-| **WEIGHT** | Mass (shove and how much of a hit you absorb) | ×0.75 | ×0.875 | ×1.00 | ×1.125 | ×1.25 |
-| **TOUGHNESS** | Max health | 80 | 90 | 100 | 110 | 120 |
+| **SPEED** | Full-power launch speed | 2210 | 2405 | 2600 | 2860 | 3120 |
+| **WEIGHT** | Mass (shove and how much of a hit you absorb) | ×0.80 | ×0.90 | ×1.00 | ×1.10 | ×1.20 |
+| **TOUGHNESS** | Max health | 85 | 92 | 100 | 107 | 115 |
 
 Weight uses the existing damage rule: the lighter body takes the bigger share of a hit, and heavier characters shove others further.
 
@@ -72,7 +74,7 @@ Power ●●●●○ · Speed ●●○○○ · Weight ●●●●○ · Toug
 
 Power ●●○○○ · Speed ●●●●● · Weight ●●○○○ · Toughness ●●●○○
 
-**Nitro** (Mid-flight, 12 s cooldown): Tap while moving to boost back up to 60% of full launch speed in the direction you are already travelling.
+**Nitro** (Mid-flight, 8 s cooldown): Tap while moving to boost back up to 70% of full launch speed in the direction you are already travelling.
 
 - **Play it:** Fake a short shot, then Nitro into the player who relaxed. Also an escape.
 - **Beat it:** Light hits. Bait the Nitro, then punish him when he stops.
@@ -94,7 +96,7 @@ Power ●●●○○ · Speed ●●○○○ · Weight ●●●○○ · Toug
 
 Power ●●●○○ · Speed ●●●●○ · Weight ●●○○○ · Toughness ●●●○○
 
-**Chain Lightning** (Armed launch, 15 s cooldown): The first hit of your next launch arcs to the nearest other enemy within range: 8 damage and they cannot launch for 1 s.
+**Chain Lightning** (Armed launch, 15 s cooldown): The first hit of your next launch arcs to the nearest other enemy within range: 10 damage and they cannot launch for 1 s.
 
 - **Play it:** Best in crowded 6 to 8 player fights.
 - **Beat it:** Spread out. Low weight means he gets pushed around.
@@ -105,7 +107,7 @@ Power ●●●○○ · Speed ●●●●○ · Weight ●●○○○ · Toug
 
 Power ●●●●○ · Speed ●●●○○ · Weight ●●○○○ · Toughness ●●●○○
 
-**Fire Trail** (Armed launch, 15 s cooldown): Your next launch leaves a flame trail for 4 s. Enemies who touch it burn for 4 damage per second for 2 s.
+**Fire Trail** (Armed launch, 15 s cooldown): Your next launch leaves a flame trail for 4 s. Enemies who touch it burn for 3 damage per second for 2 s.
 
 - **Play it:** Cut the arena in half, or circle an enemy who has stopped.
 - **Beat it:** Wait it out before crossing. Trail is fixed once drawn.
@@ -127,7 +129,7 @@ Power ●●○○○ · Speed ●●●○○ · Weight ●●●○○ · Toug
 
 Power ●●○○○ · Speed ●●○○○ · Weight ●●●○○ · Toughness ●●●●●
 
-**Acid Pool** (Instant, 14 s cooldown): Drop a pool of acid where you are for 6 s. Enemies inside take 5 damage per second and are slowed hard.
+**Acid Pool** (Instant, 14 s cooldown): Drop a pool of acid where you are for 5 s. Enemies inside take 3.5 damage per second and are slowed hard.
 
 - **Play it:** Drop it when you stop, so anyone who rams you lands in it.
 - **Beat it:** Hit him from a distance with enough speed to pass through.
@@ -138,7 +140,7 @@ Power ●●○○○ · Speed ●●○○○ · Weight ●●●○○ · Toug
 
 Power ●●●○○ · Speed ●●●○○ · Weight ●●●○○ · Toughness ●●●○○
 
-**Repair** (Instant, 18 s cooldown): Restore 18 health over 3 s. Taking a hit stops the repair.
+**Repair** (Instant, 22 s cooldown): Restore 10 health over 3 s. Taking a hit stops the repair.
 
 - **Play it:** Beginner pick. Repair in a quiet corner, then rejoin.
 - **Beat it:** Hit him while he repairs.
@@ -160,7 +162,7 @@ Power ●●○○○ · Speed ●●●○○ · Weight ●●●●○ · Toug
 
 Power ●●●●● · Speed ●●●○○ · Weight ●●○○○ · Toughness ●●○○○
 
-**Detonate** (Instant, 18 s cooldown): Explode: 20 damage and a big knockback to everyone close by. Costs you 8 health.
+**Detonate** (Instant, 18 s cooldown): Explode: 14 damage and a big knockback to everyone close by. Costs you 8 health.
 
 - **Play it:** Fly into a crowd and blow up mid-flight.
 - **Beat it:** Keep your distance. Fragile, so trade hits with him.
@@ -191,12 +193,12 @@ Power ●●●○○ · Speed ●●●○○ · Weight ●●●●○ · Toug
 
 <img src="../assets/characters/champ.png" width="96" alt="Champ">
 
-Power ●●●●○ · Speed ●●○○○ · Weight ●●●●● · Toughness ●○○○○
+Power ●●●○○ · Speed ●●○○○ · Weight ●●●●● · Toughness ●●○○○
 
-**Body Slam** (Armed launch, 16 s cooldown): The first enemy your next launch hits is thrown with double knockback. If they hit a wall within 1 s they take 15 bonus damage.
+**Body Slam** (Armed launch, 18 s cooldown): The first enemy your next launch hits is thrown 1.5 times as far. If they hit a wall within 1 s they take 8 bonus damage.
 
 - **Play it:** Pin enemies near walls and slam them into it.
-- **Beat it:** Lowest health in the game. Chip him down.
+- **Beat it:** Low health. Chip him down.
 
 ### Saw: Striker
 
@@ -204,7 +206,7 @@ Power ●●●●○ · Speed ●●○○○ · Weight ●●●●● · Toug
 
 Power ●●●●○ · Speed ●●●○○ · Weight ●●●○○ · Toughness ●●○○○
 
-**Buzzsaw** (Instant, 14 s cooldown): For 3 s, glancing hits count as full head-on hits, and staying in contact grinds 10 damage per second.
+**Buzzsaw** (Instant, 14 s cooldown): For 3 s, glancing hits count as full head-on hits, and staying in contact grinds 14 damage per second.
 
 - **Play it:** Skim past enemies instead of needing a perfect head-on line.
 - **Beat it:** Avoid him for 3 s; low toughness.
@@ -226,7 +228,7 @@ Power ●●●○○ · Speed ●○○○○ · Weight ●●●●● · Toug
 
 Power ●○○○○ · Speed ●●●○○ · Weight ●●●○○ · Toughness ●●●●●
 
-**Spore Cloud** (Instant, 16 s cooldown): Release a cloud for 5 s. Enemies inside lose their aim line and launch at 75% power. You heal 3 per second inside it.
+**Spore Cloud** (Instant, 16 s cooldown): Release a cloud for 5 s. Enemies inside lose their aim line and launch at 75% power. You heal 2 per second inside it.
 
 - **Play it:** Outlast. Make enemies fight blind near you.
 - **Beat it:** Lowest power: he needs many hits. Fight him outside the cloud.
@@ -235,9 +237,9 @@ Power ●○○○○ · Speed ●●●○○ · Weight ●●●○○ · Toug
 
 <img src="../assets/characters/tide.png" width="96" alt="Tide">
 
-Power ●●○○○ · Speed ●●●●○ · Weight ●●●○○ · Toughness ●●●○○
+Power ●●●○○ · Speed ●●●●○ · Weight ●●●○○ · Toughness ●●○○○
 
-**Riptide** (Armed launch, 15 s cooldown): Your next launch leaves a water current along its path for 4 s. Anything in it is pushed along your direction of travel.
+**Riptide** (Armed launch, 12 s cooldown): Your next launch leaves a water current along its path for 4 s. Anything in it is pushed along your direction of travel.
 
 - **Play it:** Wash enemies into hazards or into each other.
 - **Beat it:** Don't stop on his lane.
@@ -248,7 +250,7 @@ Power ●●○○○ · Speed ●●●●○ · Weight ●●●○○ · Toug
 
 Power ●●●○○ · Speed ●●●●○ · Weight ●○○○○ · Toughness ●●●●○
 
-**Blink** (Mid-flight, 13 s cooldown): Tap while moving to teleport 250 px ahead along your path, keeping your speed. Cannot pass through walls.
+**Blink** (Mid-flight, 8 s cooldown): Tap while moving to teleport 250 px ahead along your path, keeping your speed. Cannot pass through walls.
 
 - **Play it:** Dodge an incoming hit, or blink past a blocker into your real target.
 - **Beat it:** Very light. Track where the blink will land.
@@ -257,17 +259,45 @@ Power ●●●○○ · Speed ●●●●○ · Weight ●○○○○ · Toug
 
 - Every character has exactly 12 stat points (four stats from 1 to 5). Robo is the 3/3/3/3 baseline.
 - Nobody is best at everything: high POWER or SPEED is paid for with low WEIGHT or TOUGHNESS.
-- Strong abilities have longer cooldowns (Robo, Boom 18 s); small ones are shorter (Dash 12 s, Void 13 s).
-- Every ability is visible to opponents (glow, spikes, cloud, trail) and has a clear counter. No hidden one-shot kills: the biggest single burst is Boom at 20 damage.
+- Strong abilities have longer cooldowns (Robo 22 s, Boom and Champ 18 s); small ones are shorter (Dash and Void 8 s).
+- Every ability is visible to opponents (glow, spikes, cloud, trail) and has a clear counter. No hidden one-shot kills: the biggest single burst is Boom at 16 damage.
 - No ability lets you launch again before you stop. The core rule stays: being stopped is the vulnerable moment, and several abilities (Spike, Toxic, Quake, Magnet repel) are about defending it.
 - All effects are plain simulation (forces, damage, timers), so the server can run them later for online play (D-004). Shadow's Vanish is the one that needs care online: the server hides him from other clients.
 - Roles: 4 control (Frost, Gravity, Magnet, Tide), 4 hitters (Rammer, Volt, Saw, Shadow), 3 tanks (Toxic, Quake, Spore), 3 zone/burst (Blaze, Boom, Champ), 4 mobility/utility (Dash, Void, Spike, Robo).
 - Numbers are starting points. They will go in the tuning resource (D-005) so they can be tweaked from the settings screen and after playtests.
 
-## Questions for Conor
+### Balance sims
 
-1. Ability button: one round button in the bottom corner opposite the pause button. Is that OK with the floating joystick, or would you rather trigger abilities with a double-tap on your own character?
-2. Charging: each ability recharges on its own timer (12 to 18 s) and dealing damage speeds it up (1 s per 10 damage). Or would you prefer abilities to charge only from hitting people (more aggressive game)?
-3. Should the stats (1 to 5 dots) be visible on the character select stat card exactly as listed here?
-4. Build order: stats first (quick, and you can feel the difference), then abilities in batches of about 6? Or all at once?
-5. Any character whose ability you want swapped for something else? Names and abilities are the easiest thing to change now.
+Run `godot --headless --path . -s res://tests/balance_sim.gd -- 60 characters`. Every pair plays 6 duels and every character plays about 120 four-player free-for-alls, all bots. Fair is 50% in duels and 25% in four-player. Bots don't play like people (they under-use speed and mobility), so treat this as a floor check that nobody runs away with it, not the final word.
+
+| Character | Duel win (Normal) | 4-player win (Normal) | Duel win (Hard) | 4-player win (Hard) |
+|---|:-:|:-:|:-:|:-:|
+| Rammer | 46% | 21% | 60% | 29% |
+| Dash | 48% | 25% | 60% | 16% |
+| Spike | 57% | 37% | 54% | 25% |
+| Volt | 38% | 30% | 42% | 24% |
+| Blaze | 61% | 33% | 51% | 28% |
+| Frost | 55% | 20% | 37% | 22% |
+| Toxic | 44% | 36% | 40% | 32% |
+| Robo | 60% | 26% | 52% | 33% |
+| Gravity | 44% | 28% | 43% | 25% |
+| Boom | 71% | 13% | 59% | 15% |
+| Shadow | 55% | 21% | 47% | 24% |
+| Magnet | 46% | 13% | 58% | 18% |
+| Champ | 63% | 29% | 67% | 27% |
+| Saw | 48% | 16% | 48% | 22% |
+| Quake | 39% | 34% | 52% | 32% |
+| Spore | 48% | 36% | 39% | 32% |
+| Tide | 37% | 10% | 46% | 20% |
+| Void | 40% | 20% | 45% | 26% |
+
+Watch list for playtests: Boom is strong in duels but weak in crowds, Tide is the weakest in 4-player, Champ is still the best dueller.
+
+
+## Decisions (Conor approved the recommendations)
+
+1. Ability button: one round button bottom-left, opposite the pause button. It works with a second finger while you hold the joystick.
+2. Charging: each ability recharges on its own timer (8 to 22 s) and dealing damage speeds it up (1 s per 10 damage). Abilities start half charged.
+3. Stats show on the character select card as 1 to 5 bars, with the ability name and what it does underneath.
+4. Everything was built at once (stats and all 18 abilities), with switches in Physics Settings to turn character stats or abilities off for testing.
+5. No swaps: the roster is as drafted, with numbers tuned by the balance sims below.

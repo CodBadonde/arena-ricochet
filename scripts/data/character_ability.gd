@@ -1,0 +1,56 @@
+class_name CharacterAbility
+extends RefCounted
+## Names, trigger types and one-line descriptions of the 18 signature abilities
+## (docs/CHARACTERS.md). Numbers live in AbilityTuning; behaviour in SimWorld.
+
+## Tap while stopped (or aiming): the next launch carries the effect.
+const ARMED: int = 0
+## Tap while moving: happens straight away.
+const FLIGHT: int = 1
+## Tap any time it is charged.
+const INSTANT: int = 2
+## Different effect when stopped and when moving (Magnet).
+const CONTEXT: int = 3
+
+const TRIGGER_NAMES: Array[String] = ["NEXT LAUNCH", "WHILE MOVING", "ANY TIME", "STOPPED OR MOVING"]
+
+const ABILITIES: Dictionary = {
+	"rammer": {"name": "STAMPEDE", "trigger": ARMED, "text": "Next launch plows through the first character it hits."},
+	"dash": {"name": "NITRO", "trigger": FLIGHT, "text": "Tap while moving for a burst of speed."},
+	"spike": {"name": "SPIKE SHELL", "trigger": INSTANT, "text": "3 s of spikes: attackers take half their damage back."},
+	"volt": {"name": "CHAIN LIGHTNING", "trigger": ARMED, "text": "Next launch: first hit arcs to another enemy and stuns them."},
+	"blaze": {"name": "FIRE TRAIL", "trigger": ARMED, "text": "Next launch leaves a burning trail."},
+	"frost": {"name": "DEEP FREEZE", "trigger": ARMED, "text": "Next launch freezes the first enemy it hits."},
+	"toxic": {"name": "ACID POOL", "trigger": INSTANT, "text": "Drop an acid pool that hurts and slows."},
+	"robo": {"name": "REPAIR", "trigger": INSTANT, "text": "Repair 10 health over 3 s. A hit stops it."},
+	"gravity": {"name": "SINGULARITY", "trigger": ARMED, "text": "Where your next launch stops, a well pulls everyone in."},
+	"boom": {"name": "DETONATE", "trigger": INSTANT, "text": "Explode: big damage and knockback around you."},
+	"shadow": {"name": "VANISH", "trigger": ARMED, "text": "Next launch is invisible. First hit +25%."},
+	"magnet": {"name": "POLARITY", "trigger": CONTEXT, "text": "Stopped: push everyone away. Moving: pull an enemy in."},
+	"champ": {"name": "BODY SLAM", "trigger": ARMED, "text": "Next hit throws them twice as far. Wall hit = bonus damage."},
+	"saw": {"name": "BUZZSAW", "trigger": INSTANT, "text": "3 s: glancing hits count as head-on, contact grinds."},
+	"quake": {"name": "SHOCKWAVE", "trigger": INSTANT, "text": "Slam: push everyone away and stun them briefly."},
+	"spore": {"name": "SPORE CLOUD", "trigger": INSTANT, "text": "Cloud: enemies inside launch weaker and blind. You heal."},
+	"tide": {"name": "RIPTIDE", "trigger": ARMED, "text": "Next launch leaves a current that sweeps others along."},
+	"void": {"name": "BLINK", "trigger": FLIGHT, "text": "Tap while moving to teleport ahead."},
+}
+
+
+static func info(id: String) -> Dictionary:
+	return ABILITIES.get(id, ABILITIES["robo"])
+
+
+static func display_name(id: String) -> String:
+	return info(id)["name"]
+
+
+static func trigger(id: String) -> int:
+	return int(info(id)["trigger"])
+
+
+static func trigger_name(id: String) -> String:
+	return TRIGGER_NAMES[trigger(id)]
+
+
+static func text(id: String) -> String:
+	return info(id)["text"]

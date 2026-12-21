@@ -135,7 +135,7 @@ Template:
 **Consequences:** Building it needs server accounts (M2) and Play billing (M3); a local no-money trial can come first. Economy stays outside the simulation (D-004); prices and rewards live in data (D-005 idea).
 
 ## D-022: Character stats and signature abilities
-**Date:** 2026-12-20 · **Status:** Proposed · **Decided by:** awaiting Conor
+**Date:** 2026-12-20 · **Status:** Superseded by D-026 · **Decided by:** awaiting Conor
 **Context:** Conor asked for a draft of all 18 characters with stats and abilities (#27). Today every character has identical stats.
 **Proposal:** See `docs/CHARACTERS.md`. Four stats (Power, Speed, Weight, Toughness), 1 to 5 each, 12 points per character, mapped to damage dealt, launch speed, mass and max health. One signature ability per character on a single ability button that recharges on a 12 to 18 s timer (faster when dealing damage). Abilities never allow a launch before the character stops. All values go in the tuning resource (D-005).
 **Alternatives considered:** Stats only, no abilities (simpler, less identity); abilities charged only by hitting (more aggressive, harder for beginners).
@@ -159,3 +159,8 @@ Template:
 **Alternatives considered:** No floor feels (less variety); hazards like lava damage or currents (bigger change, belongs with traps in #19).
 **Consequences:** Aim preview and bots already read `floor_grip`. The balance sim (`tests/balance_sim.gd`) now runs all five arenas.
 
+## D-026: Character stats and abilities built (supersedes D-022)
+**Date:** 2026-12-21 · **Status:** Accepted · **Decided by:** Conor ("Go with all your recommendations"), Claude (numbers)
+**Decision:** Build D-022 as drafted with the recommended answers: one round ability button bottom-left (opposite pause, works with a second finger while aiming), per-ability cooldowns that also charge 1 s per 10 damage dealt, abilities start half charged, stats shown on the select card. Stat steps and all ability numbers live in `SimTuning` / `AbilityTuning`; Physics Settings has switches to turn character stats or abilities off.
+**Changes from the draft after balance sims (bots, 6 duels per pair and 540 four-player matches per level):** weight and toughness ranges narrowed (mass 0.8 to 1.15, health 85 to 115), speed range widened at the top (up to 1.2x); Champ 4/2/5/1 → 3/2/5/2 and Tide 2/4/3/3 → 3/4/3/2; Robo Repair 18 → 10 HP (22 s); Boom 20 → 14 damage, self-damage 8; Champ slam 2x → 1.5x, wall bonus 15 → 8; Toxic acid 5 → 3.5 dps for 5 s; Blaze burn 4 → 3 dps; Spore heal 3 → 2/s; Volt chain 8 → 10; Saw grind 10 → 14 dps; Dash and Void cooldowns 8 s; Tide current stronger, 12 s.
+**Consequences:** Duel win rates 37 to 71% (Normal bots), 37 to 67% (Hard); four-player 10 to 37%. Watch Boom (duels), Tide (crowds) and Champ in playtests. Bots under-use speed and mobility, so human play will shift these.

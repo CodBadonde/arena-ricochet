@@ -30,6 +30,12 @@ func _initialize() -> void:
 	_test_economy_level_road_and_unlocks()
 	_test_economy_challenges()
 	_test_economy_achievements_and_save()
+	_test_character_stats()
+	_test_ability_rules()
+	_test_abilities_hit_effects()
+	_test_abilities_area_effects()
+	_test_abilities_movement()
+	_test_bots_use_abilities()
 	print("%d checks, %d failed" % [_count, _failures])
 	quit(1 if _failures > 0 else 0)
 
@@ -396,3 +402,228 @@ func _test_economy_achievements_and_save() -> void:
 	_check(copy.coins == p.coins and copy.level == p.level and copy.has_item("title_bank_shot") and copy.daily.size() == 3,
 		"progress survives save and load")
 
+
+
+# --- Characters and abilities (D-022) ---------------------------------------------
+
+## A world with the given characters placed by hand, abilities ready.
+func _cast(chars: Array[String], positions: Array[Vector2]) -> SimWorld:
+	var w := SimWorld.new(ArenaLayout.arena_03(), SimTuning.new())
+	for i: int in chars.size():
+		var b: SimBody = w.add_body(chars[i], true, chars[i], 0)
+		b.position = positions[i]
+		b.ability_wait = 0.0
+	w.running = true
+	return w
+
+
+func _test_character_stats() -> void:
+	var w := _cast(["robo", "champ", "dash", "shadow"], [Vector2(300, 400), Vector2(500, 400), Vector2(300, 700), Vector2(500, 700)])
+	var robo: SimBody = w.bodies[0]
+	var champ: SimBody = w.bodies[1]
+	_check(is_equal_approx(robo.mass, 1.0) and is_equal_approx(robo.max_health, 100.0), "Robo is the 3/3/3/3 baseline")
+	_check(champ.mass > 1.1 and champ.max_health < 95.0, "Champ is heavy (%.2f) and fragile (%.0f HP)" % [champ.mass, champ.max_health])
+	_check(w.launch_speed(w.bodies[2], 1.0) > w.launch_speed(robo, 1.0) * 1.1, "Dash launches faster than Robo")
+	_check(w.bodies[3].mass < 0.85, "Shadow is the lightest")
+	var total_ok: bool = true
+	for id: String in CharacterRoster.ids():
+		var st: Dictionary = CharacterRoster.stats(id)
+		var sum: int = 0
+		for v: int in st.values():
+			sum += v
+		total_ok = total_ok and sum == 12
+	_check(total_ok, "every character has 12 stat points")
+	var t := SimTuning.new()
+	t.character_stats = false
+	var w2 := SimWorld.new(ArenaLayout.arena_03(), t)
+	var c2: SimBody = w2.add_body("champ", true, "c", 0)
+	_check(is_equal_approx(c2.mass, 1.0) and is_equal_approx(c2.max_health, 100.0), "stats off makes everyone equal")
+
+
+func _test_ability_rules() -> void:
+	var w := _cast(["frost", "dash"], [Vector2(300, 400), Vector2(300, 700)])
+	var frost: SimBody = w.bodies[0]
+	var dash: SimBody = w.bodies[1]
+	var fresh := SimWorld.new(ArenaLayout.arena_03(), SimTuning.new())
+	var f2: SimBody = fresh.add_body("robo", true, "r", 0)
+	fresh.running = true
+	_check(not fresh.use_ability(f2.id) and f2.ability_charge() > 0.4 and f2.ability_charge() < 0.6, "abilities start half charged")
+	_check(not w.use_ability(dash.id), "Nitro needs Dash to be moving")
+	_check(w.use_ability(frost.id) and frost.armed, "Frost arms Deep Freeze while stopped")
+	_check(not w.use_ability(frost.id), "can't use it again until it recharges")
+	w.launch(frost.id, Vector2.RIGHT, 0.5)
+	_check(frost.flight_effect and not frost.armed, "the next launch carries the armed effect")
+	w.launch(dash.id, Vector2.RIGHT, 0.5)
+	w.step(1.0 / 60.0)
+	_check(w.use_ability(dash.id), "Nitro works while moving")
+	var before: float = dash.ability_wait
+	var robo: SimBody = w.add_body("robo", true, "r", 0)
+	w._deal(robo, dash, 20.0)
+	_check(dash.ability_wait < before - 1.5, "dealing damage charges the ability faster")
+	var t := SimTuning.new()
+	t.abilities_enabled = false
+	var off := SimWorld.new(ArenaLayout.arena_03(), t)
+	var q: SimBody = off.add_body("quake", true, "q", 0)
+	q.ability_wait = 0.0
+	off.running = true
+	_check(not off.use_ability(q.id), "abilities can be switched off")
+
+
+func _test_abilities_hit_effects() -> void:
+	# Rammer plows through
+	var w := _cast(["rammer", "robo"], [Vector2(250, 550), Vector2(450, 550)])
+	w.use_ability(0)
+	w.launch(0, Vector2.RIGHT, 1.0)
+	var peak: float = w.bodies[0].speed()
+	var hit_speed: float = -1.0
+	for _i: int in 30:
+		w.step(1.0 / 60.0)
+		if not w.bodies[0].flight_effect and hit_speed < 0.0:
+			hit_speed = w.bodies[0].speed()
+	_check(hit_speed > peak * 0.45, "Stampede keeps Rammer moving after the hit (%.0f of %.0f)" % [hit_speed, peak])
+	# Frost freezes the target
+	w = _cast(["frost", "robo"], [Vector2(250, 550), Vector2(450, 550)])
+	w.use_ability(0)
+	w.launch(0, Vector2.RIGHT, 0.8)
+	_run(w, 0.3)
+	_check(w.bodies[1].freeze_time > 0.0 and not w.can_launch(w.bodies[1]), "Deep Freeze stops the target launching")
+	# Volt chains to a second enemy and stuns it
+	w = _cast(["volt", "robo", "quake"], [Vector2(250, 550), Vector2(450, 550), Vector2(500, 800)])
+	w.use_ability(0)
+	w.launch(0, Vector2.RIGHT, 0.8)
+	_run(w, 0.3)
+	_check(w.bodies[2].damage_taken >= 8.0 and w.bodies[2].stun_time > 0.0, "Chain Lightning hits and stuns a second enemy")
+	# Spike Shell reflects damage
+	w = _cast(["robo", "spike"], [Vector2(250, 550), Vector2(450, 550)])
+	w.use_ability(1)
+	w.launch(0, Vector2.RIGHT, 1.0)
+	_run(w, 0.3)
+	_check(w.bodies[0].damage_taken > 1.0, "Spike Shell sends damage back to the attacker (%.1f)" % w.bodies[0].damage_taken)
+	# Shadow is hidden and hits harder
+	w = _cast(["shadow", "robo"], [Vector2(250, 550), Vector2(650, 550)])
+	w.use_ability(0)
+	w.launch(0, Vector2.RIGHT, 0.6)
+	w.step(1.0 / 60.0)
+	_check(w.bodies[0].is_hidden(), "Vanish hides Shadow during the launch")
+	var bot := BotBrain.new(w, 1, 1)
+	w.bodies[1].at_rest = true
+	var shot: Dictionary = bot.choose_shot(w.bodies[1])
+	_check(shot.get("target") == null, "bots can't target a hidden Shadow")
+	# Champ: wall slam bonus
+	w = _cast(["champ", "robo"], [Vector2(300, 550), Vector2(420, 550)])
+	w.bodies[1].position = Vector2(300, 400)
+	w.bodies[0].position = Vector2(300, 600)
+	w.use_ability(0)
+	w.launch(0, Vector2.UP, 0.9)
+	_run(w, 1.0)
+	_check(w.bodies[1].damage_taken > 15.0, "Body Slam into a wall adds bonus damage (%.1f)" % w.bodies[1].damage_taken)
+
+
+func _test_abilities_area_effects() -> void:
+	# Boom
+	var w := _cast(["boom", "robo", "quake"], [Vector2(400, 550), Vector2(520, 550), Vector2(400, 420)])
+	w.use_ability(0)
+	w.step(1.0 / 60.0)
+	var boom_dmg: float = w.tuning.abilities.boom_damage
+	_check(w.bodies[1].damage_taken >= boom_dmg and w.bodies[2].damage_taken >= boom_dmg, "Detonate hits everyone close by")
+	_check(is_equal_approx(w.bodies[0].damage_taken, w.tuning.abilities.boom_self_damage) and w.bodies[1].speed() > 300.0, "Detonate costs Boom some HP and knocks back")
+	# Robo repair, interrupted by a hit
+	w = _cast(["robo", "quake"], [Vector2(300, 550), Vector2(600, 800)])
+	w.bodies[0].health = 50.0
+	w.use_ability(0)
+	_run(w, 1.0)
+	_check(w.bodies[0].health > 52.5, "Repair heals over time (%.1f)" % w.bodies[0].health)
+	w._deal(w.bodies[0], w.bodies[1], 5.0)
+	var after_hit: float = w.bodies[0].health
+	_run(w, 1.0)
+	_check(is_equal_approx(w.bodies[0].health, after_hit), "a hit stops Repair")
+	# Toxic acid pool
+	w = _cast(["toxic", "robo"], [Vector2(300, 550), Vector2(380, 550)])
+	w.use_ability(0)
+	_run(w, 2.0)
+	_check(w.bodies[1].damage_taken > 5.0 and w.bodies[0].damage_taken < 0.1, "Acid Pool hurts enemies, not Toxic")
+	# Spore cloud weakens launches
+	w = _cast(["spore", "robo"], [Vector2(300, 550), Vector2(400, 550)])
+	var normal: float = w.launch_speed(w.bodies[1], 1.0)
+	w.use_ability(0)
+	w.step(1.0 / 60.0)
+	_check(w.launch_speed(w.bodies[1], 1.0) < normal * 0.8, "Spore Cloud weakens enemy launches")
+	# Quake stuns
+	w = _cast(["quake", "robo"], [Vector2(300, 550), Vector2(450, 550)])
+	w.use_ability(0)
+	_check(not w.can_launch(w.bodies[1]) and w.bodies[1].speed() > 100.0, "Shockwave pushes and stuns")
+	# Magnet repel when stopped
+	w = _cast(["magnet", "robo"], [Vector2(300, 550), Vector2(450, 550)])
+	w.use_ability(0)
+	_check(w.bodies[1].velocity.x > 300.0 and w.can_launch(w.bodies[0]), "Polarity repels when Magnet is stopped")
+	# Gravity well pulls a stopped enemy, who can still launch
+	w = _cast(["gravity", "robo"], [Vector2(250, 550), Vector2(500, 750)])
+	w.use_ability(0)
+	w.launch(0, Vector2.RIGHT, 0.35)
+	_run(w, 3.0)
+	_check(w.abilities.zones.size() == 1 or w.bodies[1].position.y < 749.0, "Singularity opens where Gravity stops")
+	var start: Vector2 = w.bodies[1].position
+	_run(w, 0.5)
+	_check(w.bodies[1].position.distance_to(start) > 20.0 or w.abilities.zones.is_empty(), "the well drags a stopped enemy")
+	_check(w.bodies[1].at_rest, "a stopped enemy in the well can still launch")
+	# Blaze burns
+	w = _cast(["blaze", "robo"], [Vector2(250, 550), Vector2(450, 650)])
+	w.use_ability(0)
+	w.launch(0, Vector2.RIGHT, 0.6)
+	_run(w, 1.0)
+	w.bodies[1].position = Vector2(330, 550)
+	_run(w, 1.5)
+	_check(w.bodies[1].damage_taken > 2.0, "Fire Trail burns enemies who touch it (%.1f)" % w.bodies[1].damage_taken)
+
+
+func _test_abilities_movement() -> void:
+	var w := _cast(["void", "robo"], [Vector2(250, 550), Vector2(600, 850)])
+	w.launch(0, Vector2.RIGHT, 0.5)
+	w.step(1.0 / 60.0)
+	var x0: float = w.bodies[0].position.x
+	var v0: float = w.bodies[0].speed()
+	w.use_ability(0)
+	_check(w.bodies[0].position.x - x0 > 200.0 and is_equal_approx(w.bodies[0].speed(), v0), "Blink teleports ahead and keeps speed")
+	w = _cast(["dash", "robo"], [Vector2(250, 550), Vector2(600, 850)])
+	w.launch(0, Vector2.RIGHT, 0.3)
+	w.step(1.0 / 60.0)
+	var slow: float = w.bodies[0].speed()
+	w.use_ability(0)
+	_check(w.bodies[0].speed() > slow * 1.5, "Nitro boosts Dash")
+	# Tide current
+	w = _cast(["tide", "robo"], [Vector2(250, 550), Vector2(450, 650)])
+	w.use_ability(0)
+	w.launch(0, Vector2.RIGHT, 0.6)
+	_run(w, 0.8)
+	w.bodies[1].position = Vector2(330, 560)
+	var p0: Vector2 = w.bodies[1].position
+	_run(w, 0.5)
+	_check(w.bodies[1].position.x > p0.x + 30.0, "Riptide sweeps others along its path")
+	# Saw: glancing hits count as head-on
+	var glance: Array[float] = []
+	for buzz: bool in [false, true]:
+		w = _cast(["saw", "robo"], [Vector2(250, 550), Vector2(500, 630)])
+		if buzz:
+			w.use_ability(0)
+		w.launch(0, Vector2.RIGHT, 1.0)
+		_run(w, 0.4)
+		glance.append(w.bodies[1].damage_taken)
+	_check(glance[1] > glance[0] * 1.5 + 1.0, "Buzzsaw makes glancing hits count (%.1f vs %.1f)" % [glance[1], glance[0]])
+
+
+func _test_bots_use_abilities() -> void:
+	var w := SimWorld.new(ArenaLayout.arena_02(), SimTuning.new())
+	var bots: Array[BotBrain] = []
+	var ids: Array[String] = CharacterRoster.ids()
+	for i: int in 8:
+		var b: SimBody = w.add_body(ids[i * 2], true, ids[i * 2], i)
+		bots.append(BotBrain.new(w, b.id, 100 + i))
+	w.running = true
+	while not w.finished and w.match_time < 300.0:
+		for bot: BotBrain in bots:
+			bot.update(1.0 / 60.0)
+		w.step(1.0 / 60.0)
+	var used: int = 0
+	for b: SimBody in w.bodies:
+		used += b.abilities_used
+	_check(w.finished and used >= 6, "bots use abilities in a full match (%d uses)" % used)

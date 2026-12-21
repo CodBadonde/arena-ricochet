@@ -13,6 +13,8 @@ var _card: PanelContainer
 var _preview: TokenPreview
 var _name_label: Label
 var _tagline: Label
+var _ability_name: Label
+var _ability_text: Label
 var _bars: Array[StatBar] = []
 var _record_values: Dictionary = {}  # field -> Label
 var _count_label: Label
@@ -226,9 +228,14 @@ func _build_card() -> Control:
 		var bar := StatBar.new(stat)
 		_bars.append(bar)
 		box.add_child(bar)
-	var note := UiKit.label("Every fighter is balanced for now", 20, UiKit.TEXT_DIM)
-	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	box.add_child(note)
+	_ability_name = UiKit.label("", 24, UiKit.ACCENT, 8)
+	_ability_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(_ability_name)
+	_ability_text = UiKit.label("", 20, UiKit.TEXT)
+	_ability_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_ability_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_ability_text.custom_minimum_size.x = 420
+	box.add_child(_ability_text)
 
 	var record := HBoxContainer.new()
 	record.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -342,6 +349,9 @@ func _select(id: String, animate: bool = true) -> void:
 	_name_label.text = CharacterRoster.display_name(id)
 	_name_label.add_theme_color_override("font_color", accent)
 	_tagline.text = CharacterRoster.tagline(id)
+	_ability_name.text = "%s  •  %s" % [CharacterAbility.display_name(id), CharacterAbility.trigger_name(id)]
+	_ability_name.add_theme_color_override("font_color", accent.lightened(0.25))
+	_ability_text.text = CharacterAbility.text(id)
 	_card.add_theme_stylebox_override("panel", UiKit.panel_box(accent, 0.94))
 	var stats: Dictionary = CharacterRoster.stats(id)
 	var keys: Array = stats.keys()

@@ -13,6 +13,9 @@ var body_id: int
 var world: SimWorld
 var rng := RandomNumberGenerator.new()
 var _wait: float = -1.0
+var _ability_think: float = 0.0
+## Chance per check (every ~0.3 s) that a bot uses a ready ability when it makes sense.
+const ABILITY_EAGERNESS: Array[float] = [0.25, 0.6, 0.9]
 
 
 func _init(p_world: SimWorld, p_body_id: int, seed_value: int) -> void:
@@ -27,6 +30,12 @@ func level() -> Dictionary:
 
 func update(dt: float) -> void:
 	var body: SimBody = world.get_body(body_id)
+	_ability_think -= dt
+	if _ability_think <= 0.0 and body != null and body.alive:
+		_ability_think = rng.randf_range(0.2, 0.4)
+		if world.can_use_ability(body) and rng.randf() < ABILITY_EAGERNESS[clampi(world.tuning.bot_difficulty, 0, 2)]:
+			if _ability_makes_sense(body):
+				world.use_ability(body_id)
 	if not world.can_launch(body):
 		_wait = -1.0
 		return
@@ -38,6 +47,11 @@ func update(dt: float) -> void:
 		return
 	_wait = -1.0
 	var shot: Dictionary = choose_shot(body)
+	# Armed abilities go on attacking shots
+	if shot.get("attack", false) and world.can_use_ability(body) \
+			and CharacterAbility.trigger(body.character_id) == CharacterAbility.ARMED \
+			and _arm_makes_sense(body, shot):
+		world.use_ability(body_id)
 	world.launch(body_id, shot["dir"], shot["power"])
 
 
@@ -51,7 +65,7 @@ func choose_shot(body: SimBody) -> Dictionary:
 				return paint_shot
 	var targets: Array[SimBody] = []
 	for other: SimBody in world.alive_bodies():
-		if other != body:
+		if other != body and not other.is_hidden():
 			targets.append(other)
 	# Prefer close and weakened targets
 	targets.sort_custom(func(x: SimBody, y: SimBody) -> bool:
@@ -62,6 +76,7 @@ func choose_shot(body: SimBody) -> Dictionary:
 		var shot: Dictionary = _plan_to(body, t)
 		if not shot.is_empty() and (best.is_empty() or shot["length"] < best["length"]):
 			best = shot
+			best["target"] = t
 		if not best.is_empty() and rng.randf() < 0.6:
 			break
 
@@ -75,8 +90,10 @@ func choose_shot(body: SimBody) -> Dictionary:
 		dir = best["dir"]
 		power = clampf(0.5 + best["length"] / 1700.0, 0.55, 1.0)
 	var err: float = deg_to_rad(level()["aim_error_deg"])
+	if world.abilities.in_enemy_zone(body, "cloud"):
+		err += deg_to_rad(8.0)  # Spore's cloud hides the aim line
 	dir = dir.rotated(rng.randfn(0.0, err))
-	return {"dir": dir, "power": power}
+	return {"dir": dir, "power": power, "attack": not best.is_empty(), "target": best.get("target")}
 
 
 func _target_score(me: SimBody, t: SimBody) -> float:
@@ -132,7 +149,7 @@ func _plan_paint(me: SimBody) -> Dictionary:
 	for i: int in 12:
 		var dir: Vector2 = Vector2.RIGHT.rotated(offset + TAU * i / 12.0)
 		var power: float = rng.randf_range(0.55, 0.9)
-		var reach: float = world.tuning.travel_distance(world.tuning.launch_speed_for_power(power), world.layout.floor_grip)
+		var reach: float = world.tuning.travel_distance(world.launch_speed(me, power), world.layout.floor_grip)
 		var cast: Dictionary = world.cast_circle(me.position, dir, reach, me.radius, me)
 		var length: float = cast["distance"]
 		var gain: int = 0
@@ -149,3 +166,80 @@ func _plan_paint(me: SimBody) -> Dictionary:
 			best_gain = gain
 			best = {"dir": dir.rotated(rng.randfn(0.0, deg_to_rad(level()["aim_error_deg"]))), "power": power}
 	return best
+
+
+# --- Abilities ------------------------------------------------------------------------
+
+func _enemies_within(me: SimBody, from: Vector2, radius: float) -> int:
+	var n: int = 0
+	for other: SimBody in world.alive_bodies():
+		if other != me and from.distance_to(other.position) < radius + other.radius:
+			n += 1
+	return n
+
+
+## Someone moving fast toward `me` and close.
+func _incoming(me: SimBody, radius: float) -> bool:
+	for other: SimBody in world.alive_bodies():
+		if other == me or other.at_rest:
+			continue
+		var to_me: Vector2 = me.position - other.position
+		var d: float = to_me.length()
+		if d < radius and other.velocity.dot(to_me / maxf(d, 1.0)) > 600.0:
+			return true
+	return false
+
+
+## An enemy roughly ahead of a moving body, between `near` and `far`.
+func _enemy_ahead(me: SimBody, near: float, far: float) -> bool:
+	if me.velocity.length() < 1.0:
+		return false
+	var heading: Vector2 = me.velocity.normalized()
+	for other: SimBody in world.alive_bodies():
+		if other == me or other.is_hidden():
+			continue
+		var to: Vector2 = other.position - me.position
+		var d: float = to.length()
+		if d > near and d < far and heading.dot(to / d) > 0.9:
+			return true
+	return false
+
+
+func _ability_makes_sense(me: SimBody) -> bool:
+	var t: AbilityTuning = world.tuning.abilities
+	var speed: float = me.velocity.length()
+	var top: float = world.tuning.max_launch_speed * me.launch_mult
+	match me.character_id:
+		"dash":
+			return speed < top * 0.4 and _enemy_ahead(me, 150.0, 700.0)
+		"void":
+			return _enemy_ahead(me, t.blink_distance * 0.8, t.blink_distance + 300.0) or _incoming(me, 300.0)
+		"spike":
+			return me.at_rest and _incoming(me, 600.0)
+		"toxic":
+			return me.at_rest and _enemies_within(me, me.position, 450.0) > 0
+		"robo":
+			return me.health_ratio() < 0.7 and _enemies_within(me, me.position, 450.0) == 0
+		"boom":
+			var n: int = _enemies_within(me, me.position, t.boom_radius * 0.9)
+			return n >= 2 or (n == 1 and (speed < 200.0 or rng.randf() < 0.5))
+		"magnet":
+			if me.at_rest:
+				return _incoming(me, 400.0) or _enemies_within(me, me.position, t.repel_radius * 0.7) > 0
+			return speed > 500.0 and _enemies_within(me, me.position, t.attract_range) > 0
+		"saw":
+			return (speed > 700.0 and _enemy_ahead(me, 0.0, 600.0)) or _enemies_within(me, me.position, 10.0) > 0
+		"quake":
+			return _enemies_within(me, me.position, t.quake_radius * 0.9) > 0 or (me.at_rest and _incoming(me, 450.0))
+		"spore":
+			return _enemies_within(me, me.position, t.cloud_radius + 150.0) > 0
+	return false
+
+
+func _arm_makes_sense(me: SimBody, shot: Dictionary) -> bool:
+	var target: SimBody = shot.get("target")
+	if me.character_id == "gravity":
+		return target != null and _enemies_within(me, target.position, 450.0) >= 2
+	if me.character_id == "volt":
+		return target != null and _enemies_within(me, target.position, world.tuning.abilities.chain_range) >= 2
+	return true

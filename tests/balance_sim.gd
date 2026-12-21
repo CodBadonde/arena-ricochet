@@ -2,6 +2,7 @@ extends SceneTree
 ## Headless balance simulation: bots fight bots and we measure match length,
 ## draws and how many hits a knockout takes. Run with:
 ##   godot --headless --path . -s res://tests/balance_sim.gd -- [matches=40] [preset=current]
+## Presets: current, sweep, capture, characters (per-character win rates).
 ## `preset` is "current" (the shipped tuning) or "sweep" (a grid of
 ## health / damage values, used to pick the defaults; see docs/BALANCE.md).
 
@@ -22,6 +23,12 @@ func _initialize() -> void:
 		_sweep()
 	elif preset == "capture":
 		_capture_report()
+	elif preset.begins_with("characters"):
+		# "characters" = Normal and Hard bots, "characters:1" = Normal only
+		var levels: Array[int] = [1, 2]
+		if preset.contains(":"):
+			levels = [int(preset.get_slice(":", 1))]
+		_character_report(levels)
 	else:
 		_report("shipped tuning", SimTuning.new())
 	quit(0)
@@ -183,3 +190,99 @@ func _capture_report() -> void:
 					cells.append("%5.0f%% time" % (100.0 * ended_by_time / maxf(1.0, s["durations"].size())))
 				print("%-12s | %-6s | %d | %16.1f | %s" % [
 					s["arena"], s["level"], s["count"], s["median"], " | ".join(cells)])
+
+
+## Per-character balance (D-022): every character plays the same number of
+## 1v1 duels against every other one and of 4-player free-for-alls with random
+## opponents. A healthy roster keeps every win rate near the average
+## (50% in duels, 25% in 4-player) with nobody far outside the pack.
+func _character_report(levels: Array[int]) -> void:
+	var ids: Array[String] = CharacterRoster.ids()
+	for difficulty: int in levels:
+		var duel_wins: Dictionary = {}
+		var duel_games: Dictionary = {}
+		var ffa_wins: Dictionary = {}
+		var ffa_games: Dictionary = {}
+		var ffa_place: Dictionary = {}
+		var used: Dictionary = {}
+		for id: String in ids:
+			for d: Dictionary in [duel_wins, duel_games, ffa_wins, ffa_games, ffa_place, used]:
+				d[id] = 0.0
+		var t := SimTuning.new()
+		t.bot_difficulty = difficulty
+		var seed_n: int = 1
+		# Duels: each pair plays `per_pair` games, alternating arenas and spawns
+		var per_pair: int = maxi(2, _matches / 10)
+		for i: int in ids.size():
+			for j: int in range(i + 1, ids.size()):
+				for g: int in per_pair:
+					var layout_fn: Callable = ArenaLayout.arena_02 if g % 2 == 0 else ArenaLayout.arena_03
+					var pick: Array[String] = [ids[i], ids[j]]
+					if g % 4 >= 2:
+						pick.reverse()
+					var w: SimWorld = play_match(layout_fn, t, pick, seed_n)
+					seed_n += 1
+					for b: SimBody in w.bodies:
+						duel_games[b.character_id] += 1.0
+						used[b.character_id] += b.abilities_used
+						if w.winner == b:
+							duel_wins[b.character_id] += 1.0
+		# Free-for-alls: random line-ups, each character appears equally often
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 4242 + difficulty
+		for m: int in _matches * 9:
+			var pool: Array[String] = []
+			pool.assign(ids)
+			for k: int in range(pool.size() - 1, 0, -1):
+				var r: int = rng.randi_range(0, k)
+				var tmp: String = pool[k]
+				pool[k] = pool[r]
+				pool[r] = tmp
+			var pick4: Array[String] = []
+			pick4.assign(pool.slice(0, 4))
+			var layout_fn2: Callable = ArenaLayout.arena_02 if m % 2 == 0 else ArenaLayout.arena_03
+			var w2: SimWorld = play_match(layout_fn2, t, pick4, seed_n)
+			seed_n += 1
+			for b: SimBody in w2.bodies:
+				ffa_games[b.character_id] += 1.0
+				ffa_place[b.character_id] += b.placement if b.placement > 0 else 4
+				used[b.character_id] += b.abilities_used
+				if w2.winner == b:
+					ffa_wins[b.character_id] += 1.0
+		print("== Characters, %s bots: %d duels per pair, %d four-player matches" % [
+			BotBrain.LEVELS[difficulty]["name"], per_pair, _matches * 9])
+		print("character | duel win | 4p win | 4p avg place | abilities/match")
+		var rows: Array = []
+		for id: String in ids:
+			var games: float = maxf(1.0, duel_games[id] + ffa_games[id])
+			rows.append([id, duel_wins[id] / maxf(1.0, duel_games[id]), ffa_wins[id] / maxf(1.0, ffa_games[id]),
+				ffa_place[id] / maxf(1.0, ffa_games[id]), used[id] / games])
+		rows.sort_custom(func(x: Array, y: Array) -> bool: return x[1] + x[2] * 2.0 > y[1] + y[2] * 2.0)
+		for row: Array in rows:
+			print("%-9s | %7.0f%% | %5.0f%% | %12.2f | %5.1f" % [row[0], row[1] * 100.0, row[2] * 100.0, row[3], row[4]])
+
+
+## Plays one all-bot match with the given characters and returns the world.
+static func play_match(layout_fn: Callable, tuning: SimTuning, characters: Array[String], seed_value: int) -> SimWorld:
+	var layout: ArenaLayout = layout_fn.call()
+	var w := SimWorld.new(layout, tuning)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_value * 7919
+	var spawns: Array[int] = []
+	for i: int in layout.spawns.size():
+		spawns.append(i)
+	for i: int in range(spawns.size() - 1, 0, -1):
+		var j: int = rng.randi_range(0, i)
+		var tmp: int = spawns[i]
+		spawns[i] = spawns[j]
+		spawns[j] = tmp
+	var bots: Array[BotBrain] = []
+	for i: int in characters.size():
+		var b: SimBody = w.add_body(characters[i], true, characters[i], spawns[i])
+		bots.append(BotBrain.new(w, b.id, rng.randi()))
+	w.running = true
+	while not w.finished and w.match_time < MAX_SECONDS:
+		for bot: BotBrain in bots:
+			bot.update(DT)
+		w.step(DT)
+	return w

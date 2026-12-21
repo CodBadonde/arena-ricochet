@@ -23,6 +23,7 @@ var _tokens: Node2D
 var _camera: Camera2D
 var _fx: FxLayer
 var _paint_view: PaintView
+var _ability_view: AbilityView
 var _aim: AimView
 var _joystick: JoystickView
 var _joystick_layer: CanvasLayer
@@ -65,6 +66,9 @@ func _build() -> void:
 
 	_paint_view = PaintView.new()
 	_content.add_child(_paint_view)
+	_ability_view = AbilityView.new()
+	_ability_view.world = world
+	_content.add_child(_ability_view)
 	_tokens = Node2D.new()
 	_content.add_child(_tokens)
 	_aim = AimView.new()
@@ -111,6 +115,8 @@ func _build() -> void:
 	world.wall_hit.connect(_on_wall_hit)
 	world.eliminated.connect(_on_eliminated)
 	world.match_over.connect(_on_match_over)
+	world.ability_used.connect(_on_ability_used)
+	world.ability_effect.connect(_on_ability_effect)
 
 	if attract:
 		world.running = true
@@ -232,6 +238,24 @@ func countdown_active() -> bool:
 
 # --- Player input -----------------------------------------------------------------
 
+## The ability button is checked before anything else so a second finger can
+## press it while the first holds the aim joystick.
+func _input(event: InputEvent) -> void:
+	if attract or paused or player == null or not player.alive or world.finished or _hud == null:
+		return
+	if event is InputEventScreenTouch and (event as InputEventScreenTouch).pressed:
+		var touch := event as InputEventScreenTouch
+		if touch.index != _aim_touch and _hud.ability_hit(touch.position):
+			use_player_ability()
+			get_viewport().set_input_as_handled()
+
+
+func use_player_ability() -> void:
+	_hud.ability_pressed()
+	if not world.use_ability(player.id):
+		Sound.play("ui_back", 0.4)
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if attract or paused or player == null or not player.alive or world.finished:
 		return
@@ -265,6 +289,7 @@ func _update_aim() -> void:
 	_aim.power = clampf((length - t.drag_dead_zone) / maxf(1.0, t.max_drag_distance - t.drag_dead_zone), 0.0, 1.0)
 	_aim.dir = pull.normalized() if length > 0.001 else Vector2.ZERO
 	_aim.can_fire = world.can_launch(player)
+	_aim.blind = world.abilities.in_enemy_zone(player, "cloud")
 	_joystick.radius = t.max_drag_distance
 	_joystick.dead_zone = t.drag_dead_zone
 	_joystick.power = _aim.power
@@ -355,6 +380,70 @@ func _on_impact(a: SimBody, b: SimBody, point: Vector2, speed: float, dmg_a: flo
 		Sound.play_varied("hit_light", vol, 1.05, 0.1)
 	if involves_player:
 		Haptics.hit(strength)
+
+
+func _on_ability_used(body: SimBody) -> void:
+	var accent: Color = CharacterRoster.accent(body.character_id)
+	_fx.ring(body.position, accent, body.radius, body.radius + 70.0, 0.35, 8.0)
+	(views[body.id] as TokenView).on_ability()
+	if not _feedback_on():
+		return
+	var mine: bool = body == player
+	Sound.play_varied("bumper", 0.7 if mine else 0.35, 1.35, 0.05)
+	if mine:
+		Haptics.pulse(30, 0.6)
+
+
+func _on_ability_effect(kind: String, source: SimBody, target: SimBody, point: Vector2) -> void:
+	var t: AbilityTuning = world.tuning.abilities
+	var accent: Color = CharacterRoster.accent(source.character_id)
+	match kind:
+		"boom":
+			_fx.flash(point, t.boom_radius, Color(1.0, 0.55, 0.2), 0.35)
+			_fx.ring(point, Color(1.0, 0.4, 0.2), 30.0, t.boom_radius + 40.0, 0.4, 16.0)
+			_fx.shards(point, Color(1.0, 0.4, 0.2), Color(1.0, 0.9, 0.3), 1.0)
+			_trauma = minf(1.0, _trauma + 0.5)
+			if _feedback_on():
+				Sound.play_varied("hit_heavy", 1.0, 0.6, 0.05)
+		"quake", "repel":
+			var radius: float = t.quake_radius if kind == "quake" else t.repel_radius
+			_fx.ring(point, accent, 40.0, radius + 40.0, 0.45, 14.0)
+			_fx.dust(point, 1.0)
+			_trauma = minf(1.0, _trauma + (0.35 if kind == "quake" else 0.15))
+			if _feedback_on():
+				Sound.play_varied("wall", 0.8, 0.6, 0.05)
+		"chain":
+			if target != null:
+				_fx.sparks(target.position, Color(1.0, 0.95, 0.4), Color(0.6, 0.8, 1.0), 0.8)
+				_fx.flash(target.position, 70.0, Color(1.0, 0.95, 0.5), 0.25)
+				_damage_popup(target, t.chain_damage)
+				_fx.lightning(point, target.position)
+		"freeze":
+			if target != null:
+				_fx.ring(target.position, Color(0.7, 0.95, 1.0), target.radius, target.radius + 50.0, 0.4, 8.0)
+		"slam":
+			if target != null:
+				_fx.flash(point, 60.0, accent, 0.2)
+		"slam_wall":
+			if target != null:
+				_fx.flash(point, 90.0, accent, 0.3)
+				_damage_popup(target, t.slam_wall_damage)
+				_trauma = minf(1.0, _trauma + 0.3)
+		"spikes":
+			if target != null:
+				_fx.sparks(point, accent, Color.WHITE, 0.6)
+		"stampede":
+			_fx.dust(point, 0.8)
+		"blink":
+			_fx.ring(point, accent, source.radius, 10.0, 0.3, 6.0)
+			_fx.ring(source.position, accent, 10.0, source.radius + 40.0, 0.3, 6.0)
+		"nitro":
+			_fx.launch_puff(source.position, source.velocity.normalized(), 1.0, accent)
+		"well":
+			_fx.ring(point, accent, t.well_radius, 20.0, 0.5, 8.0)
+		"attract":
+			if target != null:
+				_fx.lightning(source.position, target.position, accent)
 
 
 func _damage_popup(body: SimBody, amount: float) -> void:
