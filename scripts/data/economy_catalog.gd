@@ -9,12 +9,19 @@ extends RefCounted
 ## Owned from the first launch.
 const STARTERS: Array[String] = ["robo", "rammer", "dash", "spike"]
 ## Given free when the account reaches the level (the "level road").
-const ROAD: Dictionary = {2: "champ", 3: "tide", 5: "blaze", 7: "frost", 10: "saw", 15: "quake"}
+const ROAD: Dictionary = {
+	2: "champ", 3: "tide", 5: "blaze", 7: "frost", 10: "saw", 12: "candy", 15: "quake",
+	18: "knight", 21: "storm", 24: "thorn", 27: "pharaoh", 30: "hive",
+}
 ## Bought with Coins. Gem prices are shown for later but can't be used yet.
 const PRICES: Dictionary = {
 	"volt": 3000, "toxic": 3000, "spore": 3000,
 	"magnet": 6000, "gravity": 6000, "boom": 6000,
 	"shadow": 9000, "void": 9000,
+	# Second wave (D-027)
+	"fang": 3000, "jester": 3000, "chilli": 3000, "target": 3000,
+	"steam": 6000, "disco": 6000, "alien": 6000, "biker": 6000,
+	"draco": 9000, "shogun": 9000, "wizard": 9000, "shark": 9000,
 }
 const RARITY_BY_PRICE: Dictionary = {3000: "RARE", 6000: "EPIC", 9000: "LEGENDARY"}
 const RARITY_COLORS: Dictionary = {

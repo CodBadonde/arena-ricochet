@@ -62,6 +62,20 @@ var slam_time: float = 0.0      # Champ Body Slam victim window
 var slam_by: int = -1
 var attract_time: float = 0.0   # Magnet attract: pulled toward attract_by
 var attract_by: int = -1
+var curse_time: float = 0.0     # Pharaoh: this body's hits are weaker
+var glide_time: float = 0.0     # Storm Tailwind
+var groove_time: float = 0.0    # Disco Groove
+var scales_time: float = 0.0    # Draco Dragon Scales
+var gum_time: float = 0.0       # Candy Bubblegum
+var bulwark_time: float = 0.0   # Knight Bulwark
+## Toxic: seconds left leaking toxic waste puddles.
+var leak_time: float = 0.0
+var hot_time: float = 0.0       # Chilli Hot Feet
+var frenzy_time: float = 0.0    # Shark Frenzy
+## Mass before Bulwark made it heavier.
+var base_mass: float = 1.0
+## Wizard: recent positions, oldest first (one every 0.1 s).
+var trail: Array[Vector2] = []
 
 
 func ability_ready() -> bool:

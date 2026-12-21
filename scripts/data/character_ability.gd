@@ -1,6 +1,6 @@
 class_name CharacterAbility
 extends RefCounted
-## Names, trigger types and one-line descriptions of the 18 signature abilities
+## Names, trigger types and one-line descriptions of the 36 signature abilities
 ## (docs/CHARACTERS.md). Numbers live in AbilityTuning; behaviour in SimWorld.
 
 ## Tap while stopped (or aiming): the next launch carries the effect.
@@ -21,7 +21,7 @@ const ABILITIES: Dictionary = {
 	"volt": {"name": "CHAIN LIGHTNING", "trigger": ARMED, "text": "Next launch: first hit arcs to another enemy and stuns them."},
 	"blaze": {"name": "FIRE TRAIL", "trigger": ARMED, "text": "Next launch leaves a burning trail."},
 	"frost": {"name": "DEEP FREEZE", "trigger": ARMED, "text": "Next launch freezes the first enemy it hits."},
-	"toxic": {"name": "ACID POOL", "trigger": INSTANT, "text": "Drop an acid pool that hurts and slows."},
+	"toxic": {"name": "TOXIC LEAK", "trigger": INSTANT, "text": "Drop an acid pool, then leak toxic waste for 4 s. Hurts and slows."},
 	"robo": {"name": "REPAIR", "trigger": INSTANT, "text": "Repair 10 health over 3 s. A hit stops it."},
 	"gravity": {"name": "SINGULARITY", "trigger": ARMED, "text": "Where your next launch stops, a well pulls everyone in."},
 	"boom": {"name": "DETONATE", "trigger": INSTANT, "text": "Explode: big damage and knockback around you."},
@@ -33,6 +33,24 @@ const ABILITIES: Dictionary = {
 	"spore": {"name": "SPORE CLOUD", "trigger": INSTANT, "text": "Cloud: enemies inside launch weaker and blind. You heal."},
 	"tide": {"name": "RIPTIDE", "trigger": ARMED, "text": "Next launch leaves a current that sweeps others along."},
 	"void": {"name": "BLINK", "trigger": FLIGHT, "text": "Tap while moving to teleport ahead."},
+	"fang": {"name": "BLOODBITE", "trigger": ARMED, "text": "Next launch: first hit heals you for 60% of its damage."},
+	"steam": {"name": "OVERPRESSURE", "trigger": ARMED, "text": "Next launch goes 30% faster than full power."},
+	"pharaoh": {"name": "CURSE", "trigger": ARMED, "text": "Next launch: first enemy hit deals 30% less damage for 5 s."},
+	"storm": {"name": "TAILWIND", "trigger": INSTANT, "text": "5 s of almost no friction: you slide much further."},
+	"thorn": {"name": "BRAMBLES", "trigger": INSTANT, "text": "Drop thorns for 6 s that stop enemies dead and scratch them."},
+	"disco": {"name": "GROOVE", "trigger": INSTANT, "text": "4 s: enemies near you launch off-line."},
+	"draco": {"name": "DRAGON SCALES", "trigger": INSTANT, "text": "3 s: take 40% less damage."},
+	"jester": {"name": "SWITCHEROO", "trigger": INSTANT, "text": "Swap places with the nearest enemy."},
+	"candy": {"name": "BUBBLEGUM", "trigger": INSTANT, "text": "4 s: bounce harder off everything and take 30% less damage."},
+	"shogun": {"name": "IAIDO", "trigger": ARMED, "text": "Next launch: first hit deals +70% damage."},
+	"alien": {"name": "TRACTOR BEAM", "trigger": INSTANT, "text": "Freeze the nearest enemy in place for 1.5 s."},
+	"knight": {"name": "BULWARK", "trigger": INSTANT, "text": "2.5 s: three times heavier. Hits barely move you."},
+	"hive": {"name": "SWARM", "trigger": INSTANT, "text": "A swarm chases the nearest enemy for 5 s, stinging 2.5 per second."},
+	"chilli": {"name": "HOT FEET", "trigger": INSTANT, "text": "5 s: launch faster and stop sooner, so you relaunch quicker."},
+	"wizard": {"name": "REWIND", "trigger": INSTANT, "text": "Jump back to where you were 3 s ago, stopped and ready."},
+	"biker": {"name": "SWERVE", "trigger": FLIGHT, "text": "Tap while moving: swerve straight at the nearest enemy."},
+	"target": {"name": "AIRSTRIKE", "trigger": INSTANT, "text": "Mark the nearest enemy's spot: 1.5 s later it explodes."},
+	"shark": {"name": "FRENZY", "trigger": INSTANT, "text": "5 s: launch faster and deal +30% damage to anyone under half health."},
 }
 
 

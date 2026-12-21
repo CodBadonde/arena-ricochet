@@ -523,6 +523,174 @@ def music_menu() -> np.ndarray:
     return music(100, 8, chords, lead_line, 0.8, [0, 2, 1, 2, 0, 2, 1, 3], False)
 
 
+# --- Ability sounds (D-028) --------------------------------------------------------
+# Own random generator so re-running only these (or only the old ones) gives the
+# same files as a full run.
+ab_rng = np.random.default_rng(28)
+
+
+def ab_noise(dur: float) -> np.ndarray:
+    return ab_rng.uniform(-1, 1, int(dur * SR))
+
+
+def sfx_ab_power() -> np.ndarray:
+    """Every ability: a bright rising power-up whoosh with a punchy hit."""
+    d = 0.55
+    t = t_axis(d)
+    riser = np.zeros(int(d * SR))
+    for mult in (1.0, 1.5, 2.0):
+        riser += saw(exp_sweep_phase(220 * mult, 880 * mult, d)) * (0.5 / mult)
+    riser = lp2(riser, 3500) * adsr(int(d * SR), 0.01, 0.1, 0.7, 0.25)
+    whoosh = highpass_fast(ab_noise(d), 1200) * np.exp(-((t - 0.12) / 0.08) ** 2) * 0.8
+    thump = np.sin(exp_sweep_phase(160, 50, d)) * env_exp(d, 0.08)
+    out = soft_clip(riser * 0.6 + whoosh + thump * 1.1, 1.6)
+    return normalize(fade_out(simple_reverb(out, 0.2, 0.6), 0.05), 0.85)
+
+
+def sfx_ab_charge() -> np.ndarray:
+    """Bull charge: a deep growling roar with stomping rumble."""
+    d = 1.1
+    t = t_axis(d)
+    growl_f = 70 + 25 * np.sin(2 * np.pi * 7 * t)
+    growl = saw(2 * np.pi * np.cumsum(growl_f) / SR) + 0.6 * square(2 * np.pi * np.cumsum(growl_f * 1.01) / SR, 0.3)
+    growl = lp2(growl, 900) * adsr(int(d * SR), 0.03, 0.2, 0.8, 0.4)
+    roar = lp2(ab_noise(d), 1400) * adsr(int(d * SR), 0.05, 0.3, 0.6, 0.4) * 1.2
+    stomps = np.zeros(int(d * SR))
+    for i in range(6):
+        at = int((0.02 + i * 0.16) * SR)
+        s = np.sin(exp_sweep_phase(110, 35, 0.2)) * env_exp(0.2, 0.05)
+        stomps[at:at + len(s)] += s[:len(stomps) - at]
+    out = soft_clip(growl * 0.9 + roar + stomps * 1.3, 2.4)
+    return normalize(fade_out(out, 0.1), 0.9)
+
+
+def sfx_ab_zap() -> np.ndarray:
+    """Electric crackle."""
+    d = 0.5
+    t = t_axis(d)
+    buzz = square(2 * np.pi * np.cumsum(120 + 80 * ab_rng.uniform(0, 1, len(t))) / SR, 0.2)
+    crackle = highpass_fast(ab_noise(d), 2500) * (ab_rng.uniform(0, 1, len(t)) > 0.92)
+    zing = np.sin(exp_sweep_phase(2400, 300, d)) * 0.4
+    out = (lp2(buzz, 3000) * 0.5 + crackle * 1.5 + zing) * env_exp(d, 0.16, 0.002)
+    return normalize(fade_out(soft_clip(out, 1.8), 0.04), 0.85)
+
+
+def sfx_ab_freeze() -> np.ndarray:
+    """Icy crack and a glassy shimmer."""
+    d = 0.9
+    t = t_axis(d)
+    crack = highpass_fast(ab_noise(d), 3000) * env_exp(d, 0.03)
+    shimmer = np.zeros(int(d * SR))
+    for f in (1760, 2217, 2637, 3520, 4186):
+        shimmer += np.sin(2 * np.pi * f * t + 3 * np.sin(2 * np.pi * 6 * t)) * env_exp(d, 0.35, 0.01)
+    out = crack * 1.2 + shimmer * 0.12
+    return normalize(fade_out(simple_reverb(out, 0.35, 0.8), 0.1), 0.8)
+
+
+def sfx_ab_fire() -> np.ndarray:
+    """Fire whoosh and crackle."""
+    d = 0.8
+    t = t_axis(d)
+    roar = lp2(ab_noise(d), 1100) * adsr(int(d * SR), 0.06, 0.2, 0.6, 0.4) * 1.6
+    pops = highpass_fast(ab_noise(d), 2000) * (ab_rng.uniform(0, 1, len(t)) > 0.985) * 2.0
+    swell = np.sin(exp_sweep_phase(90, 180, d)) * env_exp(d, 0.3, 0.05) * 0.6
+    return normalize(fade_out(soft_clip(roar + pops + swell, 1.6), 0.1), 0.85)
+
+
+def sfx_ab_splat() -> np.ndarray:
+    """Gooey splat with bubbles."""
+    d = 0.8
+    splat = lp2(ab_noise(d), 900) * env_exp(d, 0.06, 0.003) * 1.5
+    thud = np.sin(exp_sweep_phase(140, 60, d)) * env_exp(d, 0.07)
+    bubbles = np.zeros(int(d * SR))
+    for _ in range(9):
+        at = int(ab_rng.uniform(0.08, 0.6) * SR)
+        bd = 0.07
+        f0 = ab_rng.uniform(300, 700)
+        b = np.sin(exp_sweep_phase(f0, f0 * 2.2, bd)) * env_exp(bd, 0.025, 0.004)
+        bubbles[at:at + len(b)] += b[:len(bubbles) - at] * 0.5
+    return normalize(fade_out(soft_clip(splat + thud + bubbles, 1.5), 0.08), 0.85)
+
+
+def sfx_ab_boom() -> np.ndarray:
+    """Big explosion."""
+    d = 1.3
+    t = t_axis(d)
+    boom = np.sin(exp_sweep_phase(90, 25, d)) * env_exp(d, 0.3, 0.003)
+    blast = lowpass_fast(ab_noise(d), 1800) * env_exp(d, 0.35, 0.002) * 1.4
+    crack = highpass_fast(ab_noise(d), 2500) * env_exp(d, 0.03)
+    out = soft_clip(boom * 1.6 + blast + crack * 0.7, 2.6)
+    return normalize(fade_out(simple_reverb(out, 0.25, 0.8), 0.2), 0.9)
+
+
+def sfx_ab_warp() -> np.ndarray:
+    """Teleport: a fast phasey up-down sweep."""
+    d = 0.55
+    t = t_axis(d)
+    f = 300 + 1500 * np.sin(np.pi * t / d)
+    ph = 2 * np.pi * np.cumsum(f) / SR
+    tone = (np.sin(ph) + 0.5 * np.sin(ph * 1.5 + 4 * np.sin(2 * np.pi * 30 * t))) * adsr(int(d * SR), 0.01, 0.1, 0.7, 0.2)
+    sparkle = highpass_fast(ab_noise(d), 5000) * env_exp(d, 0.1) * 0.4
+    return normalize(fade_out(simple_reverb(tone * 0.6 + sparkle, 0.3, 0.6), 0.06), 0.8)
+
+
+def sfx_ab_buzz() -> np.ndarray:
+    """Saw blade / swarm buzz."""
+    d = 0.9
+    t = t_axis(d)
+    f = 180 + 40 * np.sin(2 * np.pi * 9 * t)
+    buzz = saw(2 * np.pi * np.cumsum(f) / SR) + saw(2 * np.pi * np.cumsum(f * 1.02) / SR)
+    buzz = lp2(buzz, 2600) * adsr(int(d * SR), 0.02, 0.1, 0.8, 0.3)
+    grind = highpass_fast(ab_noise(d), 3000) * 0.3 * adsr(int(d * SR), 0.02, 0.1, 0.6, 0.3)
+    return normalize(fade_out(soft_clip(buzz * 0.6 + grind, 1.8), 0.08), 0.75)
+
+
+def sfx_ab_heal() -> np.ndarray:
+    """Healing chime: a quick rising arpeggio with sparkle."""
+    notes = [(0.0, 0.35, 784.0), (0.07, 0.35, 988.0), (0.14, 0.35, 1175.0), (0.21, 0.5, 1568.0)]
+    out = np.zeros(int(0.9 * SR))
+    for s, dur, f in notes:
+        n = int(dur * SR)
+        tt = np.arange(n) / SR
+        tone = (np.sin(2 * np.pi * f * tt) + 0.3 * np.sin(4 * np.pi * f * tt)) * np.exp(-tt / 0.15)
+        at = int(s * SR)
+        out[at:at + n] += tone[:len(out) - at]
+    return normalize(fade_out(simple_reverb(out, 0.3, 0.7), 0.1), 0.7)
+
+
+def sfx_ab_magic() -> np.ndarray:
+    """Dark magic shimmer for curses, wells and tricks."""
+    d = 0.9
+    t = t_axis(d)
+    pad = np.zeros(int(d * SR))
+    for f in (220, 261.6, 311.1, 370.0):
+        pad += saw(2 * np.pi * f * t * (1 + 0.004 * np.sin(2 * np.pi * 5 * t)))
+    pad = lp2(pad / 4, 1800) * adsr(int(d * SR), 0.05, 0.2, 0.6, 0.4)
+    down = np.sin(exp_sweep_phase(1200, 200, d)) * env_exp(d, 0.3) * 0.4
+    return normalize(fade_out(simple_reverb(pad + down, 0.35, 0.8), 0.1), 0.8)
+
+
+def sfx_ab_shield() -> np.ndarray:
+    """Metallic clang: shells, scales and armour."""
+    d = 0.9
+    t = t_axis(d)
+    clang = np.zeros(int(d * SR))
+    for f, amp in ((310, 1.0), (787, 0.7), (1213, 0.5), (1907, 0.35), (2730, 0.2)):
+        clang += np.sin(2 * np.pi * f * t) * amp * env_exp(d, 0.3)
+    hit = lp2(ab_noise(d), 3000) * env_exp(d, 0.02)
+    return normalize(fade_out(simple_reverb(soft_clip(clang * 0.4 + hit, 1.4), 0.25, 0.6), 0.1), 0.8)
+
+
+def sfx_ab_wind() -> np.ndarray:
+    """Rushing wind / jet burst."""
+    d = 0.8
+    t = t_axis(d)
+    k = t / d
+    cutoff = 400 + 3000 * np.sin(np.pi * k)
+    rush = lowpass(ab_noise(d), cutoff) * np.sin(np.pi * k) ** 0.7 * 1.6
+    return normalize(fade_out(rush, 0.06), 0.8)
+
+
 SFX = {
     "ui_click": sfx_ui_click,
     "ui_back": sfx_ui_back,
@@ -539,6 +707,19 @@ SFX = {
     "go": sfx_go,
     "victory": sfx_victory,
     "defeat": sfx_defeat,
+    "ab_power": sfx_ab_power,
+    "ab_charge": sfx_ab_charge,
+    "ab_zap": sfx_ab_zap,
+    "ab_freeze": sfx_ab_freeze,
+    "ab_fire": sfx_ab_fire,
+    "ab_splat": sfx_ab_splat,
+    "ab_boom": sfx_ab_boom,
+    "ab_warp": sfx_ab_warp,
+    "ab_buzz": sfx_ab_buzz,
+    "ab_heal": sfx_ab_heal,
+    "ab_magic": sfx_ab_magic,
+    "ab_shield": sfx_ab_shield,
+    "ab_wind": sfx_ab_wind,
 }
 
 MUSIC = {

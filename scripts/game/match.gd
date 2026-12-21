@@ -24,6 +24,7 @@ var _camera: Camera2D
 var _fx: FxLayer
 var _paint_view: PaintView
 var _ability_view: AbilityView
+var _ability_fx: AbilityFx
 var _aim: AimView
 var _joystick: JoystickView
 var _joystick_layer: CanvasLayer
@@ -53,13 +54,22 @@ func _ready() -> void:
 func _build() -> void:
 	layout = ArenaLayout.by_id("random" if attract else GameSettings.arena_id)
 	world = SimWorld.new(layout, GameSettings.tuning)
-	_camera.position = layout.size / 2.0
+	_camera.position = Vector2(layout.size.x / 2.0, layout.bounds.get_center().y)
 	_camera.make_current()
 
 	_content = Node2D.new()
 	add_child(_content)
+	# Backdrop: a darker, enlarged copy of the arena art fills any thin side
+	# strips when the camera shows the full arena height (see _fit_camera).
+	var tex: Texture2D = load(layout.background_path)
+	var backdrop := Sprite2D.new()
+	backdrop.texture = tex
+	backdrop.position = layout.size / 2.0
+	backdrop.scale = layout.size / tex.get_size() * 1.25
+	backdrop.modulate = Color(0.45, 0.45, 0.5)
+	_content.add_child(backdrop)
 	var bg := Sprite2D.new()
-	bg.texture = load(layout.background_path)
+	bg.texture = tex
 	bg.centered = false
 	bg.scale = layout.size / bg.texture.get_size()
 	_content.add_child(bg)
@@ -69,6 +79,11 @@ func _build() -> void:
 	_ability_view = AbilityView.new()
 	_ability_view.world = world
 	_content.add_child(_ability_view)
+	_ability_fx = AbilityFx.new()
+	_ability_fx.world = world
+	_ability_fx.feedback = not attract
+	_ability_fx.punch.connect(_on_ability_punch)
+	_content.add_child(_ability_fx)
 	_tokens = Node2D.new()
 	_content.add_child(_tokens)
 	_aim = AimView.new()
@@ -76,6 +91,7 @@ func _build() -> void:
 	_content.add_child(_aim)
 	_fx = FxLayer.new()
 	_content.add_child(_fx)
+	_ability_fx.fx = _fx
 
 	# Spawn order is shuffled so positions vary between matches
 	var spawn_order: Array = range(layout.spawns.size())
@@ -103,6 +119,7 @@ func _build() -> void:
 			paint_colors[b.id] = CharacterRoster.accent(b.character_id)
 		_paint_view.setup(world.paint, paint_colors)
 
+	_ability_fx.player = player
 	for b: SimBody in world.bodies:
 		var v := TokenView.new()
 		_tokens.add_child(v)
@@ -219,11 +236,15 @@ func _process(delta: float) -> void:
 		_flash.color.a = maxf(0.0, _flash.color.a - delta * 2.5)
 
 
-## Full screen: zoom so the arena covers the whole screen on any aspect ratio.
-## On phones wider than 16:9 a thin strip of the top and bottom wall art is cut off.
+## Fit (D-029, refines D-014): zoom in as far as "cover", but never so far that
+## the playable floor plus `camera_edge_margin` of wall is cut off at the top or
+## bottom. On very wide phones that leaves thin side strips, filled by the backdrop.
 func _fit_camera() -> void:
 	var visible: Vector2 = get_viewport_rect().size
-	var z: float = maxf(visible.x / layout.size.x, visible.y / layout.size.y) * 1.02
+	var cover: float = maxf(visible.x / layout.size.x, visible.y / layout.size.y)
+	var contain: float = minf(visible.x / layout.size.x, visible.y / layout.size.y)
+	var needed: float = layout.bounds.size.y + 2.0 * GameSettings.tuning.camera_edge_margin
+	var z: float = clampf(visible.y / needed, contain, cover)
 	_camera.zoom = Vector2(z, z)
 
 
@@ -337,6 +358,7 @@ func _feedback_on() -> bool:
 
 func _on_launched(body: SimBody) -> void:
 	(views[body.id] as TokenView).on_launched()
+	_ability_fx.on_launched(body)
 	var power: float = body.speed() / maxf(1.0, world.tuning.max_launch_speed)
 	_fx.launch_puff(body.position, body.velocity.normalized(), power, CharacterRoster.accent(body.character_id))
 	if not _feedback_on():
@@ -383,19 +405,23 @@ func _on_impact(a: SimBody, b: SimBody, point: Vector2, speed: float, dmg_a: flo
 
 
 func _on_ability_used(body: SimBody) -> void:
-	var accent: Color = CharacterRoster.accent(body.character_id)
-	_fx.ring(body.position, accent, body.radius, body.radius + 70.0, 0.35, 8.0)
 	(views[body.id] as TokenView).on_ability()
-	if not _feedback_on():
-		return
-	var mine: bool = body == player
-	Sound.play_varied("bumper", 0.7 if mine else 0.35, 1.35, 0.05)
-	if mine:
-		Haptics.pulse(30, 0.6)
+	_ability_fx.on_used(body)
+	if body == player and _feedback_on():
+		# Your own ability: a beat of freeze-frame and a flash of its colour
+		_hitstop = maxf(_hitstop, 0.07)
+		if _flash != null:
+			_flash.color = Color(AbilityFx.style(body.character_id)["a"], 0.32)
+
+
+func _on_ability_punch(trauma: float, zoom: float) -> void:
+	_trauma = minf(1.0, _trauma + trauma)
+	_zoom_punch = maxf(_zoom_punch, zoom)
 
 
 func _on_ability_effect(kind: String, source: SimBody, target: SimBody, point: Vector2) -> void:
 	var t: AbilityTuning = world.tuning.abilities
+	_ability_fx.on_effect(kind, source, target, point)
 	var accent: Color = CharacterRoster.accent(source.character_id)
 	match kind:
 		"boom":
@@ -444,6 +470,31 @@ func _on_ability_effect(kind: String, source: SimBody, target: SimBody, point: V
 		"attract":
 			if target != null:
 				_fx.lightning(source.position, target.position, accent)
+		"swap":
+			if target != null:
+				_fx.ring(point, accent, 10.0, 80.0, 0.35, 8.0)
+				_fx.ring(source.position, accent, 10.0, 80.0, 0.35, 8.0)
+				_fx.lightning(source.position, target.position, accent)
+		"beam":
+			if target != null:
+				_fx.lightning(source.position, target.position, Color(0.4, 1.0, 0.6))
+				_fx.ring(target.position, Color(0.4, 1.0, 0.6), target.radius + 40.0, target.radius, 0.5, 8.0)
+		"rewind":
+			_fx.ring(point, accent, source.radius + 30.0, 10.0, 0.4, 6.0)
+			_fx.ring(source.position, accent, 10.0, source.radius + 50.0, 0.4, 8.0)
+		"swerve":
+			_fx.launch_puff(source.position, source.velocity.normalized(), 0.8, accent)
+		"strike":
+			_fx.flash(point, t.strike_radius, Color(1.0, 0.5, 0.2), 0.35)
+			_fx.ring(point, Color(1.0, 0.4, 0.2), 20.0, t.strike_radius + 40.0, 0.4, 14.0)
+			_trauma = minf(1.0, _trauma + 0.35)
+			if _feedback_on():
+				Sound.play_varied("hit_heavy", 0.9, 0.7, 0.05)
+		"curse":
+			if target != null:
+				_fx.ring(target.position, Color(0.6, 0.25, 0.9), target.radius, target.radius + 50.0, 0.4, 8.0)
+		"bloodbite":
+			_fx.ring(source.position, Color(0.9, 0.1, 0.15), source.radius, source.radius + 40.0, 0.3, 6.0)
 
 
 func _damage_popup(body: SimBody, amount: float) -> void:

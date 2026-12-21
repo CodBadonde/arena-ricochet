@@ -1,12 +1,27 @@
 class_name CharacterSelect
 extends Control
-## Pick one of the 18 characters and the match options. Left: the roster and
-## match options. Right: a stat card for the picked character and START.
-## Locked characters (docs/ECONOMY.md) show their price or level; picking one
-## turns START into an UNLOCK button. Free-trial characters can be played.
+## Step 2 of the match setup (MatchSetup): pick a fighter. Left: the scrolling
+## roster with a chunky scroll bar. Right: a stat card and NEXT.
+## Locked characters (docs/ECONOMY.md) are greyed out and show their price or
+## level; picking one turns NEXT into an UNLOCK button. Free-trial characters
+## can be played.
 
+## The player confirmed a playable fighter.
 signal start_requested
-signal back_requested
+
+const COLUMNS: int = 6
+const TILE_SIZE: Vector2 = Vector2(168, 186)
+const SCROLLBAR_WIDTH: int = 34
+## Finger travel (px) after which a touch on a tile counts as a scroll, not a pick.
+const TAP_SLOP: float = 18.0
+const GREY_SHADER: String = """
+shader_type canvas_item;
+void fragment() {
+	vec4 c = texture(TEXTURE, UV) * COLOR;
+	float g = dot(c.rgb, vec3(0.3, 0.59, 0.11));
+	COLOR = vec4(mix(vec3(g), c.rgb, 0.2) * 0.8, c.a);
+}
+"""
 
 var _tiles: Dictionary = {}  # id -> Button
 var _card: PanelContainer
@@ -14,13 +29,10 @@ var _preview: TokenPreview
 var _name_label: Label
 var _tagline: Label
 var _ability_name: Label
+var _grid_scroll: ScrollContainer
 var _ability_text: Label
 var _bars: Array[StatBar] = []
 var _record_values: Dictionary = {}  # field -> Label
-var _count_label: Label
-var _level_buttons: Array[Button] = []
-var _arena_buttons: Array[Button] = []
-var _paint_buttons: Array[Button] = []
 var _start: Button
 var _picked: String = ""
 var _badges: Dictionary = {}  # id -> Label
@@ -28,125 +40,95 @@ var _rarity_label: Label
 var _mastery_label: Label
 var _mastery_bar: ProgressBar
 var _lock_note: Label
+var _grey: ShaderMaterial
+var _scroll_at_press: float = 0.0
 
 
 func _ready() -> void:
 	UiKit.full_rect(self)
-	theme = UiKit.theme()
-	var bg := TextureRect.new()
-	bg.texture = load(ArenaLayout.arena_03().background_path)
-	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	UiKit.full_rect(bg)
-	add_child(bg)
-	add_child(UiKit.dim_layer(0.82))
-	var shade := TextureRect.new()
-	shade.texture = UiKit.gradient_texture([Color(UiKit.BG, 0.0), Color(UiKit.BG, 0.9)], [0.4, 1.0])
-	shade.stretch_mode = TextureRect.STRETCH_SCALE
-	shade.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	UiKit.full_rect(shade)
-	add_child(shade)
-
-	var margin := MarginContainer.new()
-	UiKit.full_rect(margin)
-	for side: String in ["left", "right"]:
-		margin.add_theme_constant_override("margin_" + side, 50)
-	for side: String in ["top", "bottom"]:
-		margin.add_theme_constant_override("margin_" + side, 30)
-	add_child(margin)
-
-	var main := VBoxContainer.new()
-	main.add_theme_constant_override("separation", 20)
-	margin.add_child(main)
-
-	var header := HBoxContainer.new()
-	var back: Button = UiKit.with_sound(UiKit.button("BACK", func() -> void: back_requested.emit(), 200), "ui_back")
-	header.add_child(back)
-	var title := UiKit.label("CHOOSE YOUR FIGHTER", 58, UiKit.ACCENT, 14)
-	title.add_theme_color_override("font_outline_color", Color("2a1300"))
-	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	header.add_child(title)
-	header.add_child(WalletBar.new(true))
-	main.add_child(header)
-
 	var body := HBoxContainer.new()
-	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	UiKit.full_rect(body)
 	body.add_theme_constant_override("separation", 34)
-	main.add_child(body)
+	add_child(body)
 
-	# Left: roster grid and match options
-	var left := VBoxContainer.new()
-	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	left.alignment = BoxContainer.ALIGNMENT_CENTER
-	left.add_theme_constant_override("separation", 26)
-	body.add_child(left)
-
+	# Left: the roster. Four rows show at once; swipe anywhere (tiles included)
+	# or drag the scroll bar on the right for the rest.
 	var grid := GridContainer.new()
-	grid.columns = 6
+	grid.columns = COLUMNS
 	grid.add_theme_constant_override("h_separation", 14)
-	grid.add_theme_constant_override("v_separation", 14)
-	grid.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	grid.add_theme_constant_override("v_separation", 22)
 	var group := ButtonGroup.new()
 	var i: int = 0
 	for entry: Dictionary in CharacterRoster.CHARACTERS:
 		var tile: Button = _make_tile(entry, group)
 		grid.add_child(tile)
 		_tiles[entry["id"]] = tile
-		UiKit.animate_in(tile, 0.05 + 0.025 * i, Vector2(0, 30), 0.35)
+		if i < 24:
+			UiKit.animate_in(tile, 0.05 + 0.02 * i, Vector2(0, 30), 0.35)
 		i += 1
-	left.add_child(grid)
+	# Room above the first row so the FREE THIS WEEK / price badges aren't clipped
+	var pad := MarginContainer.new()
+	pad.add_theme_constant_override("margin_top", 20)
+	pad.add_theme_constant_override("margin_bottom", 10)
+	pad.add_theme_constant_override("margin_left", 6)
+	pad.add_theme_constant_override("margin_right", 22)
+	pad.add_child(grid)
+	_grid_scroll = ScrollContainer.new()
+	_grid_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_grid_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_ALWAYS
+	_grid_scroll.custom_minimum_size.x = COLUMNS * TILE_SIZE.x + (COLUMNS - 1) * 14 + 28 + SCROLLBAR_WIDTH
+	_grid_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_grid_scroll.add_child(pad)
+	_style_scrollbar(_grid_scroll.get_v_scroll_bar())
+	body.add_child(_grid_scroll)
 
-	var options := GridContainer.new()
-	options.columns = 2
-	options.add_theme_constant_override("h_separation", 40)
-	options.add_theme_constant_override("v_separation", 16)
-	options.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	options.add_child(_option_group("OPPONENTS", _count_controls()))
-	_level_buttons = _choice_buttons(BotBrain.LEVELS.map(func(l: Dictionary) -> String: return String(l["name"]).to_upper()), _set_level)
-	options.add_child(_option_group("AI SKILL", _level_buttons))
-	var arena_names: Array = ArenaLayout.ARENAS.map(func(a: Dictionary) -> String: return String(a["short"]))
-	arena_names.append("RANDOM")
-	_arena_buttons = _choice_buttons(arena_names, _set_arena)
-	options.add_child(_option_group("ARENA", _arena_buttons, 3))
-	_paint_buttons = _choice_buttons(["OFF", "PAINT", "CAPTURE"], _set_paint)
-	options.add_child(_option_group("FLOOR PAINT", _paint_buttons))
-	left.add_child(options)
-	UiKit.animate_in(options, 0.4, Vector2(0, 40))
-
-	# Right: stat card and START
+	# Right: stat card and NEXT
 	var right := VBoxContainer.new()
-	right.custom_minimum_size.x = 620
+	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	right.alignment = BoxContainer.ALIGNMENT_CENTER
-	right.add_theme_constant_override("separation", 22)
+	right.add_theme_constant_override("separation", 18)
 	body.add_child(right)
 	_card = PanelContainer.new()
 	_card.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	right.add_child(_card)
 	_card.add_child(_build_card())
-	_start = UiKit.primary_button("START", _on_start, 620)
+	_start = UiKit.primary_button("NEXT", _on_start, 560)
 	right.add_child(_start)
 	UiKit.animate_in(right, 0.15, Vector2(100, 0), 0.5)
 
 	_select(GameSettings.player_character, false)
-	_change_count(0)
-	_level_buttons[clampi(GameSettings.tuning.bot_difficulty, 0, 2)].button_pressed = true
-	var arena_index: int = ArenaLayout.ARENAS.size()
-	for a: int in ArenaLayout.ARENAS.size():
-		if ArenaLayout.ARENAS[a]["id"] == GameSettings.arena_id:
-			arena_index = a
-	_arena_buttons[arena_index].button_pressed = true
-	_paint_buttons[clampi(GameSettings.paint_mode, 0, 2)].button_pressed = true
+
+
+## A chunky, easy-to-grab scroll bar so it's obvious the list scrolls.
+func _style_scrollbar(bar: VScrollBar) -> void:
+	bar.custom_minimum_size.x = SCROLLBAR_WIDTH
+	var track: StyleBoxFlat = UiKit.box(Color(UiKit.BG, 0.85), SCROLLBAR_WIDTH / 2, Color(UiKit.ACCENT, 0.25), 2)
+	track.content_margin_left = 6
+	track.content_margin_right = 6
+	bar.add_theme_stylebox_override("scroll", track)
+	bar.add_theme_stylebox_override("scroll_focus", track)
+	var states: Dictionary = {
+		"grabber": UiKit.ACCENT,
+		"grabber_highlight": UiKit.ACCENT.lightened(0.2),
+		"grabber_pressed": UiKit.ACCENT.lightened(0.35),
+	}
+	for key: String in states:
+		var g: StyleBoxFlat = UiKit.box(states[key], (SCROLLBAR_WIDTH - 12) / 2, Color(1, 1, 1, 0.5), 2)
+		g.content_margin_top = 40  # keeps the grabber tall enough to see and grab
+		bar.add_theme_stylebox_override(key, g)
 
 
 func _make_tile(entry: Dictionary, group: ButtonGroup) -> Button:
 	var id: String = entry["id"]
 	var col: Color = entry["color"]
 	var tile := Button.new()
+	_tiles[id] = tile
 	tile.toggle_mode = true
 	tile.button_group = group
-	tile.custom_minimum_size = Vector2(168, 186)
+	tile.custom_minimum_size = TILE_SIZE
+	# PASS lets a swipe that starts on a tile also reach the scroll list
+	tile.mouse_filter = Control.MOUSE_FILTER_PASS
+	tile.action_mode = BaseButton.ACTION_MODE_BUTTON_RELEASE
 	tile.icon = CharacterRoster.texture(id)
 	tile.expand_icon = true
 	tile.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -173,38 +155,58 @@ func _make_tile(entry: Dictionary, group: ButtonGroup) -> Button:
 	picked.shadow_size = 18
 	tile.add_theme_stylebox_override("pressed", picked)
 	tile.add_theme_stylebox_override("hover_pressed", picked)
-	tile.pressed.connect(_select.bind(id, true))
-	var badge := UiKit.label("", 20, UiKit.TEXT, 6)
+	tile.button_down.connect(func() -> void: _scroll_at_press = _grid_scroll.scroll_vertical)
+	tile.pressed.connect(_on_tile_pressed.bind(id))
+	var badge := UiKit.label("", 19, UiKit.TEXT, 5)
 	badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	badge.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	UiKit.place(badge, Vector2(0.5, 0.0), Vector2(-80, -12), Vector2(160, 30))
+	UiKit.place(badge, Vector2(0.5, 0.0), Vector2(-82, -16), Vector2(164, 32))
 	tile.add_child(badge)
 	_badges[id] = badge
 	_update_tile(id)
 	return tile
 
 
-## Locked tiles are dimmed and show how to get them.
+## A swipe that started on a tile scrolls the list; only a tap picks.
+func _on_tile_pressed(id: String) -> void:
+	if absf(_grid_scroll.scroll_vertical - _scroll_at_press) > TAP_SLOP:
+		(_tiles[_picked] as Button).button_pressed = true
+		return
+	_select(id, true)
+
+
+## Locked tiles are greyed out and keep a coloured badge saying how to get them.
 func _update_tile(id: String) -> void:
 	var p: PlayerProgress = PlayerProfile.data
 	var tile: Button = _tiles.get(id, null)
 	var badge: Label = _badges[id]
 	badge.visible = true
+	var col: Color = UiKit.TEXT
 	if p.is_owned(id):
 		badge.visible = false
 	elif p.is_trial(id):
 		badge.text = "FREE THIS WEEK"
-		badge.add_theme_color_override("font_color", UiKit.GOOD)
+		col = UiKit.GOOD
 	elif EconomyCatalog.road_level(id) > 0:
 		badge.text = "LEVEL %d" % EconomyCatalog.road_level(id)
-		badge.add_theme_color_override("font_color", UiKit.ACCENT_2)
+		col = UiKit.ACCENT_2
 	else:
-		badge.text = UiKit.thousands(EconomyCatalog.price(id))
-		badge.add_theme_color_override("font_color", UiKit.COIN)
+		badge.text = UiKit.thousands(EconomyCatalog.price(id)) + " COINS"
+		col = UiKit.COIN
+	badge.add_theme_color_override("font_color", col)
+	badge.add_theme_font_size_override("font_size", 19 if badge.text.length() <= 12 else 16)
+	badge.add_theme_stylebox_override("normal", UiKit.box(Color(UiKit.BG, 0.92), 16, Color(col, 0.8), 2))
 	if tile != null:
-		var dim: Color = Color(1, 1, 1) if p.can_play(id) else Color(0.42, 0.42, 0.48)
-		for key: String in ["icon_normal_color", "icon_hover_color", "icon_pressed_color", "icon_hover_pressed_color", "icon_focus_color"]:
-			tile.add_theme_color_override(key, dim)
+		if p.can_play(id):
+			tile.material = null
+		else:
+			if _grey == null:
+				var sh := Shader.new()
+				sh.code = GREY_SHADER
+				_grey = ShaderMaterial.new()
+				_grey.shader = sh
+			tile.material = _grey
 
 
 func _build_card() -> Control:
@@ -270,70 +272,13 @@ func _build_card() -> Control:
 	return box
 
 
-## `columns` > 0 wraps the controls into a grid (for long choice lists like arenas).
-func _option_group(title: String, controls: Array, columns: int = 0) -> Control:
-	var group := VBoxContainer.new()
-	group.add_theme_constant_override("separation", 6)
-	var l := UiKit.label(title, 22, UiKit.TEXT_DIM)
-	group.add_child(l)
-	var row: Container
-	if columns > 0:
-		var grid := GridContainer.new()
-		grid.columns = columns
-		grid.add_theme_constant_override("h_separation", 10)
-		grid.add_theme_constant_override("v_separation", 10)
-		row = grid
-	else:
-		row = HBoxContainer.new()
-		row.add_theme_constant_override("separation", 10)
-	for c: Control in controls:
-		row.add_child(c)
-	group.add_child(row)
-	return group
-
-
-func _count_controls() -> Array:
-	_count_label = UiKit.label("", 46)
-	_count_label.custom_minimum_size = Vector2(110, 0)
-	_count_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_count_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	var minus: Button = UiKit.button("-", _change_count.bind(-1), 120)
-	var plus: Button = UiKit.button("+", _change_count.bind(1), 120)
-	minus.custom_minimum_size.y = 72
-	plus.custom_minimum_size.y = 72
-	return [minus, _count_label, plus]
-
-
-func _choice_buttons(labels: Array, on_pick: Callable) -> Array[Button]:
-	var group := ButtonGroup.new()
-	var out: Array[Button] = []
-	for i: int in labels.size():
-		var b := Button.new()
-		b.text = labels[i]
-		b.toggle_mode = true
-		b.button_group = group
-		b.custom_minimum_size = Vector2(150, 72)
-		b.add_theme_font_size_override("font_size", 24)
-		b.pressed.connect(on_pick.bind(i))
-		out.append(b)
-	return out
-
-
-func _set_arena(i: int) -> void:
-	GameSettings.arena_id = ArenaLayout.ARENAS[i]["id"] if i < ArenaLayout.ARENAS.size() else "random"
-
-
-## OFF: no paint. PAINT: trails paint the floor, % shown, knockouts still decide.
-## CAPTURE: timed match, the survivor with the most floor wins (D-012).
-func _set_paint(i: int) -> void:
-	GameSettings.paint_mode = i
-
-
 func _select(id: String, animate: bool = true) -> void:
 	_picked = id
 	if PlayerProfile.data.can_play(id):
 		GameSettings.player_character = id
 	(_tiles[id] as Button).button_pressed = true
+	if _grid_scroll != null:
+		_grid_scroll.ensure_control_visible.call_deferred(_tiles[id])
 	_update_start()
 	var rarity: String = EconomyCatalog.rarity(id)
 	_rarity_label.text = rarity + ("  •  FREE THIS WEEK" if PlayerProfile.data.is_trial(id) else "")
@@ -368,22 +313,13 @@ func _select(id: String, animate: bool = true) -> void:
 		tw.tween_property(_name_label, "scale", Vector2.ONE, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
-func _change_count(delta: int) -> void:
-	GameSettings.opponent_count = clampi(GameSettings.opponent_count + delta, 1, 7)
-	_count_label.text = str(GameSettings.opponent_count)
-
-
-func _set_level(i: int) -> void:
-	GameSettings.tuning.bot_difficulty = i
-
-
-## START for playable characters; otherwise UNLOCK (Coins) or how to get it.
+## NEXT for playable characters; otherwise UNLOCK (Coins) or how to get it.
 func _update_start() -> void:
 	var p: PlayerProgress = PlayerProfile.data
 	var id: String = _picked
 	_start.disabled = false
 	if p.can_play(id):
-		_start.text = "START"
+		_start.text = "NEXT"
 	elif EconomyCatalog.price(id) > 0:
 		var cost: int = EconomyCatalog.price(id)
 		if p.coins >= cost:
@@ -394,7 +330,7 @@ func _update_start() -> void:
 	else:
 		_start.text = "UNLOCKS AT LEVEL %d" % EconomyCatalog.road_level(id)
 		_start.disabled = true
-	_start.add_theme_font_size_override("font_size", 46 if _start.text == "START" else 34)
+	_start.add_theme_font_size_override("font_size", 46 if _start.text == "NEXT" else 34)
 
 
 func _on_start() -> void:

@@ -9,10 +9,14 @@ const TRAIL_SPACING: float = 40.0
 
 var world: SimWorld
 ## Each zone: {"kind": String, "pos": Vector2, "radius": float, "time": float,
-## "life": float, "owner": int, "dir": Vector2}. kind is fire, acid, well, cloud or current.
+## "life": float, "owner": int, "dir": Vector2, "target": int}. kind is fire, acid,
+## leak (Toxic's waste puddles), well, cloud, current, bramble, swarm (chases "target") or strike (explodes when time runs out).
 var zones: Array[Dictionary] = []
 
 var _trail_from: Dictionary = {}  # body id -> last trail drop position
+var _trail_clock: float = 0.0
+## Wizard keeps this many positions, one every TRAIL_STEP seconds.
+const TRAIL_STEP: float = 0.1
 
 
 func _init(p_world: SimWorld) -> void:
@@ -58,6 +62,8 @@ func use(body: SimBody) -> bool:
 			body.shell_time = t.spike_time
 		"toxic":
 			_add_zone("acid", body.position, t.acid_radius, t.acid_time, body)
+			body.leak_time = t.leak_time
+			_trail_from[body.id] = body.position
 		"robo":
 			body.repair_left = t.repair_amount
 		"boom":
@@ -89,6 +95,60 @@ func use(body: SimBody) -> bool:
 			var cast: Dictionary = world.cast_circle(from, body.velocity, t.blink_distance, body.radius, body, false)
 			body.position = cast["point"]
 			world.ability_effect.emit("blink", body, null, from)
+		"storm":
+			body.glide_time = t.tailwind_time
+		"thorn":
+			_add_zone("bramble", body.position, t.bramble_radius, t.bramble_time, body)
+		"disco":
+			body.groove_time = t.groove_time
+		"draco":
+			body.scales_time = t.scales_time
+		"jester":
+			var other: SimBody = _nearest_enemy(body, body.position, t.swap_range, null)
+			if other != null:
+				var here: Vector2 = body.position
+				body.position = other.position
+				other.position = here
+				world.ability_effect.emit("swap", body, other, here)
+		"candy":
+			body.gum_time = t.gum_time
+		"alien":
+			var held: SimBody = _nearest_enemy(body, body.position, t.beam_range, null)
+			if held != null:
+				held.velocity = Vector2.ZERO
+				held.stun_time = maxf(held.stun_time, t.beam_time)
+			world.ability_effect.emit("beam", body, held, body.position)
+		"knight":
+			if body.bulwark_time <= 0.0:
+				body.base_mass = body.mass
+				body.mass = body.base_mass * t.bulwark_mass
+			body.bulwark_time = t.bulwark_time
+		"hive":
+			var prey: SimBody = _nearest_enemy(body, body.position, 99999.0, null)
+			var swarm: Dictionary = _add_zone("swarm", body.position, t.swarm_radius, t.swarm_time, body)
+			swarm["target"] = prey.id if prey != null else -1
+		"chilli":
+			body.hot_time = t.hot_time
+		"wizard":
+			var from2: Vector2 = body.position
+			if not body.trail.is_empty():
+				body.position = body.trail[0]
+			body.velocity = Vector2.ZERO
+			body.at_rest = true
+			body.flight_effect = false
+			body.trail.clear()
+			world.ability_effect.emit("rewind", body, null, from2)
+		"biker":
+			var mark: SimBody = _nearest_enemy(body, body.position, t.swerve_range, null, true)
+			if mark != null:
+				body.velocity = (mark.position - body.position).normalized() * body.velocity.length()
+			world.ability_effect.emit("swerve", body, mark, body.position)
+		"target":
+			var aim: SimBody = _nearest_enemy(body, body.position, t.strike_range, null, true)
+			if aim != null:
+				_add_zone("strike", aim.position, t.strike_radius, t.strike_fuse, body)
+		"shark":
+			body.frenzy_time = t.frenzy_time
 		_:
 			# Armed abilities: the next launch carries the effect
 			body.armed = true
@@ -105,9 +165,18 @@ func on_launch(body: SimBody) -> void:
 		_trail_from[body.id] = body.position
 		if body.character_id == "shadow":
 			body.vanish_time = _t().vanish_time
+		elif body.character_id == "steam":
+			body.velocity *= _t().overpressure_boost
+			world.ability_effect.emit("overpressure", body, null, body.position)
 
 
 func on_moved(body: SimBody) -> void:
+	if body.leak_time > 0.0:
+		var from: Vector2 = _trail_from.get(body.id, body.position)
+		if body.position.distance_to(from) >= TRAIL_SPACING * 1.6:
+			_trail_from[body.id] = body.position
+			_add_zone("leak", body.position, _t().leak_radius, _t().leak_life, body)
+		return
 	if not body.flight_effect or not (body.character_id == "blaze" or body.character_id == "tide"):
 		return
 	var last: Vector2 = _trail_from.get(body.id, body.position)
@@ -153,8 +222,15 @@ func on_contact(x: SimBody, y: SimBody, vx: Vector2, vy: Vector2, n: Vector2) ->
 			y.slam_time = t.slam_window
 			y.slam_by = x.id
 			world.ability_effect.emit("slam", x, y, y.position)
-		"shadow":
-			pass  # the bonus is applied in hit_bonus; the hit reveals Shadow
+		"pharaoh":
+			y.curse_time = t.curse_time
+			world.ability_effect.emit("curse", x, y, y.position)
+		"shadow", "shogun":
+			# Bonus damage is in hit_bonus; the signal is only for presentation
+			if x.character_id == "shogun" or x.vanish_time > 0.0:
+				world.ability_effect.emit("iaido" if x.character_id == "shogun" else "ambush", x, y, x.position + n * x.radius)
+		"fang":
+			pass  # heal in on_damage_exchanged; the hit spends it
 		_:
 			return  # trails and wells are not spent by a hit
 	x.flight_effect = false
@@ -171,16 +247,66 @@ func on_static_hit(body: SimBody, point: Vector2) -> void:
 			world.ability_effect.emit("slam_wall", champ, body, point)
 
 
-## Extra damage multiplier for hits landed by `attacker` (Shadow's first hit from Vanish).
-func hit_bonus(attacker: SimBody) -> float:
-	if attacker.character_id == "shadow" and attacker.flight_effect and attacker.vanish_time > 0.0:
-		return 1.0 + _t().vanish_bonus
-	return 1.0
+## Damage multiplier for a hit `attacker` lands on `victim`.
+func hit_bonus(attacker: SimBody, victim: SimBody) -> float:
+	var t: AbilityTuning = _t()
+	var m: float = 1.0
+	if attacker.flight_effect and not attacker.at_rest:
+		if attacker.character_id == "shadow" and attacker.vanish_time > 0.0:
+			m *= 1.0 + t.vanish_bonus
+		elif attacker.character_id == "shogun":
+			m *= 1.0 + t.iaido_bonus
+	if attacker.frenzy_time > 0.0 and victim.health_ratio() < t.frenzy_threshold:
+		m *= 1.0 + t.frenzy_bonus
+	if attacker.curse_time > 0.0:
+		m *= t.curse_mult
+	return m
+
+
+## Damage multiplier for anything `victim` takes (Dragon Scales, Bubblegum).
+func taken_mult(victim: SimBody) -> float:
+	var m: float = 1.0
+	if victim.scales_time > 0.0:
+		m *= _t().scales_mult
+	if victim.gum_time > 0.0:
+		m *= _t().gum_mult
+	return m
+
+
+## Extra bounciness (Bubblegum).
+func bounce_bonus(body: SimBody) -> float:
+	return _t().gum_bounce if body.gum_time > 0.0 else 0.0
+
+
+## Stop threshold multiplier (Hot Feet stops sooner).
+func stop_mult(body: SimBody) -> float:
+	return _t().hot_stop if body.hot_time > 0.0 else 1.0
+
+
+## Disco's Groove bends launches made near a grooving Disco.
+func bend_launch(body: SimBody, dir: Vector2) -> Vector2:
+	if not enabled():
+		return dir
+	var t: AbilityTuning = _t()
+	for other: SimBody in world.bodies:
+		if other != body and other.alive and other.groove_time > 0.0 \
+				and other.position.distance_to(body.position) < t.groove_radius + body.radius:
+			return dir.rotated(deg_to_rad(world.rng.randf_range(-t.groove_bend, t.groove_bend)))
+	return dir
 
 
 func on_damage_exchanged(a: SimBody, b: SimBody, dmg_a: float, dmg_b: float, point: Vector2) -> void:
 	_reflect(a, b, dmg_a, point)
 	_reflect(b, a, dmg_b, point)
+	_bloodbite(a, dmg_b)
+	_bloodbite(b, dmg_a)
+
+
+## Fang heals from the first hit of an armed launch.
+func _bloodbite(fang: SimBody, dealt: float) -> void:
+	if fang.character_id == "fang" and fang.flight_effect and not fang.at_rest and dealt > 0.0:
+		fang.health = minf(fang.max_health, fang.health + dealt * _t().bloodbite_heal)
+		world.ability_effect.emit("bloodbite", fang, null, fang.position)
 
 
 ## Spike Shell: `spiky` took `amount` from `hitter`; part of it goes back.
@@ -206,16 +332,31 @@ func grip_mult(body: SimBody) -> float:
 	var g: float = 1.0
 	if body.freeze_time > 0.0:
 		g *= _t().freeze_grip
+	if body.glide_time > 0.0:
+		g *= _t().tailwind_grip
+	var acid: bool = false
+	var bramble: bool = false
 	for z: Dictionary in zones:
-		if z["kind"] == "acid" and z["owner"] != body.id and _inside(body, z):
+		if z["owner"] == body.id or not _inside(body, z):
+			continue
+		if (z["kind"] == "acid" or z["kind"] == "leak") and not acid:
 			g *= _t().acid_grip
-			break
+			acid = true
+		elif z["kind"] == "bramble" and not bramble:
+			g *= _t().bramble_grip
+			bramble = true
 	return g
 
 
-## Launch power multiplier (Spore's cloud weakens enemies inside it).
+## Launch power multiplier (Spore's cloud weakens enemies inside it; Hot Feet and Frenzy boost).
 func launch_power_mult(body: SimBody) -> float:
-	return _t().cloud_power if in_enemy_zone(body, "cloud") else 1.0
+	var t: AbilityTuning = _t()
+	var m: float = t.cloud_power if in_enemy_zone(body, "cloud") else 1.0
+	if body.hot_time > 0.0:
+		m *= t.hot_launch
+	if body.frenzy_time > 0.0:
+		m *= t.frenzy_launch
+	return m
 
 
 func in_enemy_zone(body: SimBody, kind: String) -> bool:
@@ -231,6 +372,10 @@ func in_enemy_zone(body: SimBody, kind: String) -> bool:
 
 func step(dt: float) -> void:
 	var t: AbilityTuning = _t()
+	_trail_clock += dt
+	var record: bool = _trail_clock >= TRAIL_STEP
+	if record:
+		_trail_clock = 0.0
 	for body: SimBody in world.bodies:
 		if not body.alive:
 			continue
@@ -241,6 +386,23 @@ func step(dt: float) -> void:
 		body.stun_time = maxf(0.0, body.stun_time - dt)
 		body.freeze_time = maxf(0.0, body.freeze_time - dt)
 		body.slam_time = maxf(0.0, body.slam_time - dt)
+		body.curse_time = maxf(0.0, body.curse_time - dt)
+		body.glide_time = maxf(0.0, body.glide_time - dt)
+		body.groove_time = maxf(0.0, body.groove_time - dt)
+		body.scales_time = maxf(0.0, body.scales_time - dt)
+		body.gum_time = maxf(0.0, body.gum_time - dt)
+		body.hot_time = maxf(0.0, body.hot_time - dt)
+		body.frenzy_time = maxf(0.0, body.frenzy_time - dt)
+		body.leak_time = maxf(0.0, body.leak_time - dt)
+		if body.bulwark_time > 0.0:
+			body.bulwark_time -= dt
+			if body.bulwark_time <= 0.0:
+				body.bulwark_time = 0.0
+				body.mass = body.base_mass
+		if record and body.character_id == "wizard":
+			body.trail.append(body.position)
+			while body.trail.size() > int(t.rewind_seconds / TRAIL_STEP):
+				body.trail.remove_at(0)
 		if body.repair_left > 0.0:
 			var heal: float = minf(body.repair_left, t.repair_amount / t.repair_time * dt)
 			body.repair_left -= heal
@@ -261,13 +423,22 @@ func step(dt: float) -> void:
 
 func _step_zones(dt: float) -> void:
 	var t: AbilityTuning = _t()
+	var leaked: Dictionary = {}  # body id -> true once a leak puddle hurt it this step
 	for i: int in range(zones.size() - 1, -1, -1):
 		var z: Dictionary = zones[i]
 		z["time"] = float(z["time"]) - dt
+		var owner: SimBody = world.get_body(z["owner"])
 		if z["time"] <= 0.0:
 			zones.remove_at(i)
+			if z["kind"] == "strike" and owner != null:
+				_blast_at(z["pos"], owner, t.strike_radius, t.strike_push, t.strike_damage, 0.0)
+				world.ability_effect.emit("strike", owner, null, z["pos"])
 			continue
-		var owner: SimBody = world.get_body(z["owner"])
+		if z["kind"] == "swarm":
+			_move_swarm(z, owner, dt)
+			continue
+		if z["kind"] == "strike":
+			continue
 		for body: SimBody in world.bodies:
 			if not body.alive or not _inside(body, z):
 				continue
@@ -280,6 +451,10 @@ func _step_zones(dt: float) -> void:
 				"acid":
 					if not mine:
 						world.deal_ability_damage(body, owner, t.acid_dps * dt)
+				"leak":
+					if not mine and not leaked.has(body.id):
+						leaked[body.id] = true
+						world.deal_ability_damage(body, owner, t.leak_dps * dt)
 				"cloud":
 					if mine:
 						body.health = minf(body.max_health, body.health + t.cloud_heal * dt)
@@ -289,13 +464,16 @@ func _step_zones(dt: float) -> void:
 				"current":
 					if not mine:
 						_push_along(body, z["dir"], t.current_push, t.current_drift, dt)
+				"bramble":
+					if not mine:
+						world.deal_ability_damage(body, owner, t.bramble_dps * dt)
 
 
 # --- Helpers ----------------------------------------------------------------------------
 
 func _add_zone(kind: String, pos: Vector2, radius: float, life: float, owner: SimBody) -> Dictionary:
 	var z: Dictionary = {"kind": kind, "pos": pos, "radius": radius, "time": life, "life": life,
-		"owner": owner.id, "dir": Vector2.ZERO}
+		"owner": owner.id, "dir": Vector2.ZERO, "target": -1}
 	zones.append(z)
 	return z
 
@@ -322,12 +500,33 @@ func _push_along(body: SimBody, dir: Vector2, accel: float, drift: float, dt: fl
 		body.velocity += dir * accel * dt
 
 
+## Hive's swarm chases its target (or the next nearest enemy) and stings on contact.
+func _move_swarm(z: Dictionary, owner: SimBody, dt: float) -> void:
+	var t: AbilityTuning = _t()
+	var prey: SimBody = world.get_body(z["target"])
+	if prey == null or not prey.alive:
+		prey = _nearest_enemy(owner, z["pos"], 99999.0, null) if owner != null else null
+		z["target"] = prey.id if prey != null else -1
+	if prey == null:
+		return
+	var to: Vector2 = prey.position - Vector2(z["pos"])
+	var step_len: float = minf(to.length(), t.swarm_speed * dt)
+	if to.length() > 0.01:
+		z["pos"] = Vector2(z["pos"]) + to.normalized() * step_len
+	if prey.position.distance_to(z["pos"]) < t.swarm_radius + prey.radius * 0.5 and owner != null:
+		world.deal_ability_damage(prey, owner, t.swarm_dps * dt)
+
+
 ## Pushes (and optionally damages and stuns) everyone around `source`.
 func _blast(source: SimBody, radius: float, push: float, damage: float, stun: float) -> void:
+	_blast_at(source.position, source, radius, push, damage, stun)
+
+
+func _blast_at(center: Vector2, source: SimBody, radius: float, push: float, damage: float, stun: float) -> void:
 	for other: SimBody in world.bodies:
 		if other == source or not other.alive:
 			continue
-		var delta: Vector2 = other.position - source.position
+		var delta: Vector2 = other.position - center
 		var reach: float = radius + other.radius
 		var dist: float = delta.length()
 		if dist >= reach:
@@ -350,11 +549,13 @@ func _grind(saw: SimBody, amount: float) -> void:
 			world.deal_ability_damage(other, saw, amount)
 
 
-func _nearest_enemy(me: SimBody, from: Vector2, max_range: float, exclude: SimBody) -> SimBody:
+func _nearest_enemy(me: SimBody, from: Vector2, max_range: float, exclude: SimBody, visible_only: bool = false) -> SimBody:
 	var best: SimBody = null
 	var best_d: float = max_range
 	for other: SimBody in world.bodies:
 		if other == me or other == exclude or not other.alive:
+			continue
+		if visible_only and other.is_hidden():
 			continue
 		var d: float = from.distance_to(other.position)
 		if d < best_d:
