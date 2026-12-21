@@ -20,7 +20,7 @@ Template:
 ---
 
 ## 2026-12-21: Match setup screens, roster scrolling, arena fit
-**By:** Claude (Conor's main account) · **Milestone:** M1 · **PRs/Issues:** #44 (stacked on #43)
+**By:** Claude (Conor's main account) · **Milestone:** M1 · **PRs/Issues:** #44, PR #47 (stacked on #46)
 
 **Done**
 - PLAY now opens three steps: MODE (Elimination, Paint Brawl, Capture cards, plus opponents and AI skill), FIGHTER, ARENA (art cards with each arena's twist, plus Random). Each remembers your last pick.
@@ -30,10 +30,24 @@ Template:
 - Tests: 144 checks pass (1 new). Screenshot tour visits all three steps and checks a swipe that starts on a tile scrolls without picking it.
 
 **Decisions**
-- D-028: three-step match setup and the new camera fit.
+- D-029: three-step match setup and the new camera fit.
 
 **Next up**
 - Conor tries the flow on the S25 and says if the fit or the steps need changing.
+## 2026-12-21: Abilities you can see, hear and feel
+**By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** #45 (stacked on #43)
+
+**Done**
+- New `AbilityFx` layer: every one of the 36 abilities now has a big name callout, a burst, a glowing aura with its own colours and particles while live, speed lines on armed launches, and finisher callouts when it lands.
+- Toxic leaks toxic waste (puddles behind it while its pool is down, and a splash when it drops). The bull's Stampede charges behind blazing horns and a bow wave, with a rumble the whole way and a huge TRAMPLED! hit.
+- 13 new sounds (power-up, bull roar, zap, freeze, fire, splat, explosion, warp, buzz, heal, magic, metal, wind). Your own ability: double vibration thump, freeze-frame and a colour flash.
+- Debug `--ability-tour` screenshots every ability. Tests: 143 checks pass (no sim numbers changed).
+
+**Decisions**
+- D-028: how abilities are shown.
+
+**Next up**
+- Conor plays with a few characters and says which effects are too much or too little.
 
 **Blockers / questions for Conor**
 - None.

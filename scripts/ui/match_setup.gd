@@ -1,6 +1,6 @@
 class_name MatchSetup
 extends Control
-## The path into a match (D-028), three quick steps that each remember the last
+## The path into a match (D-029), three quick steps that each remember the last
 ## choice, so a returning player can tap NEXT, NEXT, FIGHT:
 ##   1 MODE     game mode cards, opponents and AI skill
 ##   2 FIGHTER  the roster (CharacterSelect)
