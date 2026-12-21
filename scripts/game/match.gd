@@ -283,8 +283,19 @@ func _input(event: InputEvent) -> void:
 
 func use_player_ability() -> void:
 	_hud.ability_pressed()
-	if not world.use_ability(player.id):
-		Sound.play("ui_back", 0.4)
+	if world.use_ability(player.id):
+		return
+	# Say why nothing happened, so a press never feels ignored
+	Sound.play("ui_back", 0.6)
+	Haptics.pulse(25, 0.4)
+	var why: String = "ALREADY ARMED"
+	if not world.running:
+		why = "WAIT FOR GO"
+	elif not player.ability_ready():
+		why = "CHARGING  %ds" % ceili(player.ability_wait)
+	elif not world.tuning.abilities_enabled:
+		why = "ABILITIES OFF"
+	_hud.flash_message(why, UiKit.TEXT_DIM, 0.35, 0.45)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -415,8 +426,7 @@ func _on_impact(a: SimBody, b: SimBody, point: Vector2, speed: float, dmg_a: flo
 
 
 func _on_ability_used(body: SimBody) -> void:
-	(views[body.id] as TokenView).on_ability()
-	_ability_fx.on_used(body)
+	# Player feedback first, so it shows even if an effect below goes wrong
 	if body == player and _feedback_on():
 		# Your own ability: a beat of freeze-frame and a flash of its colour
 		_hitstop = maxf(_hitstop, 0.07)
@@ -427,6 +437,8 @@ func _on_ability_used(body: SimBody) -> void:
 		if _hud:
 			var ability_name: String = CharacterAbility.display_name(body.character_id)
 			_hud.flash_message(ability_name + (" READY" if body.armed else "!"), col.lightened(0.3), 0.45, 0.6)
+	(views[body.id] as TokenView).on_ability()
+	_ability_fx.on_used(body)
 
 
 func _on_ability_punch(trauma: float, zoom: float) -> void:

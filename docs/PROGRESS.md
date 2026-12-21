@@ -19,6 +19,23 @@ Template:
 
 ---
 
+## 2026-12-21: Ability button always answers; Toxic trigger checked
+**By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** #51
+
+**Done**
+- Conor (third report): pressing Toxic's button does nothing on his phone. Could not reproduce: real touches at 3120x1440 fire Toxic stopped, moving, mid-countdown (rejected correctly) and with a second finger while aiming, in Elimination and Capture.
+- A press that can't fire now says why at the centre of the screen (CHARGING 5s, WAIT FOR GO, ALREADY ARMED) with a buzz, instead of only a quiet click.
+- Your ability's banner and flash now run before the effects code, so they show even if an effect misbehaves.
+- New test: all 36 abilities fire when tapped, stopped or moving; Toxic's tap drops a pool and starts the leak. 151 checks pass.
+
+**Next up**
+- If Toxic still seems dead on the phone: what does the centre of the screen say when the button is pressed, and a screen recording.
+
+**Blockers / questions for Conor**
+- See above.
+
+---
+
 ## 2026-12-21: Two modes, low-damage Capture, live mode windows
 **By:** Claude (Conor's main account) · **Milestone:** M1 · **PRs/Issues:** #50, PR #53
 

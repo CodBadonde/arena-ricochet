@@ -39,6 +39,7 @@ func _initialize() -> void:
 	_test_abilities_movement()
 	_test_bots_use_abilities()
 	_test_second_wave_abilities()
+	_test_every_ability_fires()
 	print("%d checks, %d failed" % [_count, _failures])
 	quit(1 if _failures > 0 else 0)
 
@@ -790,3 +791,26 @@ func _first_hit_damage(chars: Array[String], ability: bool) -> float:
 	w.launch(0, Vector2.RIGHT, 1.0)
 	_run(w, 0.3)
 	return w.bodies[1].damage_taken
+
+
+## Every character's button does something when charged, stopped or moving (D-031).
+func _test_every_ability_fires() -> void:
+	var dead: Array[String] = []
+	for cid: String in CharacterRoster.ids():
+		for moving: bool in [false, true]:
+			var w := _cast([cid, "robo"] as Array[String], [Vector2(600, 540), Vector2(1000, 540)] as Array[Vector2])
+			var me: SimBody = w.bodies[0]
+			if moving:
+				w.launch(me.id, Vector2.UP, 0.6)
+				w.step(1.0 / 60.0)
+			var fired: Array = [false]
+			w.ability_used.connect(func(b: SimBody) -> void: fired[0] = fired[0] or b == me)
+			if not w.use_ability(me.id) or not fired[0] or me.ability_wait <= 0.0:
+				dead.append(cid + (" moving" if moving else " stopped"))
+	_check(dead.is_empty(), "all %d abilities fire when tapped, stopped or moving %s" % [CharacterRoster.ids().size(), str(dead) if dead else ""])
+	# Toxic specifically: tapping drops a pool and starts the leak
+	var tw := _cast(["toxic", "robo"] as Array[String], [Vector2(600, 540), Vector2(1000, 540)] as Array[Vector2])
+	tw.use_ability(0)
+	var pools: Array = tw.abilities.zones.filter(func(z: Dictionary) -> bool: return z["kind"] == "acid")
+	_check(pools.size() == 1 and tw.bodies[0].leak_time > 0.0, "tapping Toxic drops a pool and starts the leak")
+
