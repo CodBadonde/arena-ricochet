@@ -110,16 +110,16 @@ func set_countdown(value: int) -> void:
 		flash_message(text, UiKit.TEXT, 0.9)
 
 
-func flash_message(text: String, color: Color, hold: float = 0.6) -> void:
+func flash_message(text: String, color: Color, hold: float = 0.6, size_scale: float = 1.0) -> void:
 	_center_label.text = text
 	_center_label.add_theme_color_override("font_color", color)
 	_center_label.modulate.a = 1.0
 	_center_label.pivot_offset = _center_label.size / 2.0
-	_center_label.scale = Vector2(1.6, 1.6)
+	_center_label.scale = Vector2(1.6, 1.6) * size_scale
 	if _message_tween:
 		_message_tween.kill()
 	_message_tween = create_tween()
-	_message_tween.tween_property(_center_label, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_message_tween.tween_property(_center_label, "scale", Vector2.ONE * size_scale, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	_message_tween.tween_interval(hold)
 	_message_tween.tween_property(_center_label, "modulate:a", 0.0, 0.3)
 

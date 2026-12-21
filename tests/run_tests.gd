@@ -458,14 +458,20 @@ func _test_ability_rules() -> void:
 	var f2: SimBody = fresh.add_body("robo", true, "r", 0)
 	fresh.running = true
 	_check(not fresh.use_ability(f2.id) and f2.ability_charge() > 0.4 and f2.ability_charge() < 0.6, "abilities start half charged")
-	_check(not w.use_ability(dash.id), "Nitro needs Dash to be moving")
+	_check(w.use_ability(dash.id) and dash.armed, "Nitro tapped while stopped waits for the launch")
 	_check(w.use_ability(frost.id) and frost.armed, "Frost arms Deep Freeze while stopped")
 	_check(not w.use_ability(frost.id), "can't use it again until it recharges")
 	w.launch(frost.id, Vector2.RIGHT, 0.5)
 	_check(frost.flight_effect and not frost.armed, "the next launch carries the armed effect")
+	var slow: float = w.launch_speed(dash, 0.5)
 	w.launch(dash.id, Vector2.RIGHT, 0.5)
+	_check(not dash.armed and dash.velocity.length() > slow * 1.2, "queued Nitro fires on launch")
+	dash.ability_wait = 0.0
 	w.step(1.0 / 60.0)
 	_check(w.use_ability(dash.id), "Nitro works while moving")
+	frost.ability_wait = 0.0
+	frost.flight_effect = false
+	_check(w.use_ability(frost.id) and frost.flight_effect, "Deep Freeze tapped mid-flight powers the current flight")
 	var before: float = dash.ability_wait
 	var robo: SimBody = w.add_body("robo", true, "r", 0)
 	w._deal(robo, dash, 20.0)

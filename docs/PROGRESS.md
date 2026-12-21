@@ -19,6 +19,27 @@ Template:
 
 ---
 
+## 2026-12-21: Ability button works whenever it is charged
+**By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** #51
+
+**Done**
+- No more dead taps (D-031). Launch-powering abilities tapped mid-flight power the current flight; Nitro, Blink and Swerve tapped while stopped go off the moment you launch. The button only shows a countdown, GO or ARMED.
+- Your own ability now flashes its name big in the middle of the screen (e.g. TOXIC LEAK!, DEEP FREEZE READY), on top of the effects from D-028/D-030.
+- Checked by pressing the real on-screen button at the S25 Ultra's resolution (3120x1440): effects show for every character tried. `--ability-tour --touch` does this.
+- Tests: 148 checks pass.
+
+**Decisions**
+- D-031.
+
+**Next up**
+- Conor retests on the phone. If effects still don't show for him, get the version from the menu and a screen recording.
+- Art brief for Conor (published page).
+
+**Blockers / questions for Conor**
+- None.
+
+---
+
 ## 2026-12-21: Every special as loud as the bull's; Toxic leaks waste
 **By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** #45 (PR #46, now includes PR #47's match setup)
 

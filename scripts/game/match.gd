@@ -410,8 +410,13 @@ func _on_ability_used(body: SimBody) -> void:
 	if body == player and _feedback_on():
 		# Your own ability: a beat of freeze-frame and a flash of its colour
 		_hitstop = maxf(_hitstop, 0.07)
+		var col: Color = AbilityFx.style(body.character_id)["a"]
 		if _flash != null:
-			_flash.color = Color(AbilityFx.style(body.character_id)["a"], 0.32)
+			_flash.color = Color(col, 0.32)
+		# Big centre-screen banner so it can't be missed under a thumb
+		if _hud:
+			var ability_name: String = CharacterAbility.display_name(body.character_id)
+			_hud.flash_message(ability_name + (" READY" if body.armed else "!"), col.lightened(0.3), 0.45, 0.6)
 
 
 func _on_ability_punch(trauma: float, zoom: float) -> void:

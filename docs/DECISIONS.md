@@ -186,3 +186,8 @@ Template:
 **Decision:** Toxic's Acid Pool becomes **Toxic Leak**: the pool as before, plus 4 s of leaking, where moving drops acid puddles (radius 62, 2.5 s, 1.5 damage/s, slow like the pool; overlapping puddles don't stack). Numbers in `AbilityTuning` (leak_*). On top of D-028, every character now has a bold signature shape drawn while its special is live (`sig` in `AbilityFx.STYLES`): horns, jets, armour plates, lightning arcs, flame crowns, ice spikes, drips, vortex, orbiting icons, floor cracks or a target reticle. One-shot specials keep their glow for 1.5 s.
 **Consequences:** One gameplay change (Toxic); everything else is presentation. Toxic duel win rate vs all 35 others (bots, 105 duels): 39% without the leak, 60% at 5 s / 3 dmg, 48% at the shipped 4 s / 1.5 dmg / 2.5 s puddles.
 
+## D-031: Every ability button works whenever it is charged
+**Date:** 2026-12-21 · **Status:** Accepted · **Decided by:** Conor ("Some dont activate whilst still"), Claude (how)
+**Decision:** No more dead taps. Armed-launch abilities tapped mid-flight power up the current flight; mid-flight abilities (Nitro, Blink, Swerve) tapped while stopped are queued and go off the moment you launch. The button never shows STOP or WAIT, only a countdown, GO or ARMED. Your own ability also flashes its name in big letters at the centre of the screen.
+**Consequences:** Select-screen trigger labels now read POWERS YOUR LAUNCH / BOOST IN FLIGHT / ANY TIME. Bots keep their old timing rules.
+

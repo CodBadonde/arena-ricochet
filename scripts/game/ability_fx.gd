@@ -126,7 +126,12 @@ func on_used(body: SimBody) -> void:
 	_get_state(body)["recent"] = 0.0 if armed else AFTERGLOW
 	_burst(body.position, body.radius, st, 1.0 if not armed else 0.6)
 	var name_text: String = CharacterAbility.display_name(body.character_id) + ("" if armed else "!")
-	callout(body.position, name_text, st["a"], mine, "ARMED: LAUNCH TO USE" if (armed and mine) else "")
+	if mine:
+		# Your own: the centre-screen banner names it; here just say how to use it
+		if armed:
+			callout(body.position, "LAUNCH TO USE", st["a"], false)
+	else:
+		callout(body.position, name_text, st["a"], false)
 	if body.character_id == "toxic":
 		_goo_splash(body.position, st)
 	if feedback:
