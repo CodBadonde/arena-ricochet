@@ -141,6 +141,12 @@ func _run() -> void:
 	await _wait(4.5)
 	await _shot("11_capture_results")
 	GameSettings.paint_mode = GameSettings.PAINT_OFF
+	# The three newer arenas, a few seconds into a bot match
+	for arena: String in ["lava_forge", "desert_temple", "sunken_ruins"]:
+		GameSettings.arena_id = arena
+		_main.start_match()
+		await _wait(8.0)
+		await _shot("18_arena_" + arena)
 	# Signature abilities: ability button, zones and status effects
 	GameSettings.arena_id = "stone_ruins"
 	GameSettings.opponent_count = 7

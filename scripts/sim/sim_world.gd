@@ -249,11 +249,12 @@ func _collide_bodies() -> void:
 
 func _collide_static(body: SimBody) -> void:
 	var r: float = body.radius
+	var wall_bounce: float = _wall_bounce()
 	for cap: Dictionary in layout.capsules:
 		var closest: Vector2 = Geometry2D.get_closest_point_to_segment(body.position, cap["a"], cap["b"])
-		_resolve_against_point(body, closest, r + float(cap["r"]), tuning.wall_bounce, false)
+		_resolve_against_point(body, closest, r + float(cap["r"]), wall_bounce, false)
 	for circ: Dictionary in layout.circles:
-		var bounce: float = tuning.bumper_bounce if circ["bumper"] else tuning.wall_bounce
+		var bounce: float = tuning.bumper_bounce if circ["bumper"] else wall_bounce
 		_resolve_against_point(body, circ["c"], r + float(circ["r"]), bounce, bool(circ["bumper"]))
 	var rect: Rect2 = layout.bounds
 	if body.position.x < rect.position.x + r:
@@ -284,8 +285,13 @@ func _bounce_bounds(body: SimBody, n: Vector2, corrected: Vector2) -> void:
 	body.position = corrected
 	var vn: float = body.velocity.dot(n)
 	if vn < 0.0:
-		body.velocity -= (1.0 + tuning.wall_bounce) * vn * n
+		body.velocity -= (1.0 + _wall_bounce()) * vn * n
 		_on_static_hit(body, body.position - n * body.radius, n, -vn, false)
+
+
+## Wall bounciness for this arena: the tuning value scaled by the arena, never above 0.98.
+func _wall_bounce() -> float:
+	return minf(tuning.wall_bounce * layout.wall_bounce_scale, 0.98)
 
 
 func _on_static_hit(body: SimBody, point: Vector2, n: Vector2, speed: float, bumper: bool) -> void:

@@ -143,6 +143,7 @@ Neon Foundry was removed at Conor's request (D-013). The camera zooms to fill th
 - Clean, colourful, modern arcade aesthetic.
 - Simple, recognisable, visually distinct characters (strong silhouettes and colours for up to 8 players).
 - Modular 2D tile-based arenas with additional physics obstacles.
+- Current arenas (D-025): Stone Ruins, Ice Temple (slippery), Lava Forge (bouncier walls), Desert Temple (grippy sand), Sunken Ruins (glides further). Each has one central obstacle and chamfered corners.
 
 Visual feedback must clearly communicate:
 
