@@ -186,6 +186,7 @@ What is in the build now, on top of the table above:
   3. **ARENA:** a card per arena with its art, name and twist (Classic bounce, Slippery floor, Grippy floor, Extra bouncy walls), plus RANDOM; a summary line and FIGHT!.
 - **Results:** headline (light rays on a win), podium for the top three, standings with numbers that count up (damage, hits, KOs, biggest hit, floor %), awards (heaviest hit, most damage, most KOs, floor boss) and REMATCH / CHARACTERS / MENU.
 - Lifetime stats are stored on the device (`user://stats.cfg`), per character.
+- **Tutorial (D-038):** the first launch opens a guided match against a practice dummy instead of the menu: aim and launch, bounce off a wall, smash the dummy, use your ability, knock it out. Skippable; replay from Settings → HOW TO PLAY.
 
 ## 9. Technology
 

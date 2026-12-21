@@ -1,6 +1,7 @@
 extends Node
 ## App entry point: switches between screens and hosts the settings overlay.
 ## Screens: MainMenu → MatchSetup (mode, fighter, arena) → Match (→ results) → ...
+## A brand-new player starts in the tutorial match instead of the menu (D-038).
 
 var _screen: Node
 var _settings_layer: CanvasLayer
@@ -15,12 +16,19 @@ func _ready() -> void:
 			UiKit.add_press_feedback(n as BaseButton))
 	_transition = ScreenTransition.new()
 	add_child(_transition)
-	_set_screen_now(_make_menu())
-	if "--tour" in OS.get_cmdline_user_args():
+	var args: PackedStringArray = OS.get_cmdline_user_args()
+	var debug_tour: bool = "--tour" in args or "--ability-tour" in args or "--tutorial-tour" in args
+	if "--tutorial" in args or (not GameSettings.tutorial_done and not debug_tour):
+		_set_screen_now(_make_tutorial())
+	else:
+		_set_screen_now(_make_menu())
+	if "--tour" in args:
 		var tour: Node = load("res://tests/screenshot_tour.gd").new()
 		add_child(tour)
-	elif "--ability-tour" in OS.get_cmdline_user_args():
+	elif "--ability-tour" in args:
 		add_child(load("res://tests/ability_tour.gd").new())
+	elif "--tutorial-tour" in args:
+		add_child(load("res://tests/tutorial_tour.gd").new())
 
 
 ## Swaps screens behind the diamond-wipe transition. `build` makes the new screen.
@@ -93,12 +101,35 @@ func start_match() -> void:
 		return game)
 
 
+## The guided first match (also replayable from Settings).
+func start_tutorial() -> void:
+	_set_screen(_make_tutorial)
+
+
+func _make_tutorial() -> Node:
+	var game := Match.new()
+	game.tutorial = true
+	game.exit_requested.connect(_on_match_exit)
+	game.settings_requested.connect(open_settings)
+	return game
+
+
 func _on_match_exit(target: String) -> void:
+	# Leaving the tutorial any way (finished, skipped, quit) counts as seen.
+	var was_tutorial: bool = _screen is Match and (_screen as Match).tutorial
+	if was_tutorial and not GameSettings.tutorial_done:
+		GameSettings.tutorial_done = true
+		GameSettings.save_settings()
 	match target:
 		"rematch":
-			start_match()
+			if was_tutorial:
+				start_tutorial()
+			else:
+				start_match()
 		"select":
 			show_select()
+		"setup":
+			show_setup()
 		_:
 			show_menu()
 
@@ -110,6 +141,7 @@ func open_settings() -> void:
 	_settings_layer.layer = 20
 	var screen := SettingsScreen.new()
 	screen.closed.connect(close_settings)
+	screen.tutorial_requested.connect(start_tutorial)
 	_settings_layer.add_child(screen)
 	add_child(_settings_layer)
 	UiKit.animate_in(screen, 0.0, Vector2(0, 60), 0.35)

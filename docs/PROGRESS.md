@@ -19,6 +19,27 @@ Template:
 
 ---
 
+## 2026-12-21: First-launch tutorial match
+**By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** #57
+
+**Done**
+- A brand-new player now starts in a guided tutorial match instead of the menu. Stone Ruins, your fighter against a practice DUMMY, five steps on a card at the top: aim and launch, bounce off a wall, smash the dummy, use your ability, knock it out. A ghost finger shows the pull-back, rings point at the dummy and the ability button, "NICE!" after each step.
+- The dummy stays still until the last step, then fights back on Easy with half health. You can't lose: your health is topped up if it gets low. No stats, Coins or challenges are recorded.
+- SKIP TUTORIAL (top left) at any time. Finishing, skipping or quitting marks it as seen (`tutorial_done` in settings.cfg). Settings has a new HOW TO PLAY section with PLAY TUTORIAL to replay it.
+- Existing testers (Conor) also see it once on the next launch, since nobody has `tutorial_done` yet.
+- Tests: step rules and a full-power hit on the dummy (326 checks pass). New `--tutorial-tour` plays the whole tutorial with fake touches and screenshots each step (`godot --path . -- --tutorial --tutorial-tour --shots=DIR` under xvfb). Screenshots in `docs/screenshots/tutorial/`.
+
+**Decisions** (also add to DECISIONS.md)
+- D-038: first-launch tutorial match.
+
+**Next up**
+- Conor tries it on the S25 Ultra and says if any step is too slow, too wordy or missing something.
+
+**Blockers / questions for Conor**
+- None.
+
+---
+
 ## 2026-12-21: Seamless wide-phone edges and an elite results screen
 **By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** PR #54
 

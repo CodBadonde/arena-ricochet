@@ -63,6 +63,7 @@ Started early at Conor's request (premium feel): SFX, music, haptics, screen tra
 - Physics obstacles, character art, VFX, SFX and music (VFX, SFX, music done: #24)
 - Traps and hazards (art for 9 ready, #19)
 - Menus and UI art pass (done: #25)
+- First-launch tutorial match (done: #57)
 
 **Exit criteria:** 3 polished arenas, consistent art direction, audio in place.
 

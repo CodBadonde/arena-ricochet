@@ -70,6 +70,7 @@ func _ready() -> void:
 	UiKit.place(_hint, Vector2(0.5, 1.0), Vector2(-700, -150), Vector2(1400, 50))
 	_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(_hint)
+	_hint.visible = not game.tutorial  # the tutorial coach explains instead
 
 	_feed = VBoxContainer.new()
 	_feed.position = Vector2(40, 120)
@@ -99,6 +100,11 @@ func _process(_delta: float) -> void:
 
 func ability_hit(screen_pos: Vector2) -> bool:
 	return _ability != null and _ability.hit(screen_pos) and not is_overlay_open()
+
+
+## Where the ability button is on screen (the tutorial points at it).
+func ability_button_rect() -> Rect2:
+	return _ability.get_global_rect()
 
 
 func ability_pressed() -> void:

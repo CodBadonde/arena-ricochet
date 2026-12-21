@@ -42,6 +42,8 @@ func _initialize() -> void:
 	_test_every_ability_fires()
 	_test_ability_tuning_never_missing()
 	_test_character_art_complete()
+	_test_tutorial_steps()
+	_test_tutorial_hit_is_reachable()
 	print("%d checks, %d failed" % [_count, _failures])
 	quit(1 if _failures > 0 else 0)
 
@@ -844,3 +846,45 @@ func _test_character_art_complete() -> void:
 			"button", "panel", "frame_blue", "frame_purple", "frame_gold", "splash"]:
 		_check(ResourceLoader.exists("res://assets/ui/%s.png" % name), "UI art %s exists" % name)
 
+
+
+## D-038: the tutorial's steps finish on the right events, in order.
+func _test_tutorial_steps() -> void:
+	var t := TutorialSteps.new(true)
+	_check(t.total() == 5 and t.number() == 1 and t.current_id() == "aim", "tutorial starts on aiming, 5 steps")
+	_check(not t.notify("wall", 900.0) and not t.notify("damage", 50.0), "aim step ignores walls and hits")
+	_check(t.notify("launch") and t.current_id() == "bounce", "a launch finishes the aim step")
+	_check(not t.notify("wall", 900.0), "bounce step needs a launch made during it")
+	t.notify("launch")
+	_check(not t.notify("wall", TutorialSteps.MIN_BOUNCE_SPEED - 1.0), "a gentle wall nudge is not a bounce")
+	_check(t.notify("wall", 900.0) and t.current_id() == "hit", "a real wall bounce finishes the bounce step")
+	_check(not t.notify("damage", 1.0), "a tiny bump doesn't finish the hit step")
+	_check(t.notify("damage", TutorialSteps.HIT_DAMAGE) and t.current_id() == "ability", "enough damage finishes the hit step")
+	_check(t.notify("ability") and t.current_id() == "win" and t.number() == 5, "using the ability moves on to the final fight")
+	_check(not t.notify("launch") and t.notify("won") and t.done(), "winning the match completes the tutorial")
+	var off := TutorialSteps.new(false)
+	off.notify("launch")
+	off.notify("launch")
+	off.notify("wall", 900.0)
+	off.notify("damage", 10.0)
+	_check(off.total() == 4 and off.current_id() == "win" and off.number() == 4, "with abilities off the ability step is skipped")
+	for cid: String in CharacterRoster.ids():
+		if TutorialSteps.dummy_for(cid) == cid:
+			_check(false, "tutorial dummy differs from player %s" % cid)
+	_check(CharacterRoster.ids().has(TutorialSteps.dummy_for("robo")) and CharacterRoster.ids().has(TutorialSteps.dummy_for("rammer")), "tutorial dummy is a real character")
+
+
+## A straight full-power launch at the still dummy in the tutorial arena deals
+## enough damage to finish the "hit" step in one go.
+func _test_tutorial_hit_is_reachable() -> void:
+	var w := SimWorld.new(ArenaLayout.by_id(TutorialSteps.ARENA), SimTuning.new())
+	var me: SimBody = w.add_body("rammer", false, "YOU", TutorialSteps.PLAYER_SPAWN)
+	var dummy: SimBody = w.add_body("robo", true, TutorialSteps.DUMMY_NAME, TutorialSteps.DUMMY_SPAWN)
+	w.running = true
+	var dealt: Array = [0.0]
+	w.impact.connect(func(a: SimBody, _b: SimBody, _p: Vector2, _s: float, da: float, db: float) -> void:
+		dealt[0] += db if a == me else da)
+	w.launch(me.id, dummy.position - me.position, 1.0)
+	for i: int in 240:
+		w.step(1.0 / 60.0)
+	_check(dealt[0] >= TutorialSteps.HIT_DAMAGE, "full-power hit on the tutorial dummy deals %.1f (needs %.1f)" % [dealt[0], TutorialSteps.HIT_DAMAGE])

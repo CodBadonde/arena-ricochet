@@ -15,6 +15,11 @@ var attract: bool = false
 var attract_mode: int = GameSettings.PAINT_OFF
 var attract_arena: String = ""
 var attract_bots: int = 6
+## First-launch tutorial (D-038): fixed arena, one practice dummy and a coach
+## overlay that walks the player through the basics.
+var tutorial: bool = false
+## Bots only think while this is on (the tutorial dummy waits for the last step).
+var bots_active: bool = true
 
 var layout: ArenaLayout
 var world: SimWorld
@@ -34,6 +39,7 @@ var _aim: AimView
 var _joystick: JoystickView
 var _joystick_layer: CanvasLayer
 var _hud: MatchHud
+var _coach: TutorialCoach
 var _hitstop: float = 0.0
 var _slowmo: float = 0.0
 var _trauma: float = 0.0
@@ -62,8 +68,10 @@ func _build() -> void:
 	var arena: String = GameSettings.arena_id
 	if attract:
 		arena = attract_arena if attract_arena != "" else "random"
+	elif tutorial:
+		arena = TutorialSteps.ARENA
 	layout = ArenaLayout.by_id(arena)
-	world = SimWorld.new(layout, GameSettings.tuning)
+	world = SimWorld.new(layout, _tutorial_tuning() if tutorial else GameSettings.tuning)
 	_camera.position = Vector2(layout.size.x / 2.0, layout.bounds.get_center().y)
 	_camera.make_current()
 
@@ -120,6 +128,8 @@ func _build() -> void:
 	# Spawn order is shuffled so positions vary between matches
 	var spawn_order: Array = range(layout.spawns.size())
 	spawn_order.shuffle()
+	if tutorial:
+		spawn_order = [TutorialSteps.PLAYER_SPAWN, TutorialSteps.DUMMY_SPAWN]
 	var pool: Array[String] = CharacterRoster.ids()
 	pool.shuffle()
 	var next_spawn: int = 0
@@ -128,13 +138,19 @@ func _build() -> void:
 		player = world.add_body(GameSettings.player_character, false, "YOU", spawn_order[next_spawn])
 		next_spawn += 1
 	var opponents: int = attract_bots if attract else clampi(GameSettings.opponent_count, 1, 7)
+	if tutorial:
+		opponents = 1
+		pool = [TutorialSteps.dummy_for(GameSettings.player_character)]
 	for i: int in opponents:
 		var cid: String = pool[i % pool.size()]
-		var b: SimBody = world.add_body(cid, true, CharacterRoster.display_name(cid), spawn_order[next_spawn])
+		var shown: String = TutorialSteps.DUMMY_NAME if tutorial else CharacterRoster.display_name(cid)
+		var b: SimBody = world.add_body(cid, true, shown, spawn_order[next_spawn])
 		next_spawn += 1
 		bots.append(BotBrain.new(world, b.id, _rng.randi()))
 
 	var mode: int = attract_mode if attract else GameSettings.paint_mode
+	if tutorial:
+		mode = GameSettings.PAINT_OFF
 	if mode != GameSettings.PAINT_OFF:
 		if mode == GameSettings.PAINT_CAPTURE:
 			world.start_capture()
@@ -181,13 +197,29 @@ func _build() -> void:
 		_flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		UiKit.full_rect(_flash)
 		_hud.add_child(_flash)
+		if tutorial:
+			bots_active = false
+			_coach = TutorialCoach.new()
+			_coach.game = self
+			add_child(_coach)
+
+
+## The tutorial plays on a copy of the player's tuning with an Easy dummy and
+## abilities on, so the lessons work whatever the settings say.
+func _tutorial_tuning() -> SimTuning:
+	var t: SimTuning = GameSettings.tuning.duplicate(true) as SimTuning
+	t.bot_difficulty = 0
+	t.abilities_enabled = true
+	return t
 
 
 func _teardown() -> void:
-	for child: Node in [_content, _hud, _joystick_layer]:
+	for child: Node in [_content, _hud, _joystick_layer, _coach]:
 		if child != null:
 			child.queue_free()
 	_hud = null
+	_coach = null
+	bots_active = true
 	_flash = null
 	_joystick_layer = null
 	_joystick = null
@@ -237,14 +269,17 @@ func _physics_process(delta: float) -> void:
 				_last_count = count
 				Sound.play("count", 0.9, 1.0 + (3 - count) * 0.06)
 			_hud.set_countdown(count)
-	for bot: BotBrain in bots:
-		bot.update(dt)
+	if bots_active:
+		for bot: BotBrain in bots:
+			bot.update(dt)
 	world.step(dt)
 	if _end_timer > 0.0:
 		_end_timer -= delta
 		if _end_timer <= 0.0:
 			if attract:
 				restart()
+			elif _coach != null:
+				_coach.show_complete()
 			elif _hud:
 				_hud.show_results()
 
@@ -604,6 +639,6 @@ func _on_match_over(winner: SimBody) -> void:
 	if _hud and world.time_limit > 0.0 and world.time_left() <= 0.0:
 		_hud.flash_message("TIME!", UiKit.ACCENT, 0.8)
 	_end_timer = 1.6 if not attract else 3.0
-	if not attract and player != null:
+	if not attract and not tutorial and player != null:
 		PlayerStats.record_match(player, winner == player)
 		PlayerProfile.record_match(PlayerProgress.summary_from_match(world, player, world.time_limit > 0.0))
