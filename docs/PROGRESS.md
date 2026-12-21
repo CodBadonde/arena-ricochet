@@ -19,6 +19,27 @@ Template:
 
 ---
 
+## 2026-12-21: Two modes, low-damage Capture, live mode windows
+**By:** Claude (Conor's main account) · **Milestone:** M1 · **PRs/Issues:** #50, PR #53
+
+**Done**
+- Paint Brawl dropped from the menus (Conor's pick). Modes: Elimination and Capture.
+- Capture damage is now 45% of normal: a skilled KO-only player beats the 45 s clock in about 4 of 10 1v1s, rarely against three rivals. New balance preset `ko_pace`; results in docs/BALANCE.md.
+- Mode screen rebuilt: glowing mode buttons on the left, a live bot match of the picked mode in a 16:9 window (real arena at the right ratio, LIVE tag, Capture clock). Switching modes shrinks the window back into its button and bursts the new one out of the tapped button with a flash.
+- Merged the latest Toxic fix from PR #52 so one build has everything.
+- Tests: 149 checks pass (1 new: Capture hits do 45% damage).
+
+**Decisions**
+- D-033: two modes, Capture at 45% damage, live mode windows (supersedes D-032's cards).
+
+**Next up**
+- Conor tries the new mode screen and a few Capture matches.
+
+**Blockers / questions for Conor**
+- None.
+
+---
+
 ## 2026-12-21: Mode cards show live mini-battles
 **By:** Claude (Conor's main account) · **Milestone:** M1 · **PRs/Issues:** #50
 

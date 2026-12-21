@@ -20,6 +20,7 @@ func _initialize() -> void:
 	_test_arena_traits()
 	_test_paint_trail_and_steal()
 	_test_capture_match_ends_on_time()
+	_test_capture_lowers_damage()
 	_test_mutual_ko_has_winner()
 	_test_exact_mutual_ko_tiebreak()
 	_test_audio_assets()
@@ -203,6 +204,28 @@ func _test_paint_trail_and_steal() -> void:
 		if w.paint.owners[i] >= 0:
 			total += 1
 	_check(total == w.paint.cells_owned(a.id) + w.paint.cells_owned(b.id), "per-player cell counts match the grid")
+
+
+## Capture (D-033): same hit, much less damage, so knockouts only come late.
+func _test_capture_lowers_damage() -> void:
+	var hits: Array[float] = []
+	for capture: bool in [false, true]:
+		var w := SimWorld.new(ArenaLayout.arena_02(), SimTuning.new())
+		var a: SimBody = w.add_body("rammer", true, "A", 0)
+		var b: SimBody = w.add_body("rammer", true, "B", 1)
+		if capture:
+			w.start_capture()
+		w.running = true
+		a.position = Vector2(700, 540)
+		b.position = Vector2(900, 540)
+		a.at_rest = true
+		b.at_rest = true
+		w.launch(a.id, Vector2(1, 0), 1.0)
+		for i: int in 120:
+			w.step(1.0 / 60.0)
+		hits.append(b.max_health - b.health)
+	_check(hits[0] > 0.0 and absf(hits[1] - hits[0] * SimTuning.new().capture_damage) < hits[0] * 0.05 + 0.01 and hits[1] < hits[0] * 0.5,
+		"Capture hits deal %.0f%% damage (%.1f vs %.1f)" % [100.0 * hits[1] / maxf(0.01, hits[0]), hits[1], hits[0]])
 
 
 func _test_capture_match_ends_on_time() -> void:

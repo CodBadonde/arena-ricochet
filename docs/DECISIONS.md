@@ -195,3 +195,8 @@ Template:
 **Date:** 2026-12-21 · **Status:** Accepted · **Decided by:** Conor (mode screen "underwhelming", wanted battle examples), Claude (content)
 **Decision:** Each mode card plays a looping scripted mini-battle (`ModePreview`, presentation only) and has one bold WIN line: Elimination (launch, smash, KO, crown; "WIN: LAST ONE STANDING"), Paint Brawl (two trails with live %, then a KO beats the paint leader; "WIN: LAST ONE STANDING"), Capture (tiles claimed against a 45 s clock, light hits, nobody KO'd, biggest colour wins; "WIN: MOST FLOOR AT 0:45"). The fighter card is back to a fixed 620 px width.
 **Consequences:** The previews make it plain that Paint Brawl wins the same way as Elimination. Whether to keep, rework or drop it is an open question for Conor.
+
+## D-033: Two modes, Capture with low damage, live mode windows
+**Date:** 2026-12-21 · **Status:** Accepted · **Decided by:** Conor (drop Paint Brawl, low-damage Capture where KOs only come near the clock, live arena windows with transitions), Claude (numbers, layout)
+**Decision:** The menus offer two modes: Elimination and Capture. Paint Brawl is dropped for now (code kept; old saved settings fall back to Elimination). Capture keeps its 45 s clock and floor win, and all damage is multiplied by `capture_damage` = 0.45 (SimWorld.start_capture), so a skilled KO-only player beats the clock in about 4 of 10 1v1s and rarely against three rivals (docs/BALANCE.md). The mode screen shows each mode as a live bot match in a 16:9 window that flies in and out of the glowing mode buttons. Supersedes the mini-battle cards of D-032.
+**Consequences:** A third mode, if wanted, should have its own way to win.
