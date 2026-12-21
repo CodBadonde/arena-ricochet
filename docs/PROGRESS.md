@@ -19,6 +19,28 @@ Template:
 
 ---
 
+## 2026-12-21: Conor's art in the game, new character select
+**By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** see PR
+
+**Done**
+- Imported all four art batches: 36 ability icons, 36 full-body poses (plus portrait crops), logo, app icon, key art, coin, gem, star, trophy, padlock, drop chests, button, panel and 3 frames. Cutting scripts in `tools/art/`.
+- Character select rebuilt: big pose in a coloured spotlight with rays, floor rings and sparks; switching fighters swipes the old one out and slams the new one in with a flash. Card on Conor's panel with the painted ability icon, stats, mastery (star) and record. Roster = portrait tiles with padlocks and price/level badges.
+- Main menu: painted logo, PLAY on the painted button, your fighter shown full-body on a mini stage.
+- Ability button shows the painted icon and fills up as it charges. Coin, gem and star icons everywhere. Drops show the chest (rattles while closed, bursts open). Results podium shows the top three full-body with the trophy on the winner's block. Shop borders show the painted frames around your fighter. Achievements show trophies. App icon and boot splash updated.
+- New test: every character has a pose, portrait and ability icon, and all UI art exists. 313 checks pass.
+
+**Decisions** (also add to DECISIONS.md)
+- D-035: painted art layout and where each piece goes.
+
+**Next up**
+- Conor's 9 floor objects (traps, issue #19) when he wants them.
+- Adaptive Android icon (needs a version of the icon with space around the bull).
+
+**Blockers / questions for Conor**
+- None.
+
+---
+
 ## 2026-12-21: Found why Toxic never worked on phones
 **By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** #51, PR #52
 

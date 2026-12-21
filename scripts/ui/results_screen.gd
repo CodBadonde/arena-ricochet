@@ -74,6 +74,7 @@ func _ready() -> void:
 	var podium := Podium.new()
 	podium.ranked = ranked
 	podium.player = player
+	podium.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	podium.custom_minimum_size = Vector2(620, 0)
 	podium.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	body.add_child(podium)
@@ -152,7 +153,7 @@ func _standings(ranked: Array[SimBody]) -> Control:
 		var who := HBoxContainer.new()
 		who.add_theme_constant_override("separation", 10)
 		var icon := TextureRect.new()
-		icon.texture = CharacterRoster.texture(b.character_id)
+		icon.texture = GameArt.portrait(b.character_id)
 		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		icon.custom_minimum_size = Vector2(fs + 20, fs + 20)
 		who.add_child(icon)
@@ -234,7 +235,7 @@ func _award_chip(title: String, b: SimBody, value: String) -> Control:
 	h.add_theme_constant_override("separation", 12)
 	chip.add_child(h)
 	var icon := TextureRect.new()
-	icon.texture = CharacterRoster.texture(b.character_id)
+	icon.texture = GameArt.portrait(b.character_id)
 	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	icon.custom_minimum_size = Vector2(64, 64)
 	icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -299,22 +300,37 @@ class Podium extends Control:
 			draw_rect(block, Color(accent.darkened(0.55), 0.95))
 			draw_rect(Rect2(block.position, Vector2(block.size.x, 10.0)), accent)
 			var place_txt: String = str(idx + 1)
-			if h > 90.0:
+			var trophy: Texture2D = GameArt.ui("trophy")
+			if idx == 0 and trophy != null and h > 200.0:
+				# The winner's block carries Conor's trophy instead of a plain "1"
+				var ts: float = minf(w * 0.55, 150.0) * (1.0 + 0.03 * sin(_t * 2.5))
+				draw_texture_rect(trophy, Rect2(block.get_center().x - ts / 2.0, base_y - h + 30.0, ts, ts), false)
+			elif h > 90.0:
 				draw_string(font, Vector2(x, base_y - h + 96.0), place_txt, HORIZONTAL_ALIGNMENT_CENTER, w - 16.0, 84, Color(1, 1, 1, 0.85))
-			# Token drops onto its block
+			# The fighter's full-body art drops onto its block (D-035)
 			var tk: float = clampf((_t - 0.7 - s * 0.12) / 0.35, 0.0, 1.0)
 			if tk <= 0.0:
 				continue
 			var bounce: float = absf(sin(tk * PI * 1.5)) * (1.0 - tk) * 60.0
-			var r: float = minf(w * 0.36, 96.0) * (1.1 if idx == 0 else 1.0)
-			var c := Vector2(x + (w - 16.0) / 2.0, base_y - h - r - 46.0 - bounce + sin(_t * 2.0 + s) * 4.0)
+			var pose: Texture2D = GameArt.pose(b.character_id)
+			var ph: float = size.y * (0.46 if idx == 0 else 0.4)
+			var pw: float = ph * pose.get_width() / pose.get_height()
+			if pw > w * 1.05:
+				pw = w * 1.05
+				ph = pw * pose.get_height() / pose.get_width()
+			var feet := Vector2(x + (w - 16.0) / 2.0, base_y - h + 8.0 - bounce)
+			var c := Vector2(feet.x, feet.y - ph * 0.55)
 			if idx == 0:
-				draw_circle(c, r + 16.0 + sin(_t * 3.0) * 4.0, Color(accent, 0.3))
-			draw_circle(c + Vector2(6, 12), r, Color(0, 0, 0, 0.35))
-			draw_texture_rect(CharacterRoster.texture(b.character_id), Rect2(c - Vector2(r, r), Vector2(r, r) * 2.0), false)
+				draw_circle(c, ph * 0.42 + sin(_t * 3.0) * 6.0, Color(accent, 0.22))
+			draw_set_transform(Vector2(feet.x, feet.y - 2.0), 0.0, Vector2(1.0, 0.25))
+			draw_circle(Vector2.ZERO, pw * 0.42, Color(0, 0, 0, 0.45))
+			draw_set_transform(Vector2.ZERO)
+			var breathe: float = 1.0 + 0.012 * sin(_t * 2.3 + s)
+			draw_texture_rect(pose, Rect2(feet.x - pw / 2.0, feet.y - ph * breathe, pw, ph * breathe), false)
 			var label: String = "YOU" if b == player else b.display_name
-			draw_string_outline(font, Vector2(x, c.y + r + 38.0), label, HORIZONTAL_ALIGNMENT_CENTER, w - 16.0, 30, 8, Color(0, 0, 0, 0.9))
-			draw_string(font, Vector2(x, c.y + r + 38.0), label, HORIZONTAL_ALIGNMENT_CENTER, w - 16.0, 30,
+			var ly: float = feet.y - ph - 14.0
+			draw_string_outline(font, Vector2(x, ly), label, HORIZONTAL_ALIGNMENT_CENTER, w - 16.0, 30, 8, Color(0, 0, 0, 0.9))
+			draw_string(font, Vector2(x, ly), label, HORIZONTAL_ALIGNMENT_CENTER, w - 16.0, 30,
 				UiKit.ACCENT if b == player else accent.lightened(0.3))
 
 

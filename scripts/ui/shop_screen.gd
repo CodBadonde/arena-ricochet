@@ -128,7 +128,7 @@ func _build_characters() -> void:
 		box.add_theme_constant_override("separation", 4)
 		card.add_child(box)
 		var icon := TextureRect.new()
-		icon.texture = CharacterRoster.texture(id)
+		icon.texture = GameArt.portrait(id)
 		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		icon.custom_minimum_size = Vector2(0, 110)
@@ -185,6 +185,8 @@ func _build_items(type: String) -> void:
 		box.alignment = BoxContainer.ALIGNMENT_CENTER
 		box.add_theme_constant_override("separation", 6)
 		card.add_child(box)
+		if type == "border":
+			box.add_child(_border_preview(id, tint))
 		var n := UiKit.label(item_name, 32, UiKit.ACCENT if type == "title" else tint.lightened(0.2), 6)
 		n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		n.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -241,3 +243,39 @@ func _build_gems() -> void:
 		box.add_child(soon)
 		grid.add_child(card)
 	_note("No loot boxes: everything in the shop shows exactly what you get.")
+
+
+## The player's fighter portrait inside the border's painted frame (D-035).
+func _border_preview(id: String, tint: Color) -> Control:
+	var holder := Control.new()
+	holder.custom_minimum_size = Vector2(170, 170)
+	holder.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var art: TextureRect = GameArt.rect(GameArt.portrait(GameSettings.player_character))
+	art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	UiKit.full_rect(art)
+	for side: String in ["left", "top"]:
+		art.set("offset_" + side, 22)
+	for side: String in ["right", "bottom"]:
+		art.set("offset_" + side, -22)
+	holder.add_child(art)
+	var frame: Texture2D = GameArt.frame_for_border(id)
+	if frame != null:
+		var fr: TextureRect = GameArt.rect(frame)
+		fr.stretch_mode = TextureRect.STRETCH_SCALE
+		fr.modulate = Color.WHITE.lerp(tint, 0.35)
+		UiKit.full_rect(fr)
+		holder.add_child(fr)
+	else:
+		var ring := Panel.new()
+		ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var sb: StyleBoxFlat = UiKit.box(Color.TRANSPARENT, 12, tint, 8)
+		ring.add_theme_stylebox_override("panel", sb)
+		UiKit.full_rect(ring)
+		ring.offset_left = 16
+		ring.offset_top = 16
+		ring.offset_right = -16
+		ring.offset_bottom = -16
+		holder.add_child(ring)
+	return holder
+

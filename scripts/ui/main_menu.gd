@@ -56,18 +56,23 @@ func _ready() -> void:
 	col.offset_right = 900
 	root.add_child(col)
 
-	_logo = VBoxContainer.new()
-	_logo.add_theme_constant_override("separation", -34)
-	col.add_child(_logo)
-	_logo_top = UiKit.label("ARENA", 120, UiKit.TEXT, 26)
-	_logo_top.add_theme_color_override("font_outline_color", Color("0b0f16"))
-	_logo.add_child(_logo_top)
-	_logo_bottom = UiKit.label("RICOCHET", 150, UiKit.ACCENT, 30)
-	_logo_bottom.add_theme_color_override("font_outline_color", Color("2a1300"))
-	_logo_bottom.add_theme_color_override("font_shadow_color", Color(UiKit.ACCENT.darkened(0.6), 0.9))
-	_logo_bottom.add_theme_constant_override("shadow_offset_y", 10)
-	_logo_bottom.add_theme_constant_override("shadow_offset_x", 0)
-	_logo.add_child(_logo_bottom)
+	# Conor's painted logo (D-035); the old text logo stays as a fallback
+	var logo_tex: Texture2D = GameArt.ui("logo")
+	if logo_tex != null:
+		var logo_rect: TextureRect = GameArt.rect(logo_tex, Vector2(700, 318))
+		logo_rect.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		_logo = logo_rect
+		col.add_child(_logo)
+	else:
+		_logo = VBoxContainer.new()
+		_logo.add_theme_constant_override("separation", -34)
+		col.add_child(_logo)
+		_logo_top = UiKit.label("ARENA", 120, UiKit.TEXT, 26)
+		_logo_top.add_theme_color_override("font_outline_color", Color("0b0f16"))
+		_logo.add_child(_logo_top)
+		_logo_bottom = UiKit.label("RICOCHET", 150, UiKit.ACCENT, 30)
+		_logo_bottom.add_theme_color_override("font_outline_color", Color("2a1300"))
+		_logo.add_child(_logo_bottom)
 	var sub := UiKit.label("AIM  •  LAUNCH  •  RICOCHET  •  SURVIVE", 28, UiKit.ACCENT_2, 8)
 	col.add_child(sub)
 
@@ -76,8 +81,9 @@ func _ready() -> void:
 	col.add_child(gap)
 
 	var play: Button = UiKit.primary_button("PLAY", func() -> void: start_pressed.emit(), 560)
-	play.custom_minimum_size.y = 128
-	play.add_theme_font_size_override("font_size", 58)
+	play.custom_minimum_size.y = 132
+	GameArt.style_button(play)
+	play.add_theme_font_size_override("font_size", 64)
 	play.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	col.add_child(play)
 	var row := HBoxContainer.new()
@@ -107,7 +113,7 @@ func _ready() -> void:
 
 	# Right: your fighter
 	var fighter := _fighter_card()
-	UiKit.place(fighter, Vector2(1.0, 0.5), Vector2(-620, -310), Vector2(520, 680))
+	UiKit.place(fighter, Vector2(1.0, 0.5), Vector2(-660, -440), Vector2(560, 860))
 	root.add_child(fighter)
 
 	var version := UiKit.label("Test build %s" % ProjectSettings.get_setting("application/config/version", "0.1"), 22, UiKit.TEXT_DIM)
@@ -154,11 +160,11 @@ func _fighter_card() -> Control:
 	var head := UiKit.label(heading, 24, UiKit.TEXT_DIM)
 	head.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(head)
-	var preview := TokenPreview.new()
-	preview.custom_minimum_size = Vector2(290, 290)
+	var preview := HeroStage.new()
+	preview.custom_minimum_size = Vector2(440, 430)
 	preview.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	preview.set_character(id)
 	box.add_child(preview)
+	preview.set_character(id, false)
 	var name_label := UiKit.label(CharacterRoster.display_name(id), 60, accent, 12)
 	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(name_label)
@@ -206,8 +212,8 @@ func _fighter_card() -> Control:
 func _process(delta: float) -> void:
 	_t += delta
 	# Gentle idle motion on the logo
-	_logo_bottom.pivot_offset = _logo_bottom.size / 2.0
-	_logo_bottom.rotation = sin(_t * 1.3) * 0.012
-	_logo_bottom.scale = Vector2.ONE * (1.0 + 0.018 * sin(_t * 2.1))
-	var glow: float = 0.5 + 0.5 * sin(_t * 2.4)
-	_logo_bottom.add_theme_color_override("font_color", UiKit.ACCENT.lerp(Color("fff1c4"), glow * 0.25))
+	if _logo == null or _logo.modulate.a < 0.99:
+		return
+	_logo.pivot_offset = _logo.size / 2.0
+	_logo.rotation = sin(_t * 1.3) * 0.012
+	_logo.scale = Vector2.ONE * (1.0 + 0.018 * sin(_t * 2.1))

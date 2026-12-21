@@ -41,6 +41,7 @@ func _initialize() -> void:
 	_test_second_wave_abilities()
 	_test_every_ability_fires()
 	_test_ability_tuning_never_missing()
+	_test_character_art_complete()
 	print("%d checks, %d failed" % [_count, _failures])
 	quit(1 if _failures > 0 else 0)
 
@@ -829,4 +830,17 @@ func _test_every_ability_fires() -> void:
 	tw.use_ability(0)
 	var pools: Array = tw.abilities.zones.filter(func(z: Dictionary) -> bool: return z["kind"] == "acid")
 	_check(pools.size() == 1 and tw.bodies[0].leak_time > 0.0, "tapping Toxic drops a pool and starts the leak")
+
+
+## D-035: every character has Conor's pose, portrait and ability icon, and the
+## UI kit pieces the screens use are all there (GameArt falls back silently,
+## so a missing file would only show up as old art on the phone).
+func _test_character_art_complete() -> void:
+	for id: String in CharacterRoster.ids():
+		for folder: String in ["poses", "portraits", "abilities"]:
+			var path: String = "res://assets/%s/%s.png" % [folder, id]
+			_check(ResourceLoader.exists(path), "%s has art in %s" % [id, folder])
+	for name: String in ["logo", "coin", "gem", "star", "trophy", "lock", "drop_closed", "drop_open",
+			"button", "panel", "frame_blue", "frame_purple", "frame_gold", "splash"]:
+		_check(ResourceLoader.exists("res://assets/ui/%s.png" % name), "UI art %s exists" % name)
 

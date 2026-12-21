@@ -215,7 +215,7 @@ func _build_road() -> void:
 		var road_id: String = EconomyCatalog.ROAD.get(lv, "")
 		if road_id != "":
 			var icon := TextureRect.new()
-			icon.texture = CharacterRoster.texture(road_id)
+			icon.texture = GameArt.portrait(road_id)
 			icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 			icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 			icon.custom_minimum_size = Vector2(0, 96)
@@ -263,6 +263,14 @@ func _build_achievements() -> void:
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 16)
 		card.add_child(row)
+		# Conor's trophy, tinted by the best tier earned (grey before bronze)
+		var trophy: TextureRect = GameArt.rect(GameArt.ui("trophy"), Vector2(76, 76))
+		trophy.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		if t == 0:
+			trophy.modulate = Color(0.35, 0.35, 0.4, 0.8)
+		elif t < 3:
+			trophy.modulate = Color.WHITE.lerp(EconomyCatalog.TIER_COLORS[t - 1], 0.6)
+		row.add_child(trophy)
 		var text := VBoxContainer.new()
 		text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		text.add_theme_constant_override("separation", 4)
@@ -322,7 +330,7 @@ func _build_mastery() -> void:
 		box.add_theme_constant_override("separation", 4)
 		card.add_child(box)
 		var icon := TextureRect.new()
-		icon.texture = CharacterRoster.texture(id)
+		icon.texture = GameArt.portrait(id)
 		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		icon.custom_minimum_size = Vector2(0, 96)
