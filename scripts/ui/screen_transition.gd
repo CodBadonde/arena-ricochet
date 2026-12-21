@@ -34,6 +34,11 @@ void fragment() {
 """
 
 var busy: bool = false
+## The swap to run when the screen is covered. A newer request made while
+## covering replaces it, so an older screen can never land on top of a newer
+## one (an online match can start in the middle of a transition).
+var _pending: Callable
+var _covered: bool = false
 var _rect: ColorRect
 var _mat: ShaderMaterial
 
@@ -56,9 +61,14 @@ func _ready() -> void:
 ## Covers the screen, calls `swap` while covered, then reveals the new screen.
 func run(swap: Callable) -> void:
 	if busy:
-		swap.call()
+		if _covered:
+			swap.call()
+		else:
+			_pending = swap
 		return
 	busy = true
+	_covered = false
+	_pending = swap
 	var vp: Vector2 = _rect.get_viewport_rect().size
 	_mat.set_shader_parameter("aspect", vp.x / maxf(vp.y, 1.0))
 	_mat.set_shader_parameter("reveal", 0.0)
@@ -68,7 +78,8 @@ func run(swap: Callable) -> void:
 	var tw: Tween = create_tween()
 	tw.tween_method(_set_progress, 0.0, 1.0, COVER_TIME).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
 	tw.tween_callback(func() -> void:
-		swap.call()
+		_covered = true
+		_pending.call()
 		_mat.set_shader_parameter("reveal", 1.0)
 		_mat.set_shader_parameter("progress", 0.0))
 	tw.tween_interval(0.05)

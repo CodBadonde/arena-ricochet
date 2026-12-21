@@ -56,6 +56,9 @@ var show_debug: bool = false
 ## Floor paint (D-012): PAINT_OFF (Elimination) or PAINT_CAPTURE (timed, coverage wins, low damage;
 ## D-033). PAINT_ON (paint as a bonus score) still works but is no longer offered.
 var paint_mode: int = PAINT_OFF
+## Online play (D-037): the name other players see, and the last server used.
+var online_name: String = ""
+var server_address: String = "127.0.0.1"
 
 # Sound and vibration (presentation only, not part of the simulation tuning)
 var music_volume: float = 0.6
@@ -115,6 +118,8 @@ func save_settings() -> void:
 	cfg.set_value("prefs", "vibration", vibration)
 	cfg.set_value("prefs", "vibration_strength", vibration_strength)
 	cfg.set_value("debug", "show_debug", show_debug)
+	cfg.set_value("online", "name", online_name)
+	cfg.set_value("online", "server", server_address)
 	cfg.save(SAVE_PATH)
 
 
@@ -141,3 +146,5 @@ func load_settings() -> void:
 	vibration = cfg.get_value("prefs", "vibration", vibration)
 	vibration_strength = clampf(cfg.get_value("prefs", "vibration_strength", vibration_strength), 0.1, 1.0)
 	show_debug = cfg.get_value("debug", "show_debug", false)
+	online_name = str(cfg.get_value("online", "name", online_name))
+	server_address = str(cfg.get_value("online", "server", server_address))

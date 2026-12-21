@@ -8,6 +8,9 @@ var _transition: ScreenTransition
 
 
 func _ready() -> void:
+	if is_server_build():
+		_run_server()
+		return
 	get_tree().root.theme = UiKit.theme()
 	# Every button in the app gets the same squash, click sound and haptic tick
 	get_tree().node_added.connect(func(n: Node) -> void:
@@ -21,6 +24,29 @@ func _ready() -> void:
 		add_child(tour)
 	elif "--ability-tour" in OS.get_cmdline_user_args():
 		add_child(load("res://tests/ability_tour.gd").new())
+	elif "--net-bot" in OS.get_cmdline_user_args():
+		add_child(load("res://tests/net_bot.gd").new())
+	Online.match_ready.connect(_start_online_match)
+
+
+## True for the headless game server: the server export, or `-- --server`.
+static func is_server_build() -> bool:
+	return OS.has_feature("dedicated_server") or "--server" in OS.get_cmdline_user_args()
+
+
+## Dedicated server (D-037): no screens, just the network server. Port from
+## `--port=NNNN`, default NetProtocol.DEFAULT_PORT.
+func _run_server() -> void:
+	Engine.max_fps = NetProtocol.TICK_RATE
+	var port: int = NetProtocol.DEFAULT_PORT
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--port="):
+			port = int(arg.trim_prefix("--port="))
+	var server := NetServer.new()
+	server.name = "NetServer"
+	add_child(server)
+	if server.start(port) != OK:
+		get_tree().quit(1)
 
 
 ## Swaps screens behind the diamond-wipe transition. `build` makes the new screen.
@@ -52,6 +78,7 @@ func _make_menu() -> Node:
 	menu.settings_pressed.connect(open_settings)
 	menu.progress_pressed.connect(show_progress)
 	menu.shop_pressed.connect(show_shop)
+	menu.online_pressed.connect(show_online)
 	menu.quit_pressed.connect(get_tree().quit)
 	return menu
 
@@ -75,6 +102,38 @@ func show_progress() -> void:
 		var screen := ProgressScreen.new()
 		screen.back_requested.connect(show_menu)
 		return screen)
+
+
+func show_online() -> void:
+	_set_screen(func() -> Node:
+		var screen := OnlineScreen.new()
+		screen.back_requested.connect(func() -> void:
+			Online.leave()
+			show_menu())
+		return screen)
+
+
+## The server started a match this phone is in: Online already holds its mirror.
+func _start_online_match() -> void:
+	if Online.mirror == null:
+		return
+	var mirror: NetMirror = Online.mirror
+	_set_screen(func() -> Node:
+		var game := Match.new()
+		game.net = mirror
+		game.exit_requested.connect(_on_online_exit)
+		return game)
+
+
+func _on_online_exit(target: String) -> void:
+	Online.leave()
+	match target:
+		"rematch":
+			show_online()
+		"select":
+			show_select()
+		_:
+			show_menu()
 
 
 func show_shop() -> void:
@@ -136,6 +195,9 @@ func _handle_back() -> void:
 		(_screen as Match).handle_back()
 	elif _screen is MatchSetup:
 		(_screen as MatchSetup).go_back()
+	elif _screen is OnlineScreen:
+		Online.leave()
+		show_menu()
 	elif _screen is ProgressScreen or _screen is ShopScreen:
 		show_menu()
 	else:

@@ -19,6 +19,31 @@ Template:
 
 ---
 
+## 2026-12-21: Online multiplayer groundwork
+**By:** Claude (Conor's main account) · **Milestone:** M2 · **PRs/Issues:** #55, see PR
+
+**Done**
+- Game server: the same project runs headless (`-- --server`) and owns the real match: physics, damage, abilities, Capture paint, results. Phones only send launches and ability presses.
+- Phones draw the server's match smoothly (100 ms behind, interpolated) and replay hits, KOs and ability effects through the normal match code, so everything looks the same as offline.
+- ONLINE button on the main menu: QUICK MATCH (bots fill empty seats after 8 s), CREATE ROOM with a 5-letter code, JOIN by code, host picks bots and starts. HOST ON THIS PHONE runs the server inside the app for Wi-Fi play.
+- A bot takes over if a player drops. Version check, input checks and rate limits on the server.
+- Tests: 29 new checks (protocol, room rules, the phone's copy matches the server in Elimination and Capture even with lost snapshots). CI now plays a real two-phone match over UDP every run, and each release includes the server pack. 342 checks pass.
+- Fixed: a screen change requested during a transition could be overwritten by the older one.
+- Guide: `docs/ONLINE.md`.
+
+**Decisions** (also add to DECISIONS.md)
+- D-037: online architecture (headless Godot server, ENet/UDP packets, snapshot interpolation, quick match + room codes, host on phone).
+
+**Next up**
+- Conor tries HOST ON THIS PHONE (one phone vs bots, or two phones on the same Wi-Fi).
+- Put the server on the internet once Conor has a hosting account (steps in `docs/ONLINE.md`).
+- Then: own-fighter prediction if launches feel late on mobile data, encryption, reconnect.
+
+**Blockers / questions for Conor**
+- Needs a hosting account in Conor's name (small cloud server, roughly £5 to £10 a month) before people can play over the internet.
+
+---
+
 ## 2026-12-21: Seamless wide-phone edges and an elite results screen
 **By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** PR #54
 
