@@ -233,6 +233,40 @@ func _ability_makes_sense(me: SimBody) -> bool:
 			return _enemies_within(me, me.position, t.quake_radius * 0.9) > 0 or (me.at_rest and _incoming(me, 450.0))
 		"spore":
 			return _enemies_within(me, me.position, t.cloud_radius + 150.0) > 0
+		"storm":
+			return speed > 1200.0
+		"thorn":
+			return _enemies_within(me, me.position, 400.0) > 0 or _incoming(me, 600.0)
+		"disco":
+			return _enemies_within(me, me.position, t.groove_radius) > 0
+		"draco":
+			return _incoming(me, 500.0) or (speed > 600.0 and _enemy_ahead(me, 0.0, 500.0))
+		"jester":
+			return _incoming(me, 450.0) or (me.health_ratio() < 0.35 and _enemies_within(me, me.position, 300.0) > 0)
+		"candy":
+			return _incoming(me, 500.0) or (speed > 1000.0 and _enemies_within(me, me.position, 600.0) > 0)
+		"alien":
+			return _enemies_within(me, me.position, t.beam_range) > 0 and (_incoming(me, t.beam_range) or me.at_rest)
+		"knight":
+			return me.at_rest and _incoming(me, 500.0)
+		"hive":
+			return _enemies_within(me, me.position, 900.0) > 0
+		"chilli":
+			return me.at_rest and _enemies_within(me, me.position, 1000.0) > 0
+		"wizard":
+			return me.health_ratio() < 0.5 and (_incoming(me, 400.0) or _enemies_within(me, me.position, 250.0) > 0)
+		"biker":
+			return speed > 800.0 and not _enemy_ahead(me, 0.0, 900.0) and _enemies_within(me, me.position, t.swerve_range) > 0
+		"target":
+			for other: SimBody in world.alive_bodies():
+				if other != me and other.at_rest and me.position.distance_to(other.position) < t.strike_range:
+					return true
+			return false
+		"shark":
+			for other: SimBody in world.alive_bodies():
+				if other != me and other.health_ratio() < t.frenzy_threshold and me.position.distance_to(other.position) < 900.0:
+					return me.at_rest
+			return false
 	return false
 
 

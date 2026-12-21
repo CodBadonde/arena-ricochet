@@ -14,6 +14,7 @@ extends Resource
 	"rammer": 16.0, "dash": 8.0, "spike": 14.0, "volt": 15.0, "blaze": 15.0, "frost": 16.0,
 	"toxic": 14.0, "robo": 22.0, "gravity": 17.0, "boom": 18.0, "shadow": 16.0, "magnet": 15.0,
 	"champ": 18.0, "saw": 14.0, "quake": 15.0, "spore": 16.0, "tide": 12.0, "void": 8.0,
+	"fang": 15.0, "steam": 14.0, "pharaoh": 15.0, "storm": 10.0, "thorn": 15.0, "disco": 16.0, "draco": 18.0, "jester": 16.0, "candy": 14.0, "shogun": 15.0, "alien": 15.0, "knight": 17.0, "hive": 16.0, "chilli": 15.0, "wizard": 16.0, "biker": 10.0, "target": 15.0, "shark": 17.0,
 }
 
 @export_group("Rammer: Stampede")
@@ -114,6 +115,91 @@ extends Resource
 
 @export_group("Void: Blink")
 @export var blink_distance: float = 250.0
+
+@export_group("Fang: Bloodbite")
+## Share of the first hit's damage Fang heals.
+@export var bloodbite_heal: float = 0.6
+
+@export_group("Steam: Overpressure")
+## Launch speed multiplier for the armed launch.
+@export var overpressure_boost: float = 1.3
+
+@export_group("Pharaoh: Curse")
+@export var curse_time: float = 5.0
+## Damage multiplier for a cursed character's hits.
+@export var curse_mult: float = 0.7
+
+@export_group("Storm: Tailwind")
+@export var tailwind_time: float = 5.0
+@export var tailwind_grip: float = 0.15
+
+@export_group("Thorn: Brambles")
+@export var bramble_time: float = 6.0
+@export var bramble_radius: float = 120.0
+@export var bramble_grip: float = 9.0
+@export var bramble_dps: float = 2.0
+
+@export_group("Disco: Groove")
+@export var groove_time: float = 4.0
+@export var groove_radius: float = 300.0
+## Largest bend (degrees) applied to an enemy launch near Disco.
+@export var groove_bend: float = 25.0
+
+@export_group("Draco: Dragon Scales")
+@export var scales_time: float = 3.0
+@export var scales_mult: float = 0.6
+
+@export_group("Jester: Switcheroo")
+@export var swap_range: float = 700.0
+
+@export_group("Candy: Bubblegum")
+@export var gum_time: float = 4.0
+## Added to wall and character bounciness.
+@export var gum_bounce: float = 0.25
+@export var gum_mult: float = 0.7
+
+@export_group("Shogun: Iaido")
+@export var iaido_bonus: float = 0.7
+
+@export_group("Alien: Tractor Beam")
+@export var beam_range: float = 550.0
+@export var beam_time: float = 1.5
+
+@export_group("Knight: Bulwark")
+@export var bulwark_time: float = 2.5
+@export var bulwark_mass: float = 3.0
+
+@export_group("Hive: Swarm")
+@export var swarm_time: float = 4.0
+@export var swarm_speed: float = 520.0
+@export var swarm_radius: float = 70.0
+@export var swarm_dps: float = 2.5
+
+@export_group("Chilli: Hot Feet")
+@export var hot_time: float = 5.0
+@export var hot_launch: float = 1.15
+## Stop threshold multiplier (higher = stops sooner).
+@export var hot_stop: float = 5.0
+
+@export_group("Wizard: Rewind")
+@export var rewind_seconds: float = 3.0
+
+@export_group("Biker: Swerve")
+@export var swerve_range: float = 900.0
+
+@export_group("Target: Airstrike")
+@export var strike_range: float = 1000.0
+@export var strike_fuse: float = 1.5
+@export var strike_radius: float = 150.0
+@export var strike_damage: float = 16.0
+@export var strike_push: float = 700.0
+
+@export_group("Shark: Frenzy")
+@export var frenzy_time: float = 5.0
+@export var frenzy_bonus: float = 0.3
+@export var frenzy_launch: float = 1.1
+## Victims below this share of health take the bonus.
+@export var frenzy_threshold: float = 0.5
 
 
 func cooldown(id: String) -> float:

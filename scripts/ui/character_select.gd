@@ -14,6 +14,7 @@ var _preview: TokenPreview
 var _name_label: Label
 var _tagline: Label
 var _ability_name: Label
+var _grid_scroll: ScrollContainer
 var _ability_text: Label
 var _bars: Array[StatBar] = []
 var _record_values: Dictionary = {}  # field -> Label
@@ -94,9 +95,17 @@ func _ready() -> void:
 		var tile: Button = _make_tile(entry, group)
 		grid.add_child(tile)
 		_tiles[entry["id"]] = tile
-		UiKit.animate_in(tile, 0.05 + 0.025 * i, Vector2(0, 30), 0.35)
+		if i < 18:
+			UiKit.animate_in(tile, 0.05 + 0.025 * i, Vector2(0, 30), 0.35)
 		i += 1
-	left.add_child(grid)
+	# 36 characters: three rows show at once, swipe up and down for the rest
+	_grid_scroll = ScrollContainer.new()
+	_grid_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_grid_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+	_grid_scroll.custom_minimum_size = Vector2(6 * 168 + 5 * 14, 3 * 186 + 2 * 14 + 40)
+	_grid_scroll.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_grid_scroll.add_child(grid)
+	left.add_child(_grid_scroll)
 
 	var options := GridContainer.new()
 	options.columns = 2
@@ -325,6 +334,8 @@ func _select(id: String, animate: bool = true) -> void:
 	if PlayerProfile.data.can_play(id):
 		GameSettings.player_character = id
 	(_tiles[id] as Button).button_pressed = true
+	if _grid_scroll != null:
+		_grid_scroll.ensure_control_visible.call_deferred(_tiles[id])
 	_update_start()
 	var rarity: String = EconomyCatalog.rarity(id)
 	_rarity_label.text = rarity + ("  •  FREE THIS WEEK" if PlayerProfile.data.is_trial(id) else "")

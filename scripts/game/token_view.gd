@@ -281,6 +281,32 @@ func _draw_status(r: float) -> void:
 		for i: int in 3:
 			var a3: float = _time * 6.0 + TAU * i / 3.0
 			draw_circle(Vector2(cos(a3) * 30.0, -r - 52.0 + sin(a3) * 8.0), 7.0, Color(1.0, 0.95, 0.4))
+	if body.scales_time > 0.0:
+		draw_arc(Vector2.ZERO, r + 6.0, 0.0, TAU, 8, Color(1.0, 0.55, 0.1, 0.95), 8.0, true)
+	if body.bulwark_time > 0.0:
+		draw_arc(Vector2.ZERO, r + 8.0, 0.0, TAU, 56, Color(0.8, 0.85, 0.9, 0.95), 12.0, true)
+	if body.gum_time > 0.0:
+		var g: float = 0.5 + 0.5 * sin(_time * 8.0)
+		draw_arc(Vector2.ZERO, r + 8.0 + g * 6.0, 0.0, TAU, 48, Color(1.0, 0.5, 0.75, 0.8), 6.0, true)
+	if body.hot_time > 0.0 or body.frenzy_time > 0.0:
+		var hc: Color = Color(1.0, 0.35, 0.1, 0.8) if body.hot_time > 0.0 else Color(0.9, 0.1, 0.15, 0.8)
+		for i: int in 10:
+			var ah: float = TAU * i / 10.0 + _time * 3.0
+			draw_circle(Vector2.from_angle(ah) * (r + 10.0), 6.0 + 3.0 * sin(_time * 15.0 + i), hc)
+	if body.glide_time > 0.0:
+		for i: int in 3:
+			var off: float = fmod(_time * 2.0 + i * 0.33, 1.0)
+			draw_arc(Vector2.ZERO, r + 10.0 + off * 30.0, 0.0, TAU, 40, Color(0.8, 0.95, 1.0, 0.6 * (1.0 - off)), 3.0, true)
+	if body.groove_time > 0.0:
+		var t2: AbilityTuning = GameSettings.tuning.abilities
+		draw_arc(Vector2.ZERO, t2.groove_radius, 0.0, TAU, 64, Color.from_hsv(fmod(_time * 0.5, 1.0), 0.6, 1.0, 0.5), 4.0, true)
+		for i: int in 8:
+			var ad: float = TAU * i / 8.0 + _time
+			draw_circle(Vector2.from_angle(ad) * t2.groove_radius, 6.0, Color.from_hsv(fmod(i * 0.125 + _time, 1.0), 0.7, 1.0, 0.8))
+	if body.curse_time > 0.0:
+		var cc := Vector2(0, -r - 62.0)
+		draw_circle(cc, 12.0, Color(0.55, 0.2, 0.8, 0.9))
+		draw_arc(cc, 16.0, 0.0, TAU, 20, Color(0.85, 0.7, 1.0, 0.9), 3.0, true)
 	if body.repair_left > 0.0:
 		var k: float = fmod(_time * 1.5, 1.0)
 		var c := Vector2(r * 0.6, -r * 0.4 - 40.0 * k)

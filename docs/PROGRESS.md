@@ -19,6 +19,27 @@ Template:
 
 ---
 
+## 2026-12-21: 18 new characters (Fang to Shark)
+**By:** Claude (Conor's main account) · **Milestone:** M1 / M4 · **PRs/Issues:** #42 (stacked on #41)
+
+**Done**
+- Conor's two new 3x3 sheets cut into 18 tokens (`assets/characters/`).
+- Each has a role, 12 stat points and a new signature ability: Bloodbite, Overpressure, Curse, Tailwind, Brambles, Groove, Dragon Scales, Switcheroo, Bubblegum, Iaido, Tractor Beam, Bulwark, Swarm, Hot Feet, Rewind, Swerve, Airstrike, Frenzy. All in `SimAbilities`, numbers in `AbilityTuning`; bots use them.
+- New zones (thorns, bee swarm, airstrike marker) and status effects drawn; select grid now scrolls.
+- Economy: 6 on the level road (to level 30), 12 for Coins (4 Rare, 4 Epic, 4 Legendary). ECONOMY.md section 3 updated.
+- Tests: 125 checks pass (17 new). 36-character balance sims, 2 tuning rounds.
+
+**Decisions**
+- D-027: second wave of 18 characters and where they unlock.
+
+**Next up**
+- Conor playtests the new characters and says if any unlock group or ability should change.
+
+**Blockers / questions for Conor**
+- None.
+
+---
+
 ## 2026-12-21: Character stats and signature abilities built
 **By:** Claude (Conor's main account) · **Milestone:** M1 / M4 · **PRs/Issues:** #38
 
