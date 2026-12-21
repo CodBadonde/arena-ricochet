@@ -19,6 +19,8 @@ func _ready() -> void:
 	if "--tour" in OS.get_cmdline_user_args():
 		var tour: Node = load("res://tests/screenshot_tour.gd").new()
 		add_child(tour)
+	elif "--ability-tour" in OS.get_cmdline_user_args():
+		add_child(load("res://tests/ability_tour.gd").new())
 
 
 ## Swaps screens behind the diamond-wipe transition. `build` makes the new screen.

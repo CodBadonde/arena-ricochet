@@ -19,6 +19,26 @@ Template:
 
 ---
 
+## 2026-12-21: Abilities you can see, hear and feel
+**By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** #45 (stacked on #43)
+
+**Done**
+- New `AbilityFx` layer: every one of the 36 abilities now has a big name callout, a burst, a glowing aura with its own colours and particles while live, speed lines on armed launches, and finisher callouts when it lands.
+- Toxic leaks toxic waste (puddles behind it while its pool is down, and a splash when it drops). The bull's Stampede charges behind blazing horns and a bow wave, with a rumble the whole way and a huge TRAMPLED! hit.
+- 13 new sounds (power-up, bull roar, zap, freeze, fire, splat, explosion, warp, buzz, heal, magic, metal, wind). Your own ability: double vibration thump, freeze-frame and a colour flash.
+- Debug `--ability-tour` screenshots every ability. Tests: 143 checks pass (no sim numbers changed).
+
+**Decisions**
+- D-028: how abilities are shown.
+
+**Next up**
+- Conor plays with a few characters and says which effects are too much or too little.
+
+**Blockers / questions for Conor**
+- None.
+
+---
+
 ## 2026-12-21: 18 new characters (Fang to Shark)
 **By:** Claude (Conor's main account) · **Milestone:** M1 / M4 · **PRs/Issues:** #42 (stacked on #41)
 

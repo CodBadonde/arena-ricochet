@@ -37,3 +37,24 @@ func hit(strength: float) -> void:
 
 func knockout() -> void:
 	pulse(320, 1.0)
+
+
+## A strong double thump when you fire your own ability.
+func ability() -> void:
+	pulse(60, 1.0)
+	_later(0.11, 90, 0.85)
+
+
+## Steady rumble while a big ability is live (Stampede charge, Nitro).
+## Call every frame; it only buzzes every so often.
+func rumble(strength: float) -> void:
+	if Time.get_ticks_msec() / 1000.0 - _last_time > 0.12:
+		pulse(70, strength)
+
+
+func _later(delay: float, ms: int, strength: float) -> void:
+	if not is_inside_tree():
+		return
+	get_tree().create_timer(delay).timeout.connect(func() -> void:
+		_last_time = -1.0
+		pulse(ms, strength))

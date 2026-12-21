@@ -165,6 +165,7 @@ func on_launch(body: SimBody) -> void:
 			body.vanish_time = _t().vanish_time
 		elif body.character_id == "steam":
 			body.velocity *= _t().overpressure_boost
+			world.ability_effect.emit("overpressure", body, null, body.position)
 
 
 func on_moved(body: SimBody) -> void:
@@ -216,8 +217,12 @@ func on_contact(x: SimBody, y: SimBody, vx: Vector2, vy: Vector2, n: Vector2) ->
 		"pharaoh":
 			y.curse_time = t.curse_time
 			world.ability_effect.emit("curse", x, y, y.position)
-		"shadow", "shogun", "fang":
-			pass  # bonus in hit_bonus, heal in on_damage_exchanged; the hit spends it
+		"shadow", "shogun":
+			# Bonus damage is in hit_bonus; the signal is only for presentation
+			if x.character_id == "shogun" or x.vanish_time > 0.0:
+				world.ability_effect.emit("iaido" if x.character_id == "shogun" else "ambush", x, y, x.position + n * x.radius)
+		"fang":
+			pass  # heal in on_damage_exchanged; the hit spends it
 		_:
 			return  # trails and wells are not spent by a hit
 	x.flight_effect = false

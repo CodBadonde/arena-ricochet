@@ -24,6 +24,7 @@ var _camera: Camera2D
 var _fx: FxLayer
 var _paint_view: PaintView
 var _ability_view: AbilityView
+var _ability_fx: AbilityFx
 var _aim: AimView
 var _joystick: JoystickView
 var _joystick_layer: CanvasLayer
@@ -69,6 +70,11 @@ func _build() -> void:
 	_ability_view = AbilityView.new()
 	_ability_view.world = world
 	_content.add_child(_ability_view)
+	_ability_fx = AbilityFx.new()
+	_ability_fx.world = world
+	_ability_fx.feedback = not attract
+	_ability_fx.punch.connect(_on_ability_punch)
+	_content.add_child(_ability_fx)
 	_tokens = Node2D.new()
 	_content.add_child(_tokens)
 	_aim = AimView.new()
@@ -76,6 +82,7 @@ func _build() -> void:
 	_content.add_child(_aim)
 	_fx = FxLayer.new()
 	_content.add_child(_fx)
+	_ability_fx.fx = _fx
 
 	# Spawn order is shuffled so positions vary between matches
 	var spawn_order: Array = range(layout.spawns.size())
@@ -103,6 +110,7 @@ func _build() -> void:
 			paint_colors[b.id] = CharacterRoster.accent(b.character_id)
 		_paint_view.setup(world.paint, paint_colors)
 
+	_ability_fx.player = player
 	for b: SimBody in world.bodies:
 		var v := TokenView.new()
 		_tokens.add_child(v)
@@ -337,6 +345,7 @@ func _feedback_on() -> bool:
 
 func _on_launched(body: SimBody) -> void:
 	(views[body.id] as TokenView).on_launched()
+	_ability_fx.on_launched(body)
 	var power: float = body.speed() / maxf(1.0, world.tuning.max_launch_speed)
 	_fx.launch_puff(body.position, body.velocity.normalized(), power, CharacterRoster.accent(body.character_id))
 	if not _feedback_on():
@@ -383,19 +392,23 @@ func _on_impact(a: SimBody, b: SimBody, point: Vector2, speed: float, dmg_a: flo
 
 
 func _on_ability_used(body: SimBody) -> void:
-	var accent: Color = CharacterRoster.accent(body.character_id)
-	_fx.ring(body.position, accent, body.radius, body.radius + 70.0, 0.35, 8.0)
 	(views[body.id] as TokenView).on_ability()
-	if not _feedback_on():
-		return
-	var mine: bool = body == player
-	Sound.play_varied("bumper", 0.7 if mine else 0.35, 1.35, 0.05)
-	if mine:
-		Haptics.pulse(30, 0.6)
+	_ability_fx.on_used(body)
+	if body == player and _feedback_on():
+		# Your own ability: a beat of freeze-frame and a flash of its colour
+		_hitstop = maxf(_hitstop, 0.07)
+		if _flash != null:
+			_flash.color = Color(AbilityFx.style(body.character_id)["a"], 0.32)
+
+
+func _on_ability_punch(trauma: float, zoom: float) -> void:
+	_trauma = minf(1.0, _trauma + trauma)
+	_zoom_punch = maxf(_zoom_punch, zoom)
 
 
 func _on_ability_effect(kind: String, source: SimBody, target: SimBody, point: Vector2) -> void:
 	var t: AbilityTuning = world.tuning.abilities
+	_ability_fx.on_effect(kind, source, target, point)
 	var accent: Color = CharacterRoster.accent(source.character_id)
 	match kind:
 		"boom":
