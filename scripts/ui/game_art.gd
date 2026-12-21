@@ -7,7 +7,13 @@ extends RefCounted
 ##   assets/portraits/<id>.png   head-and-shoulders crop of the pose (tiles, cards)
 ##   assets/abilities/<id>.png   round ability icon (ability button, select, HUD)
 ##   assets/ui/<name>.png        logo, coin, gem, star, trophy, lock, drop_closed,
-##                               drop_open, button, panel, frame_blue/purple/gold
+##                               drop_open, button, panel, frame_blue/purple/gold,
+##                               button_dark/green, badge_pill, hud_card,
+##                               healthbar_frame, ability_ring, window_frame
+##   assets/ui/borders/          avatar borders (round 2, D-039)
+##   assets/ui/cards/            rarity card frames
+##   assets/ui/results/          podiums, medals, victory/defeat banners, MVP tag
+##   assets/props/               floor objects (spawn pads, crates, blocks)
 ## tools/art/ has the scripts that cut these from Conor's uploads.
 
 static var _cache: Dictionary = {}
@@ -42,19 +48,125 @@ static func ui(name: String) -> Texture2D:
 	return tex
 
 
-## The painted frame for an avatar border cosmetic, or null for the plain one.
-## Cold/steel borders use the blue frame, neon and magic ones the purple
-## crystal frame, and fire, gold, mastery and achievement ones the gold frame.
+## Conor's painted avatar border (round 2 art, D-039) for a border cosmetic id.
+## "border_none" is the Classic border; "border_wall" is painted as Ricochet;
+## per-character mastery borders ("m8_<id>") share one white frame that
+## border_tint() colours with the character's accent.
+const BORDER_ART: Dictionary = {
+	"border_none": "classic", "border_steel": "steel", "border_ice": "ice",
+	"border_lava": "lava", "border_neon": "neon", "border_gold": "gold",
+	"border_crimson": "crimson", "border_wall": "ricochet",
+	"border_last_one": "last_one", "border_collector": "collector",
+}
+
+
 static func frame_for_border(border_id: String) -> Texture2D:
-	if border_id == "" or border_id == "border_none":
+	var key: String = "mastery" if border_id.begins_with("m8_") else String(BORDER_ART.get(border_id, "classic"))
+	var tex: Texture2D = _load("res://assets/ui/borders/border_%s.png" % key)
+	return tex if tex != null else ui("frame_gold")
+
+
+## Modulate for the border art: white, except mastery borders take the
+## character's accent colour.
+static func border_tint(border_id: String) -> Color:
+	if border_id.begins_with("m8_"):
+		return CharacterRoster.accent(border_id.trim_prefix("m8_")).lightened(0.15)
+	return Color.WHITE
+
+
+## A square avatar: the character's portrait inside the equipped border art.
+## The painted borders leave about 18% on each side for the frame.
+static func avatar(character_id: String, border_id: String, size: float) -> Control:
+	var holder := Control.new()
+	holder.custom_minimum_size = Vector2(size, size)
+	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var inset: float = size * 0.17
+	var art: TextureRect = rect(portrait(character_id))
+	art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	art.clip_contents = true
+	art.anchor_right = 1.0
+	art.anchor_bottom = 1.0
+	art.offset_left = inset
+	art.offset_top = inset
+	art.offset_right = -inset
+	art.offset_bottom = -inset
+	holder.add_child(art)
+	var fr: TextureRect = rect(frame_for_border(border_id))
+	fr.stretch_mode = TextureRect.STRETCH_SCALE
+	fr.modulate = border_tint(border_id)
+	fr.anchor_right = 1.0
+	fr.anchor_bottom = 1.0
+	holder.add_child(fr)
+	return holder
+
+
+## The painted card frame for a character rarity ("STARTER", "ROAD", "RARE",
+## "EPIC", "LEGENDARY"); null if missing.
+static func card_frame(rarity: String) -> Texture2D:
+	return _load("res://assets/ui/cards/card_%s.png" % rarity.to_lower())
+
+
+## Results art: "podium_1".."podium_3", "medal_1".."medal_3",
+## "banner_victory", "banner_defeat", "tag_mvp".
+static func results_art(name: String) -> Texture2D:
+	return _load("res://assets/ui/results/%s.png" % name)
+
+
+## Floor object art (assets/props): spawn pads, crates, blocks and so on.
+static func prop(name: String) -> Texture2D:
+	return _load("res://assets/props/%s.png" % name)
+
+
+## A 9-slice of a painted UI piece (button_dark, button_green, badge_pill,
+## hud_card, healthbar_frame, window_frame, ...). `margins` = left, top,
+## right, bottom in texture pixels; `scale` shrinks the drawn edges for
+## small widgets.
+static func slice(name: String, margins: Vector4, scale: float = 1.0) -> StyleBoxTexture:
+	var tex: Texture2D = ui(name)
+	if tex == null:
 		return null
-	for key: String in ["steel", "ice", "wall", "blue", "frost"]:
-		if key in border_id:
-			return ui("frame_blue")
-	for key: String in ["neon", "void", "purple", "collector", "magic"]:
-		if key in border_id:
-			return ui("frame_purple")
-	return ui("frame_gold")
+	if not is_equal_approx(scale, 1.0):
+		tex = _scaled(name, tex, scale)
+		margins *= scale
+	var sb := StyleBoxTexture.new()
+	sb.texture = tex
+	sb.texture_margin_left = margins.x
+	sb.texture_margin_top = margins.y
+	sb.texture_margin_right = margins.z
+	sb.texture_margin_bottom = margins.w
+	return sb
+
+
+## A smaller copy of a UI texture (cached) so 9-slice edges can shrink.
+static func _scaled(name: String, tex: Texture2D, scale: float) -> Texture2D:
+	var key: String = "scaled:%s:%.2f" % [name, scale]
+	if not _cache.has(key):
+		var img: Image = tex.get_image()
+		if img == null:
+			return tex
+		img = img.duplicate()
+		if img.is_compressed():
+			img.decompress()
+		if img.has_mipmaps():
+			img.clear_mipmaps()
+		img.resize(maxi(1, roundi(img.get_width() * scale)), maxi(1, roundi(img.get_height() * scale)), Image.INTERPOLATE_LANCZOS)
+		_cache[key] = ImageTexture.create_from_image(img)
+	return _cache[key]
+
+
+## The painted dark button (theme default) or green button as styleboxes.
+## Content margins match the old flat buttons so layouts keep their size.
+static func art_button_box(name: String, pressed: bool = false, scale: float = 0.6) -> StyleBox:
+	var sb: StyleBoxTexture = slice(name, Vector4(44, 38, 44, 48), scale)
+	if sb == null:
+		return null
+	sb.content_margin_left = 26
+	sb.content_margin_right = 26
+	sb.content_margin_top = 18 if pressed else 12
+	sb.content_margin_bottom = 10 if pressed else 18
+	if pressed:
+		sb.modulate_color = Color(0.85, 0.85, 0.85)
+	return sb
 
 
 ## A TextureRect that keeps aspect and ignores input; the usual way to show art.

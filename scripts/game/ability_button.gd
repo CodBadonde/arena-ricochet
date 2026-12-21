@@ -63,10 +63,18 @@ func _draw() -> void:
 		var fill_h: float = icon * charge
 		draw_texture_rect_region(tex, Rect2(c.x - icon / 2.0, c.y + icon / 2.0 - fill_h, icon, fill_h),
 			Rect2(0, tex.get_height() * (1.0 - charge), tex.get_width(), tex.get_height() * charge), Color(1, 1, 1, 0.9))
-	# Charge ring
-	draw_arc(c, r + 2.0, 0.0, TAU, 64, Color(1, 1, 1, 0.15), 10.0, true)
-	if charge > 0.0:
-		draw_arc(c, r + 2.0, -PI / 2.0, -PI / 2.0 + TAU * charge, 64, accent, 10.0, true)
+	# Charge ring: Conor's metal ring (D-039) with the charge glowing in its groove
+	var ring: Texture2D = GameArt.ui("ability_ring")
+	if ring != null:
+		var outer: float = r + 12.0
+		draw_texture_rect(ring, Rect2(c - Vector2(outer, outer), Vector2(outer, outer) * 2.0), false)
+		var groove: float = outer * 0.865
+		if charge > 0.0:
+			draw_arc(c, groove, -PI / 2.0, -PI / 2.0 + TAU * charge, 64, Color(accent.lightened(0.2), 0.95), outer * 0.11, true)
+	else:
+		draw_arc(c, r + 2.0, 0.0, TAU, 64, Color(1, 1, 1, 0.15), 10.0, true)
+		if charge > 0.0:
+			draw_arc(c, r + 2.0, -PI / 2.0, -PI / 2.0 + TAU * charge, 64, accent, 10.0, true)
 	if body.armed:
 		var pulse: float = 0.5 + 0.5 * sin(_time * 10.0)
 		draw_arc(c, r + 14.0 + pulse * 4.0, 0.0, TAU, 64, Color(UiKit.ACCENT, 0.9), 6.0, true)

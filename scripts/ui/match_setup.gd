@@ -314,9 +314,16 @@ func _open_mode_window(page: Control, i: int, from_button: Control) -> void:
 	live.attract_bots = 5
 	vp.add_child(live)
 	var border := Panel.new()
-	var border_box: StyleBoxFlat = UiKit.box(Color(0, 0, 0, 0), WINDOW_RADIUS, col, 7)
-	border_box.draw_center = false
-	border.add_theme_stylebox_override("panel", border_box)
+	var frame_box: StyleBoxTexture = GameArt.slice("window_frame", Vector4(48, 48, 48, 48))
+	if frame_box != null:
+		# Conor's riveted window frame (D-039), lightly tinted with the mode colour
+		frame_box.set_expand_margin_all(12.0)
+		frame_box.modulate_color = Color.WHITE.lerp(col, 0.3)
+		border.add_theme_stylebox_override("panel", frame_box)
+	else:
+		var border_box: StyleBoxFlat = UiKit.box(Color(0, 0, 0, 0), WINDOW_RADIUS, col, 7)
+		border_box.draw_center = false
+		border.add_theme_stylebox_override("panel", border_box)
 	UiKit.full_rect(border)
 	border.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	win.add_child(border)

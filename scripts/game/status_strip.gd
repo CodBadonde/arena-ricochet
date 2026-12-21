@@ -11,6 +11,8 @@ const GAP: float = 10.0
 var world: SimWorld
 var player: SimBody
 var _font: Font
+var _card: StyleBoxTexture  # Conor's HUD card (D-039), null if missing
+var _bar_frame: StyleBoxTexture
 
 
 static func size_for(count: int, with_paint: bool = false) -> Vector2:
@@ -19,6 +21,8 @@ static func size_for(count: int, with_paint: bool = false) -> Vector2:
 
 func _ready() -> void:
 	_font = UiKit.font()
+	_card = GameArt.slice("hud_card", Vector4(100, 22, 34, 22), CHIP_H / 91.0)
+	_bar_frame = GameArt.slice("healthbar_frame", Vector4(14, 12, 14, 12), 0.5)
 
 
 func _draw() -> void:
@@ -58,18 +62,29 @@ func _draw_coverage(r: Rect2, b: SimBody, leading: bool) -> void:
 func _draw_chip(r: Rect2, b: SimBody) -> void:
 	var accent: Color = CharacterRoster.accent(b.character_id)
 	var alpha: float = 1.0 if b.alive else 0.4
-	var bg := Color(0.06, 0.08, 0.12, 0.82 * alpha + 0.1)
-	draw_rect(r, bg)
-	if b == player:
-		draw_rect(r, Color(UiKit.ACCENT, alpha), false, 3.0)
 	var icon := Rect2(r.position + Vector2(6, 6), Vector2(58, 58))
+	if _card != null:
+		# Painted card: the round socket on the left holds the token
+		if r.size.y > CHIP_H:
+			draw_rect(Rect2(r.position + Vector2(20, CHIP_H - 10), Vector2(r.size.x - 20, r.size.y - CHIP_H + 10)), Color(0.06, 0.08, 0.12, 0.8 * alpha))
+		_card.modulate_color = Color(1.3, 1.12, 0.75, alpha) if b == player else Color(1, 1, 1, 0.55 + 0.45 * alpha)
+		draw_style_box(_card, Rect2(r.position, Vector2(r.size.x, CHIP_H)))
+		icon = Rect2(r.position + Vector2(10, 10), Vector2(50, 50))
+	else:
+		var bg := Color(0.06, 0.08, 0.12, 0.82 * alpha + 0.1)
+		draw_rect(r, bg)
+		if b == player:
+			draw_rect(r, Color(UiKit.ACCENT, alpha), false, 3.0)
 	draw_texture_rect(CharacterRoster.texture(b.character_id), icon, false, Color(1, 1, 1, alpha))
 	var name_text: String = "YOU" if b == player else b.display_name
-	draw_string(_font, r.position + Vector2(72, 28), name_text, HORIZONTAL_ALIGNMENT_LEFT, CHIP_W - 80, 20, Color(accent, alpha))
-	var bar := Rect2(r.position + Vector2(72, 40), Vector2(CHIP_W - 84, 14))
+	draw_string(_font, r.position + Vector2(72, 28), name_text, HORIZONTAL_ALIGNMENT_LEFT, CHIP_W - 84, 20, Color(UiKit.ACCENT if b == player and _card != null else accent, alpha))
+	var bar := Rect2(r.position + Vector2(72, 40), Vector2(CHIP_W - 88, 14))
 	draw_rect(bar, Color(0, 0, 0, 0.7))
 	var ratio: float = b.health_ratio()
 	draw_rect(Rect2(bar.position, Vector2(bar.size.x * ratio, bar.size.y)), Color(UiKit.health_color(ratio), alpha))
+	if _bar_frame != null:
+		_bar_frame.modulate_color = Color(1, 1, 1, alpha)
+		draw_style_box(_bar_frame, bar.grow(3.0))
 	if not b.alive:
 		draw_line(icon.position, icon.end, UiKit.DANGER, 5.0, true)
 		draw_line(Vector2(icon.end.x, icon.position.y), Vector2(icon.position.x, icon.end.y), UiKit.DANGER, 5.0, true)

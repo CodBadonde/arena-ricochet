@@ -19,6 +19,27 @@ Template:
 
 ---
 
+## 2026-12-21: Round 2 art + tutorial + online in one build
+**By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** #56, #57, #58 (superseded by this PR)
+
+**Done**
+- One combined branch: online multiplayer with its own fighter select (old PR #56), the first-launch tutorial (PR #58) and all of Conor's round 2 art.
+- Round 2 art wired in (D-039): 11 avatar borders (shop, menu fighter card; Mastery tinted per character), rarity card frames on every roster tile with the painted price pill, dark/orange/green painted buttons across every screen, victory/defeat banners, painted gold/silver/bronze podiums with medals and trophy, the MVP ribbon, your placing medal, HUD player cards with health bar frames, health bar frames over tokens, the metal ability ring, the riveted frame on the live mode preview, and a painted spawn pad per arena.
+- Unused for now: crates, blocks, urns, crystals and the vine/gear/vortex pads, kept for traps (#19).
+- New test checks that every border, card, results piece, UI piece and arena pad exists (423 checks pass).
+- Art brief updated: delivered items removed; new sections for character emote sheets, victory poses and the rest still missing.
+
+**Decisions** (also add to DECISIONS.md)
+- D-039: round 2 art and where each piece goes.
+
+**Next up**
+- Conor checks the build on the S25 Ultra; then the next art round (emotes, victory poses).
+
+**Blockers / questions for Conor**
+- None.
+
+---
+
 ## 2026-12-21: First-launch tutorial match
 **By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** #57
 

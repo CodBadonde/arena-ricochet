@@ -315,6 +315,18 @@ func _draw_status(r: float) -> void:
 		draw_line(c - Vector2(0, 10), c + Vector2(0, 10), col, 6.0)
 
 
+static var _frame_box: StyleBox
+static var _frame_loaded: bool = false
+
+
+## Conor's painted health bar frame (D-039), shared by every token.
+static func _health_frame() -> StyleBox:
+	if not _frame_loaded:
+		_frame_loaded = true
+		_frame_box = GameArt.slice("healthbar_frame", Vector4(14, 12, 14, 12), 0.5)
+	return _frame_box
+
+
 func _draw_overlay() -> void:
 	if body == null or _death_t >= 0.0:
 		return
@@ -325,6 +337,9 @@ func _draw_overlay() -> void:
 	_overlay.draw_rect(Rect2(top - Vector2(3, 3), Vector2(w + 6, h + 6)), Color(0, 0, 0, 0.7))
 	_overlay.draw_rect(Rect2(top, Vector2(w * _ghost_health, h)), Color(1, 1, 1, 0.85))
 	_overlay.draw_rect(Rect2(top, Vector2(w * _shown_health, h)), UiKit.health_color(body.health_ratio()))
+	var frame: StyleBox = _health_frame()
+	if frame != null:
+		_overlay.draw_style_box(frame, Rect2(top, Vector2(w, h)).grow(4.0))
 	var tag: String = "YOU" if is_player else body.display_name
 	var size: int = 22 if is_player else 18
 	var col: Color = UiKit.ACCENT if is_player else Color(accent, 0.95)

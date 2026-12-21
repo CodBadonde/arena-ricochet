@@ -42,6 +42,7 @@ func _initialize() -> void:
 	_test_every_ability_fires()
 	_test_ability_tuning_never_missing()
 	_test_character_art_complete()
+	_test_round2_art_complete()
 	_test_tutorial_steps()
 	_test_tutorial_hit_is_reachable()
 	_test_net_protocol()
@@ -1007,3 +1008,25 @@ func _test_net_mirror_matches_server(mode: int) -> void:
 	_check(same, "net mirror (%s): placements, stats and final positions match" % label)
 	if mode == NetProtocol.MODE_CAPTURE:
 		_check(mw.paint != null and mw.paint.owners == sw.paint.owners, "net mirror (capture): floor paint matches cell for cell")
+
+
+## Round 2 art (D-039): every border, rarity card, results piece, UI piece and
+## arena spawn pad the game asks for is in the repo.
+func _test_round2_art_complete() -> void:
+	for key: String in ["classic", "steel", "ice", "lava", "neon", "gold", "crimson", "ricochet",
+			"last_one", "collector", "mastery"]:
+		_check(ResourceLoader.exists("res://assets/ui/borders/border_%s.png" % key), "border art %s exists" % key)
+	for id: String in CharacterRoster.ids():
+		var rarity: String = EconomyCatalog.rarity(id).to_lower()
+		_check(ResourceLoader.exists("res://assets/ui/cards/card_%s.png" % rarity), "%s has a %s card frame" % [id, rarity])
+	for name: String in ["podium_1", "podium_2", "podium_3", "medal_1", "medal_2", "medal_3",
+			"banner_victory", "banner_defeat", "tag_mvp"]:
+		_check(ResourceLoader.exists("res://assets/ui/results/%s.png" % name), "results art %s exists" % name)
+	for name: String in ["button_dark", "button_green", "badge_pill", "window_frame", "hud_card",
+			"ability_ring", "healthbar_frame"]:
+		_check(ResourceLoader.exists("res://assets/ui/%s.png" % name), "UI art %s exists" % name)
+	var pads: Dictionary = {"stone_ruins": "stone_pad", "ice_temple": "ice_pad", "lava_forge": "lava_rune",
+		"desert_temple": "desert_pad", "sunken_ruins": "sunken_pad"}
+	for layout: ArenaLayout in ArenaLayout.all():
+		_check(pads.has(layout.id) and ResourceLoader.exists("res://assets/props/%s.png" % pads[layout.id]),
+			"arena %s has a spawn pad" % layout.id)

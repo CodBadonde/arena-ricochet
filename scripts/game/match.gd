@@ -113,6 +113,7 @@ func _build() -> void:
 	bg.centered = false
 	bg.scale = art_scale
 	_content.add_child(bg)
+	_add_spawn_pads()
 
 	_paint_view = PaintView.new()
 	_content.add_child(_paint_view)
@@ -179,6 +180,29 @@ func _build() -> void:
 			_coach = TutorialCoach.new()
 			_coach.game = self
 			add_child(_coach)
+
+
+## Conor's floor objects (D-039): a painted pad under every spawn point, in
+## the arena's own style. Crates, blocks and urns wait for traps (issue #19).
+const SPAWN_PADS: Dictionary = {
+	"stone_ruins": "stone_pad", "ice_temple": "ice_pad", "lava_forge": "lava_rune",
+	"desert_temple": "desert_pad", "sunken_ruins": "sunken_pad",
+}
+const SPAWN_PAD_SIZE: float = 150.0
+
+
+func _add_spawn_pads() -> void:
+	var tex: Texture2D = GameArt.prop(String(SPAWN_PADS.get(layout.id, "")))
+	if tex == null:
+		return
+	for spawn: Vector2 in layout.spawns:
+		var pad := Sprite2D.new()
+		pad.texture = tex
+		pad.position = spawn
+		pad.scale = Vector2.ONE * SPAWN_PAD_SIZE / tex.get_width()
+		pad.modulate = Color(1, 1, 1, 0.92)
+		pad.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		_content.add_child(pad)
 
 
 ## The tutorial plays on a copy of the player's tuning with an Easy dummy and

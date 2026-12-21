@@ -169,6 +169,10 @@ func _fighter_card() -> Control:
 	preview.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	box.add_child(preview)
 	preview.set_character(id, false)
+	# The equipped avatar border with the fighter's portrait (D-039)
+	var avatar: Control = GameArt.avatar(id, p.border, 128.0)
+	UiKit.place(avatar, Vector2(0, 0), Vector2(-4, -4), Vector2(128, 128))
+	preview.add_child(avatar)
 	var name_label := UiKit.label(CharacterRoster.display_name(id), 60, accent, 12)
 	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(name_label)
