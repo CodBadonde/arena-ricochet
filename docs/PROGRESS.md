@@ -19,6 +19,26 @@ Template:
 
 ---
 
+## 2026-12-21: Seamless wide-phone edges and an elite results screen
+**By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** PR #54
+
+**Done**
+- Conor saw the side strips on his 20:9 phone (title, victory, in game). The strips now show mirrored copies of the arena's own outer walls, so the art carries on with no seam.
+- Ability button, pause button and Capture clock stay over the arena art on wide screens.
+- Results screen rebuilt: headline ribbon, lit podium with full-body top three, medals, trophy, YOU and MVP tags, SUMMARY and SCOREBOARD tabs, big stat tiles, MVP line, rewards, confetti on a win.
+- 313 checks pass.
+
+**Decisions** (also add to DECISIONS.md)
+- D-036: mirrored edges, buttons follow the arena, results layout and MVP rule.
+
+**Next up**
+- Conor checks the new build on the S25 Ultra.
+
+**Blockers / questions for Conor**
+- None.
+
+---
+
 ## 2026-12-21: Conor's art in the game, new character select
 **By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** see PR
 
