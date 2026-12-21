@@ -28,23 +28,29 @@ func _draw() -> void:
 				var flick: float = 0.85 + 0.15 * sin(_time * 18.0 + pos.x * 0.05)
 				draw_circle(pos, r * flick, Color(1.0, 0.35, 0.05, 0.35 * fade))
 				draw_circle(pos, r * 0.55 * flick, Color(1.0, 0.8, 0.2, 0.45 * fade))
-			"acid":
-				draw_circle(pos, r, Color(0.45, 1.0, 0.1, 0.28 * fade))
-				draw_arc(pos, r, 0.0, TAU, 48, Color(0.6, 1.0, 0.2, 0.8 * fade), 4.0, true)
+			"acid", "leak":
+				# Toxic waste: thick neon goo with a dark edge so it reads on any
+				# floor or paint colour, bubbles popping, and a hazard-stripe ring
+				var big: bool = z["kind"] == "acid"
+				var dark := Color(0.06, 0.14, 0.0, 0.85 * fade)
+				var goo := Color(0.5, 1.0, 0.05, 0.62 * fade)
+				var hot := Color(0.85, 1.0, 0.3, 0.75 * fade)
 				for i: int in 5:
-					var a: float = _time * 0.7 + i * 1.3
-					var b: Vector2 = pos + Vector2(cos(a), sin(a * 1.3)) * r * 0.55
-					draw_circle(b, 8.0 + 4.0 * sin(_time * 4.0 + i), Color(0.8, 1.0, 0.4, 0.5 * fade))
-			"leak":
-				# Toxic waste puddle: wobbly blobs with a bright rim and bubbles
-				for i: int in 4:
-					var ang: float = i * 1.7 + pos.x * 0.01
-					var off := Vector2(cos(ang), sin(ang)) * r * 0.35
-					draw_circle(pos + off, r * (0.62 + 0.06 * sin(_time * 3.0 + i)), Color(0.35, 0.85, 0.05, 0.42 * fade))
-				draw_circle(pos, r * 0.55, Color(0.6, 1.0, 0.2, 0.5 * fade))
-				draw_arc(pos, r * 0.85, 0.0, TAU, 28, Color(0.75, 1.0, 0.3, 0.7 * fade), 3.0, true)
-				var bub: float = fmod(_time * 1.5 + pos.y * 0.013, 1.0)
-				draw_arc(pos + Vector2(r * 0.25, -r * 0.2), 4.0 + 8.0 * bub, 0.0, TAU, 12, Color(0.9, 1.0, 0.6, (1.0 - bub) * fade), 2.0, true)
+					var ang: float = i * 1.26 + pos.x * 0.01
+					var off := Vector2(cos(ang), sin(ang)) * r * 0.32
+					var rr: float = r * (0.6 + 0.05 * sin(_time * 3.0 + i))
+					draw_circle(pos + off, rr + 5.0, dark)
+				for i: int in 5:
+					var ang2: float = i * 1.26 + pos.x * 0.01
+					var off2 := Vector2(cos(ang2), sin(ang2)) * r * 0.32
+					draw_circle(pos + off2, r * (0.6 + 0.05 * sin(_time * 3.0 + i)), goo)
+				draw_circle(pos, r * 0.38, hot)
+				for i: int in (6 if big else 2):
+					var bub: float = fmod(_time * 1.4 + i * 0.37 + pos.y * 0.013, 1.0)
+					var bp: Vector2 = pos + Vector2.from_angle(i * 2.4 + pos.x) * r * 0.45
+					draw_arc(bp, 4.0 + 12.0 * bub, 0.0, TAU, 14, Color(1, 1, 0.8, (1.0 - bub) * fade), 3.0, true)
+				if big:
+					_hazard_ring(pos, r + 4.0, 12.0, fade)
 			"cloud":
 				for i: int in 7:
 					var a2: float = i * TAU / 7.0 + _time * 0.3
@@ -84,3 +90,14 @@ func _draw() -> void:
 				draw_arc(pos, r * (1.0 - k), 0.0, TAU, 48, Color(1.0, 0.9, 0.3, 0.9), 4.0, true)
 				draw_line(pos - Vector2(r * 0.4, 0), pos + Vector2(r * 0.4, 0), Color(1, 0.3, 0.2), 4.0)
 				draw_line(pos - Vector2(0, r * 0.4), pos + Vector2(0, r * 0.4), Color(1, 0.3, 0.2), 4.0)
+
+
+## Rotating yellow-and-black hazard stripes: the toxic waste warning sign.
+func _hazard_ring(pos: Vector2, radius: float, width: float, fade: float) -> void:
+	draw_arc(pos, radius, 0.0, TAU, 64, Color(0.05, 0.05, 0.0, 0.9 * fade), width + 4.0, true)
+	var n: int = 20
+	for i: int in n:
+		if i % 2 == 0:
+			var a0: float = _time * 0.8 + TAU * i / n
+			draw_arc(pos, radius, a0, a0 + TAU / n, 6, Color(1.0, 0.85, 0.05, 0.95 * fade), width, true)
+

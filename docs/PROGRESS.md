@@ -26,6 +26,7 @@ Template:
 - No more dead taps (D-031). Launch-powering abilities tapped mid-flight power the current flight; Nitro, Blink and Swerve tapped while stopped go off the moment you launch. The button only shows a countdown, GO or ARMED.
 - Your own ability now flashes its name big in the middle of the screen (e.g. TOXIC LEAK!, DEEP FREEZE READY), on top of the effects from D-028/D-030.
 - Checked by pressing the real on-screen button at the S25 Ultra's resolution (3120x1440): effects show for every character tried. `--ability-tour --touch` does this.
+- Toxic made unmistakable: its puddles and pool are thick neon goo with a dark edge (so they read on any floor and on Capture paint), bubbles pop in them, the pool has a rotating yellow-and-black hazard ring, and Toxic itself wears a hazard ring while it leaks. Every character's "ability on" ring now has a dark under-stroke for the same reason. Note: Toxic's pool drops where Toxic stands, so near the bottom-left corner it sits under your thumb and the button.
 - Tests: 148 checks pass.
 
 **Decisions**
