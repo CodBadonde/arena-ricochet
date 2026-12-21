@@ -152,3 +152,10 @@ Template:
 **Decision:** Coins, Gems (earned from Drops only), levels, character locks, daily and weekly challenges, Ricochet Drops, achievements, mastery and a Coin shop for titles and avatar borders are saved on the device in `user://progress.cfg` by the `PlayerProfile` autoload. Rules live in `PlayerProgress` (pure logic, tested headless) and every number in `EconomyCatalog` (a data script, like `CharacterRoster`). The sim only gained bank-shot and KOs-per-flight counters; it never reads the economy (D-004). Three Coin characters are free to try each week. Anyone who played a character before this update keeps it. Settings has test-only tools (+5,000 Coins, +1 Drop, reset progress).
 **Consequences:** Progress is local and can be edited or lost with the app data; it moves to the server with accounts (M2). The test tools must be removed or hidden before a store release.
 
+## D-025: Five arenas, each with a subtle floor feel
+**Date:** 2026-12-20 · **Status:** Accepted · **Decided by:** Conor (new arenas, "keep it subtle"), values by Claude
+**Context:** Conor supplied three more arenas (#39). Ice Temple already has a slippery floor (D-013).
+**Decision:** Arenas are Stone Ruins, Ice Temple, Lava Forge, Desert Temple and Sunken Ruins. Each arena carries `floor_grip` (friction and drag) and a new `wall_bounce_scale` (walls and solid obstacles, not bumpers; capped so bounce stays below 0.98). Lava Forge: walls 1.12x bouncier. Desert Temple: grip 1.15. Sunken Ruins: grip 0.88. Stone Ruins and Ice Temple unchanged. Values live in `arena_layout.gd`; set them to 1.0 to remove a feel.
+**Alternatives considered:** No floor feels (less variety); hazards like lava damage or currents (bigger change, belongs with traps in #19).
+**Consequences:** Aim preview and bots already read `floor_grip`. The balance sim (`tests/balance_sim.gd`) now runs all five arenas.
+
