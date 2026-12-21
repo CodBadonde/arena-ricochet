@@ -92,9 +92,12 @@ skilled player.
 | 100% | 4 | Hard | 26 s | 100% |
 | 65% | 2 | Hard | 30 s | 94% |
 | 65% | 4 | Hard | 42 s | 78% |
-| **45%** | 2 | Hard | **48 s** | **39%** |
-| **45%** | 4 | Hard | **56 s** | **6%** |
-| 45% | 2 | Normal | 73 s | 0% |
+| 45% | 2 | Hard | 48 s | 39% |
+| 45% | 4 | Hard | 56 s | 6% |
+| **50%** | 2 | Hard | **42 s** | **67%** |
+| **50%** | 4 | Hard | **51 s** | **25%** |
+| 50% | 2 | Normal | 64 s | 0% |
 
-Picked **45%** (`capture_damage`): a skilled 1v1 KO-only win lands right around
-the clock, and with more rivals you need floor.
+Shipped at 45%, then Conor asked for a round **50%** (`capture_damage`): a
+skilled 1v1 KO-only win lands just before the clock, and against three rivals
+it usually needs floor too.
