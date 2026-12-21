@@ -19,6 +19,102 @@ Template:
 
 ---
 
+## 2026-12-21: Found why Toxic never worked on phones
+**By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** #51, PR #52
+
+**Done**
+- Ran the real 0.1.58 APK contents (exported scripts and resources) on desktop Godot instead of the editor project. It reproduced Conor's bug at once: the exported `default_tuning` loads with `abilities = null`, so every ability number was missing on phones.
+- Effects of that on device: every cooldown fell back to the 15 s default (Conor's "CHARGING 15s"); Toxic set its cooldown and then crashed before dropping waste or showing anything; Tide, Hive, Quake, Frost and others crashed the same way; the "damage charges your ability" step errored on hits. Rammer looked fine because its path fires the effect before reading any number.
+- Fix: `SimTuning.abilities` can never be null (setter makes a fresh AbilityTuning), and SimWorld also guards it. Checked by swapping the fixed scripts into the exported APK files: no script errors, Toxic shows 14 s and leaks waste.
+- New test: default tuning has ability numbers, can't be cleared, Toxic gets 14 s, every character has a cooldown entry. 191 checks pass.
+
+**Decisions** (also add to DECISIONS.md)
+- D-034: nested tuning resources must never be null; device bugs get reproduced on the exported APK files first.
+
+**Next up**
+- Consider a CI step that runs the exported build once with `--ability-tour` and fails on any SCRIPT ERROR.
+
+**Blockers / questions for Conor**
+- None.
+
+## 2026-12-21: Ability button always answers; Toxic trigger checked
+**By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** #51
+
+**Done**
+- Conor (third report): pressing Toxic's button does nothing on his phone. Could not reproduce: real touches at 3120x1440 fire Toxic stopped, moving, mid-countdown (rejected correctly) and with a second finger while aiming, in Elimination and Capture.
+- A press that can't fire now says why at the centre of the screen (CHARGING 5s, WAIT FOR GO, ALREADY ARMED) with a buzz, instead of only a quiet click.
+- Your ability's banner and flash now run before the effects code, so they show even if an effect misbehaves.
+- New test: all 36 abilities fire when tapped, stopped or moving; Toxic's tap drops a pool and starts the leak. 151 checks pass.
+- Conor then saw "CHARGING 15s" on pressing Toxic with no effect. A rejected press can only show that right after the ability fired, so his phone most likely sends one tap as two touch events: the first fires, the second's CHARGING message covered the name. A second press within 0.5 s of a successful one is now ignored, and your ability's name also pops above your character.
+
+**Next up**
+- If Toxic still seems dead on the phone: what does the centre of the screen say when the button is pressed, and a screen recording.
+
+**Blockers / questions for Conor**
+- See above.
+
+---
+
+## 2026-12-21: Two modes, low-damage Capture, live mode windows
+**By:** Claude (Conor's main account) · **Milestone:** M1 · **PRs/Issues:** #50, PR #53
+
+**Done**
+- Paint Brawl dropped from the menus (Conor's pick). Modes: Elimination and Capture.
+- Capture damage is now 50% of normal (Conor's round number after trying 45%): a skilled KO-only player beats the 45 s clock in about 2 of 3 1v1s and 1 in 4 games against three rivals. New balance preset `ko_pace`; results in docs/BALANCE.md.
+- Mode screen rebuilt: glowing mode buttons on the left, a live bot match of the picked mode in a 16:9 window (real arena at the right ratio, LIVE tag, Capture clock). Switching modes shrinks the window back into its button and bursts the new one out of the tapped button with a flash.
+- Merged the latest Toxic fix from PR #52 so one build has everything.
+- Live window has rounded corners, glowing border drawn in front of the footage.
+- Tests: 149 checks pass (1 new: Capture hits do 50% damage).
+
+**Decisions**
+- D-033: two modes, Capture at 50% damage, live mode windows (supersedes D-032's cards).
+
+**Next up**
+- Conor tries the new mode screen and a few Capture matches.
+
+**Blockers / questions for Conor**
+- None.
+
+---
+
+## 2026-12-21: Mode cards show live mini-battles
+**By:** Claude (Conor's main account) · **Milestone:** M1 · **PRs/Issues:** #50
+
+**Done**
+- Each mode card now plays a looping example: Elimination (launch, smash, KO, crown), Paint Brawl (trails with live %, then a KO beats the paint leader), Capture (tiles claimed against a 45 s clock, nobody KO'd, biggest colour wins).
+- Bold WIN line on every card so the difference is obvious at a glance.
+- Fighter card back to its slimmer fixed width (620 px).
+
+**Decisions**
+- D-032: mode cards show a live mini-battle and the win condition.
+
+**Next up**
+- Conor decides whether Paint Brawl stays, gets reworked, or goes.
+
+**Blockers / questions for Conor**
+- Paint Brawl wins exactly like Elimination (paint is only a bonus score). Keep it, give paint a real effect, or drop it?
+## 2026-12-21: Ability button works whenever it is charged
+**By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** #51
+
+**Done**
+- No more dead taps (D-031). Launch-powering abilities tapped mid-flight power the current flight; Nitro, Blink and Swerve tapped while stopped go off the moment you launch. The button only shows a countdown, GO or ARMED.
+- Your own ability now flashes its name big in the middle of the screen (e.g. TOXIC LEAK!, DEEP FREEZE READY), on top of the effects from D-028/D-030.
+- Checked by pressing the real on-screen button at the S25 Ultra's resolution (3120x1440): effects show for every character tried. `--ability-tour --touch` does this.
+- Toxic made unmistakable: its puddles and pool are thick neon goo with a dark edge (so they read on any floor and on Capture paint), bubbles pop in them, the pool has a rotating yellow-and-black hazard ring, and Toxic itself wears a hazard ring while it leaks. Every character's "ability on" ring now has a dark under-stroke for the same reason. Note: Toxic's pool drops where Toxic stands, so near the bottom-left corner it sits under your thumb and the button.
+- Tests: 148 checks pass.
+
+**Decisions**
+- D-031.
+
+**Next up**
+- Conor retests on the phone. If effects still don't show for him, get the version from the menu and a screen recording.
+- Art brief for Conor (published page).
+
+**Blockers / questions for Conor**
+- None.
+
+---
+
 ## 2026-12-21: Every special as loud as the bull's; Toxic leaks waste
 **By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** #45 (PR #46, now includes PR #47's match setup)
 

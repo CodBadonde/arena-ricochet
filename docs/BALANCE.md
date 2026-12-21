@@ -77,3 +77,27 @@ survives on 1 HP. Because the attacker takes much less of a hit, this nearly
 always rewards whoever made the hit. Further ties: most damage dealt, then most
 knockouts. Capture's time-up ranking uses floor, then health. A draw is now
 only possible on an exact tie of all of these.
+
+## Capture damage (D-033)
+
+Conor: in Capture a KO-only player should be able to win, but only close to the
+clock. Bots in Capture mostly paint, so the KO-only case is measured with
+Elimination bots and damage scaled (`balance_sim.gd -- 12 ko_pace`, Stone Ruins,
+Ice Temple and Desert Temple, 36 matches per row). Hard bots stand in for a
+skilled player.
+
+| damage | players | bots | KO-only median | done by 0:45 |
+|---|---|---|---|---|
+| 100% | 2 | Hard | 19 s | 100% |
+| 100% | 4 | Hard | 26 s | 100% |
+| 65% | 2 | Hard | 30 s | 94% |
+| 65% | 4 | Hard | 42 s | 78% |
+| 45% | 2 | Hard | 48 s | 39% |
+| 45% | 4 | Hard | 56 s | 6% |
+| **50%** | 2 | Hard | **42 s** | **67%** |
+| **50%** | 4 | Hard | **51 s** | **25%** |
+| 50% | 2 | Normal | 64 s | 0% |
+
+Shipped at 45%, then Conor asked for a round **50%** (`capture_damage`): a
+skilled 1v1 KO-only win lands just before the clock, and against three rivals
+it usually needs floor too.

@@ -18,7 +18,7 @@ const STYLES: Dictionary = {
 	"volt": {"a": Color(1.0, 0.95, 0.3), "b": Color(0.5, 0.8, 1.0), "p": "spark", "snd": "ab_zap", "sig": "arcs"},
 	"blaze": {"a": Color(1.0, 0.4, 0.05), "b": Color(1.0, 0.9, 0.2), "p": "flame", "snd": "ab_fire", "sig": "flames"},
 	"frost": {"a": Color(0.6, 0.9, 1.0), "b": Color(1.0, 1.0, 1.0), "p": "ice", "snd": "ab_freeze", "sig": "crystals"},
-	"toxic": {"a": Color(0.45, 1.0, 0.1), "b": Color(0.2, 0.6, 0.05), "p": "goo", "snd": "ab_splat", "sig": "drip"},
+	"toxic": {"a": Color(0.5, 1.0, 0.05), "b": Color(1.0, 0.85, 0.05), "p": "goo", "snd": "ab_splat", "sig": "drip"},
 	"robo": {"a": Color(0.3, 1.0, 0.5), "b": Color(0.8, 1.0, 0.9), "p": "plus", "snd": "ab_heal", "sig": "orbit"},
 	"gravity": {"a": Color(0.6, 0.3, 1.0), "b": Color(0.15, 0.0, 0.3), "p": "star", "snd": "ab_magic", "sig": "vortex"},
 	"boom": {"a": Color(1.0, 0.5, 0.1), "b": Color(1.0, 0.9, 0.3), "p": "flame", "snd": "ab_boom", "sig": "cracks"},
@@ -126,7 +126,11 @@ func on_used(body: SimBody) -> void:
 	_get_state(body)["recent"] = 0.0 if armed else AFTERGLOW
 	_burst(body.position, body.radius, st, 1.0 if not armed else 0.6)
 	var name_text: String = CharacterAbility.display_name(body.character_id) + ("" if armed else "!")
-	callout(body.position, name_text, st["a"], mine, "ARMED: LAUNCH TO USE" if (armed and mine) else "")
+	if mine:
+		# Your own: the centre-screen banner names it, and it pops above you too
+		callout(body.position, "LAUNCH TO USE" if armed else name_text, st["a"], false)
+	else:
+		callout(body.position, name_text, st["a"], false)
 	if body.character_id == "toxic":
 		_goo_splash(body.position, st)
 	if feedback:
@@ -294,7 +298,8 @@ func _draw() -> void:
 		var ring_r: float = r + 26.0 + 6.0 * pulse
 		for i: int in 8:
 			var a0: float = _time * 3.0 + TAU * i / 8.0
-			draw_arc(pos, ring_r, a0, a0 + TAU / 16.0, 8, Color(cb.lightened(0.3), 0.9), 7.0, true)
+			draw_arc(pos, ring_r, a0, a0 + TAU / 16.0, 8, Color(0, 0, 0, 0.6), 12.0, true)
+			draw_arc(pos, ring_r, a0, a0 + TAU / 16.0, 8, Color(cb.lightened(0.3), 0.95), 7.0, true)
 		var moving: bool = not body.at_rest and body.velocity.length() > 60.0
 		if moving and body.flight_effect:
 			_draw_speed_lines(body, ca, cb)
@@ -418,10 +423,20 @@ func _draw_signature(body: SimBody, sig: String, ca: Color, cb: Color, live: flo
 				var a: float = TAU * i / 7.0 + 0.4
 				var d := Vector2.from_angle(a)
 				var k: float = fmod(t * 1.3 + i * 0.29, 1.0)
-				var c: Vector2 = p + d * (r * 0.9 + k * 38.0)
-				draw_circle(c, 13.0 * (1.0 - k * 0.5), Color(ca, 0.95 * (1.0 - k * 0.6)))
-				draw_circle(c + Vector2(-3, -3), 4.0, Color(1, 1, 1, 0.6 * (1.0 - k)))
-			draw_arc(p, r + 6.0, 0.0, TAU, 40, Color(cb, 0.95), 9.0, true)
+				var c: Vector2 = p + d * (r * 0.9 + k * 46.0)
+				var dr: float = 15.0 * (1.0 - k * 0.5)
+				draw_circle(c, dr + 4.0, Color(0.05, 0.1, 0.0, 0.9 * (1.0 - k * 0.6)))
+				draw_circle(c, dr, Color(ca, 1.0 - k * 0.6))
+				draw_circle(c + Vector2(-4, -4), 4.5, Color(1, 1, 1, 0.7 * (1.0 - k)))
+			if body.character_id == "toxic":
+				# Hazard warning ring around Toxic while it leaks
+				draw_arc(p, r + 14.0, 0.0, TAU, 56, Color(0.05, 0.05, 0.0, 0.95), 18.0, true)
+				for i: int in 16:
+					if i % 2 == 0:
+						var a0: float = -t * 2.0 + TAU * i / 16.0
+						draw_arc(p, r + 14.0, a0, a0 + TAU / 16.0, 6, Color(1.0, 0.85, 0.05), 14.0, true)
+			else:
+				draw_arc(p, r + 6.0, 0.0, TAU, 40, Color(cb, 0.95), 9.0, true)
 		"vortex":
 			# Spiral arms swirling around the token
 			for arm: int in 4:

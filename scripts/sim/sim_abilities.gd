@@ -36,14 +36,9 @@ func enabled() -> bool:
 func can_use(body: SimBody) -> bool:
 	if not enabled() or body == null or not body.alive or not world.running or world.finished:
 		return false
-	if not body.ability_ready() or body.armed:
-		return false
-	match CharacterAbility.trigger(body.character_id):
-		CharacterAbility.ARMED:
-			return body.at_rest
-		CharacterAbility.FLIGHT:
-			return not body.at_rest
-	return true
+	# Every ability can be tapped at any time (D-031): armed ones tapped mid-flight
+	# power up the current flight, flight ones tapped while stopped fire on launch.
+	return body.ability_ready() and not body.armed
 
 
 func use(body: SimBody) -> bool:
@@ -52,12 +47,20 @@ func use(body: SimBody) -> bool:
 	body.ability_wait = body.ability_cooldown
 	body.abilities_used += 1
 	var t: AbilityTuning = _t()
+	var trigger: int = CharacterAbility.trigger(body.character_id)
+	if trigger == CharacterAbility.FLIGHT:
+		if body.at_rest:
+			body.armed = true  # goes off the moment you launch
+		else:
+			_fire_flight(body)
+		world.ability_used.emit(body)
+		return true
+	if trigger == CharacterAbility.ARMED and not body.at_rest:
+		# Already flying: this flight carries the effect straight away
+		_start_flight_effect(body)
+		world.ability_used.emit(body)
+		return true
 	match body.character_id:
-		"dash":
-			var top: float = world.tuning.max_launch_speed * body.launch_mult * t.nitro_speed
-			var dir: Vector2 = body.velocity.normalized()
-			body.velocity = dir * maxf(body.velocity.length(), top)
-			world.ability_effect.emit("nitro", body, null, body.position)
 		"spike":
 			body.shell_time = t.spike_time
 		"toxic":
@@ -90,11 +93,6 @@ func use(body: SimBody) -> bool:
 			world.ability_effect.emit("quake", body, null, body.position)
 		"spore":
 			_add_zone("cloud", body.position, t.cloud_radius, t.cloud_time, body)
-		"void":
-			var from: Vector2 = body.position
-			var cast: Dictionary = world.cast_circle(from, body.velocity, t.blink_distance, body.radius, body, false)
-			body.position = cast["point"]
-			world.ability_effect.emit("blink", body, null, from)
 		"storm":
 			body.glide_time = t.tailwind_time
 		"thorn":
@@ -138,11 +136,6 @@ func use(body: SimBody) -> bool:
 			body.flight_effect = false
 			body.trail.clear()
 			world.ability_effect.emit("rewind", body, null, from2)
-		"biker":
-			var mark: SimBody = _nearest_enemy(body, body.position, t.swerve_range, null, true)
-			if mark != null:
-				body.velocity = (mark.position - body.position).normalized() * body.velocity.length()
-			world.ability_effect.emit("swerve", body, mark, body.position)
 		"target":
 			var aim: SimBody = _nearest_enemy(body, body.position, t.strike_range, null, true)
 			if aim != null:
@@ -159,15 +152,47 @@ func use(body: SimBody) -> bool:
 # --- Hooks from SimWorld ------------------------------------------------------------
 
 func on_launch(body: SimBody) -> void:
-	body.flight_effect = body.armed
+	var was_armed: bool = body.armed
 	body.armed = false
-	if body.flight_effect:
-		_trail_from[body.id] = body.position
-		if body.character_id == "shadow":
-			body.vanish_time = _t().vanish_time
-		elif body.character_id == "steam":
-			body.velocity *= _t().overpressure_boost
-			world.ability_effect.emit("overpressure", body, null, body.position)
+	body.flight_effect = false
+	if not was_armed:
+		return
+	if CharacterAbility.trigger(body.character_id) == CharacterAbility.FLIGHT:
+		_fire_flight(body)
+	else:
+		_start_flight_effect(body)
+
+
+## Armed abilities: this flight carries the effect.
+func _start_flight_effect(body: SimBody) -> void:
+	body.flight_effect = true
+	_trail_from[body.id] = body.position
+	if body.character_id == "shadow":
+		body.vanish_time = _t().vanish_time
+	elif body.character_id == "steam":
+		body.velocity *= _t().overpressure_boost
+		world.ability_effect.emit("overpressure", body, null, body.position)
+
+
+## Nitro, Blink and Swerve: act on the current flight.
+func _fire_flight(body: SimBody) -> void:
+	var t: AbilityTuning = _t()
+	match body.character_id:
+		"dash":
+			var top: float = world.tuning.max_launch_speed * body.launch_mult * t.nitro_speed
+			var dir: Vector2 = body.velocity.normalized()
+			body.velocity = dir * maxf(body.velocity.length(), top)
+			world.ability_effect.emit("nitro", body, null, body.position)
+		"void":
+			var from: Vector2 = body.position
+			var cast: Dictionary = world.cast_circle(from, body.velocity, t.blink_distance, body.radius, body, false)
+			body.position = cast["point"]
+			world.ability_effect.emit("blink", body, null, from)
+		"biker":
+			var mark: SimBody = _nearest_enemy(body, body.position, t.swerve_range, null, true)
+			if mark != null:
+				body.velocity = (mark.position - body.position).normalized() * body.velocity.length()
+			world.ability_effect.emit("swerve", body, mark, body.position)
 
 
 func on_moved(body: SimBody) -> void:

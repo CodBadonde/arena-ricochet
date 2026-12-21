@@ -10,6 +10,11 @@ signal settings_requested
 const COUNTDOWN_TIME: float = 3.2
 
 var attract: bool = false
+## Attract only: which mode (GameSettings.PAINT_*) and arena ("" = random) to show,
+## and how many bots. Used by the live mode windows on the mode select screen.
+var attract_mode: int = GameSettings.PAINT_OFF
+var attract_arena: String = ""
+var attract_bots: int = 6
 
 var layout: ArenaLayout
 var world: SimWorld
@@ -42,6 +47,8 @@ var _countdown: float = 0.0
 var _aim_touch: int = -1
 var _end_timer: float = -1.0
 var _rng := RandomNumberGenerator.new()
+## When the player's ability last fired (Time.get_ticks_msec), to drop duplicate taps.
+var _last_ability_ms: int = -100000
 
 
 func _ready() -> void:
@@ -52,7 +59,10 @@ func _ready() -> void:
 
 
 func _build() -> void:
-	layout = ArenaLayout.by_id("random" if attract else GameSettings.arena_id)
+	var arena: String = GameSettings.arena_id
+	if attract:
+		arena = attract_arena if attract_arena != "" else "random"
+	layout = ArenaLayout.by_id(arena)
 	world = SimWorld.new(layout, GameSettings.tuning)
 	_camera.position = Vector2(layout.size.x / 2.0, layout.bounds.get_center().y)
 	_camera.make_current()
@@ -103,17 +113,19 @@ func _build() -> void:
 		pool.erase(GameSettings.player_character)
 		player = world.add_body(GameSettings.player_character, false, "YOU", spawn_order[next_spawn])
 		next_spawn += 1
-	var opponents: int = 6 if attract else clampi(GameSettings.opponent_count, 1, 7)
+	var opponents: int = attract_bots if attract else clampi(GameSettings.opponent_count, 1, 7)
 	for i: int in opponents:
 		var cid: String = pool[i % pool.size()]
 		var b: SimBody = world.add_body(cid, true, CharacterRoster.display_name(cid), spawn_order[next_spawn])
 		next_spawn += 1
 		bots.append(BotBrain.new(world, b.id, _rng.randi()))
 
-	if not attract and GameSettings.paint_mode != GameSettings.PAINT_OFF:
-		world.enable_paint()
-		if GameSettings.paint_mode == GameSettings.PAINT_CAPTURE:
-			world.time_limit = GameSettings.tuning.capture_time
+	var mode: int = attract_mode if attract else GameSettings.paint_mode
+	if mode != GameSettings.PAINT_OFF:
+		if mode == GameSettings.PAINT_CAPTURE:
+			world.start_capture()
+		else:
+			world.enable_paint()
 		var paint_colors: Dictionary = {}
 		for b: SimBody in world.bodies:
 			paint_colors[b.id] = CharacterRoster.accent(b.character_id)
@@ -272,9 +284,27 @@ func _input(event: InputEvent) -> void:
 
 
 func use_player_ability() -> void:
+	# Some phones deliver one tap as two touch events. A second press right after
+	# a successful one is the same tap: ignore it, or its "CHARGING" message
+	# would replace the ability's name on screen.
+	var now: int = Time.get_ticks_msec()
+	if now - _last_ability_ms < 500:
+		return
 	_hud.ability_pressed()
-	if not world.use_ability(player.id):
-		Sound.play("ui_back", 0.4)
+	if world.use_ability(player.id):
+		_last_ability_ms = now
+		return
+	# Say why nothing happened, so a press never feels ignored
+	Sound.play("ui_back", 0.6)
+	Haptics.pulse(25, 0.4)
+	var why: String = "ALREADY ARMED"
+	if not world.running:
+		why = "WAIT FOR GO"
+	elif not player.ability_ready():
+		why = "%s CHARGING  %ds" % [CharacterRoster.display_name(player.character_id), ceili(player.ability_wait)]
+	elif not world.tuning.abilities_enabled:
+		why = "ABILITIES OFF"
+	_hud.flash_message(why, UiKit.TEXT_DIM, 0.35, 0.45)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -405,13 +435,19 @@ func _on_impact(a: SimBody, b: SimBody, point: Vector2, speed: float, dmg_a: flo
 
 
 func _on_ability_used(body: SimBody) -> void:
-	(views[body.id] as TokenView).on_ability()
-	_ability_fx.on_used(body)
+	# Player feedback first, so it shows even if an effect below goes wrong
 	if body == player and _feedback_on():
 		# Your own ability: a beat of freeze-frame and a flash of its colour
 		_hitstop = maxf(_hitstop, 0.07)
+		var col: Color = AbilityFx.style(body.character_id)["a"]
 		if _flash != null:
-			_flash.color = Color(AbilityFx.style(body.character_id)["a"], 0.32)
+			_flash.color = Color(col, 0.32)
+		# Big centre-screen banner so it can't be missed under a thumb
+		if _hud:
+			var ability_name: String = CharacterAbility.display_name(body.character_id)
+			_hud.flash_message(ability_name + (" READY" if body.armed else "!"), col.lightened(0.3), 0.45, 0.6)
+	(views[body.id] as TokenView).on_ability()
+	_ability_fx.on_used(body)
 
 
 func _on_ability_punch(trauma: float, zoom: float) -> void:

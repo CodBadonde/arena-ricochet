@@ -20,6 +20,7 @@ func _initialize() -> void:
 	_test_arena_traits()
 	_test_paint_trail_and_steal()
 	_test_capture_match_ends_on_time()
+	_test_capture_lowers_damage()
 	_test_mutual_ko_has_winner()
 	_test_exact_mutual_ko_tiebreak()
 	_test_audio_assets()
@@ -38,6 +39,8 @@ func _initialize() -> void:
 	_test_abilities_movement()
 	_test_bots_use_abilities()
 	_test_second_wave_abilities()
+	_test_every_ability_fires()
+	_test_ability_tuning_never_missing()
 	print("%d checks, %d failed" % [_count, _failures])
 	quit(1 if _failures > 0 else 0)
 
@@ -203,6 +206,28 @@ func _test_paint_trail_and_steal() -> void:
 		if w.paint.owners[i] >= 0:
 			total += 1
 	_check(total == w.paint.cells_owned(a.id) + w.paint.cells_owned(b.id), "per-player cell counts match the grid")
+
+
+## Capture (D-033): same hit, much less damage, so knockouts only come late.
+func _test_capture_lowers_damage() -> void:
+	var hits: Array[float] = []
+	for capture: bool in [false, true]:
+		var w := SimWorld.new(ArenaLayout.arena_02(), SimTuning.new())
+		var a: SimBody = w.add_body("rammer", true, "A", 0)
+		var b: SimBody = w.add_body("rammer", true, "B", 1)
+		if capture:
+			w.start_capture()
+		w.running = true
+		a.position = Vector2(700, 540)
+		b.position = Vector2(900, 540)
+		a.at_rest = true
+		b.at_rest = true
+		w.launch(a.id, Vector2(1, 0), 1.0)
+		for i: int in 120:
+			w.step(1.0 / 60.0)
+		hits.append(b.max_health - b.health)
+	_check(hits[0] > 0.0 and absf(hits[1] - hits[0] * SimTuning.new().capture_damage) < hits[0] * 0.05 + 0.01 and hits[1] < hits[0] * 0.75,
+		"Capture hits deal %.0f%% damage (%.1f vs %.1f)" % [100.0 * hits[1] / maxf(0.01, hits[0]), hits[1], hits[0]])
 
 
 func _test_capture_match_ends_on_time() -> void:
@@ -458,14 +483,20 @@ func _test_ability_rules() -> void:
 	var f2: SimBody = fresh.add_body("robo", true, "r", 0)
 	fresh.running = true
 	_check(not fresh.use_ability(f2.id) and f2.ability_charge() > 0.4 and f2.ability_charge() < 0.6, "abilities start half charged")
-	_check(not w.use_ability(dash.id), "Nitro needs Dash to be moving")
+	_check(w.use_ability(dash.id) and dash.armed, "Nitro tapped while stopped waits for the launch")
 	_check(w.use_ability(frost.id) and frost.armed, "Frost arms Deep Freeze while stopped")
 	_check(not w.use_ability(frost.id), "can't use it again until it recharges")
 	w.launch(frost.id, Vector2.RIGHT, 0.5)
 	_check(frost.flight_effect and not frost.armed, "the next launch carries the armed effect")
+	var slow: float = w.launch_speed(dash, 0.5)
 	w.launch(dash.id, Vector2.RIGHT, 0.5)
+	_check(not dash.armed and dash.velocity.length() > slow * 1.2, "queued Nitro fires on launch")
+	dash.ability_wait = 0.0
 	w.step(1.0 / 60.0)
 	_check(w.use_ability(dash.id), "Nitro works while moving")
+	frost.ability_wait = 0.0
+	frost.flight_effect = false
+	_check(w.use_ability(frost.id) and frost.flight_effect, "Deep Freeze tapped mid-flight powers the current flight")
 	var before: float = dash.ability_wait
 	var robo: SimBody = w.add_body("robo", true, "r", 0)
 	w._deal(robo, dash, 20.0)
@@ -761,3 +792,41 @@ func _first_hit_damage(chars: Array[String], ability: bool) -> float:
 	w.launch(0, Vector2.RIGHT, 1.0)
 	_run(w, 0.3)
 	return w.bodies[1].damage_taken
+
+
+## Every character's button does something when charged, stopped or moving (D-031).
+## The Android export loaded default_tuning.tres with no ability numbers, so on
+## phones every cooldown fell back to 15 s and Toxic (and others) crashed (D-034).
+func _test_ability_tuning_never_missing() -> void:
+	var t: SimTuning = (load("res://resources/default_tuning.tres") as SimTuning).duplicate() as SimTuning
+	_check(t.abilities != null, "default tuning has ability numbers")
+	t.abilities = null
+	_check(t.abilities != null, "ability numbers can't be cleared to null")
+	_check(is_equal_approx(t.abilities.cooldown("toxic"), 14.0), "Toxic cooldown is 14 s, not the 15 s fallback")
+	var world := SimWorld.new(ArenaLayout.by_id("stone_ruins"), t)
+	var toxic: SimBody = world.add_body("toxic", false, "YOU", 0)
+	_check(is_equal_approx(toxic.ability_cooldown, 14.0), "Toxic body gets its own cooldown")
+	for cid: String in CharacterRoster.ids():
+		_check(t.abilities.cooldowns.has(cid), "%s has a cooldown entry" % cid)
+
+
+func _test_every_ability_fires() -> void:
+	var dead: Array[String] = []
+	for cid: String in CharacterRoster.ids():
+		for moving: bool in [false, true]:
+			var w := _cast([cid, "robo"] as Array[String], [Vector2(600, 540), Vector2(1000, 540)] as Array[Vector2])
+			var me: SimBody = w.bodies[0]
+			if moving:
+				w.launch(me.id, Vector2.UP, 0.6)
+				w.step(1.0 / 60.0)
+			var fired: Array = [false]
+			w.ability_used.connect(func(b: SimBody) -> void: fired[0] = fired[0] or b == me)
+			if not w.use_ability(me.id) or not fired[0] or me.ability_wait <= 0.0:
+				dead.append(cid + (" moving" if moving else " stopped"))
+	_check(dead.is_empty(), "all %d abilities fire when tapped, stopped or moving %s" % [CharacterRoster.ids().size(), str(dead) if dead else ""])
+	# Toxic specifically: tapping drops a pool and starts the leak
+	var tw := _cast(["toxic", "robo"] as Array[String], [Vector2(600, 540), Vector2(1000, 540)] as Array[Vector2])
+	tw.use_ability(0)
+	var pools: Array = tw.abilities.zones.filter(func(z: Dictionary) -> bool: return z["kind"] == "acid")
+	_check(pools.size() == 1 and tw.bodies[0].leak_time > 0.0, "tapping Toxic drops a pool and starts the leak")
+

@@ -23,6 +23,10 @@ func _initialize() -> void:
 		_sweep()
 	elif preset == "capture":
 		_capture_report()
+	elif preset == "capture_damage":
+		_capture_damage_report()
+	elif preset == "ko_pace":
+		_ko_pace_report()
 	elif preset.begins_with("characters"):
 		# "characters" = Normal and Hard bots, "characters:1" = Normal only
 		var levels: Array[int] = [1, 2]
@@ -84,8 +88,7 @@ static func run_batch(layout_fn: Callable, tuning: SimTuning, count: int, matche
 			var b: SimBody = w.add_body("rammer", true, "B%d" % i, spawn_order[i])
 			bots.append(BotBrain.new(w, b.id, rng.randi()))
 		if capture:
-			w.enable_paint()
-			w.time_limit = tuning.capture_time
+			w.start_capture()
 		var hits_taken: Dictionary = {}
 		w.impact.connect(func(a: SimBody, b: SimBody, _p: Vector2, _s: float, da: float, db: float) -> void:
 			if da >= 1.0:
@@ -132,6 +135,7 @@ static func run_batch(layout_fn: Callable, tuning: SimTuning, count: int, matche
 		"timeout_rate": float(timed_out) / maxf(1.0, n),
 		"first_ko_median": _median(ko_times),
 		"durations": durations,
+		"kos": kos,
 	}
 
 
@@ -190,6 +194,55 @@ func _capture_report() -> void:
 					cells.append("%5.0f%% time" % (100.0 * ended_by_time / maxf(1.0, s["durations"].size())))
 				print("%-12s | %-6s | %d | %16.1f | %s" % [
 					s["arena"], s["level"], s["count"], s["median"], " | ".join(cells)])
+
+
+## Capture damage (D-033): with the real 45 s clock, how often a match ends by
+## knockouts before the clock, and when, for a few damage multipliers.
+func _capture_damage_report() -> void:
+	print("mult | players | lvl    | ended by KO | median end s (KO-ended) | KOs/match")
+	for mult: float in [1.0, 0.5, 0.4, 0.3]:
+		for count: int in [2, 4]:
+			for difficulty: int in [1, 2]:
+				var ko_ends: Array[float] = []
+				var n: int = 0
+				var kos: int = 0
+				for layout_fn: Callable in [ArenaLayout.arena_02, ArenaLayout.arena_03, ArenaLayout.arena_05]:
+					var t := SimTuning.new()
+					t.bot_difficulty = difficulty
+					t.capture_damage = mult
+					var s: Dictionary = run_batch(layout_fn, t, count, _matches, true)
+					for d: float in s["durations"]:
+						n += 1
+						if d < t.capture_time - 0.01:
+							ko_ends.append(d)
+					kos += int(round(s["kos"]))
+				print("%.2f | %d | %-6s | %5.0f%% | %5.1f | %.2f" % [mult, count,
+					BotBrain.LEVELS[difficulty]["name"], 100.0 * ko_ends.size() / maxf(1.0, n),
+					_median(ko_ends), float(kos) / maxf(1.0, n)])
+
+
+## How long a player who ONLY fights needs to knock everyone out at a given
+## Capture damage multiplier (bots in Elimination play pure fighting). Target
+## (D-033): a 1v1 KO win lands around the 45 s Capture clock, not well before.
+func _ko_pace_report() -> void:
+	print("mult | players | lvl    | KO-only median s | p10 s | done by 45 s")
+	for mult: float in [1.0, 0.65, 0.5]:
+		for count: int in [2, 4]:
+			for difficulty: int in [1, 2]:
+				var all: Array[float] = []
+				for layout_fn: Callable in [ArenaLayout.arena_02, ArenaLayout.arena_03, ArenaLayout.arena_05]:
+					var t := SimTuning.new()
+					t.bot_difficulty = difficulty
+					t.damage_scale *= mult
+					var s: Dictionary = run_batch(layout_fn, t, count, _matches, false)
+					all.append_array(s["durations"])
+				all.sort()
+				var early: int = 0
+				for d: float in all:
+					if d <= 45.0:
+						early += 1
+				print("%.2f | %d | %-6s | %5.1f | %5.1f | %3.0f%%" % [mult, count, BotBrain.LEVELS[difficulty]["name"],
+					_median(all), all[all.size() / 10] if not all.is_empty() else 0.0, 100.0 * early / maxf(1.0, all.size())])
 
 
 ## Per-character balance (D-022): every character plays the same number of

@@ -112,8 +112,8 @@ Networking is deliberately deferred until the prototype is approved (see [ROADMA
 
 Chosen on the MODE step of the match setup as **ELIMINATION / PAINT BRAWL / CAPTURE** (Elimination by default; D-029).
 
-- **PAINT:** every character paints the floor in its colour wherever it travels (trail width = token width, tunable). Driving over a rival's paint takes it. Each player's share of the paintable floor is shown live as a percentage under their health bar, with the leader marked TOP, and in the results table. Knockouts still decide the match.
-- **CAPTURE:** the same, plus a match clock (45 s by default, tunable; D-021). If more than one player is still in when time runs out, the survivor with the most floor wins (a floor tie goes to the one with more health); the rest are ranked by floor. Knocking everyone out still wins early. Knocked-out players' paint stays on the floor until someone paints over it.
+- **PAINT** (no longer offered in the menus, D-033)**:** every character paints the floor in its colour wherever it travels (trail width = token width, tunable). Driving over a rival's paint takes it. Each player's share of the paintable floor is shown live as a percentage under their health bar, with the leader marked TOP, and in the results table. Knockouts still decide the match.
+- **CAPTURE:** the same, plus a match clock (45 s by default, tunable; D-021) and **all damage at 50% (D-033)**, so a pure knockout game only just finishes near the clock (a strong 1v1 player about two times in three, against three rivals about one in four). If more than one player is still in when time runs out, the survivor with the most floor wins (a floor tie goes to the one with more health); the rest are ranked by floor. Knocking everyone out still wins early. Knocked-out players' paint stays on the floor until someone paints over it.
 - Walls, obstacles and areas sealed inside them do not count as floor.
 - Bots know about paint: in PAINT they sometimes take a floor-grabbing shot instead of attacking, and in CAPTURE they do so more often.
 
@@ -180,7 +180,7 @@ What is in the build now, on top of the table above:
 
 - **Main menu:** logo and PLAY / SETTINGS / QUIT on the left over a live bot battle; on the right a card with your current fighter and your lifetime matches, wins and KOs.
 - **Match setup (D-029):** PLAY opens three quick steps, each remembering the last choice so a returning player can tap NEXT, NEXT, FIGHT. Step pills at the top show where you are; BACK (or a done pill) steps back.
-  1. **MODE:** three big cards (Elimination, Paint Brawl, Capture) with a picture and one-line rules; OPPONENTS (1 to 7) and AI SKILL underneath.
+  1. **MODE (D-033):** two glowing mode buttons on the left (Elimination red, Capture green), each with its WIN line; on the right a 16:9 window plays a live bot match of that mode on its own arena (Lava Forge, Stone Ruins) with a LIVE tag and, for Capture, the clock. Tapping the other mode shrinks the window back into its button and bursts the new one out of the tapped button. OPPONENTS (1 to 7) and AI SKILL under the buttons.
   2. **FIGHTER:** the roster (6 columns, 4 rows visible) with a chunky scroll bar on the right; swiping works from anywhere, tiles included. Locked fighters are greyed out with a badge saying how to get them (level, Coins or FREE THIS WEEK). Stat card on the right: token, name, tagline, rarity, stat bars, ability, mastery and your record. NEXT (or UNLOCK) below.
   3. **ARENA:** a card per arena with its art, name and twist (Classic bounce, Slippery floor, Grippy floor, Extra bouncy walls), plus RANDOM; a summary line and FIGHT!.
 - **Results:** headline (light rays on a win), podium for the top three, standings with numbers that count up (damage, hits, KOs, biggest hit, floor %), awards (heaviest hit, most damage, most KOs, floor boss) and REMATCH / CHARACTERS / MENU.

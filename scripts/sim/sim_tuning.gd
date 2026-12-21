@@ -52,6 +52,9 @@ extends Resource
 @export var paint_cell_size: float = 16.0
 ## Length of a capture-mode match in seconds.
 @export var capture_time: float = 45.0
+## Capture mode: all damage is multiplied by this, so knockouts are possible
+## but usually only near the end of the clock (D-033).
+@export var capture_damage: float = 0.5
 
 @export_group("Feel")
 ## Seconds of freeze per 10 damage on big hits.
@@ -75,7 +78,11 @@ extends Resource
 @export var weight_steps: PackedFloat32Array = PackedFloat32Array([0.8, 0.9, 1.0, 1.1, 1.15])
 @export var toughness_steps: PackedFloat32Array = PackedFloat32Array([0.85, 0.925, 1.0, 1.075, 1.15])
 ## Ability numbers. Not on the settings screen.
-@export var abilities: AbilityTuning = AbilityTuning.new()
+## Never null: the Android export loads default_tuning.tres without this
+## sub-resource, which left every ability number missing on phones (D-034).
+@export var abilities: AbilityTuning = AbilityTuning.new():
+	set(value):
+		abilities = value if value != null else AbilityTuning.new()
 
 @export_group("Bots")
 ## 0 = easy, 1 = normal, 2 = hard.
