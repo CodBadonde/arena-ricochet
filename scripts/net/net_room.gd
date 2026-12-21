@@ -1,0 +1,301 @@
+class_name NetRoom
+extends RefCounted
+## One online match on the server (D-037): who is in it, and, once started, the
+## authoritative SimWorld. Pure logic with no nodes or sockets, so it can be
+## tested without a network. NetServer moves packets in and out: commands go
+## in through the methods below, and messages to send pile up in `outbox`.
+
+enum State { LOBBY, PLAYING, OVER, CLOSED }
+
+const DEFAULT_TUNING_PATH: String = "res://resources/default_tuning.tres"
+
+var code: String = ""
+## Quick match rooms start by themselves and have no host.
+var quick: bool = false
+var mode: int = NetProtocol.MODE_ELIMINATION
+## "random" picks one when the match starts.
+var arena_id: String = "random"
+var host_peer: int = 0
+var state: State = State.LOBBY
+## In join order: {"peer": int, "name": String, "character": String, "body": int}.
+var members: Array[Dictionary] = []
+
+var world: SimWorld
+var tick: int = 0
+var countdown: float = 0.0
+## Messages to send: [peer_ids (empty = everyone in the room), channel, message].
+var outbox: Array[Array] = []
+
+var _bots: Dictionary = {}  # body id -> BotBrain
+var _events: Array = []
+var _snapshots_sent: int = 0
+var _linger: float = 0.0
+var _rng := RandomNumberGenerator.new()
+
+
+func _init(p_code: String, rng_seed: int = 0) -> void:
+	code = p_code
+	if rng_seed != 0:
+		_rng.seed = rng_seed
+	else:
+		_rng.randomize()
+
+
+func has_peer(peer: int) -> bool:
+	return member_index(peer) >= 0
+
+
+func member_index(peer: int) -> int:
+	for i: int in members.size():
+		if int(members[i]["peer"]) == peer:
+			return i
+	return -1
+
+
+func is_full() -> bool:
+	return members.size() >= NetProtocol.MAX_PLAYERS
+
+
+func add_member(peer: int, player_name: String, character: String) -> bool:
+	if state != State.LOBBY or is_full() or has_peer(peer):
+		return false
+	members.append({"peer": peer, "name": player_name, "character": character, "body": -1})
+	if host_peer == 0 and not quick:
+		host_peer = peer
+	send_lobby()
+	return true
+
+
+## A phone left or dropped. In a match its fighter is handed to a bot.
+func remove_member(peer: int) -> void:
+	var i: int = member_index(peer)
+	if i < 0:
+		return
+	var body_id: int = int(members[i]["body"])
+	members.remove_at(i)
+	if state == State.PLAYING and world != null and body_id >= 0:
+		_bots[body_id] = BotBrain.new(world, body_id, _rng.randi())
+		world.get_body(body_id).is_bot = true
+	if host_peer == peer:
+		host_peer = int(members[0]["peer"]) if not members.is_empty() and not quick else 0
+	if members.is_empty():
+		state = State.CLOSED
+	elif state == State.LOBBY:
+		send_lobby()
+
+
+func set_character(peer: int, character: String) -> void:
+	var i: int = member_index(peer)
+	if i >= 0 and state == State.LOBBY and CharacterRoster.ids().has(character):
+		members[i]["character"] = character
+		send_lobby()
+
+
+func lobby_info(extra: Dictionary = {}) -> Dictionary:
+	var players: Array = []
+	for m: Dictionary in members:
+		players.append({"name": m["name"], "character": m["character"], "host": int(m["peer"]) == host_peer})
+	var info: Dictionary = {"code": code, "quick": quick, "mode": mode, "arena": arena_id,
+		"players": players, "max": NetProtocol.MAX_PLAYERS}
+	info.merge(extra, true)
+	return info
+
+
+func send_lobby(extra: Dictionary = {}) -> void:
+	for m: Dictionary in members:
+		var info: Dictionary = lobby_info(extra)
+		info["you_host"] = int(m["peer"]) == host_peer
+		outbox.append([PackedInt32Array([int(m["peer"])]), NetProtocol.CHANNEL_RELIABLE, [NetProtocol.S_LOBBY, info]])
+
+
+# --- Starting --------------------------------------------------------------------
+
+## Starts the match with every member plus `bots` computer fighters.
+func start(bots: int) -> bool:
+	if state != State.LOBBY or members.is_empty():
+		return false
+	bots = clampi(bots, 0, NetProtocol.MAX_PLAYERS - members.size())
+	if members.size() + bots < NetProtocol.MIN_PLAYERS:
+		bots = NetProtocol.MIN_PLAYERS - members.size()
+	var tuning: SimTuning = _server_tuning()
+	var layout: ArenaLayout = ArenaLayout.by_id(arena_id)
+	world = SimWorld.new(layout, tuning)
+	world.rng.seed = _rng.randi()
+	var spawn_order: Array = range(layout.spawns.size())
+	_shuffle(spawn_order)
+	var setup_bodies: Array = []
+	var taken: Array[String] = []
+	var next_spawn: int = 0
+	for m: Dictionary in members:
+		var cid: String = String(m["character"])
+		var body: SimBody = world.add_body(cid, false, String(m["name"]), spawn_order[next_spawn % spawn_order.size()])
+		setup_bodies.append({"id": body.id, "character": cid, "name": body.display_name, "bot": false,
+			"spawn": spawn_order[next_spawn % spawn_order.size()]})
+		next_spawn += 1
+		m["body"] = body.id
+		taken.append(cid)
+	var pool: Array[String] = CharacterRoster.ids()
+	_shuffle(pool)
+	for cid: String in taken:
+		pool.erase(cid)
+	for i: int in bots:
+		var cid: String = pool[i % pool.size()]
+		var body: SimBody = world.add_body(cid, true, CharacterRoster.display_name(cid), spawn_order[next_spawn % spawn_order.size()])
+		setup_bodies.append({"id": body.id, "character": cid, "name": body.display_name, "bot": true,
+			"spawn": spawn_order[next_spawn % spawn_order.size()]})
+		next_spawn += 1
+		_bots[body.id] = BotBrain.new(world, body.id, _rng.randi())
+	if mode == NetProtocol.MODE_CAPTURE:
+		world.start_capture()
+	_connect_world()
+	countdown = NetProtocol.COUNTDOWN
+	state = State.PLAYING
+	tick = 0
+	var setup: Dictionary = {"arena": layout.id, "mode": mode, "bodies": setup_bodies, "code": code,
+		"tick_rate": NetProtocol.TICK_RATE, "countdown": countdown}
+	for m: Dictionary in members:
+		var mine: Dictionary = setup.duplicate(true)
+		mine["you"] = int(m["body"])
+		outbox.append([PackedInt32Array([int(m["peer"])]), NetProtocol.CHANNEL_RELIABLE, [NetProtocol.S_START, mine]])
+	return true
+
+
+func _server_tuning() -> SimTuning:
+	var base: SimTuning = load(DEFAULT_TUNING_PATH) as SimTuning
+	return base.duplicate() as SimTuning if base != null else SimTuning.new()
+
+
+func _shuffle(arr: Array) -> void:
+	for i: int in range(arr.size() - 1, 0, -1):
+		var j: int = _rng.randi_range(0, i)
+		var tmp: Variant = arr[i]
+		arr[i] = arr[j]
+		arr[j] = tmp
+
+
+func _connect_world() -> void:
+	world.launched.connect(func(b: SimBody) -> void: _event(["launched", b.id, b.velocity]))
+	world.impact.connect(func(a: SimBody, b: SimBody, p: Vector2, s: float, da: float, db: float) -> void:
+		_event(["impact", a.id, b.id, p, s, da, db]))
+	world.wall_hit.connect(func(b: SimBody, p: Vector2, n: Vector2, s: float, bumper: bool) -> void:
+		_event(["wall", b.id, p, n, s, bumper]))
+	world.stopped.connect(func(b: SimBody) -> void: _event(["stopped", b.id]))
+	world.eliminated.connect(func(b: SimBody, by: SimBody) -> void:
+		_event(["out", b.id, by.id if by != null else -1, b.placement]))
+	world.ability_used.connect(func(b: SimBody) -> void: _event(["ability", b.id, b.armed]))
+	world.ability_effect.connect(func(kind: String, s: SimBody, t: SimBody, p: Vector2) -> void:
+		_event(["effect", kind, s.id, t.id if t != null else -1, p]))
+
+
+func _event(parts: Array) -> void:
+	var e: Array = [tick]
+	e.append_array(parts)
+	_events.append(e)
+
+
+# --- Commands from phones ------------------------------------------------------------
+
+func launch(peer: int, dir: Variant, power: Variant) -> bool:
+	var body: SimBody = _body_of(peer)
+	if body == null or typeof(dir) != TYPE_VECTOR2 or not (typeof(power) in [TYPE_FLOAT, TYPE_INT]):
+		return false
+	var d: Vector2 = dir
+	if not d.is_finite() or d.length_squared() < 0.0001:
+		return false
+	var p: float = float(power)
+	if is_nan(p):
+		return false
+	return world.launch(body.id, d.normalized(), clampf(p, 0.0, 1.0))
+
+
+func use_ability(peer: int) -> bool:
+	var body: SimBody = _body_of(peer)
+	return body != null and world.use_ability(body.id)
+
+
+func _body_of(peer: int) -> SimBody:
+	if state != State.PLAYING or world == null:
+		return null
+	var i: int = member_index(peer)
+	if i < 0:
+		return null
+	return world.get_body(int(members[i]["body"]))
+
+
+# --- Running ---------------------------------------------------------------------------
+
+## One server step (1 / TICK_RATE seconds).
+func step(dt: float) -> void:
+	if state == State.OVER:
+		_linger -= dt
+		if _linger <= 0.0:
+			state = State.CLOSED
+		return
+	if state != State.PLAYING:
+		return
+	if countdown > 0.0:
+		countdown -= dt
+		if countdown <= 0.0:
+			world.running = true
+	for brain: BotBrain in _bots.values():
+		brain.update(dt)
+	var was_finished: bool = world.finished
+	world.step(dt)
+	tick += 1
+	if world.finished and not was_finished:
+		_finish()
+	elif tick % NetProtocol.SNAPSHOT_EVERY == 0:
+		_flush()
+
+
+func _flush() -> void:
+	if world.paint != null:
+		var changed: PackedInt32Array = world.paint.take_dirty()
+		if not changed.is_empty():
+			var cells := PackedInt32Array()
+			var seen: Dictionary = {}
+			for i: int in changed:
+				if seen.has(i):
+					continue
+				seen[i] = true
+				cells.append(i)
+				cells.append(world.paint.owners[i])
+			_event(["paint", cells])
+	if not _events.is_empty():
+		outbox.append([PackedInt32Array(), NetProtocol.CHANNEL_RELIABLE, [NetProtocol.S_EVENTS, _events]])
+		_events = []
+	_snapshots_sent += 1
+	outbox.append([PackedInt32Array(), NetProtocol.CHANNEL_SNAPSHOT, snapshot(_snapshots_sent % NetProtocol.STATS_EVERY == 0)])
+
+
+func snapshot(with_stats: bool) -> Array:
+	var flags: int = (1 if world.running else 0) | (2 if world.finished else 0)
+	var bodies: Array = []
+	for b: SimBody in world.bodies:
+		bodies.append(NetProtocol.pack_body(b, with_stats))
+	return [NetProtocol.S_SNAPSHOT, tick, flags, world.match_time, maxf(0.0, countdown), bodies, world.abilities.zones.duplicate(true)]
+
+
+func _finish() -> void:
+	_flush()
+	var bodies: Array = []
+	for b: SimBody in world.bodies:
+		bodies.append(NetProtocol.pack_body(b, true))
+	var winner_id: int = world.winner.id if world.winner != null else -1
+	outbox.append([PackedInt32Array(), NetProtocol.CHANNEL_RELIABLE, [NetProtocol.S_OVER, tick, winner_id, bodies]])
+	state = State.OVER
+	_linger = NetProtocol.ROOM_LINGER
+
+
+## Peers that messages with an empty peer list go to.
+func peers() -> PackedInt32Array:
+	var out := PackedInt32Array()
+	for m: Dictionary in members:
+		out.append(int(m["peer"]))
+	return out
+
+
+func take_outbox() -> Array[Array]:
+	var out: Array[Array] = outbox
+	outbox = []
+	return out

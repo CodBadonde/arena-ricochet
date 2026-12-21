@@ -15,6 +15,15 @@ var attract: bool = false
 var attract_mode: int = GameSettings.PAINT_OFF
 var attract_arena: String = ""
 var attract_bots: int = 6
+## First-launch tutorial (D-038): fixed arena, one practice dummy and a coach
+## overlay that walks the player through the basics.
+var tutorial: bool = false
+## Bots only think while this is on (the tutorial dummy waits for the last step).
+var bots_active: bool = true
+## Online match (D-037): the phone's copy of the server's match. When set, the
+## world is never stepped here; it follows server snapshots and launches go to
+## the server instead.
+var net: NetMirror
 
 var layout: ArenaLayout
 var world: SimWorld
@@ -34,6 +43,7 @@ var _aim: AimView
 var _joystick: JoystickView
 var _joystick_layer: CanvasLayer
 var _hud: MatchHud
+var _coach: TutorialCoach
 var _hitstop: float = 0.0
 var _slowmo: float = 0.0
 var _trauma: float = 0.0
@@ -62,8 +72,14 @@ func _build() -> void:
 	var arena: String = GameSettings.arena_id
 	if attract:
 		arena = attract_arena if attract_arena != "" else "random"
-	layout = ArenaLayout.by_id(arena)
-	world = SimWorld.new(layout, GameSettings.tuning)
+	elif tutorial:
+		arena = TutorialSteps.ARENA
+	if net != null:
+		layout = net.layout
+		world = net.world
+	else:
+		layout = ArenaLayout.by_id(arena)
+		world = SimWorld.new(layout, _tutorial_tuning() if tutorial else GameSettings.tuning)
 	_camera.position = Vector2(layout.size.x / 2.0, layout.bounds.get_center().y)
 	_camera.make_current()
 
@@ -97,6 +113,7 @@ func _build() -> void:
 	bg.centered = false
 	bg.scale = art_scale
 	_content.add_child(bg)
+	_add_spawn_pads()
 
 	_paint_view = PaintView.new()
 	_content.add_child(_paint_view)
@@ -117,33 +134,10 @@ func _build() -> void:
 	_content.add_child(_fx)
 	_ability_fx.fx = _fx
 
-	# Spawn order is shuffled so positions vary between matches
-	var spawn_order: Array = range(layout.spawns.size())
-	spawn_order.shuffle()
-	var pool: Array[String] = CharacterRoster.ids()
-	pool.shuffle()
-	var next_spawn: int = 0
-	if not attract:
-		pool.erase(GameSettings.player_character)
-		player = world.add_body(GameSettings.player_character, false, "YOU", spawn_order[next_spawn])
-		next_spawn += 1
-	var opponents: int = attract_bots if attract else clampi(GameSettings.opponent_count, 1, 7)
-	for i: int in opponents:
-		var cid: String = pool[i % pool.size()]
-		var b: SimBody = world.add_body(cid, true, CharacterRoster.display_name(cid), spawn_order[next_spawn])
-		next_spawn += 1
-		bots.append(BotBrain.new(world, b.id, _rng.randi()))
-
-	var mode: int = attract_mode if attract else GameSettings.paint_mode
-	if mode != GameSettings.PAINT_OFF:
-		if mode == GameSettings.PAINT_CAPTURE:
-			world.start_capture()
-		else:
-			world.enable_paint()
-		var paint_colors: Dictionary = {}
-		for b: SimBody in world.bodies:
-			paint_colors[b.id] = CharacterRoster.accent(b.character_id)
-		_paint_view.setup(world.paint, paint_colors)
+	if net != null:
+		_setup_online_bodies()
+	else:
+		_setup_local_bodies()
 
 	_ability_fx.player = player
 	for b: SimBody in world.bodies:
@@ -172,7 +166,7 @@ func _build() -> void:
 		_joystick = JoystickView.new()
 		_joystick.accent = _aim.accent
 		_joystick_layer.add_child(_joystick)
-		_countdown = COUNTDOWN_TIME
+		_countdown = COUNTDOWN_TIME if net == null else net.countdown
 		_hud = MatchHud.new()
 		_hud.game = self
 		add_child(_hud)
@@ -181,13 +175,100 @@ func _build() -> void:
 		_flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		UiKit.full_rect(_flash)
 		_hud.add_child(_flash)
+		if tutorial:
+			bots_active = false
+			_coach = TutorialCoach.new()
+			_coach.game = self
+			add_child(_coach)
+
+
+## Conor's floor objects (D-039): a painted pad under every spawn point, in
+## the arena's own style. Crates, blocks and urns wait for traps (issue #19).
+const SPAWN_PADS: Dictionary = {
+	"stone_ruins": "stone_pad", "ice_temple": "ice_pad", "lava_forge": "lava_rune",
+	"desert_temple": "desert_pad", "sunken_ruins": "sunken_pad",
+}
+const SPAWN_PAD_SIZE: float = 150.0
+
+
+func _add_spawn_pads() -> void:
+	var tex: Texture2D = GameArt.prop(String(SPAWN_PADS.get(layout.id, "")))
+	if tex == null:
+		return
+	for spawn: Vector2 in layout.spawns:
+		var pad := Sprite2D.new()
+		pad.texture = tex
+		pad.position = spawn
+		pad.scale = Vector2.ONE * SPAWN_PAD_SIZE / tex.get_width()
+		pad.modulate = Color(1, 1, 1, 0.92)
+		pad.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		_content.add_child(pad)
+
+
+## The tutorial plays on a copy of the player's tuning with an Easy dummy and
+## abilities on, so the lessons work whatever the settings say.
+func _tutorial_tuning() -> SimTuning:
+	var t: SimTuning = GameSettings.tuning.duplicate(true) as SimTuning
+	t.bot_difficulty = 0
+	t.abilities_enabled = true
+	return t
+
+
+## Online: the server already made the bodies; paint the floor in their colours.
+func _setup_online_bodies() -> void:
+	player = net.player()
+	if world.paint != null:
+		var paint_colors: Dictionary = {}
+		for b: SimBody in world.bodies:
+			paint_colors[b.id] = CharacterRoster.accent(b.character_id)
+		_paint_view.setup(world.paint, paint_colors)
+
+
+func _setup_local_bodies() -> void:
+	# Spawn order is shuffled so positions vary between matches
+	var spawn_order: Array = range(layout.spawns.size())
+	spawn_order.shuffle()
+	if tutorial:
+		spawn_order = [TutorialSteps.PLAYER_SPAWN, TutorialSteps.DUMMY_SPAWN]
+	var pool: Array[String] = CharacterRoster.ids()
+	pool.shuffle()
+	var next_spawn: int = 0
+	if not attract:
+		pool.erase(GameSettings.player_character)
+		player = world.add_body(GameSettings.player_character, false, "YOU", spawn_order[next_spawn])
+		next_spawn += 1
+	var opponents: int = attract_bots if attract else clampi(GameSettings.opponent_count, 1, 7)
+	if tutorial:
+		opponents = 1
+		pool = [TutorialSteps.dummy_for(GameSettings.player_character)]
+	for i: int in opponents:
+		var cid: String = pool[i % pool.size()]
+		var shown: String = TutorialSteps.DUMMY_NAME if tutorial else CharacterRoster.display_name(cid)
+		var b: SimBody = world.add_body(cid, true, shown, spawn_order[next_spawn])
+		next_spawn += 1
+		bots.append(BotBrain.new(world, b.id, _rng.randi()))
+
+	var mode: int = attract_mode if attract else GameSettings.paint_mode
+	if tutorial:
+		mode = GameSettings.PAINT_OFF
+	if mode != GameSettings.PAINT_OFF:
+		if mode == GameSettings.PAINT_CAPTURE:
+			world.start_capture()
+		else:
+			world.enable_paint()
+		var paint_colors: Dictionary = {}
+		for b: SimBody in world.bodies:
+			paint_colors[b.id] = CharacterRoster.accent(b.character_id)
+		_paint_view.setup(world.paint, paint_colors)
 
 
 func _teardown() -> void:
-	for child: Node in [_content, _hud, _joystick_layer]:
+	for child: Node in [_content, _hud, _joystick_layer, _coach]:
 		if child != null:
 			child.queue_free()
 	_hud = null
+	_coach = null
+	bots_active = true
 	_flash = null
 	_joystick_layer = null
 	_joystick = null
@@ -212,6 +293,9 @@ func restart() -> void:
 # --- Loop -------------------------------------------------------------------------
 
 func _physics_process(delta: float) -> void:
+	if net != null:
+		_online_physics(delta)
+		return
 	if paused or world == null:
 		return
 	for v: TokenView in views.values():
@@ -237,14 +321,17 @@ func _physics_process(delta: float) -> void:
 				_last_count = count
 				Sound.play("count", 0.9, 1.0 + (3 - count) * 0.06)
 			_hud.set_countdown(count)
-	for bot: BotBrain in bots:
-		bot.update(dt)
+	if bots_active:
+		for bot: BotBrain in bots:
+			bot.update(dt)
 	world.step(dt)
 	if _end_timer > 0.0:
 		_end_timer -= delta
 		if _end_timer <= 0.0:
 			if attract:
 				restart()
+			elif _coach != null:
+				_coach.show_complete()
 			elif _hud:
 				_hud.show_results()
 
@@ -260,6 +347,38 @@ func _process(delta: float) -> void:
 	_camera.zoom *= 1.0 + _zoom_punch * feel
 	if _flash != null and _flash.color.a > 0.0:
 		_flash.color.a = maxf(0.0, _flash.color.a - delta * 2.5)
+
+
+## Online: the match runs on the server. Pausing never stops it; hit-stop and
+## slow motion only hold back the drawing clock, which then catches up.
+func _online_physics(delta: float) -> void:
+	for v: TokenView in views.values():
+		v.prev_position = v.body.position
+	var dt: float = delta
+	if _hitstop > 0.0:
+		_hitstop -= delta
+		dt = 0.0
+	if _slowmo > 0.0:
+		_slowmo -= delta
+		dt *= 0.3
+	net.update(dt)
+	var before: float = _countdown
+	_countdown = net.countdown if not world.running else 0.0
+	if _hud and before > 0.0:
+		if _countdown <= 0.0 and world.running:
+			_hud.flash_message("GO!", UiKit.ACCENT)
+			Sound.play("go")
+			Haptics.pulse(40, 0.7)
+		elif _countdown > 0.0:
+			var count: int = maxi(ceili(_countdown - 0.2), 1)
+			if count != _last_count:
+				_last_count = count
+				Sound.play("count", 0.9, 1.0 + (3 - count) * 0.06)
+			_hud.set_countdown(count)
+	if _end_timer > 0.0:
+		_end_timer -= delta
+		if _end_timer <= 0.0 and _hud:
+			_hud.show_results()
 
 
 ## Where the arena art is on screen (for keeping HUD buttons over the arena).
@@ -297,7 +416,7 @@ func countdown_active() -> bool:
 ## The ability button is checked before anything else so a second finger can
 ## press it while the first holds the aim joystick.
 func _input(event: InputEvent) -> void:
-	if attract or paused or player == null or not player.alive or world.finished or _hud == null:
+	if attract or (paused and net == null) or player == null or not player.alive or world.finished or _hud == null:
 		return
 	if event is InputEventScreenTouch and (event as InputEventScreenTouch).pressed:
 		var touch := event as InputEventScreenTouch
@@ -314,7 +433,12 @@ func use_player_ability() -> void:
 	if now - _last_ability_ms < 500:
 		return
 	_hud.ability_pressed()
-	if world.use_ability(player.id):
+	if net != null and world.can_use_ability(player):
+		# The server decides; its "ability" event brings the banner and effects
+		Online.send_ability()
+		_last_ability_ms = now
+		return
+	if net == null and world.use_ability(player.id):
 		_last_ability_ms = now
 		return
 	# Say why nothing happened, so a press never feels ignored
@@ -331,7 +455,7 @@ func use_player_ability() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if attract or paused or player == null or not player.alive or world.finished:
+	if attract or (paused and net == null) or player == null or not player.alive or world.finished:
 		return
 	# Touch anywhere: a joystick appears under the finger. Pull back from its
 	# centre to aim (launch goes the opposite way) and set power; release to fire.
@@ -381,7 +505,10 @@ func _update_aim() -> void:
 
 func _release_aim() -> void:
 	if not _aim.cancelled and _aim.can_fire:
-		world.launch(player.id, _aim.dir, _aim.power)
+		if net != null:
+			Online.send_launch(_aim.dir, _aim.power)
+		else:
+			world.launch(player.id, _aim.dir, _aim.power)
 	_cancel_aim()
 
 
@@ -400,6 +527,10 @@ func set_paused(value: bool) -> void:
 	Sound.duck(paused)
 	if paused:
 		_cancel_aim()
+
+
+func is_online() -> bool:
+	return net != null
 
 
 ## Player-facing effects (sound, vibration) only for real matches, not the menu backdrop.
@@ -604,6 +735,6 @@ func _on_match_over(winner: SimBody) -> void:
 	if _hud and world.time_limit > 0.0 and world.time_left() <= 0.0:
 		_hud.flash_message("TIME!", UiKit.ACCENT, 0.8)
 	_end_timer = 1.6 if not attract else 3.0
-	if not attract and player != null:
+	if not attract and not tutorial and player != null:
 		PlayerStats.record_match(player, winner == player)
 		PlayerProfile.record_match(PlayerProgress.summary_from_match(world, player, world.time_limit > 0.0))

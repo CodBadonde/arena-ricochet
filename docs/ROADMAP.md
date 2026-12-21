@@ -34,14 +34,17 @@ Scope:
 - [x] Simulation code is separated from input and rendering (ready to move server-side)
 - [ ] Conor has playtested and **approved the prototype** (recorded in DECISIONS.md)
 
-## M2: Online multiplayer ⏳
+## M2: Online multiplayer 🔄
 
-- Choose networking architecture and hosting (decision record required)
-- Headless authoritative server running the simulation
-- Client input sending, state sync, interpolation, own-character prediction
-- Private rooms with join codes
-- Matchmaking (basic queue)
-- Match countdown, elimination, spectator mode, results screen
+Groundwork started early at Conor's request (#55, D-037, docs/ONLINE.md): headless server, quick match, private rooms with codes, interpolation, host on a phone. Waiting on a hosting account for internet play.
+
+- Choose networking architecture and hosting (decision record required): architecture done (D-037); hosting provider to pick with Conor
+- Headless authoritative server running the simulation ✅
+- Client input sending, state sync, interpolation ✅, own-character prediction
+- Private rooms with join codes ✅
+- Matchmaking (basic queue) ✅
+- Match countdown, elimination, spectator mode, results screen ✅ (spectate your own match after a KO)
+- Encryption, reconnect to a running match, server on the internet
 
 **Exit criteria:** 2 to 8 players on separate devices finish a match over the internet with consistent results.
 
@@ -63,6 +66,7 @@ Started early at Conor's request (premium feel): SFX, music, haptics, screen tra
 - Physics obstacles, character art, VFX, SFX and music (VFX, SFX, music done: #24)
 - Traps and hazards (art for 9 ready, #19)
 - Menus and UI art pass (done: #25)
+- First-launch tutorial match (done: #57)
 
 **Exit criteria:** 3 polished arenas, consistent art direction, audio in place.
 

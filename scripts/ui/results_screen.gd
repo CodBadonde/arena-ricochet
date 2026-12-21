@@ -142,15 +142,31 @@ func _banner(headline: String, col: Color, won: bool) -> Control:
 	holder.add_theme_constant_override("separation", 0)
 	var ribbon := PanelContainer.new()
 	ribbon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	var sb: StyleBoxFlat = UiKit.box(Color(col.darkened(0.6), 0.95), 10, col.lightened(0.2), 4)
-	sb.skew = Vector2(0.22, 0.0)
-	sb.content_margin_left = 90
-	sb.content_margin_right = 90
-	sb.content_margin_top = 0
-	sb.content_margin_bottom = 4
-	sb.shadow_color = Color(col, 0.45 if won else 0.2)
-	sb.shadow_size = 28
-	ribbon.add_theme_stylebox_override("panel", sb)
+	var banner_art: Texture2D = GameArt.results_art("banner_victory" if won else "banner_defeat")
+	if banner_art != null:
+		# Conor's winged gold (victory) or cracked iron (defeat) banner (D-039)
+		var art_box := StyleBoxTexture.new()
+		art_box.texture = banner_art
+		art_box.texture_margin_left = 230
+		art_box.texture_margin_right = 230
+		art_box.texture_margin_top = 90
+		art_box.texture_margin_bottom = 90
+		art_box.content_margin_left = 200
+		art_box.content_margin_right = 200
+		art_box.content_margin_top = 50
+		art_box.content_margin_bottom = 56
+		ribbon.add_theme_stylebox_override("panel", art_box)
+		ribbon.custom_minimum_size = Vector2(980, 0)
+	else:
+		var sb: StyleBoxFlat = UiKit.box(Color(col.darkened(0.6), 0.95), 10, col.lightened(0.2), 4)
+		sb.skew = Vector2(0.22, 0.0)
+		sb.content_margin_left = 90
+		sb.content_margin_right = 90
+		sb.content_margin_top = 0
+		sb.content_margin_bottom = 4
+		sb.shadow_color = Color(col, 0.45 if won else 0.2)
+		sb.shadow_size = 28
+		ribbon.add_theme_stylebox_override("panel", sb)
 	var title := UiKit.label(headline, 96, col.lightened(0.3) if won else col.lightened(0.15), 18)
 	title.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -270,6 +286,23 @@ func _mvp_tag() -> Control:
 	var tag := UiKit.label("MVP", 30, Color("2a1300"), 0)
 	tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	tag.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	var art: Texture2D = GameArt.results_art("tag_mvp")
+	if art != null:
+		# Conor's gold ribbon with the star on the left (D-039)
+		var tex_box := StyleBoxTexture.new()
+		tex_box.texture = art
+		tex_box.texture_margin_left = 110
+		tex_box.texture_margin_right = 50
+		tex_box.texture_margin_top = 20
+		tex_box.texture_margin_bottom = 20
+		tex_box.content_margin_left = 92
+		tex_box.content_margin_right = 44
+		tex_box.content_margin_top = 10
+		tex_box.content_margin_bottom = 14
+		tag.add_theme_stylebox_override("normal", tex_box)
+		tag.custom_minimum_size = Vector2(200, 62)
+		tag.add_theme_font_size_override("font_size", 26)
+		return tag
 	var sb: StyleBoxFlat = UiKit.box(UiKit.ACCENT, 10, Color.WHITE, 3)
 	sb.skew = Vector2(0.2, 0)
 	sb.content_margin_left = 22
@@ -438,6 +471,8 @@ class Rays extends Control:
 ## float over the heads.
 class Podium extends Control:
 	const MEDALS: Array[Color] = [Color("ffcf40"), Color("cfd8e3"), Color("e08a4a")]
+	## Where the round plate sits on each painted podium (fraction of height).
+	const PLATE_Y: Array[float] = [0.5, 0.48, 0.45]
 	var ranked: Array[SimBody] = []
 	var player: SimBody
 	var mvp: SimBody
@@ -468,41 +503,42 @@ class Podium extends Control:
 			draw_polygon(PackedVector2Array([Vector2(cx - top_w, 0), Vector2(cx + top_w, 0), Vector2(cx + bot_w, base_y), Vector2(cx - bot_w, base_y)]),
 				PackedColorArray([Color(accent.lightened(0.5), light_a), Color(accent.lightened(0.5), light_a), Color(accent, 0.0), Color(accent, 0.0)]))
 
-			# Block rises
+			# Block rises out of the floor
 			var k: float = clampf((_t - 0.35 - s * 0.12) / 0.45, 0.0, 1.0)
 			k = 1.0 - pow(1.0 - k, 3.0)
+			var block_art: Texture2D = GameArt.results_art("podium_%d" % (idx + 1))
 			var h: float = size.y * heights[s] * k
 			var bx: float = s * w + 14.0
 			var block := Rect2(bx, base_y - h, w - 28.0, h)
-			draw_rect(block, Color(accent.darkened(0.62), 0.97))
-			draw_rect(Rect2(block.position, Vector2(block.size.x, 12.0)), accent.lightened(0.15))
-			draw_rect(Rect2(block.position + Vector2(0, 12), Vector2(block.size.x, 6.0)), Color(0, 0, 0, 0.3))
-			draw_rect(Rect2(block.position.x, block.position.y, 6.0, h), Color(1, 1, 1, 0.08))
-			draw_rect(Rect2(block.end.x - 6.0, block.position.y, 6.0, h), Color(0, 0, 0, 0.25))
-			if h > 120.0:
-				# Medal (trophy for the winner) and the name on the block's face
-				var face_y: float = base_y - h + 30.0
-				var trophy: Texture2D = GameArt.ui("trophy")
-				if idx == 0 and trophy != null:
-					var ts: float = minf(w * 0.42, h * 0.48) * (1.0 + 0.03 * sin(_t * 2.5))
-					draw_texture_rect(trophy, Rect2(cx - ts / 2.0, face_y, ts, ts), false)
-					face_y += ts + 8.0
-				else:
-					var mr: float = minf(w * 0.13, h * 0.22)
-					var mc := Vector2(cx, face_y + mr)
-					draw_circle(mc + Vector2(0, 4), mr, Color(0, 0, 0, 0.4))
-					draw_circle(mc, mr, MEDALS[idx])
-					draw_circle(mc, mr * 0.78, MEDALS[idx].darkened(0.2))
-					var num: String = str(idx + 1)
-					var fs: int = int(mr * 1.3)
-					draw_string(font, Vector2(cx - mr, mc.y + fs * 0.36), num, HORIZONTAL_ALIGNMENT_CENTER, mr * 2.0, fs, Color.WHITE)
-					face_y += mr * 2.0 + 10.0
-				var label: String = "YOU" if b == player else b.display_name
-				var lfs: int = 30 if label.length() <= 8 else 24
-				if face_y + lfs < base_y - 4.0:
-					draw_string_outline(font, Vector2(bx, face_y + lfs), label, HORIZONTAL_ALIGNMENT_CENTER, block.size.x, lfs, 8, Color(0, 0, 0, 0.9))
-					draw_string(font, Vector2(bx, face_y + lfs), label, HORIZONTAL_ALIGNMENT_CENTER, block.size.x, lfs,
+			if block_art != null:
+				# Conor's painted podium (D-039): same width for all three so the
+				# art's own heights give gold > silver > bronze.
+				var bw: float = minf(w - 28.0, size.y * 0.34 * 481.0 / 512.0 * 1.05)
+				var full_h: float = bw * block_art.get_height() / block_art.get_width()
+				h = full_h * k
+				block = Rect2(cx - bw / 2.0, base_y - h, bw, h)
+				if h > 1.0:
+					draw_texture_rect_region(block_art, block, Rect2(0, 0, block_art.get_width(), block_art.get_height() * k))
+				if k >= 1.0:
+					var plate_c := Vector2(cx, block.position.y + full_h * PLATE_Y[idx])
+					var plate_r: float = bw * 0.19
+					var badge: Texture2D = GameArt.ui("trophy") if idx == 0 else GameArt.results_art("medal_%d" % (idx + 1))
+					if badge != null:
+						var bh: float = plate_r * 2.0 * (1.0 + 0.03 * sin(_t * 2.5))
+						var bwid: float = bh * badge.get_width() / badge.get_height()
+						draw_texture_rect(badge, Rect2(plate_c.x - bwid / 2.0, plate_c.y - bh / 2.0, bwid, bh), false)
+						if idx > 0:
+							var nfs: int = int(bh * 0.3)
+							draw_string_outline(font, Vector2(plate_c.x - bwid / 2.0, plate_c.y - bh * 0.1 + nfs * 0.36), str(idx + 1), HORIZONTAL_ALIGNMENT_CENTER, bwid, nfs, 6, Color(0, 0, 0, 0.6))
+							draw_string(font, Vector2(plate_c.x - bwid / 2.0, plate_c.y - bh * 0.1 + nfs * 0.36), str(idx + 1), HORIZONTAL_ALIGNMENT_CENTER, bwid, nfs, Color.WHITE)
+					var name_text: String = "YOU" if b == player else b.display_name
+					var nlfs: int = 28 if name_text.length() <= 8 else 22
+					var ny: float = minf(plate_c.y + plate_r + nlfs + 18.0, base_y - 10.0)
+					draw_string_outline(font, Vector2(block.position.x, ny), name_text, HORIZONTAL_ALIGNMENT_CENTER, bw, nlfs, 9, Color(0, 0, 0, 0.92))
+					draw_string(font, Vector2(block.position.x, ny), name_text, HORIZONTAL_ALIGNMENT_CENTER, bw, nlfs,
 						UiKit.ACCENT if b == player else accent.lightened(0.35))
+			else:
+				_draw_flat_block(font, block, b, idx, cx, w, h, base_y, accent)
 
 			# The fighter drops onto the block
 			var tk: float = clampf((_t - 0.7 - s * 0.12) / 0.35, 0.0, 1.0)
@@ -525,10 +561,50 @@ class Podium extends Control:
 			# Tags over the head
 			var tag_y: float = feet.y - ph - 10.0
 			if b == mvp:
-				_tag(font, Vector2(cx, tag_y), "MVP", UiKit.ACCENT, Color("2a1300"))
-				tag_y -= 50.0
+				var mvp_art: Texture2D = GameArt.results_art("tag_mvp")
+				if mvp_art != null:
+					var tsz := Vector2(200.0, 200.0 * mvp_art.get_height() / mvp_art.get_width())
+					draw_texture_rect(mvp_art, Rect2(cx - tsz.x / 2.0, tag_y - tsz.y, tsz.x, tsz.y), false)
+					draw_string_outline(font, Vector2(cx - tsz.x * 0.2, tag_y - tsz.y * 0.32), "MVP", HORIZONTAL_ALIGNMENT_CENTER, tsz.x * 0.62, 30, 6, Color(0.3, 0.15, 0, 0.6))
+					draw_string(font, Vector2(cx - tsz.x * 0.2, tag_y - tsz.y * 0.32), "MVP", HORIZONTAL_ALIGNMENT_CENTER, tsz.x * 0.62, 30, Color("2a1300"))
+					tag_y -= tsz.y + 8.0
+				else:
+					_tag(font, Vector2(cx, tag_y), "MVP", UiKit.ACCENT, Color("2a1300"))
+					tag_y -= 50.0
 			if b == player:
 				_tag(font, Vector2(cx, tag_y), "YOU", UiKit.ACCENT_2, UiKit.BG)
+
+	func _draw_flat_block(font: Font, block: Rect2, b: SimBody, idx: int, cx: float, w: float, h: float, base_y: float, accent: Color) -> void:
+		var bx: float = block.position.x
+		draw_rect(block, Color(accent.darkened(0.62), 0.97))
+		draw_rect(Rect2(block.position, Vector2(block.size.x, 12.0)), accent.lightened(0.15))
+		draw_rect(Rect2(block.position + Vector2(0, 12), Vector2(block.size.x, 6.0)), Color(0, 0, 0, 0.3))
+		draw_rect(Rect2(block.position.x, block.position.y, 6.0, h), Color(1, 1, 1, 0.08))
+		draw_rect(Rect2(block.end.x - 6.0, block.position.y, 6.0, h), Color(0, 0, 0, 0.25))
+		if h > 120.0:
+			# Medal (trophy for the winner) and the name on the block's face
+			var face_y: float = base_y - h + 30.0
+			var trophy: Texture2D = GameArt.ui("trophy")
+			if idx == 0 and trophy != null:
+				var ts: float = minf(w * 0.42, h * 0.48) * (1.0 + 0.03 * sin(_t * 2.5))
+				draw_texture_rect(trophy, Rect2(cx - ts / 2.0, face_y, ts, ts), false)
+				face_y += ts + 8.0
+			else:
+				var mr: float = minf(w * 0.13, h * 0.22)
+				var mc := Vector2(cx, face_y + mr)
+				draw_circle(mc + Vector2(0, 4), mr, Color(0, 0, 0, 0.4))
+				draw_circle(mc, mr, MEDALS[idx])
+				draw_circle(mc, mr * 0.78, MEDALS[idx].darkened(0.2))
+				var num: String = str(idx + 1)
+				var fs: int = int(mr * 1.3)
+				draw_string(font, Vector2(cx - mr, mc.y + fs * 0.36), num, HORIZONTAL_ALIGNMENT_CENTER, mr * 2.0, fs, Color.WHITE)
+				face_y += mr * 2.0 + 10.0
+			var label: String = "YOU" if b == player else b.display_name
+			var lfs: int = 30 if label.length() <= 8 else 24
+			if face_y + lfs < base_y - 4.0:
+				draw_string_outline(font, Vector2(bx, face_y + lfs), label, HORIZONTAL_ALIGNMENT_CENTER, block.size.x, lfs, 8, Color(0, 0, 0, 0.9))
+				draw_string(font, Vector2(bx, face_y + lfs), label, HORIZONTAL_ALIGNMENT_CENTER, block.size.x, lfs,
+					UiKit.ACCENT if b == player else accent.lightened(0.35))
 
 	func _tag(font: Font, at: Vector2, text: String, fill: Color, ink: Color) -> void:
 		var fs: int = 28
@@ -549,6 +625,18 @@ class Medal extends Control:
 	func _draw() -> void:
 		var c: Vector2 = size / 2.0
 		var r: float = minf(size.x, size.y) / 2.0 - 2.0
+		var art: Texture2D = GameArt.results_art("medal_%d" % place) if place <= 3 else null
+		if art != null:
+			# Conor's painted medal; the number sits on the round face
+			var mh: float = size.y
+			var mw: float = mh * art.get_width() / art.get_height()
+			draw_texture_rect(art, Rect2(c.x - mw / 2.0, 0, mw, mh), false)
+			var afont: Font = UiKit.font()
+			var afs: int = int(mw * 0.36)
+			var face_y: float = mh * 0.42
+			draw_string_outline(afont, Vector2(c.x - mw / 2.0, face_y + afs * 0.36), "#%d" % place, HORIZONTAL_ALIGNMENT_CENTER, mw, afs, 8, Color(0, 0, 0, 0.55))
+			draw_string(afont, Vector2(c.x - mw / 2.0, face_y + afs * 0.36), "#%d" % place, HORIZONTAL_ALIGNMENT_CENTER, mw, afs, Color.WHITE)
+			return
 		var col: Color = Podium.MEDALS[place - 1] if place <= 3 else Color("7f8ea3")
 		draw_circle(c + Vector2(0, 4), r, Color(0, 0, 0, 0.4))
 		draw_circle(c, r, col)

@@ -98,7 +98,7 @@ Health is shown above each character and in a player status interface. A player 
 - Player elimination and spectator mode.
 - **The server is authoritative** for gameplay physics, damage and match outcomes. Clients send launch inputs (direction + power), the server simulates and broadcasts state; clients interpolate and may predict their own character.
 
-Networking is deliberately deferred until the prototype is approved (see [ROADMAP.md](ROADMAP.md)), but prototype code must keep the **simulation separate from input and presentation** so it can move onto a server later. See [DECISIONS.md](DECISIONS.md) D-004.
+The simulation is kept **separate from input and presentation** (D-004), which is what lets it run on the server. The online groundwork (D-037, [ONLINE.md](ONLINE.md)) is built: headless server, quick match (bots fill empty seats after 8 s), private rooms with 5-letter join codes, a bot takes over a fighter whose player drops, and a "host on this phone" option for Wi-Fi play. Online matches use the default physics.
 
 ## 6. Initial game mode: Free-for-all elimination
 
@@ -186,13 +186,14 @@ What is in the build now, on top of the table above:
   3. **ARENA:** a card per arena with its art, name and twist (Classic bounce, Slippery floor, Grippy floor, Extra bouncy walls), plus RANDOM; a summary line and FIGHT!.
 - **Results:** headline (light rays on a win), podium for the top three, standings with numbers that count up (damage, hits, KOs, biggest hit, floor %), awards (heaviest hit, most damage, most KOs, floor boss) and REMATCH / CHARACTERS / MENU.
 - Lifetime stats are stored on the device (`user://stats.cfg`), per character.
+- **Tutorial (D-038):** the first launch opens a guided match against a practice dummy instead of the menu: aim and launch, bounce off a wall, smash the dummy, use your ability, knock it out. Skippable; replay from Settings → HOW TO PLAY.
 
 ## 9. Technology
 
 - Godot 4 (4.8 stable), GDScript. Gameplay physics is a custom circle simulation (D-008); Godot handles rendering, input, UI and export.
 - Android export builds.
 - GitHub for source control, issues, milestones and all documentation.
-- Server-authoritative online multiplayer (technology choice TBD in Milestone 2: Godot high-level multiplayer with a headless Godot server is the default candidate).
+- Server-authoritative online multiplayer: the same Godot project run headless, ENet (UDP) packets, snapshot interpolation on phones (D-037).
 
 ## 10. Long-term vision
 

@@ -97,6 +97,11 @@ jobs:
       - name: Run simulation tests
         run: ~/godot/godot --headless --path . -s res://tests/run_tests.gd
 
+      # A headless game server and two headless app copies play a real match
+      # over UDP on the runner (D-037).
+      - name: Online smoke test
+        run: tools/net/smoke_test.sh ~/godot/godot
+
       - name: Set version
         run: |
           sed -i "s/^version\/code=.*/version\/code=${{ github.run_number }}/" export_presets.cfg
@@ -113,17 +118,25 @@ jobs:
           ls -la build
           test -s "build/arena-ricochet-0.1.${{ github.run_number }}.apk"
 
+      # The game server as a pack for the stock Godot 4.8 Linux binary (docs/ONLINE.md)
+      - name: Export server pack
+        run: |
+          ~/godot/godot --headless --path . --export-pack "Linux Server" "build/arena-ricochet-server-0.1.${{ github.run_number }}.pck"
+          test -s "build/arena-ricochet-server-0.1.${{ github.run_number }}.pck"
+
       - uses: actions/upload-artifact@v4
         with:
           name: arena-ricochet-0.1.${{ github.run_number }}
-          path: build/*.apk
+          path: |
+            build/*.apk
+            build/*.pck
 
       - name: Publish test build
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "test-build-${{ github.run_number }}" build/*.apk \
+          gh release create "test-build-${{ github.run_number }}" build/*.apk build/*.pck \
             --target "${{ github.sha }}" --prerelease \
             --title "Test build 0.1.${{ github.run_number }}" \
             --notes "Debug APK built from ${{ github.sha }}. On your phone: download the .apk below, open it, and allow installs from this source if asked. See docs/PROGRESS.md for what changed."
@@ -137,7 +150,7 @@ jobs:
         run: |
           tag="pr-${{ github.event.pull_request.number }}-preview"
           gh release delete "$tag" --cleanup-tag -y || true
-          gh release create "$tag" build/*.apk \
+          gh release create "$tag" build/*.apk build/*.pck \
             --target "${{ github.event.pull_request.head.sha }}" --prerelease --latest=false \
             --title "Preview: PR #${{ github.event.pull_request.number }} (0.1.${{ github.run_number }})" \
             --notes "Preview APK for PR #${{ github.event.pull_request.number }}, replaced on every push. Not merged yet."

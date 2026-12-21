@@ -4,6 +4,8 @@ extends Control
 ## changes made from the pause menu apply to the match in progress.
 
 signal closed
+## "PLAY TUTORIAL" pressed: main.gd closes this and starts the tutorial (D-038).
+signal tutorial_requested
 
 var _rows: Dictionary = {}  # key -> {"slider": HSlider, "value": Label} or {"check": CheckButton}
 
@@ -44,6 +46,14 @@ func _ready() -> void:
 	list.add_theme_constant_override("separation", 6)
 	scroll.add_child(list)
 
+	list.add_child(_section("HOW TO PLAY"))
+	var learn := HBoxContainer.new()
+	learn.add_theme_constant_override("separation", 24)
+	learn.add_child(UiKit.button("PLAY TUTORIAL", func() -> void: tutorial_requested.emit(), 400))
+	var learn_note := UiKit.label("A short guided match: aiming, bounces, hits, abilities and winning.", 26, UiKit.TEXT_DIM)
+	learn_note.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	learn.add_child(learn_note)
+	list.add_child(learn)
 	list.add_child(_section("SOUND & VIBRATION"))
 	list.add_child(_pref_slider("Music volume", "music_volume", 0.0, 1.0))
 	list.add_child(_pref_slider("Sound effects volume", "sfx_volume", 0.0, 1.0))

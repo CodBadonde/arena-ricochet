@@ -19,6 +19,73 @@ Template:
 
 ---
 
+## 2026-12-21: Round 2 art + tutorial + online in one build
+**By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** #56, #57, #58 (superseded by this PR)
+
+**Done**
+- One combined branch: online multiplayer with its own fighter select (old PR #56), the first-launch tutorial (PR #58) and all of Conor's round 2 art.
+- Round 2 art wired in (D-039): 11 avatar borders (shop, menu fighter card; Mastery tinted per character), rarity card frames on every roster tile with the painted price pill, dark/orange/green painted buttons across every screen, victory/defeat banners, painted gold/silver/bronze podiums with medals and trophy, the MVP ribbon, your placing medal, HUD player cards with health bar frames, health bar frames over tokens, the metal ability ring, the riveted frame on the live mode preview, and a painted spawn pad per arena.
+- Unused for now: crates, blocks, urns, crystals and the vine/gear/vortex pads, kept for traps (#19).
+- New test checks that every border, card, results piece, UI piece and arena pad exists (423 checks pass).
+- Art brief updated: delivered items removed; new sections for character emote sheets, victory poses and the rest still missing.
+
+**Decisions** (also add to DECISIONS.md)
+- D-039: round 2 art and where each piece goes.
+
+**Next up**
+- Conor checks the build on the S25 Ultra; then the next art round (emotes, victory poses).
+
+**Blockers / questions for Conor**
+- None.
+
+---
+
+## 2026-12-21: First-launch tutorial match
+**By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** #57
+
+**Done**
+- A brand-new player now starts in a guided tutorial match instead of the menu. Stone Ruins, your fighter against a practice DUMMY, five steps on a card at the top: aim and launch, bounce off a wall, smash the dummy, use your ability, knock it out. A ghost finger shows the pull-back, rings point at the dummy and the ability button, "NICE!" after each step.
+- The dummy stays still until the last step, then fights back on Easy with half health. You can't lose: your health is topped up if it gets low. No stats, Coins or challenges are recorded.
+- SKIP TUTORIAL (top left) at any time. Finishing, skipping or quitting marks it as seen (`tutorial_done` in settings.cfg). Settings has a new HOW TO PLAY section with PLAY TUTORIAL to replay it.
+- Existing testers (Conor) also see it once on the next launch, since nobody has `tutorial_done` yet.
+- Tests: step rules and a full-power hit on the dummy (355 checks pass with the online tests). New `--tutorial-tour` plays the whole tutorial with fake touches and screenshots each step (`godot --path . -- --tutorial --tutorial-tour --shots=DIR` under xvfb). Screenshots in `docs/screenshots/tutorial/`.
+
+**Decisions** (also add to DECISIONS.md)
+- D-038: first-launch tutorial match.
+
+**Next up**
+- Conor tries it on the S25 Ultra and says if any step is too slow, too wordy or missing something.
+
+**Blockers / questions for Conor**
+- None.
+
+---
+
+## 2026-12-21: Online multiplayer groundwork
+**By:** Claude (Conor's main account) · **Milestone:** M2 · **PRs/Issues:** #55, see PR
+
+**Done**
+- Game server: the same project runs headless (`-- --server`) and owns the real match: physics, damage, abilities, Capture paint, results. Phones only send launches and ability presses.
+- Phones draw the server's match smoothly (100 ms behind, interpolated) and replay hits, KOs and ability effects through the normal match code, so everything looks the same as offline.
+- ONLINE button on the main menu opens its own fighter select first (Conor: online needs its own player select), then the lobby, which has a CHANGE button to go back to it without leaving your room. Lobby: QUICK MATCH (bots fill empty seats after 8 s), CREATE ROOM with a 5-letter code, JOIN by code, host picks bots and starts. HOST ON THIS PHONE runs the server inside the app for Wi-Fi play.
+- A bot takes over if a player drops. Version check, input checks and rate limits on the server.
+- Tests: 29 new checks (protocol, room rules, the phone's copy matches the server in Elimination and Capture even with lost snapshots). CI now plays a real two-phone match over UDP every run, and each release includes the server pack. 342 checks pass.
+- Fixed: a screen change requested during a transition could be overwritten by the older one.
+- Guide: `docs/ONLINE.md`.
+
+**Decisions** (also add to DECISIONS.md)
+- D-037: online architecture (headless Godot server, ENet/UDP packets, snapshot interpolation, quick match + room codes, host on phone).
+
+**Next up**
+- Conor tries HOST ON THIS PHONE (one phone vs bots, or two phones on the same Wi-Fi).
+- Put the server on the internet once Conor has a hosting account (steps in `docs/ONLINE.md`).
+- Then: own-fighter prediction if launches feel late on mobile data, encryption, reconnect.
+
+**Blockers / questions for Conor**
+- Needs a hosting account in Conor's name (small cloud server, roughly £5 to £10 a month) before people can play over the internet.
+
+---
+
 ## 2026-12-21: Seamless wide-phone edges and an elite results screen
 **By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** PR #54
 

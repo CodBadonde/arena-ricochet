@@ -25,6 +25,7 @@ PlayerStats="*res://scripts/autoload/player_stats.gd"
 PlayerProfile="*res://scripts/autoload/player_profile.gd"
 Sound="*res://scripts/autoload/sound.gd"
 Haptics="*res://scripts/autoload/haptics.gd"
+Online="*res://scripts/autoload/online.gd"
 
 [display]
 

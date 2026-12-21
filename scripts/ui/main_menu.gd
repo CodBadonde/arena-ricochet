@@ -7,6 +7,7 @@ signal start_pressed
 signal settings_pressed
 signal progress_pressed
 signal shop_pressed
+signal online_pressed
 signal quit_pressed
 
 var _logo: Control
@@ -101,8 +102,11 @@ func _ready() -> void:
 	col.add_child(row)
 	var row2 := HBoxContainer.new()
 	row2.add_theme_constant_override("separation", 20)
-	var settings: Button = UiKit.button("SETTINGS", func() -> void: settings_pressed.emit(), 300)
-	var quit: Button = UiKit.with_sound(UiKit.button("QUIT", func() -> void: quit_pressed.emit(), 240), "ui_back")
+	var online: Button = UiKit.button("ONLINE", func() -> void: online_pressed.emit(), 250)
+	online.add_theme_color_override("font_color", UiKit.ACCENT_2)
+	var settings: Button = UiKit.button("SETTINGS", func() -> void: settings_pressed.emit(), 280)
+	var quit: Button = UiKit.with_sound(UiKit.button("QUIT", func() -> void: quit_pressed.emit(), 200), "ui_back")
+	row2.add_child(online)
 	row2.add_child(settings)
 	row2.add_child(quit)
 	col.add_child(row2)
@@ -165,6 +169,10 @@ func _fighter_card() -> Control:
 	preview.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	box.add_child(preview)
 	preview.set_character(id, false)
+	# The equipped avatar border with the fighter's portrait (D-039)
+	var avatar: Control = GameArt.avatar(id, p.border, 128.0)
+	UiKit.place(avatar, Vector2(0, 0), Vector2(-4, -4), Vector2(128, 128))
+	preview.add_child(avatar)
 	var name_label := UiKit.label(CharacterRoster.display_name(id), 60, accent, 12)
 	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(name_label)

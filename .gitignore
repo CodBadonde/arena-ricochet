@@ -9,6 +9,7 @@
 /export/
 *.apk
 *.aab
+*.pck
 
 # Signing keys and credentials: never commit these
 *.keystore

@@ -45,6 +45,22 @@ static func make_theme() -> Theme:
 	t.set_stylebox("hover_pressed", "Button", _button_box(ACCENT, ACCENT.darkened(0.45), Color(1, 1, 1, 0.5), true))
 	t.set_stylebox("focus", "Button", StyleBoxEmpty.new())
 	t.set_stylebox("disabled", "Button", _box(PANEL, 18, PANEL_LIGHT, 2))
+	# Conor's painted buttons (D-039): dark glass for normal, orange when
+	# pressed or toggled on. Falls back to the flat boxes above if missing.
+	var dark: StyleBox = GameArt.art_button_box("button_dark")
+	if dark != null:
+		t.set_stylebox("normal", "Button", dark)
+		var hover: StyleBoxTexture = GameArt.art_button_box("button_dark") as StyleBoxTexture
+		hover.modulate_color = Color(1.12, 1.12, 1.18)
+		t.set_stylebox("hover", "Button", hover)
+		var off: StyleBoxTexture = GameArt.art_button_box("button_dark") as StyleBoxTexture
+		off.modulate_color = Color(0.6, 0.6, 0.65, 0.85)
+		t.set_stylebox("disabled", "Button", off)
+	var on: StyleBox = GameArt.art_button_box("button", true)
+	if on != null:
+		(on as StyleBoxTexture).modulate_color = Color.WHITE
+		t.set_stylebox("pressed", "Button", on)
+		t.set_stylebox("hover_pressed", "Button", on)
 	t.set_color("font_color", "Button", TEXT)
 	t.set_color("font_hover_color", "Button", TEXT)
 	t.set_color("font_pressed_color", "Button", BG)
@@ -208,8 +224,24 @@ static func primary_button(text: String, callback: Callable, min_width: float = 
 		b.add_theme_color_override(key, BG)
 	if color == ACCENT:
 		GameArt.style_button(b)  # Conor's painted button (D-035)
+	elif color == GOOD:
+		_green_art(b)  # Conor's painted green button (D-039)
 	b.set_meta("sfx", "ui_confirm")
 	return b
+
+
+static func _green_art(b: Button) -> void:
+	var normal: StyleBox = GameArt.art_button_box("button_green", false, 1.0)
+	if normal == null:
+		return
+	b.add_theme_stylebox_override("normal", normal)
+	b.add_theme_stylebox_override("hover", normal)
+	b.add_theme_stylebox_override("pressed", GameArt.art_button_box("button_green", true, 1.0))
+	b.add_theme_stylebox_override("hover_pressed", GameArt.art_button_box("button_green", true, 1.0))
+	for key: String in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color"]:
+		b.add_theme_color_override(key, Color("0d2a00"))
+	b.add_theme_color_override("font_outline_color", Color(0.8, 1, 0.6, 0.55))
+	b.add_theme_constant_override("outline_size", 4)
 
 
 ## Sets which sound a button makes ("ui_click" by default, "" for none).

@@ -44,6 +44,9 @@ var _grid_scroll: ScrollContainer
 var _bars: Array[StatBar] = []
 var _record_values: Dictionary = {}  # field -> Label
 var _start: Button
+## Text on the confirm button for playable fighters ("NEXT" in match setup,
+## "CONFIRM" in the online fighter screen).
+var confirm_text: String = "NEXT"
 var _picked: String = ""
 var _badges: Dictionary = {}  # id -> Label
 var _rarity_label: Label
@@ -179,14 +182,27 @@ func _make_tile(entry: Dictionary, group: ButtonGroup) -> Button:
 	# PASS lets a swipe that starts on a tile also reach the scroll list
 	tile.mouse_filter = Control.MOUSE_FILTER_PASS
 	tile.action_mode = BaseButton.ACTION_MODE_BUTTON_RELEASE
+	var frame_tex: Texture2D = GameArt.card_frame(EconomyCatalog.rarity(id))
 	var normal: StyleBoxFlat = UiKit.box(Color(col.darkened(0.7), 0.95), 20, Color(col, 0.45), 3)
 	normal.set_content_margin_all(0)
-	tile.add_theme_stylebox_override("normal", normal)
-	tile.add_theme_stylebox_override("hover", normal)
 	var picked: StyleBoxFlat = UiKit.box(Color(col.darkened(0.35), 1.0), 20, Color.WHITE, 5)
 	picked.set_content_margin_all(0)
 	picked.shadow_color = Color(col.lightened(0.2), 0.8)
 	picked.shadow_size = 18
+	if frame_tex != null:
+		# The rarity card frame (D-039) is the tile's rim; the box behind it
+		# only fills the window and glows when picked.
+		normal.border_width_left = 0
+		normal.border_width_top = 0
+		normal.border_width_right = 0
+		normal.border_width_bottom = 0
+		normal.set_expand_margin_all(-8)
+		picked.set_border_width_all(0)
+		picked.set_expand_margin_all(-8)
+		picked.shadow_size = 26
+		picked.shadow_color = Color(col.lightened(0.35), 0.95)
+	tile.add_theme_stylebox_override("normal", normal)
+	tile.add_theme_stylebox_override("hover", normal)
 	tile.add_theme_stylebox_override("pressed", picked)
 	tile.add_theme_stylebox_override("hover_pressed", picked)
 
@@ -194,24 +210,40 @@ func _make_tile(entry: Dictionary, group: ButtonGroup) -> Button:
 	var art: TextureRect = GameArt.rect(GameArt.portrait(id))
 	art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	UiKit.full_rect(art)
-	art.offset_left = 5
-	art.offset_right = -5
-	art.offset_top = 5
-	art.offset_bottom = -36
 	art.clip_contents = true
 	tile.add_child(art)
 	_tile_art[id] = art
-	var strip := Panel.new()
-	strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	strip.add_theme_stylebox_override("panel", _strip_box(col))
-	UiKit.place(strip, Vector2(0, 1), Vector2(4, -42), Vector2(TILE_SIZE.x - 8, 38))
-	tile.add_child(strip)
-	var name_label := UiKit.label(entry["name"], 22 if String(entry["name"]).length() <= 6 else 19, Color.WHITE, 6)
-	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	name_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	name_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	UiKit.place(name_label, Vector2(0, 1), Vector2(0, -42), Vector2(TILE_SIZE.x, 38))
-	tile.add_child(name_label)
+	if frame_tex != null:
+		art.offset_left = 12
+		art.offset_right = -12
+		art.offset_top = 12
+		art.offset_bottom = -38
+		var frame: TextureRect = GameArt.rect(frame_tex)
+		frame.stretch_mode = TextureRect.STRETCH_SCALE
+		UiKit.full_rect(frame)
+		tile.add_child(frame)
+		var name_label := UiKit.label(entry["name"], 20 if String(entry["name"]).length() <= 6 else 17, Color.WHITE, 6)
+		name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		name_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		name_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		UiKit.place(name_label, Vector2(0, 1), Vector2(0, -38), Vector2(TILE_SIZE.x, 24))
+		tile.add_child(name_label)
+	else:
+		art.offset_left = 5
+		art.offset_right = -5
+		art.offset_top = 5
+		art.offset_bottom = -36
+		var strip := Panel.new()
+		strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		strip.add_theme_stylebox_override("panel", _strip_box(col))
+		UiKit.place(strip, Vector2(0, 1), Vector2(4, -42), Vector2(TILE_SIZE.x - 8, 38))
+		tile.add_child(strip)
+		var name_label := UiKit.label(entry["name"], 22 if String(entry["name"]).length() <= 6 else 19, Color.WHITE, 6)
+		name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		name_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		name_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		UiKit.place(name_label, Vector2(0, 1), Vector2(0, -42), Vector2(TILE_SIZE.x, 38))
+		tile.add_child(name_label)
 
 	var lock: TextureRect = GameArt.rect(GameArt.ui("lock"))
 	UiKit.place(lock, Vector2(1, 1), Vector2(-50, -96), Vector2(44, 52))
@@ -269,7 +301,12 @@ func _update_tile(id: String) -> void:
 		col = UiKit.COIN
 	badge.add_theme_color_override("font_color", col)
 	badge.add_theme_font_size_override("font_size", 17 if badge.text.length() <= 10 else 14)
-	badge.add_theme_stylebox_override("normal", UiKit.box(Color(UiKit.BG, 0.94), 14, Color(col, 0.85), 2))
+	var pill: StyleBoxTexture = GameArt.slice("badge_pill", Vector4(30, 30, 30, 30), 0.45)
+	if pill != null:
+		pill.modulate_color = Color.WHITE.lerp(col, 0.25)
+		badge.add_theme_stylebox_override("normal", pill)
+	else:
+		badge.add_theme_stylebox_override("normal", UiKit.box(Color(UiKit.BG, 0.94), 14, Color(col, 0.85), 2))
 	var playable: bool = p.can_play(id)
 	(_locks[id] as Control).visible = not playable
 	if art != null:
@@ -425,7 +462,7 @@ func _update_start() -> void:
 	var id: String = _picked
 	_start.disabled = false
 	if p.can_play(id):
-		_start.text = "NEXT"
+		_start.text = confirm_text
 	elif EconomyCatalog.price(id) > 0:
 		var cost: int = EconomyCatalog.price(id)
 		if p.coins >= cost:
@@ -436,7 +473,7 @@ func _update_start() -> void:
 	else:
 		_start.text = "UNLOCKS AT LEVEL %d" % EconomyCatalog.road_level(id)
 		_start.disabled = true
-	_start.add_theme_font_size_override("font_size", 50 if _start.text == "NEXT" else 32)
+	_start.add_theme_font_size_override("font_size", 50 if _start.text == confirm_text else 32)
 
 
 func _on_start() -> void:

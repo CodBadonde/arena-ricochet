@@ -70,6 +70,7 @@ func _ready() -> void:
 	UiKit.place(_hint, Vector2(0.5, 1.0), Vector2(-700, -150), Vector2(1400, 50))
 	_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(_hint)
+	_hint.visible = not game.tutorial  # the tutorial coach explains instead
 
 	_feed = VBoxContainer.new()
 	_feed.position = Vector2(40, 120)
@@ -99,6 +100,11 @@ func _process(_delta: float) -> void:
 
 func ability_hit(screen_pos: Vector2) -> bool:
 	return _ability != null and _ability.hit(screen_pos) and not is_overlay_open()
+
+
+## Where the ability button is on screen (the tutorial points at it).
+func ability_button_rect() -> Rect2:
+	return _ability.get_global_rect()
 
 
 func ability_pressed() -> void:
@@ -191,6 +197,11 @@ func open_pause_menu() -> void:
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(title)
 	box.add_child(UiKit.button("RESUME", close_pause_menu, 460))
+	if game.is_online():
+		# Online the match keeps going on the server; leaving hands your fighter to a bot
+		title.text = "MATCH STILL RUNNING"
+		box.add_child(UiKit.button("LEAVE MATCH", func() -> void: game.exit_requested.emit("menu"), 460))
+		return
 	box.add_child(UiKit.button("PHYSICS SETTINGS", func() -> void: game.settings_requested.emit(), 460))
 	box.add_child(UiKit.button("RESTART", func() -> void: game.exit_requested.emit("rematch"), 460))
 	box.add_child(UiKit.button("QUIT TO MENU", func() -> void: game.exit_requested.emit("menu"), 460))
@@ -226,7 +237,7 @@ func _show_player_out() -> void:
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(sub)
 	box.add_child(UiKit.button("WATCH THE REST", _clear_overlay, 460))
-	box.add_child(UiKit.button("REMATCH", func() -> void: game.exit_requested.emit("rematch"), 460))
+	box.add_child(UiKit.button("PLAY AGAIN" if game.is_online() else "REMATCH", func() -> void: game.exit_requested.emit("rematch"), 460))
 	box.add_child(UiKit.button("MAIN MENU", func() -> void: game.exit_requested.emit("menu"), 460))
 
 

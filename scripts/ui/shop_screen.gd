@@ -177,8 +177,8 @@ func _build_items(type: String) -> void:
 		var card := ProgressScreen._card(tint)
 		if type == "border":
 			var sb: StyleBoxFlat = card.get_theme_stylebox("panel").duplicate()
-			sb.set_border_width_all(8)
-			sb.border_color = tint
+			sb.set_border_width_all(3)
+			sb.border_color = Color(tint, 0.7)
 			card.add_theme_stylebox_override("panel", sb)
 		card.custom_minimum_size = Vector2(430 if type == "border" else 580, 0)
 		var box := VBoxContainer.new()
@@ -245,37 +245,9 @@ func _build_gems() -> void:
 	_note("No loot boxes: everything in the shop shows exactly what you get.")
 
 
-## The player's fighter portrait inside the border's painted frame (D-035).
-func _border_preview(id: String, tint: Color) -> Control:
-	var holder := Control.new()
-	holder.custom_minimum_size = Vector2(170, 170)
+## The player's fighter portrait inside the border's painted frame (D-039).
+func _border_preview(id: String, _tint: Color) -> Control:
+	var holder: Control = GameArt.avatar(GameSettings.player_character, id, 170.0)
 	holder.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var art: TextureRect = GameArt.rect(GameArt.portrait(GameSettings.player_character))
-	art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	UiKit.full_rect(art)
-	for side: String in ["left", "top"]:
-		art.set("offset_" + side, 22)
-	for side: String in ["right", "bottom"]:
-		art.set("offset_" + side, -22)
-	holder.add_child(art)
-	var frame: Texture2D = GameArt.frame_for_border(id)
-	if frame != null:
-		var fr: TextureRect = GameArt.rect(frame)
-		fr.stretch_mode = TextureRect.STRETCH_SCALE
-		fr.modulate = Color.WHITE.lerp(tint, 0.35)
-		UiKit.full_rect(fr)
-		holder.add_child(fr)
-	else:
-		var ring := Panel.new()
-		ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var sb: StyleBoxFlat = UiKit.box(Color.TRANSPARENT, 12, tint, 8)
-		ring.add_theme_stylebox_override("panel", sb)
-		UiKit.full_rect(ring)
-		ring.offset_left = 16
-		ring.offset_top = 16
-		ring.offset_right = -16
-		ring.offset_bottom = -16
-		holder.add_child(ring)
 	return holder
 
