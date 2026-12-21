@@ -35,6 +35,7 @@ var _mode_window: Control
 var _mode_index: int = 0
 
 const MODE_COLUMN: float = 560.0
+const WINDOW_RADIUS: int = 34
 
 
 func _init(first_step: int = Step.MODE) -> void:
@@ -275,25 +276,32 @@ func _open_mode_window(page: Control, i: int, from_button: Control) -> void:
 	var w: float = minf(area.size.x, area.size.y * 16.0 / 9.0)
 	var final := Rect2(area.position + Vector2((area.size.x - w) / 2.0, 0), Vector2(w, w * 9.0 / 16.0))
 
-	var win := Panel.new()
-	var frame: StyleBoxFlat = UiKit.box(Color(0.03, 0.04, 0.06, 1.0), 24, col, 6)
-	frame.shadow_color = Color(col, 0.55)
-	frame.shadow_size = 34
-	win.add_theme_stylebox_override("panel", frame)
+	# Layers: glow behind, rounded footage clipped to the frame, border in front
+	var win := Control.new()
 	win.position = final.position
 	win.size = final.size
 	win.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	page.add_child(win)
+	var glow := Panel.new()
+	var glow_box: StyleBoxFlat = UiKit.box(Color(col, 0.0), WINDOW_RADIUS, Color(0, 0, 0, 0), 0)
+	glow_box.shadow_color = Color(col, 0.55)
+	glow_box.shadow_size = 34
+	glow.add_theme_stylebox_override("panel", glow_box)
+	UiKit.full_rect(glow)
+	glow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	win.add_child(glow)
+	var clip := Panel.new()
+	clip.add_theme_stylebox_override("panel", UiKit.box(Color(0.03, 0.04, 0.06, 1.0), WINDOW_RADIUS, Color(0, 0, 0, 0), 0))
+	clip.clip_children = CanvasItem.CLIP_CHILDREN_ONLY
+	UiKit.full_rect(clip)
+	clip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	win.add_child(clip)
 
 	var holder := SubViewportContainer.new()
 	holder.stretch = true
 	UiKit.full_rect(holder)
-	for side: String in ["left", "top"]:
-		holder.set("offset_" + side, 8)
-	for side: String in ["right", "bottom"]:
-		holder.set("offset_" + side, -8)
 	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	win.add_child(holder)
+	clip.add_child(holder)
 	var vp := SubViewport.new()
 	vp.handle_input_locally = false
 	vp.gui_disable_input = true
@@ -305,6 +313,13 @@ func _open_mode_window(page: Control, i: int, from_button: Control) -> void:
 	live.attract_arena = m["arena"]
 	live.attract_bots = 5
 	vp.add_child(live)
+	var border := Panel.new()
+	var border_box: StyleBoxFlat = UiKit.box(Color(0, 0, 0, 0), WINDOW_RADIUS, col, 7)
+	border_box.draw_center = false
+	border.add_theme_stylebox_override("panel", border_box)
+	UiKit.full_rect(border)
+	border.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	win.add_child(border)
 
 	# Caption strip over the bottom of the footage, and a LIVE tag
 	var tag := UiKit.label("●  LIVE  •  " + String(m["name"]), 24, Color.WHITE, 6)
@@ -322,7 +337,7 @@ func _open_mode_window(page: Control, i: int, from_button: Control) -> void:
 	flash.color = Color(col.lightened(0.6), 0.85)
 	UiKit.full_rect(flash)
 	flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	win.add_child(flash)
+	clip.add_child(flash)
 	var ft: Tween = flash.create_tween()
 	ft.tween_interval(0.12 if from_button != null else 0.0)
 	ft.tween_property(flash, "color:a", 0.0, 0.45)

@@ -226,7 +226,7 @@ func _capture_damage_report() -> void:
 ## (D-033): a 1v1 KO win lands around the 45 s Capture clock, not well before.
 func _ko_pace_report() -> void:
 	print("mult | players | lvl    | KO-only median s | p10 s | done by 45 s")
-	for mult: float in [1.0, 0.65, 0.45]:
+	for mult: float in [1.0, 0.65, 0.5]:
 		for count: int in [2, 4]:
 			for difficulty: int in [1, 2]:
 				var all: Array[float] = []

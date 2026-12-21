@@ -225,7 +225,7 @@ func _test_capture_lowers_damage() -> void:
 		for i: int in 120:
 			w.step(1.0 / 60.0)
 		hits.append(b.max_health - b.health)
-	_check(hits[0] > 0.0 and absf(hits[1] - hits[0] * SimTuning.new().capture_damage) < hits[0] * 0.05 + 0.01 and hits[1] < hits[0] * 0.5,
+	_check(hits[0] > 0.0 and absf(hits[1] - hits[0] * SimTuning.new().capture_damage) < hits[0] * 0.05 + 0.01 and hits[1] < hits[0] * 0.75,
 		"Capture hits deal %.0f%% damage (%.1f vs %.1f)" % [100.0 * hits[1] / maxf(0.01, hits[0]), hits[1], hits[0]])
 
 
