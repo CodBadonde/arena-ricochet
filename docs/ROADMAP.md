@@ -56,7 +56,7 @@ Scope:
 
 ## M4: Arenas and presentation 🔄
 
-Started early at Conor's request (premium feel): SFX, music, haptics, screen transitions and the menu/select/results UI pass are in (#24, #25). Character identity is in (stats and signature abilities, #38). Arenas and traps are still to do.
+Started early at Conor's request (premium feel): SFX, music, haptics, screen transitions and the menu/select/results UI pass are in (#24, #25). Five arenas are in (Stone Ruins, Ice Temple, Lava Forge, Desert Temple, Sunken Ruins, #39). Character identity is in (stats and signature abilities, #38). Traps are still to do.
 
 - Modular tile set and arena authoring workflow
 - 3+ visually distinct arenas designed for ricochets

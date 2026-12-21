@@ -38,7 +38,7 @@ func _report(title: String, tuning: SimTuning) -> void:
 	print("== %s: health %.0f, damage_scale %.2f, exponent %.2f, min speed %.0f" % [
 		title, tuning.max_health, tuning.damage_scale, tuning.damage_exponent, tuning.min_damage_speed])
 	print("arena        | lvl    | n | median s | p10 s | p90 s | draws | unfinished | hits/KO | one-shot KOs | launches/player")
-	for layout_fn: Callable in [ArenaLayout.arena_02, ArenaLayout.arena_03]:
+	for layout_fn: Callable in [ArenaLayout.arena_02, ArenaLayout.arena_03, ArenaLayout.arena_04, ArenaLayout.arena_05, ArenaLayout.arena_06]:
 		for difficulty: int in [0, 1, 2]:
 			for count: int in [2, 4, 8]:
 				var t: SimTuning = tuning.duplicate() as SimTuning
@@ -158,7 +158,7 @@ func _sweep() -> void:
 			var rows: int = 0
 			for count: int in [2, 4, 8]:
 				var parts: Array[String] = []
-				for layout_fn: Callable in [ArenaLayout.arena_02, ArenaLayout.arena_03]:
+				for layout_fn: Callable in [ArenaLayout.arena_02, ArenaLayout.arena_03, ArenaLayout.arena_04, ArenaLayout.arena_05, ArenaLayout.arena_06]:
 					var s: Dictionary = run_batch(layout_fn, t, count, _matches, false)
 					parts.append("%.0f" % s["median"])
 					draw_sum += s["draw_rate"]
@@ -174,7 +174,7 @@ func _sweep() -> void:
 func _capture_report() -> void:
 	print("Capture mode (shipped tuning): share of matches decided by the clock vs by KO")
 	print("arena        | lvl    | n | KO-only median s | clock 30 s | clock 45 s | clock 60 s | clock 90 s")
-	for layout_fn: Callable in [ArenaLayout.arena_02, ArenaLayout.arena_03]:
+	for layout_fn: Callable in [ArenaLayout.arena_02, ArenaLayout.arena_03, ArenaLayout.arena_04, ArenaLayout.arena_05, ArenaLayout.arena_06]:
 		for difficulty: int in [0, 1, 2]:
 			for count: int in [2, 4, 8]:
 				var t := SimTuning.new()

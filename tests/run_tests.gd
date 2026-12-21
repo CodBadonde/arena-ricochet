@@ -12,10 +12,11 @@ func _initialize() -> void:
 	_test_no_launch_while_moving()
 	_test_head_on_beats_glancing()
 	_test_no_tunnelling_at_max_speed()
-	_test_bot_match_finishes(ArenaLayout.arena_03())
-	_test_bot_match_finishes(ArenaLayout.arena_02())
-	_test_paint_mask(ArenaLayout.arena_03())
-	_test_paint_mask(ArenaLayout.arena_02())
+	for layout: ArenaLayout in ArenaLayout.all():
+		_test_bot_match_finishes(layout)
+		_test_paint_mask(layout)
+		_test_spawns_clear(layout)
+	_test_arena_ids_round_trip()
 	_test_paint_trail_and_steal()
 	_test_capture_match_ends_on_time()
 	_test_mutual_ko_has_winner()
@@ -145,6 +146,31 @@ func _test_paint_mask(layout: ArenaLayout) -> void:
 	var hub: Vector2 = layout.size / 2.0
 	var hub_cell: int = int(hub.y / 16.0) * paint.columns + int(hub.x / 16.0)
 	_check(paint.owners[hub_cell] == SimPaint.BLOCKED, "%s: centre obstacle is not paintable" % layout.display_name)
+
+
+## Every spawn point is open floor, clear of walls and obstacles by a token's width.
+func _test_spawns_clear(layout: ArenaLayout) -> void:
+	var clear: bool = layout.spawns.size() >= 8
+	var r: float = SimTuning.new().token_radius
+	for p: Vector2 in layout.spawns:
+		if not layout.bounds.grow(-r).has_point(p):
+			clear = false
+		for cap: Dictionary in layout.capsules:
+			var c: Vector2 = Geometry2D.get_closest_point_to_segment(p, cap["a"], cap["b"])
+			if p.distance_to(c) < float(cap["r"]) + r:
+				clear = false
+		for circ: Dictionary in layout.circles:
+			if p.distance_to(circ["c"]) < float(circ["r"]) + r:
+				clear = false
+	_check(clear, "%s: 8 spawns, all clear of walls and obstacles" % layout.display_name)
+
+
+func _test_arena_ids_round_trip() -> void:
+	var ok: bool = true
+	for a: Dictionary in ArenaLayout.ARENAS:
+		var layout: ArenaLayout = ArenaLayout.by_id(String(a["id"]))
+		ok = ok and layout.id == a["id"] and layout.display_name == a["name"] and ResourceLoader.exists(layout.background_path)
+	_check(ok and ArenaLayout.ARENAS.size() == 5, "all 5 arenas load by id with their art")
 
 
 func _test_paint_trail_and_steal() -> void:

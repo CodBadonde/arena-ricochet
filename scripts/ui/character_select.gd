@@ -118,7 +118,7 @@ func _ready() -> void:
 	var arena_names: Array = ArenaLayout.ARENAS.map(func(a: Dictionary) -> String: return String(a["short"]))
 	arena_names.append("RANDOM")
 	_arena_buttons = _choice_buttons(arena_names, _set_arena)
-	options.add_child(_option_group("ARENA", _arena_buttons))
+	options.add_child(_option_group("ARENA", _arena_buttons, 3))
 	_paint_buttons = _choice_buttons(["OFF", "PAINT", "CAPTURE"], _set_paint)
 	options.add_child(_option_group("FLOOR PAINT", _paint_buttons))
 	left.add_child(options)
@@ -279,13 +279,22 @@ func _build_card() -> Control:
 	return box
 
 
-func _option_group(title: String, controls: Array) -> Control:
+## `columns` > 0 wraps the controls into a grid (for long choice lists like arenas).
+func _option_group(title: String, controls: Array, columns: int = 0) -> Control:
 	var group := VBoxContainer.new()
 	group.add_theme_constant_override("separation", 6)
 	var l := UiKit.label(title, 22, UiKit.TEXT_DIM)
 	group.add_child(l)
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 10)
+	var row: Container
+	if columns > 0:
+		var grid := GridContainer.new()
+		grid.columns = columns
+		grid.add_theme_constant_override("h_separation", 10)
+		grid.add_theme_constant_override("v_separation", 10)
+		row = grid
+	else:
+		row = HBoxContainer.new()
+		row.add_theme_constant_override("separation", 10)
 	for c: Control in controls:
 		row.add_child(c)
 	group.add_child(row)
