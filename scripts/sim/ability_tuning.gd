@@ -54,6 +54,12 @@ extends Resource
 @export var acid_dps: float = 3.5
 ## Floor grip multiplier inside the pool (above 1 slows).
 @export var acid_grip: float = 4.0
+## Toxic leaks waste for this long after using it: puddles dropped as it moves.
+@export var leak_time: float = 4.0
+@export var leak_radius: float = 62.0
+@export var leak_life: float = 2.5
+## Leak puddles hurt this much per second (overlapping puddles don't stack).
+@export var leak_dps: float = 1.5
 
 @export_group("Robo: Repair")
 @export var repair_amount: float = 10.0

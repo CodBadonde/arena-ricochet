@@ -10,7 +10,7 @@ const TRAIL_SPACING: float = 40.0
 var world: SimWorld
 ## Each zone: {"kind": String, "pos": Vector2, "radius": float, "time": float,
 ## "life": float, "owner": int, "dir": Vector2, "target": int}. kind is fire, acid,
-## well, cloud, current, bramble, swarm (chases "target") or strike (explodes when time runs out).
+## leak (Toxic's waste puddles), well, cloud, current, bramble, swarm (chases "target") or strike (explodes when time runs out).
 var zones: Array[Dictionary] = []
 
 var _trail_from: Dictionary = {}  # body id -> last trail drop position
@@ -62,6 +62,8 @@ func use(body: SimBody) -> bool:
 			body.shell_time = t.spike_time
 		"toxic":
 			_add_zone("acid", body.position, t.acid_radius, t.acid_time, body)
+			body.leak_time = t.leak_time
+			_trail_from[body.id] = body.position
 		"robo":
 			body.repair_left = t.repair_amount
 		"boom":
@@ -169,6 +171,12 @@ func on_launch(body: SimBody) -> void:
 
 
 func on_moved(body: SimBody) -> void:
+	if body.leak_time > 0.0:
+		var from: Vector2 = _trail_from.get(body.id, body.position)
+		if body.position.distance_to(from) >= TRAIL_SPACING * 1.6:
+			_trail_from[body.id] = body.position
+			_add_zone("leak", body.position, _t().leak_radius, _t().leak_life, body)
+		return
 	if not body.flight_effect or not (body.character_id == "blaze" or body.character_id == "tide"):
 		return
 	var last: Vector2 = _trail_from.get(body.id, body.position)
@@ -331,7 +339,7 @@ func grip_mult(body: SimBody) -> float:
 	for z: Dictionary in zones:
 		if z["owner"] == body.id or not _inside(body, z):
 			continue
-		if z["kind"] == "acid" and not acid:
+		if (z["kind"] == "acid" or z["kind"] == "leak") and not acid:
 			g *= _t().acid_grip
 			acid = true
 		elif z["kind"] == "bramble" and not bramble:
@@ -385,6 +393,7 @@ func step(dt: float) -> void:
 		body.gum_time = maxf(0.0, body.gum_time - dt)
 		body.hot_time = maxf(0.0, body.hot_time - dt)
 		body.frenzy_time = maxf(0.0, body.frenzy_time - dt)
+		body.leak_time = maxf(0.0, body.leak_time - dt)
 		if body.bulwark_time > 0.0:
 			body.bulwark_time -= dt
 			if body.bulwark_time <= 0.0:
@@ -414,6 +423,7 @@ func step(dt: float) -> void:
 
 func _step_zones(dt: float) -> void:
 	var t: AbilityTuning = _t()
+	var leaked: Dictionary = {}  # body id -> true once a leak puddle hurt it this step
 	for i: int in range(zones.size() - 1, -1, -1):
 		var z: Dictionary = zones[i]
 		z["time"] = float(z["time"]) - dt
@@ -441,6 +451,10 @@ func _step_zones(dt: float) -> void:
 				"acid":
 					if not mine:
 						world.deal_ability_damage(body, owner, t.acid_dps * dt)
+				"leak":
+					if not mine and not leaked.has(body.id):
+						leaked[body.id] = true
+						world.deal_ability_damage(body, owner, t.leak_dps * dt)
 				"cloud":
 					if mine:
 						body.health = minf(body.max_health, body.health + t.cloud_heal * dt)

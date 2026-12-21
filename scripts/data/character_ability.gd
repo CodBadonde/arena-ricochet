@@ -21,7 +21,7 @@ const ABILITIES: Dictionary = {
 	"volt": {"name": "CHAIN LIGHTNING", "trigger": ARMED, "text": "Next launch: first hit arcs to another enemy and stuns them."},
 	"blaze": {"name": "FIRE TRAIL", "trigger": ARMED, "text": "Next launch leaves a burning trail."},
 	"frost": {"name": "DEEP FREEZE", "trigger": ARMED, "text": "Next launch freezes the first enemy it hits."},
-	"toxic": {"name": "ACID POOL", "trigger": INSTANT, "text": "Drop an acid pool that hurts and slows."},
+	"toxic": {"name": "TOXIC LEAK", "trigger": INSTANT, "text": "Drop an acid pool, then leak toxic waste for 4 s. Hurts and slows."},
 	"robo": {"name": "REPAIR", "trigger": INSTANT, "text": "Repair 10 health over 3 s. A hit stops it."},
 	"gravity": {"name": "SINGULARITY", "trigger": ARMED, "text": "Where your next launch stops, a well pulls everyone in."},
 	"boom": {"name": "DETONATE", "trigger": INSTANT, "text": "Explode: big damage and knockback around you."},

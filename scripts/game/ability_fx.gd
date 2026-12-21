@@ -12,42 +12,42 @@ signal punch(trauma: float, zoom: float)
 
 ## Per-character look: two colours, a particle preset and a sound.
 const STYLES: Dictionary = {
-	"rammer": {"a": Color(1.0, 0.3, 0.08), "b": Color(1.0, 0.85, 0.3), "p": "flame", "snd": "ab_charge", "go": "CHARGE!"},
-	"dash": {"a": Color(0.2, 0.8, 1.0), "b": Color(1.0, 1.0, 1.0), "p": "flame", "snd": "ab_wind"},
-	"spike": {"a": Color(0.85, 0.85, 0.95), "b": Color(0.6, 0.65, 0.8), "p": "shard", "snd": "ab_shield"},
-	"volt": {"a": Color(1.0, 0.95, 0.3), "b": Color(0.5, 0.8, 1.0), "p": "spark", "snd": "ab_zap"},
-	"blaze": {"a": Color(1.0, 0.4, 0.05), "b": Color(1.0, 0.9, 0.2), "p": "flame", "snd": "ab_fire"},
-	"frost": {"a": Color(0.6, 0.9, 1.0), "b": Color(1.0, 1.0, 1.0), "p": "ice", "snd": "ab_freeze"},
-	"toxic": {"a": Color(0.45, 1.0, 0.1), "b": Color(0.2, 0.6, 0.05), "p": "goo", "snd": "ab_splat", "drops": true},
-	"robo": {"a": Color(0.3, 1.0, 0.5), "b": Color(0.8, 1.0, 0.9), "p": "plus", "snd": "ab_heal"},
-	"gravity": {"a": Color(0.6, 0.3, 1.0), "b": Color(0.15, 0.0, 0.3), "p": "star", "snd": "ab_magic"},
-	"boom": {"a": Color(1.0, 0.5, 0.1), "b": Color(1.0, 0.9, 0.3), "p": "flame", "snd": "ab_boom"},
-	"shadow": {"a": Color(0.4, 0.2, 0.6), "b": Color(0.1, 0.05, 0.15), "p": "smoke", "snd": "ab_warp"},
-	"magnet": {"a": Color(1.0, 0.25, 0.25), "b": Color(0.3, 0.5, 1.0), "p": "spark", "snd": "ab_zap"},
-	"champ": {"a": Color(1.0, 0.8, 0.2), "b": Color(1.0, 1.0, 1.0), "p": "star", "snd": "ab_charge", "go": "BODY SLAM!"},
-	"saw": {"a": Color(0.9, 0.9, 1.0), "b": Color(1.0, 0.7, 0.2), "p": "spark", "snd": "ab_buzz"},
-	"quake": {"a": Color(0.8, 0.6, 0.35), "b": Color(0.5, 0.35, 0.2), "p": "dust", "snd": "ab_boom"},
-	"spore": {"a": Color(0.7, 0.9, 0.4), "b": Color(0.9, 0.6, 0.9), "p": "smoke", "snd": "ab_splat"},
-	"tide": {"a": Color(0.2, 0.75, 1.0), "b": Color(0.85, 1.0, 1.0), "p": "bubble", "snd": "ab_wind"},
-	"void": {"a": Color(0.7, 0.3, 1.0), "b": Color(0.2, 0.9, 1.0), "p": "star", "snd": "ab_warp"},
-	"fang": {"a": Color(0.95, 0.1, 0.15), "b": Color(0.5, 0.0, 0.05), "p": "goo", "snd": "ab_magic"},
-	"steam": {"a": Color(0.95, 0.95, 0.95), "b": Color(0.7, 0.6, 0.5), "p": "smoke", "snd": "ab_wind", "go": "FULL STEAM!"},
-	"pharaoh": {"a": Color(0.7, 0.3, 1.0), "b": Color(1.0, 0.8, 0.2), "p": "star", "snd": "ab_magic"},
-	"storm": {"a": Color(0.75, 0.95, 1.0), "b": Color(0.4, 0.6, 1.0), "p": "spark", "snd": "ab_wind"},
-	"thorn": {"a": Color(0.4, 0.8, 0.2), "b": Color(0.2, 0.45, 0.1), "p": "shard", "snd": "ab_splat"},
-	"disco": {"a": Color(1.0, 0.3, 0.8), "b": Color(0.3, 1.0, 1.0), "p": "star", "snd": "ab_magic", "rainbow": true},
-	"draco": {"a": Color(1.0, 0.5, 0.1), "b": Color(1.0, 0.2, 0.1), "p": "flame", "snd": "ab_shield"},
-	"jester": {"a": Color(0.9, 0.3, 1.0), "b": Color(1.0, 0.85, 0.2), "p": "star", "snd": "ab_warp"},
-	"candy": {"a": Color(1.0, 0.5, 0.8), "b": Color(1.0, 0.85, 0.95), "p": "bubble", "snd": "ab_splat"},
-	"shogun": {"a": Color(1.0, 0.2, 0.2), "b": Color(1.0, 1.0, 1.0), "p": "shard", "snd": "ab_shield", "go": "IAIDO!"},
-	"alien": {"a": Color(0.4, 1.0, 0.6), "b": Color(0.8, 1.0, 0.9), "p": "spark", "snd": "ab_zap"},
-	"knight": {"a": Color(0.85, 0.9, 1.0), "b": Color(0.6, 0.65, 0.75), "p": "shard", "snd": "ab_shield"},
-	"hive": {"a": Color(1.0, 0.85, 0.1), "b": Color(0.15, 0.1, 0.05), "p": "spark", "snd": "ab_buzz"},
-	"chilli": {"a": Color(1.0, 0.25, 0.05), "b": Color(1.0, 0.75, 0.1), "p": "flame", "snd": "ab_fire"},
-	"wizard": {"a": Color(0.5, 0.5, 1.0), "b": Color(1.0, 0.9, 0.5), "p": "star", "snd": "ab_warp"},
-	"biker": {"a": Color(1.0, 0.6, 0.1), "b": Color(0.3, 0.3, 0.3), "p": "smoke", "snd": "ab_wind"},
-	"target": {"a": Color(1.0, 0.2, 0.15), "b": Color(1.0, 0.9, 0.3), "p": "spark", "snd": "ab_boom"},
-	"shark": {"a": Color(0.9, 0.1, 0.15), "b": Color(0.3, 0.6, 1.0), "p": "bubble", "snd": "ab_magic"},
+	"rammer": {"a": Color(1.0, 0.3, 0.08), "b": Color(1.0, 0.85, 0.3), "p": "flame", "snd": "ab_charge", "go": "CHARGE!", "sig": "horns"},
+	"dash": {"a": Color(0.2, 0.8, 1.0), "b": Color(1.0, 1.0, 1.0), "p": "flame", "snd": "ab_wind", "sig": "jet"},
+	"spike": {"a": Color(0.85, 0.85, 0.95), "b": Color(0.6, 0.65, 0.8), "p": "shard", "snd": "ab_shield", "sig": "shield"},
+	"volt": {"a": Color(1.0, 0.95, 0.3), "b": Color(0.5, 0.8, 1.0), "p": "spark", "snd": "ab_zap", "sig": "arcs"},
+	"blaze": {"a": Color(1.0, 0.4, 0.05), "b": Color(1.0, 0.9, 0.2), "p": "flame", "snd": "ab_fire", "sig": "flames"},
+	"frost": {"a": Color(0.6, 0.9, 1.0), "b": Color(1.0, 1.0, 1.0), "p": "ice", "snd": "ab_freeze", "sig": "crystals"},
+	"toxic": {"a": Color(0.45, 1.0, 0.1), "b": Color(0.2, 0.6, 0.05), "p": "goo", "snd": "ab_splat", "sig": "drip"},
+	"robo": {"a": Color(0.3, 1.0, 0.5), "b": Color(0.8, 1.0, 0.9), "p": "plus", "snd": "ab_heal", "sig": "orbit"},
+	"gravity": {"a": Color(0.6, 0.3, 1.0), "b": Color(0.15, 0.0, 0.3), "p": "star", "snd": "ab_magic", "sig": "vortex"},
+	"boom": {"a": Color(1.0, 0.5, 0.1), "b": Color(1.0, 0.9, 0.3), "p": "flame", "snd": "ab_boom", "sig": "cracks"},
+	"shadow": {"a": Color(0.4, 0.2, 0.6), "b": Color(0.1, 0.05, 0.15), "p": "smoke", "snd": "ab_warp", "sig": "vortex"},
+	"magnet": {"a": Color(1.0, 0.25, 0.25), "b": Color(0.3, 0.5, 1.0), "p": "spark", "snd": "ab_zap", "sig": "arcs"},
+	"champ": {"a": Color(1.0, 0.8, 0.2), "b": Color(1.0, 1.0, 1.0), "p": "star", "snd": "ab_charge", "go": "BODY SLAM!", "sig": "orbit"},
+	"saw": {"a": Color(0.9, 0.9, 1.0), "b": Color(1.0, 0.7, 0.2), "p": "spark", "snd": "ab_buzz", "sig": "arcs"},
+	"quake": {"a": Color(0.8, 0.6, 0.35), "b": Color(0.5, 0.35, 0.2), "p": "dust", "snd": "ab_boom", "sig": "cracks"},
+	"spore": {"a": Color(0.7, 0.9, 0.4), "b": Color(0.9, 0.6, 0.9), "p": "smoke", "snd": "ab_splat", "sig": "orbit"},
+	"tide": {"a": Color(0.2, 0.75, 1.0), "b": Color(0.85, 1.0, 1.0), "p": "bubble", "snd": "ab_wind", "sig": "vortex"},
+	"void": {"a": Color(0.7, 0.3, 1.0), "b": Color(0.2, 0.9, 1.0), "p": "star", "snd": "ab_warp", "sig": "vortex"},
+	"fang": {"a": Color(0.95, 0.1, 0.15), "b": Color(0.5, 0.0, 0.05), "p": "goo", "snd": "ab_magic", "drops": true, "sig": "drip"},
+	"steam": {"a": Color(0.95, 0.95, 0.95), "b": Color(0.7, 0.6, 0.5), "p": "smoke", "snd": "ab_wind", "go": "FULL STEAM!", "sig": "jet"},
+	"pharaoh": {"a": Color(0.7, 0.3, 1.0), "b": Color(1.0, 0.8, 0.2), "p": "star", "snd": "ab_magic", "sig": "vortex"},
+	"storm": {"a": Color(0.75, 0.95, 1.0), "b": Color(0.4, 0.6, 1.0), "p": "spark", "snd": "ab_wind", "sig": "arcs"},
+	"thorn": {"a": Color(0.4, 0.8, 0.2), "b": Color(0.2, 0.45, 0.1), "p": "shard", "snd": "ab_splat", "sig": "cracks"},
+	"disco": {"a": Color(1.0, 0.3, 0.8), "b": Color(0.3, 1.0, 1.0), "p": "star", "snd": "ab_magic", "rainbow": true, "sig": "orbit"},
+	"draco": {"a": Color(1.0, 0.5, 0.1), "b": Color(1.0, 0.2, 0.1), "p": "flame", "snd": "ab_shield", "sig": "flames"},
+	"jester": {"a": Color(0.9, 0.3, 1.0), "b": Color(1.0, 0.85, 0.2), "p": "star", "snd": "ab_warp", "sig": "vortex"},
+	"candy": {"a": Color(1.0, 0.5, 0.8), "b": Color(1.0, 0.85, 0.95), "p": "bubble", "snd": "ab_splat", "sig": "orbit"},
+	"shogun": {"a": Color(1.0, 0.2, 0.2), "b": Color(1.0, 1.0, 1.0), "p": "shard", "snd": "ab_shield", "go": "IAIDO!", "sig": "flames"},
+	"alien": {"a": Color(0.4, 1.0, 0.6), "b": Color(0.8, 1.0, 0.9), "p": "spark", "snd": "ab_zap", "sig": "arcs"},
+	"knight": {"a": Color(0.85, 0.9, 1.0), "b": Color(0.6, 0.65, 0.75), "p": "shard", "snd": "ab_shield", "sig": "shield"},
+	"hive": {"a": Color(1.0, 0.85, 0.1), "b": Color(0.15, 0.1, 0.05), "p": "spark", "snd": "ab_buzz", "sig": "orbit"},
+	"chilli": {"a": Color(1.0, 0.25, 0.05), "b": Color(1.0, 0.75, 0.1), "p": "flame", "snd": "ab_fire", "sig": "flames"},
+	"wizard": {"a": Color(0.5, 0.5, 1.0), "b": Color(1.0, 0.9, 0.5), "p": "star", "snd": "ab_warp", "sig": "vortex"},
+	"biker": {"a": Color(1.0, 0.6, 0.1), "b": Color(0.3, 0.3, 0.3), "p": "smoke", "snd": "ab_wind", "sig": "jet"},
+	"target": {"a": Color(1.0, 0.2, 0.15), "b": Color(1.0, 0.9, 0.3), "p": "spark", "snd": "ab_boom", "sig": "crosshair"},
+	"shark": {"a": Color(0.9, 0.1, 0.15), "b": Color(0.3, 0.6, 1.0), "p": "bubble", "snd": "ab_magic", "sig": "flames"},
 }
 
 ## Particle presets for the live stream.
@@ -82,7 +82,7 @@ const FINISHERS: Dictionary = {
 }
 
 ## Seconds a one-shot ability keeps its aura and stream going after it fires.
-const AFTERGLOW: float = 0.9
+const AFTERGLOW: float = 1.5
 
 var world: SimWorld
 var fx: FxLayer
@@ -251,7 +251,7 @@ func live_level(body: SimBody) -> float:
 		return 1.0
 	var timer: float = maxf(maxf(maxf(body.shell_time, body.buzz_time), maxf(body.glide_time, body.groove_time)),
 		maxf(maxf(body.scales_time, body.gum_time), maxf(body.bulwark_time, maxf(body.hot_time, body.frenzy_time))))
-	if timer > 0.0 or body.repair_left > 0.0:
+	if timer > 0.0 or body.repair_left > 0.0 or body.leak_time > 0.0:
 		return 1.0
 	if _get_state(body)["recent"] > 0.0:
 		return 1.0
@@ -298,8 +298,7 @@ func _draw() -> void:
 		var moving: bool = not body.at_rest and body.velocity.length() > 60.0
 		if moving and body.flight_effect:
 			_draw_speed_lines(body, ca, cb)
-			if body.character_id == "rammer":
-				_draw_charge(body, ca, cb)
+		_draw_signature(body, String(st.get("sig", "")), ca, cb, live, moving)
 
 
 ## Streaks behind a body that is flying with its ability.
@@ -341,6 +340,149 @@ func _draw_charge(body: SimBody, ca: Color, cb: Color) -> void:
 		var rr: float = r * (1.3 + k * 1.4)
 		var ang: float = dir.angle()
 		draw_arc(p, rr, ang - 0.9, ang + 0.9, 18, Color(cb, 0.8 * (1.0 - k)), 8.0 * (1.0 - k) + 2.0, true)
+
+
+# --- Signature looks: one bold shape per character, drawn while live -------------
+
+func _draw_signature(body: SimBody, sig: String, ca: Color, cb: Color, live: float, moving: bool) -> void:
+	var p: Vector2 = body.position
+	var r: float = body.radius
+	var dir: Vector2 = body.velocity.normalized() if moving else Vector2.from_angle(_time * 1.5)
+	var side: Vector2 = dir.orthogonal()
+	var t: float = _time + body.id * 0.37
+	match sig:
+		"horns":
+			if moving and body.flight_effect:
+				_draw_charge(body, ca, cb)
+			else:
+				# Pawing the ground: a hot ring and two glowing horns pointing at the aim
+				for sgn: float in [-1.0, 1.0]:
+					var base: Vector2 = p + Vector2(sgn * r * 0.7, -r * 0.6)
+					var tip: Vector2 = base + Vector2(sgn * r * 0.7, -r * 0.9)
+					draw_line(base, tip, Color(1.0, 0.95, 0.85), 12.0, true)
+					draw_line(base, tip, Color(ca, 0.9), 5.0, true)
+		"jet":
+			# Twin exhaust flames behind (or spinning when stopped)
+			for i: int in 3:
+				var flick: float = 0.7 + 0.3 * sin(t * 37.0 + i * 2.1)
+				var off: Vector2 = side * (float(i) - 1.0) * r * 0.55
+				var base: Vector2 = p - dir * r * 0.8 + off
+				var tip: Vector2 = base - dir * r * (1.6 + 0.8 * flick) * (1.3 if i == 1 else 1.0)
+				draw_colored_polygon(PackedVector2Array([base + side * 14.0, tip, base - side * 14.0]), Color(ca, 0.85))
+				draw_colored_polygon(PackedVector2Array([base + side * 7.0, base.lerp(tip, 0.6), base - side * 7.0]), Color(1.0, 1.0, 0.9, 0.9))
+		"shield":
+			# Rotating armour plates
+			for i: int in 6:
+				var a: float = t * 1.2 + TAU * i / 6.0
+				var c: Vector2 = p + Vector2.from_angle(a) * (r + 22.0)
+				var pts := PackedVector2Array()
+				for k: int in 6:
+					pts.append(c + Vector2.from_angle(a + TAU * k / 6.0) * 16.0)
+				draw_colored_polygon(pts, Color(cb, 0.85))
+				pts.append(pts[0])
+				draw_polyline(pts, Color(ca.lightened(0.4), 1.0), 3.0, true)
+		"arcs":
+			# Crackling arcs jumping around the token
+			var seed_i: int = int(t * 18.0)
+			var rng := RandomNumberGenerator.new()
+			rng.seed = seed_i * 7919 + body.id
+			for i: int in 4:
+				var a0: float = rng.randf() * TAU
+				var pts := PackedVector2Array()
+				for k: int in 6:
+					var rr: float = r + 8.0 + rng.randf() * 46.0
+					pts.append(p + Vector2.from_angle(a0 + k * 0.28) * rr)
+				draw_polyline(pts, Color(ca, 0.95), 6.0, true)
+				draw_polyline(pts, Color(1, 1, 1, 0.95), 2.0, true)
+		"flames":
+			# Ring of tall flickering flame tongues
+			for i: int in 14:
+				var a: float = TAU * i / 14.0 + t * 0.8
+				var d := Vector2.from_angle(a)
+				var h: float = r * (0.7 + 0.5 * (0.5 + 0.5 * sin(t * 23.0 + i * 1.9)))
+				var base: Vector2 = p + d * (r + 2.0)
+				draw_colored_polygon(PackedVector2Array([base + d.orthogonal() * 12.0, base + d * h - dir * 10.0, base - d.orthogonal() * 12.0]), Color(ca, 0.85))
+				draw_colored_polygon(PackedVector2Array([base + d.orthogonal() * 6.0, base + d * h * 0.55, base - d.orthogonal() * 6.0]), Color(cb.lightened(0.4), 0.95))
+		"crystals":
+			# Ice spikes growing out of the token
+			for i: int in 9:
+				var a: float = TAU * i / 9.0 + 0.2
+				var d := Vector2.from_angle(a)
+				var h: float = r * (0.8 + 0.3 * float(i % 3))
+				var base: Vector2 = p + d * r
+				draw_colored_polygon(PackedVector2Array([base + d.orthogonal() * 10.0, base + d * h, base - d.orthogonal() * 10.0]), Color(ca, 0.9))
+				draw_line(base, base + d * h, Color(1, 1, 1, 0.9), 2.0, true)
+		"drip":
+			# Waste oozing out of the token in heavy drips
+			for i: int in 7:
+				var a: float = TAU * i / 7.0 + 0.4
+				var d := Vector2.from_angle(a)
+				var k: float = fmod(t * 1.3 + i * 0.29, 1.0)
+				var c: Vector2 = p + d * (r * 0.9 + k * 38.0)
+				draw_circle(c, 13.0 * (1.0 - k * 0.5), Color(ca, 0.95 * (1.0 - k * 0.6)))
+				draw_circle(c + Vector2(-3, -3), 4.0, Color(1, 1, 1, 0.6 * (1.0 - k)))
+			draw_arc(p, r + 6.0, 0.0, TAU, 40, Color(cb, 0.95), 9.0, true)
+		"vortex":
+			# Spiral arms swirling around the token
+			for arm: int in 4:
+				var pts := PackedVector2Array()
+				for k: int in 14:
+					var f: float = float(k) / 13.0
+					pts.append(p + Vector2.from_angle(t * 4.0 + arm * TAU / 4.0 + f * 2.6) * (r * 0.9 + f * r * 1.3))
+				draw_polyline(pts, Color(ca if arm % 2 == 0 else cb, 0.85), 7.0, true)
+		"orbit":
+			# Icons circling the token
+			var tex: Texture2D = _tex["star"]
+			if body.character_id == "robo":
+				tex = _tex["plus"]
+			elif body.character_id == "spore" or body.character_id == "candy":
+				tex = _tex["ring"]
+			elif body.character_id == "hive":
+				tex = _tex["blob"]
+			for i: int in 6:
+				var a: float = t * 3.0 + TAU * i / 6.0
+				var c: Vector2 = p + Vector2(cos(a), sin(a) * 0.85) * (r + 34.0)
+				var sz: float = 30.0 + 6.0 * sin(t * 6.0 + i)
+				var col: Color = ca if i % 2 == 0 else cb
+				if body.character_id == "disco":
+					col = Color.from_hsv(fmod(t * 0.7 + i / 6.0, 1.0), 0.8, 1.0)
+				draw_texture_rect(tex, Rect2(c - Vector2(sz, sz) / 2.0, Vector2(sz, sz)), false, col)
+		"cracks":
+			# Jagged cracks in the floor around it
+			var rng2 := RandomNumberGenerator.new()
+			rng2.seed = body.id * 31 + 5
+			for i: int in 8:
+				var a: float = TAU * i / 8.0 + rng2.randf() * 0.4
+				var pts := PackedVector2Array([p + Vector2.from_angle(a) * r])
+				var cur: Vector2 = pts[0]
+				var grow: float = 0.6 + 0.4 * sin(t * 5.0 + i)
+				for k: int in 4:
+					cur += Vector2.from_angle(a + rng2.randf_range(-0.5, 0.5)) * 22.0 * grow
+					pts.append(cur)
+				draw_polyline(pts, Color(0.1, 0.05, 0.0, 0.8), 8.0, true)
+				draw_polyline(pts, Color(ca, 0.95), 3.5, true)
+		"crosshair":
+			# Big targeting reticle on the marked spot (or around itself)
+			var aim: Vector2 = p
+			for z: Dictionary in world.abilities.zones:
+				if z["kind"] == "strike" and z["owner"] == body.id:
+					aim = z["pos"]
+			var rr: float = 70.0 + 10.0 * sin(t * 10.0)
+			draw_arc(aim, rr, 0.0, TAU, 40, Color(ca, 0.95), 6.0, true)
+			for i: int in 4:
+				var d := Vector2.from_angle(TAU * i / 4.0 + t)
+				draw_line(aim + d * (rr - 24.0), aim + d * (rr + 24.0), Color(ca, 0.95), 6.0, true)
+			if aim != p:
+				draw_dashes(p, aim, ca)
+
+
+func draw_dashes(from: Vector2, to: Vector2, col: Color) -> void:
+	var length: float = from.distance_to(to)
+	var d: Vector2 = (to - from) / maxf(1.0, length)
+	var k: float = fmod(_time * 120.0, 40.0)
+	while k < length:
+		draw_line(from + d * k, from + d * minf(k + 20.0, length), Color(col, 0.7), 4.0, true)
+		k += 40.0
 
 
 # --- Bursts ------------------------------------------------------------------------

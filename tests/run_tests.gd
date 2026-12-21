@@ -552,6 +552,22 @@ func _test_abilities_area_effects() -> void:
 	w.use_ability(0)
 	_run(w, 2.0)
 	_check(w.bodies[1].damage_taken > 5.0 and w.bodies[0].damage_taken < 0.1, "Acid Pool hurts enemies, not Toxic")
+	# Toxic leaks waste puddles as it moves, and they hurt whoever touches them
+	w = _cast(["toxic", "robo"], [Vector2(400, 550), Vector2(1300, 550)])
+	w.use_ability(0)
+	w.launch(0, Vector2.RIGHT, 0.8)
+	_run(w, 1.5)
+	var leaks: Array = w.abilities.zones.filter(func(z: Dictionary) -> bool: return z["kind"] == "leak")
+	_check(leaks.size() >= 4, "Toxic Leak drops waste puddles along its path (%d)" % leaks.size())
+	w.abilities.zones = w.abilities.zones.filter(func(z: Dictionary) -> bool: return z["kind"] == "leak")
+	w.bodies[0].leak_time = 0.0
+	var victim: SimBody = w.bodies[1]
+	var before: float = victim.damage_taken
+	victim.position = leaks[leaks.size() - 1]["pos"]
+	victim.velocity = Vector2.ZERO
+	_run(w, 0.5)
+	var leak_dmg: float = victim.damage_taken - before
+	_check(leak_dmg > 0.5 and leak_dmg < 3.0, "leak puddles hurt, without stacking (%.2f)" % leak_dmg)
 	# Spore cloud weakens launches
 	w = _cast(["spore", "robo"], [Vector2(300, 550), Vector2(400, 550)])
 	var normal: float = w.launch_speed(w.bodies[1], 1.0)

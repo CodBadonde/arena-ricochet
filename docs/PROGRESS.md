@@ -19,6 +19,25 @@ Template:
 
 ---
 
+## 2026-12-21: Every special as loud as the bull's; Toxic leaks waste
+**By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** #45 (PR #46, now includes PR #47's match setup)
+
+**Done**
+- Checked all 36 specials: each works in the simulation (146 headless checks pass, 3 new for Toxic).
+- Toxic's special is now **Toxic Leak**: the acid pool plus 5 s of leaking real acid puddles wherever it moves (they hurt and slow). Conor never noticed the old pool.
+- Every character has its own big signature shape while its special is live, not just the bull: jets, armour plates, lightning arcs, flame crowns, ice spikes, drips, vortex, orbiting icons, floor cracks, target reticle. One-shot specials glow for 1.5 s.
+
+**Decisions**
+- D-030: Toxic Leak, and a signature look per character.
+
+**Next up**
+- Conor plays the full build. Art from Conor that would help most is listed in the thread (ability icons first).
+
+**Blockers / questions for Conor**
+- None.
+
+---
+
 ## 2026-12-21: Match setup screens, roster scrolling, arena fit
 **By:** Claude (Conor's main account) · **Milestone:** M1 · **PRs/Issues:** #44, PR #47 (stacked on #46)
 

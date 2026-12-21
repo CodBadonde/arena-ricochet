@@ -180,3 +180,9 @@ Template:
 **Decision:** PLAY opens MODE → FIGHTER → ARENA, each step remembering the last choice (like Brawl Stars and Stumble Guys, where the last setup is kept so starting again is one tap per step). Match options moved off the character screen. The match camera (refines D-014) still zooms towards "cover", but never so far that the playable floor plus `camera_edge_margin` (24 world units, tuning) is cut off at the top or bottom; on phones wider than about 2:1 that leaves thin side strips, filled with a darker enlarged copy of the arena art.
 **Alternatives considered:** One lobby screen with a mode button next to PLAY (fewer taps, but hides the arena choice); full letterboxing (black bars).
 **Consequences:** The results screen's CHARACTERS button opens the FIGHTER step. If online matchmaking arrives, the ARENA step becomes a map vote or rotation.
+
+## D-030: Toxic leaks real toxic waste, and every special gets a signature look
+**Date:** 2026-12-21 · **Status:** Accepted · **Decided by:** Conor ("Toxic to leak toxic waste", "all characters having fully implemented specials"), Claude (numbers, looks)
+**Decision:** Toxic's Acid Pool becomes **Toxic Leak**: the pool as before, plus 4 s of leaking, where moving drops acid puddles (radius 62, 2.5 s, 1.5 damage/s, slow like the pool; overlapping puddles don't stack). Numbers in `AbilityTuning` (leak_*). On top of D-028, every character now has a bold signature shape drawn while its special is live (`sig` in `AbilityFx.STYLES`): horns, jets, armour plates, lightning arcs, flame crowns, ice spikes, drips, vortex, orbiting icons, floor cracks or a target reticle. One-shot specials keep their glow for 1.5 s.
+**Consequences:** One gameplay change (Toxic); everything else is presentation. Toxic duel win rate vs all 35 others (bots, 105 duels): 39% without the leak, 60% at 5 s / 3 dmg, 48% at the shipped 4 s / 1.5 dmg / 2.5 s puddles.
+
