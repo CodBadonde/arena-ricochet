@@ -178,4 +178,24 @@ func _run() -> void:
 	select._select("magnet", false)
 	await _wait(0.4)
 	await _shot("20_select_ability")
+	select._select("shark", false)
+	await _wait(0.6)
+	await _shot("21_select_second_wave")
+	# Second-wave abilities
+	GameSettings.player_character = "knight"
+	_main.start_match()
+	await _wait(4.0)
+	game = _main.current_screen()
+	ab = game.world.abilities
+	var bs: Array[SimBody] = game.world.bodies
+	ab._add_zone("bramble", Vector2(520, 320), 120.0, 6.0, bs[1])
+	var sw: Dictionary = ab._add_zone("swarm", bs[2].position + Vector2(60, 0), 70.0, 6.0, bs[3])
+	sw["target"] = bs[2].id
+	ab._add_zone("strike", bs[4].position, 150.0, 1.4, bs[5])
+	bs[5].groove_time = 4.0
+	bs[6].scales_time = 4.0
+	bs[1].curse_time = 5.0
+	game.use_player_ability()
+	await _wait(0.5)
+	await _shot("22_second_wave_abilities")
 	get_tree().quit()

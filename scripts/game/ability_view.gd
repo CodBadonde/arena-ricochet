@@ -54,3 +54,23 @@ func _draw() -> void:
 				var side: Vector2 = dir.orthogonal() * 12.0
 				draw_colored_polygon(PackedVector2Array([tip, tip - dir * 18.0 + side, tip - dir * 18.0 - side]),
 					Color(0.7, 0.95, 1.0, 0.6 * fade))
+			"bramble":
+				draw_circle(pos, r, Color(0.2, 0.45, 0.12, 0.35 * fade))
+				for i: int in 14:
+					var a4: float = TAU * i / 14.0
+					var d4 := Vector2.from_angle(a4)
+					draw_line(pos + d4 * r * 0.55, pos + d4 * (r + 6.0), Color(0.45, 0.75, 0.25, 0.8 * fade), 4.0, true)
+				draw_arc(pos, r, 0.0, TAU, 40, Color(0.35, 0.65, 0.2, 0.9 * fade), 5.0, true)
+			"swarm":
+				for i: int in 9:
+					var a5: float = _time * 7.0 + i * 0.7
+					var off := Vector2(cos(a5), sin(a5 * 1.7)) * r * 0.6
+					draw_circle(pos + off, 7.0, Color(1.0, 0.85, 0.1, fade))
+					draw_circle(pos + off + Vector2(3, 0), 3.0, Color(0.1, 0.1, 0.1, fade))
+			"strike":
+				var k: float = 1.0 - left
+				draw_circle(pos, r, Color(1.0, 0.2, 0.15, 0.12 + 0.2 * k))
+				draw_arc(pos, r, 0.0, TAU, 48, Color(1.0, 0.25, 0.2, 0.9), 5.0, true)
+				draw_arc(pos, r * (1.0 - k), 0.0, TAU, 48, Color(1.0, 0.9, 0.3, 0.9), 4.0, true)
+				draw_line(pos - Vector2(r * 0.4, 0), pos + Vector2(r * 0.4, 0), Color(1, 0.3, 0.2), 4.0)
+				draw_line(pos - Vector2(0, r * 0.4), pos + Vector2(0, r * 0.4), Color(1, 0.3, 0.2), 4.0)

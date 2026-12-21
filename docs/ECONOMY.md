@@ -7,7 +7,7 @@ This is the plan for how Arena Ricochet earns money and keeps players coming bac
 ## The short version
 
 - **Two currencies.** **Coins** are earned by playing. **Gems** are bought with real money (plus a small free trickle).
-- **Characters:** 4 free at the start, 6 more free from the account level road in the first week or two, the other 8 unlocked with Coins (or Gems as a shortcut). A regular player can unlock every launch character in about 10 weeks without paying.
+- **Characters:** 4 free at the start, 6 more free from the account level road in the first week or two, the other 8 unlocked with Coins (or Gems as a shortcut). A regular player can unlock every launch character in about 10 weeks without paying. *Second wave (D-027):* 18 more characters; 6 join the level road (up to level 30) and 12 are Coin unlocks, so all 36 take a regular player about 6 months.
 - **Money buys looks and time, never power.** No upgrade levels, no stat boosts, no paid maps or modes, no loot boxes.
 - **What earns the money:** a monthly **Ricochet Pass** ($4.99, Plus $9.99), a **cosmetics shop** (skins, trails, KO effects, paint styles, borders, titles, emotes), **Gem packs**, and a one-time starter pack. Optional rewarded ads later.
 - **What keeps people playing:** daily and weekly challenges, achievements, per-character mastery, account level road, ranked seasons, and a "your main" card on the home screen.
@@ -53,11 +53,13 @@ Why only two: every extra currency (keys, tokens, credits, dust) makes the shop 
 
 An average match pays about 45 Coins. Simulated weekly earnings:
 
-| Player type | Plays | Coins a week | One Epic character (6,000) | All 8 Coin characters (45,000) |
-|---|---|---|---|---|
-| Casual | 4 matches, 4 days a week | ~1,300 | ~1 month | ~8 months |
-| Regular | 10 matches, 6 days a week | ~4,800 | ~9 days | ~9 to 10 weeks |
-| Grinder | 25 matches, 7 days a week | ~6,500 | ~6 days | ~7 weeks |
+| Player type | Plays | Coins a week | One Epic character (6,000) | All 8 first-wave Coin characters (45,000) | All 20 Coin characters (117,000) |
+|---|---|---|---|---|---|
+| Casual | 4 matches, 4 days a week | ~1,300 | ~1 month | ~8 months | ~1.7 years |
+| Regular | 10 matches, 6 days a week | ~4,800 | ~9 days | ~9 to 10 weeks | ~6 months |
+| Grinder | 25 matches, 7 days a week | ~6,500 | ~6 days | ~7 weeks | ~4 months |
+
+With the second wave (D-027) the full collection takes a regular player about 6 months. That suits a live game (Brawl Stars' full roster takes far longer), but when real launches happen the second wave should arrive as release events (free unlocks through challenges, section 3) rather than all at once.
 
 The match cap keeps grinders from racing too far ahead; challenges are where most Coins come from, which rewards coming back every day rather than playing for 6 hours.
 
@@ -78,23 +80,25 @@ Free Gems: about 150 a month from the free Pass track, achievements and Drops, a
 
 ## 3. Characters: what is locked and how to unlock
 
-18 launch characters, sorted into price groups. The groups only set the price; they are **not** power levels. Which character goes in which group is up to Conor (a first pass is below; the stat draft is in [CHARACTERS.md](CHARACTERS.md), PR #28).
+36 characters (18 at launch plus Conor's second wave of 18, D-027), sorted into price groups. The groups only set the price; they are **not** power levels (stats and abilities: [CHARACTERS.md](CHARACTERS.md)). Which character goes in which group is up to Conor.
 
 | How you get it | Count | Coins | Gems |
 |---|---|---|---|
 | Free from the start | 4 | – | – |
-| Free from the level road (levels 2, 3, 5, 7, 10, 15) | 6 | – | – |
-| Rare | 3 | 3,000 | 150 |
-| Epic | 3 | 6,000 | 300 |
-| Legendary | 2 | 9,000 | 450 |
+| Free from the level road (levels 2, 3, 5, 7, 10, 12, 15, 18, 21, 24, 27, 30) | 12 | – | – |
+| Rare | 7 | 3,000 | 150 |
+| Epic | 7 | 6,000 | 300 |
+| Legendary | 6 | 9,000 | 450 |
 
 First-pass grouping (simple to play first, trickier ones later):
 
 - **Starter (4):** Robo, Rammer, Dash, Spike
-- **Level road (6):** Champ, Tide, Blaze, Frost, Saw, Quake
-- **Rare (3):** Volt, Toxic, Spore
-- **Epic (3):** Magnet, Gravity, Boom
-- **Legendary (2):** Shadow, Void
+- **Level road (12):** Champ (2), Tide (3), Blaze (5), Frost (7), Saw (10), Candy (12), Quake (15), Knight (18), Storm (21), Thorn (24), Pharaoh (27), Hive (30)
+- **Rare (7):** Volt, Toxic, Spore, Fang, Jester, Chilli, Target
+- **Epic (7):** Magnet, Gravity, Boom, Steam, Disco, Alien, Biker
+- **Legendary (6):** Shadow, Void, Draco, Shogun, Wizard, Shark
+
+Second-wave placement: simple, readable abilities go on the level road (Candy, Knight, Storm, Thorn, Pharaoh, Hive) so the road keeps giving a character every few levels up to 30; the trickiest (Draco, Shogun, Wizard, Shark) are Legendary.
 
 Other ways in:
 - **Pass tier 25 (free track):** pick any locked Rare or Epic, or 2,000 Coins if you own them all.

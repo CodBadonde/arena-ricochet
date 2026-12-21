@@ -37,6 +37,8 @@ var match_time: float = 0.0
 
 ## Signature abilities (D-022): live zones and per-character effects.
 var abilities: SimAbilities
+## Deterministic randomness for abilities (Disco's Groove).
+var rng := RandomNumberGenerator.new()
 
 var _last_hitter: Dictionary = {}
 var _last_hit_bank: Dictionary = {}  # victim id -> was the last hit a bank shot
@@ -67,6 +69,7 @@ func _apply_character(body: SimBody) -> void:
 	body.power_mult = tuning.stat_mult(tuning.power_steps, CharacterRoster.stat(cid, "power"))
 	body.launch_mult = tuning.stat_mult(tuning.speed_steps, CharacterRoster.stat(cid, "speed"))
 	body.mass = tuning.stat_mult(tuning.weight_steps, CharacterRoster.stat(cid, "weight"))
+	body.base_mass = body.mass
 	body.max_health = tuning.max_health * tuning.stat_mult(tuning.toughness_steps, CharacterRoster.stat(cid, "toughness"))
 	body.health = body.max_health
 	body.ability_cooldown = tuning.abilities.cooldown(cid)
@@ -130,7 +133,7 @@ func launch(body_id: int, direction: Vector2, power: float) -> bool:
 	var speed: float = launch_speed(body, power)
 	if speed < tuning.stop_speed * 2.0:
 		return false
-	body.velocity = direction.normalized() * speed
+	body.velocity = abilities.bend_launch(body, direction.normalized()) * speed
 	body.at_rest = false
 	body.launches += 1
 	body.flight_bounces = 0
@@ -187,12 +190,13 @@ func _update_rest() -> void:
 		if not body.alive:
 			continue
 		var speed: float = body.velocity.length()
+		var stop: float = tuning.stop_speed * abilities.stop_mult(body)
 		if body.at_rest:
-			if speed > tuning.stop_speed:
+			if speed > stop:
 				body.at_rest = false
 			else:
 				body.velocity = Vector2.ZERO
-		elif speed <= tuning.stop_speed:
+		elif speed <= stop:
 			body.velocity = Vector2.ZERO
 			body.at_rest = true
 			abilities.on_stopped(body)
@@ -239,7 +243,8 @@ func _collide_bodies() -> void:
 					s_b = maxf(s_b, b.velocity.length())
 			var va: Vector2 = a.velocity
 			var vb: Vector2 = b.velocity
-			var impulse: float = (1.0 + tuning.token_bounce) * approach / (1.0 / a.mass + 1.0 / b.mass)
+			var bounce: float = tuning.token_bounce + 0.5 * (abilities.bounce_bonus(a) + abilities.bounce_bonus(b))
+			var impulse: float = (1.0 + bounce) * approach / (1.0 / a.mass + 1.0 / b.mass)
 			a.velocity -= n * (impulse / a.mass)
 			b.velocity += n * (impulse / b.mass)
 			_apply_impact_damage(a, b, s_a, s_b, damage_speed, a.position + n * a.radius)
@@ -277,7 +282,7 @@ func _resolve_against_point(body: SimBody, point: Vector2, min_dist: float, boun
 	body.position = point + n * min_dist
 	var vn: float = body.velocity.dot(n)
 	if vn < 0.0:
-		body.velocity -= (1.0 + bounce) * vn * n
+		body.velocity -= (1.0 + bounce + abilities.bounce_bonus(body)) * vn * n
 		_on_static_hit(body, point + n * (min_dist - body.radius), n, -vn, bumper)
 
 
@@ -285,7 +290,7 @@ func _bounce_bounds(body: SimBody, n: Vector2, corrected: Vector2) -> void:
 	body.position = corrected
 	var vn: float = body.velocity.dot(n)
 	if vn < 0.0:
-		body.velocity -= (1.0 + _wall_bounce()) * vn * n
+		body.velocity -= (1.0 + _wall_bounce() + abilities.bounce_bonus(body)) * vn * n
 		_on_static_hit(body, body.position - n * body.radius, n, -vn, false)
 
 
@@ -323,8 +328,8 @@ func _apply_impact_damage(a: SimBody, b: SimBody, s_a: float, s_b: float, approa
 		var frac_a: float = 0.5 if attack_total < 1.0 else s_a / attack_total
 		var adv: float = tuning.attacker_advantage
 		var total_mass: float = a.mass + b.mass
-		dmg_b = base * lerpf(0.5, frac_a, adv) * (2.0 * a.mass / total_mass) * a.power_mult * abilities.hit_bonus(a)
-		dmg_a = base * lerpf(0.5, 1.0 - frac_a, adv) * (2.0 * b.mass / total_mass) * b.power_mult * abilities.hit_bonus(b)
+		dmg_b = base * lerpf(0.5, frac_a, adv) * (2.0 * a.mass / total_mass) * a.power_mult * abilities.hit_bonus(a, b)
+		dmg_a = base * lerpf(0.5, 1.0 - frac_a, adv) * (2.0 * b.mass / total_mass) * b.power_mult * abilities.hit_bonus(b, a)
 		_deal(b, a, dmg_b)
 		_deal(a, b, dmg_a)
 		abilities.on_damage_exchanged(a, b, dmg_a, dmg_b, point)
@@ -339,6 +344,7 @@ func deal_ability_damage(victim: SimBody, attacker: SimBody, amount: float) -> v
 
 
 func _deal(victim: SimBody, attacker: SimBody, amount: float) -> void:
+	amount *= abilities.taken_mult(victim)
 	if amount <= 0.0:
 		return
 	victim.health -= amount

@@ -36,6 +36,7 @@ func _initialize() -> void:
 	_test_abilities_area_effects()
 	_test_abilities_movement()
 	_test_bots_use_abilities()
+	_test_second_wave_abilities()
 	print("%d checks, %d failed" % [_count, _failures])
 	quit(1 if _failures > 0 else 0)
 
@@ -627,3 +628,111 @@ func _test_bots_use_abilities() -> void:
 	for b: SimBody in w.bodies:
 		used += b.abilities_used
 	_check(w.finished and used >= 6, "bots use abilities in a full match (%d uses)" % used)
+
+
+func _test_second_wave_abilities() -> void:
+	# Fang heals from the first hit
+	var w := _cast(["fang", "robo"], [Vector2(250, 550), Vector2(450, 550)])
+	w.bodies[0].health = 50.0
+	w.use_ability(0)
+	w.launch(0, Vector2.RIGHT, 1.0)
+	_run(w, 0.3)
+	_check(w.bodies[0].health > 50.0, "Bloodbite heals Fang (%.1f)" % w.bodies[0].health)
+	# Steam's armed launch is faster
+	w = _cast(["steam", "robo"], [Vector2(250, 550), Vector2(600, 850)])
+	var normal: float = w.launch_speed(w.bodies[0], 1.0)
+	w.use_ability(0)
+	w.launch(0, Vector2.RIGHT, 1.0)
+	_check(w.bodies[0].speed() > normal * 1.25, "Overpressure launches faster than full power")
+	# Pharaoh curses
+	w = _cast(["pharaoh", "robo"], [Vector2(250, 550), Vector2(450, 550)])
+	w.use_ability(0)
+	w.launch(0, Vector2.RIGHT, 0.8)
+	_run(w, 0.3)
+	_check(w.bodies[1].curse_time > 0.0, "Curse marks the first enemy hit")
+	# Draco takes half damage
+	w = _cast(["draco", "robo"], [Vector2(300, 550), Vector2(600, 850)])
+	w.use_ability(0)
+	w._deal(w.bodies[0], w.bodies[1], 10.0)
+	_check(is_equal_approx(w.bodies[0].damage_taken, 10.0 * w.tuning.abilities.scales_mult), "Dragon Scales cuts damage")
+	# Jester swaps
+	w = _cast(["jester", "robo"], [Vector2(300, 550), Vector2(500, 700)])
+	w.use_ability(0)
+	_check(w.bodies[0].position == Vector2(500, 700) and w.bodies[1].position == Vector2(300, 550), "Switcheroo swaps places")
+	# Alien holds the nearest enemy
+	w = _cast(["alien", "robo"], [Vector2(300, 550), Vector2(500, 700)])
+	w.use_ability(0)
+	_check(not w.can_launch(w.bodies[1]), "Tractor Beam holds the nearest enemy")
+	# Knight is heavier, then back to normal
+	w = _cast(["knight", "robo"], [Vector2(300, 550), Vector2(600, 850)])
+	var m0: float = w.bodies[0].mass
+	w.use_ability(0)
+	_check(w.bodies[0].mass > m0 * 2.5, "Bulwark makes Knight much heavier")
+	_run(w, 3.5)
+	_check(is_equal_approx(w.bodies[0].mass, m0), "Bulwark wears off")
+	# Hive's swarm stings
+	w = _cast(["hive", "robo"], [Vector2(300, 550), Vector2(600, 600)])
+	w.use_ability(0)
+	_run(w, 3.0)
+	_check(w.bodies[1].damage_taken > 4.0, "Swarm chases and stings (%.1f)" % w.bodies[1].damage_taken)
+	# Wizard rewinds
+	w = _cast(["wizard", "robo"], [Vector2(300, 550), Vector2(600, 850)])
+	_run(w, 0.5)
+	w.launch(0, Vector2.RIGHT, 0.8)
+	_run(w, 1.0)
+	w.use_ability(0)
+	_check(w.bodies[0].position.distance_to(Vector2(300, 550)) < 5.0 and w.can_launch(w.bodies[0]), "Rewind returns Wizard, ready to launch")
+	# Biker swerves at the nearest enemy
+	w = _cast(["biker", "robo"], [Vector2(300, 550), Vector2(400, 850)])
+	w.launch(0, Vector2.RIGHT, 0.8)
+	w.step(1.0 / 60.0)
+	w.use_ability(0)
+	_check(w.bodies[0].velocity.normalized().dot((w.bodies[1].position - w.bodies[0].position).normalized()) > 0.99, "Swerve turns Biker at the nearest enemy")
+	# Target's airstrike explodes after the fuse
+	w = _cast(["target", "robo"], [Vector2(300, 550), Vector2(600, 800)])
+	w.use_ability(0)
+	_run(w, 1.0)
+	_check(w.bodies[1].damage_taken < 0.1, "Airstrike waits for its fuse")
+	_run(w, 0.7)
+	_check(w.bodies[1].damage_taken >= 15.0, "Airstrike explodes on the marked spot")
+	# Shark finishes weakened enemies
+	w = _cast(["shark", "robo"], [Vector2(250, 550), Vector2(450, 550)])
+	w.bodies[1].health = 40.0
+	var base_hit: float = _first_hit_damage(["shark", "robo"], false)
+	var frenzy_hit: float = _first_hit_damage(["shark", "robo"], true)
+	_check(frenzy_hit > base_hit * 1.3, "Frenzy hits weakened enemies harder (%.1f vs %.1f)" % [frenzy_hit, base_hit])
+	# Storm slides further
+	var reach: Array[float] = []
+	for glide: bool in [false, true]:
+		w = _cast(["storm", "robo"], [Vector2(200, 900), Vector2(300, 250)])
+		if glide:
+			w.use_ability(0)
+		w.launch(0, Vector2.RIGHT, 0.25)
+		_run(w, 1.5)
+		reach.append(w.bodies[0].position.x)
+	_check(reach[1] > reach[0] + 60.0, "Tailwind slides further (%.0f vs %.0f)" % [reach[1], reach[0]])
+	# Chilli stops sooner
+	w = _cast(["chilli", "robo"], [Vector2(250, 550), Vector2(600, 950)])
+	w.use_ability(0)
+	_check(w.tuning.stop_speed * w.abilities.stop_mult(w.bodies[0]) > w.tuning.stop_speed * 3.0, "Hot Feet raises the stop threshold")
+	# Thorn's brambles slow an enemy rolling in
+	var travel: Array[float] = []
+	for thorns: bool in [false, true]:
+		w = _cast(["thorn", "robo"], [Vector2(300, 250), Vector2(200, 900)])
+		if thorns:
+			w.abilities._add_zone("bramble", Vector2(330, 900), 120.0, 6.0, w.bodies[0])
+		w.launch(1, Vector2.RIGHT, 0.4)
+		_run(w, 2.0)
+		travel.append(w.bodies[1].position.x)
+	_check(travel[1] < travel[0] - 100.0, "Brambles stop enemies (%.0f vs %.0f)" % [travel[1], travel[0]])
+
+
+## Damage the first character deals on a full-power head-on hit, with or without its ability.
+func _first_hit_damage(chars: Array[String], ability: bool) -> float:
+	var w := _cast(chars, [Vector2(250, 550), Vector2(450, 550)])
+	w.bodies[1].health = 40.0
+	if ability:
+		w.use_ability(0)
+	w.launch(0, Vector2.RIGHT, 1.0)
+	_run(w, 0.3)
+	return w.bodies[1].damage_taken

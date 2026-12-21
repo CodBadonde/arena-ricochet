@@ -1,6 +1,6 @@
 class_name CharacterRoster
 extends RefCounted
-## The 18 playable characters. Art lives in assets/characters/<id>.png.
+## The 36 playable characters. Art lives in assets/characters/<id>.png.
 ## Stats are 1 to 5 with 12 points each (docs/CHARACTERS.md, D-022). How a stat
 ## turns into numbers lives in SimTuning; abilities are described in
 ## CharacterAbility and run in SimWorld.
@@ -24,6 +24,24 @@ const CHARACTERS: Array[Dictionary] = [
 	{"id": "spore", "name": "SPORE", "color": Color("8bc34a"), "tagline": "Grows on you. Hard.", "power": 1, "speed": 3, "weight": 3, "toughness": 5, "role": "Support tank"},
 	{"id": "tide", "name": "TIDE", "color": Color("26c6da"), "tagline": "Rolls in, washes out.", "power": 3, "speed": 4, "weight": 3, "toughness": 2, "role": "Mover"},
 	{"id": "void", "name": "VOID", "color": Color("d500f9"), "tagline": "Swallows the competition.", "power": 3, "speed": 4, "weight": 1, "toughness": 4, "role": "Trickster"},
+	{"id": "fang", "name": "FANG", "color": Color("c62828"), "tagline": "Bites back.", "power": 4, "speed": 3, "weight": 2, "toughness": 3, "role": "Duelist"},
+	{"id": "steam", "name": "STEAM", "color": Color("b87333"), "tagline": "Full steam ahead.", "power": 3, "speed": 5, "weight": 2, "toughness": 2, "role": "Rocket"},
+	{"id": "pharaoh", "name": "PHARAOH", "color": Color("d4af37"), "tagline": "Walk like a winner.", "power": 2, "speed": 3, "weight": 3, "toughness": 4, "role": "Hexer"},
+	{"id": "storm", "name": "STORM", "color": Color("90caf9"), "tagline": "Never stops blowing.", "power": 3, "speed": 4, "weight": 2, "toughness": 3, "role": "Drifter"},
+	{"id": "thorn", "name": "THORN", "color": Color("43a047"), "tagline": "Watch your step.", "power": 3, "speed": 2, "weight": 3, "toughness": 4, "role": "Trapper"},
+	{"id": "disco", "name": "DISCO", "color": Color("e040fb"), "tagline": "Can't stop the groove.", "power": 2, "speed": 4, "weight": 2, "toughness": 4, "role": "Disruptor"},
+	{"id": "draco", "name": "DRACO", "color": Color("e65100"), "tagline": "Scales of steel.", "power": 4, "speed": 2, "weight": 4, "toughness": 2, "role": "Juggernaut"},
+	{"id": "jester", "name": "JESTER", "color": Color("9c27b0"), "tagline": "The joke's on you.", "power": 3, "speed": 3, "weight": 2, "toughness": 4, "role": "Trickster"},
+	{"id": "candy", "name": "CANDY", "color": Color("f06292"), "tagline": "Sweet. Then sticky.", "power": 2, "speed": 4, "weight": 3, "toughness": 3, "role": "Bouncer"},
+	{"id": "shogun", "name": "SHOGUN", "color": Color("b71c1c"), "tagline": "One cut.", "power": 5, "speed": 3, "weight": 2, "toughness": 2, "role": "Blade"},
+	{"id": "alien", "name": "ALIEN", "color": Color("69f0ae"), "tagline": "Take me to your leader.", "power": 2, "speed": 3, "weight": 2, "toughness": 5, "role": "Abductor"},
+	{"id": "knight", "name": "KNIGHT", "color": Color("b0bec5"), "tagline": "Hold the line.", "power": 3, "speed": 2, "weight": 4, "toughness": 3, "role": "Defender"},
+	{"id": "hive", "name": "HIVE", "color": Color("fbc02d"), "tagline": "Busy. Very busy.", "power": 1, "speed": 5, "weight": 2, "toughness": 4, "role": "Harasser"},
+	{"id": "chilli", "name": "CHILLI", "color": Color("ff3d00"), "tagline": "Too hot to stop.", "power": 3, "speed": 4, "weight": 2, "toughness": 3, "role": "Tempo"},
+	{"id": "wizard", "name": "WIZARD", "color": Color("7e57c2"), "tagline": "Seen it before.", "power": 3, "speed": 3, "weight": 1, "toughness": 5, "role": "Escape artist"},
+	{"id": "biker", "name": "BIKER", "color": Color("8d6e63"), "tagline": "Born to ride.", "power": 3, "speed": 5, "weight": 3, "toughness": 1, "role": "Hunter"},
+	{"id": "target", "name": "TARGET", "color": Color("689f38"), "tagline": "Target acquired.", "power": 2, "speed": 2, "weight": 4, "toughness": 4, "role": "Artillery"},
+	{"id": "shark", "name": "SHARK", "color": Color("0288d1"), "tagline": "Smells blood.", "power": 4, "speed": 4, "weight": 2, "toughness": 2, "role": "Finisher"},
 ]
 
 static var _textures: Dictionary = {}

@@ -444,6 +444,31 @@ func _on_ability_effect(kind: String, source: SimBody, target: SimBody, point: V
 		"attract":
 			if target != null:
 				_fx.lightning(source.position, target.position, accent)
+		"swap":
+			if target != null:
+				_fx.ring(point, accent, 10.0, 80.0, 0.35, 8.0)
+				_fx.ring(source.position, accent, 10.0, 80.0, 0.35, 8.0)
+				_fx.lightning(source.position, target.position, accent)
+		"beam":
+			if target != null:
+				_fx.lightning(source.position, target.position, Color(0.4, 1.0, 0.6))
+				_fx.ring(target.position, Color(0.4, 1.0, 0.6), target.radius + 40.0, target.radius, 0.5, 8.0)
+		"rewind":
+			_fx.ring(point, accent, source.radius + 30.0, 10.0, 0.4, 6.0)
+			_fx.ring(source.position, accent, 10.0, source.radius + 50.0, 0.4, 8.0)
+		"swerve":
+			_fx.launch_puff(source.position, source.velocity.normalized(), 0.8, accent)
+		"strike":
+			_fx.flash(point, t.strike_radius, Color(1.0, 0.5, 0.2), 0.35)
+			_fx.ring(point, Color(1.0, 0.4, 0.2), 20.0, t.strike_radius + 40.0, 0.4, 14.0)
+			_trauma = minf(1.0, _trauma + 0.35)
+			if _feedback_on():
+				Sound.play_varied("hit_heavy", 0.9, 0.7, 0.05)
+		"curse":
+			if target != null:
+				_fx.ring(target.position, Color(0.6, 0.25, 0.9), target.radius, target.radius + 50.0, 0.4, 8.0)
+		"bloodbite":
+			_fx.ring(source.position, Color(0.9, 0.1, 0.15), source.radius, source.radius + 40.0, 0.3, 6.0)
 
 
 func _damage_popup(body: SimBody, amount: float) -> void:
