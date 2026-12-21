@@ -27,6 +27,7 @@ Template:
 - A press that can't fire now says why at the centre of the screen (CHARGING 5s, WAIT FOR GO, ALREADY ARMED) with a buzz, instead of only a quiet click.
 - Your ability's banner and flash now run before the effects code, so they show even if an effect misbehaves.
 - New test: all 36 abilities fire when tapped, stopped or moving; Toxic's tap drops a pool and starts the leak. 151 checks pass.
+- Conor then saw "CHARGING 15s" on pressing Toxic with no effect. A rejected press can only show that right after the ability fired, so his phone most likely sends one tap as two touch events: the first fires, the second's CHARGING message covered the name. A second press within 0.5 s of a successful one is now ignored, and your ability's name also pops above your character.
 
 **Next up**
 - If Toxic still seems dead on the phone: what does the centre of the screen say when the button is pressed, and a screen recording.

@@ -47,6 +47,8 @@ var _countdown: float = 0.0
 var _aim_touch: int = -1
 var _end_timer: float = -1.0
 var _rng := RandomNumberGenerator.new()
+## When the player's ability last fired (Time.get_ticks_msec), to drop duplicate taps.
+var _last_ability_ms: int = -100000
 
 
 func _ready() -> void:
@@ -282,8 +284,15 @@ func _input(event: InputEvent) -> void:
 
 
 func use_player_ability() -> void:
+	# Some phones deliver one tap as two touch events. A second press right after
+	# a successful one is the same tap: ignore it, or its "CHARGING" message
+	# would replace the ability's name on screen.
+	var now: int = Time.get_ticks_msec()
+	if now - _last_ability_ms < 500:
+		return
 	_hud.ability_pressed()
 	if world.use_ability(player.id):
+		_last_ability_ms = now
 		return
 	# Say why nothing happened, so a press never feels ignored
 	Sound.play("ui_back", 0.6)
