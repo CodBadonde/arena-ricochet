@@ -206,6 +206,8 @@ static func primary_button(text: String, callback: Callable, min_width: float = 
 	b.add_theme_stylebox_override("hover_pressed", _button_box(color.darkened(0.1), color.darkened(0.5), Color.WHITE, true))
 	for key: String in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color"]:
 		b.add_theme_color_override(key, BG)
+	if color == ACCENT:
+		GameArt.style_button(b)  # Conor's painted button (D-035)
 	b.set_meta("sfx", "ui_confirm")
 	return b
 
@@ -314,12 +316,16 @@ static var _gem_tex: Texture2D
 ## Small round gold coin icon.
 static func coin_texture() -> Texture2D:
 	if _coin_tex == null:
+		_coin_tex = GameArt.ui("coin")
+	if _coin_tex == null:
 		_coin_tex = _circle_texture(44, COIN, COIN.darkened(0.45))
 	return _coin_tex
 
 
 ## Small cyan diamond icon.
 static func gem_texture() -> Texture2D:
+	if _gem_tex == null:
+		_gem_tex = GameArt.ui("gem")
 	if _gem_tex == null:
 		var s: int = 44
 		var img := Image.create(s, s, false, Image.FORMAT_RGBA8)
@@ -346,7 +352,8 @@ static func currency(amount: int, gems: bool = false, size: int = 30, color: Col
 	icon.texture = gem_texture() if gems else coin_texture()
 	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	icon.custom_minimum_size = Vector2(size, size)
+	icon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	icon.custom_minimum_size = Vector2(size, size) * 1.3
 	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(icon)
 	var l := label(thousands(amount), size, color, 6)

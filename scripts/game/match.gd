@@ -69,19 +69,33 @@ func _build() -> void:
 
 	_content = Node2D.new()
 	add_child(_content)
-	# Backdrop: a darker, enlarged copy of the arena art fills any thin side
-	# strips when the camera shows the full arena height (see _fit_camera).
+	# Wide phones (20:9 and up) see a little past the arena art on the left and
+	# right. Mirrored copies of the art's outer edge continue it seamlessly there
+	# (no seam, no darker duplicate), with a far backdrop behind for tablets.
 	var tex: Texture2D = load(layout.background_path)
+	var art_scale: Vector2 = layout.size / tex.get_size()
 	var backdrop := Sprite2D.new()
 	backdrop.texture = tex
 	backdrop.position = layout.size / 2.0
-	backdrop.scale = layout.size / tex.get_size() * 1.25
-	backdrop.modulate = Color(0.45, 0.45, 0.5)
+	backdrop.scale = art_scale * 1.6
+	backdrop.modulate = Color(0.35, 0.35, 0.4)
 	_content.add_child(backdrop)
+	var strip_w: float = tex.get_width() * 0.3
+	for side: int in [-1, 1]:
+		var wing := Sprite2D.new()
+		wing.texture = tex
+		wing.centered = false
+		wing.region_enabled = true
+		wing.flip_h = true
+		var src_x: float = 0.0 if side < 0 else tex.get_width() - strip_w
+		wing.region_rect = Rect2(src_x, 0, strip_w, tex.get_height())
+		wing.scale = art_scale
+		wing.position = Vector2(-strip_w * art_scale.x if side < 0 else layout.size.x, 0)
+		_content.add_child(wing)
 	var bg := Sprite2D.new()
 	bg.texture = tex
 	bg.centered = false
-	bg.scale = layout.size / bg.texture.get_size()
+	bg.scale = art_scale
 	_content.add_child(bg)
 
 	_paint_view = PaintView.new()
@@ -248,9 +262,18 @@ func _process(delta: float) -> void:
 		_flash.color.a = maxf(0.0, _flash.color.a - delta * 2.5)
 
 
+## Where the arena art is on screen (for keeping HUD buttons over the arena).
+func arena_screen_rect() -> Rect2:
+	var vp: Vector2 = get_viewport_rect().size
+	var z: float = _camera.zoom.x
+	var top_left: Vector2 = vp / 2.0 + (Vector2.ZERO - _camera.position) * z
+	return Rect2(top_left, layout.size * z)
+
+
 ## Fit (D-029, refines D-014): zoom in as far as "cover", but never so far that
 ## the playable floor plus `camera_edge_margin` of wall is cut off at the top or
-## bottom. On very wide phones that leaves thin side strips, filled by the backdrop.
+## bottom. On very wide phones that leaves thin side strips, filled by mirrored
+## copies of the art's edges (D-036).
 func _fit_camera() -> void:
 	var visible: Vector2 = get_viewport_rect().size
 	var cover: float = maxf(visible.x / layout.size.x, visible.y / layout.size.y)

@@ -9,6 +9,8 @@ var _panel: PanelContainer
 var _box: VBoxContainer
 var _t: float = 0.0
 var _shine: Label
+var _chest: TextureRect  # Conor's chest art (D-035), wobbles while closed
+var _chest_open: bool = false
 
 
 func _ready() -> void:
@@ -47,6 +49,7 @@ func _show_closed_drop() -> void:
 	_clear()
 	var n: int = PlayerProfile.data.drops_pending
 	_centered("RICOCHET DROP", 64, UiKit.GOOD, 12)
+	_add_chest("drop_closed", 230.0)
 	_centered("%d ready  •  free for your 1st, 3rd and 6th win each day" % n, 24, UiKit.TEXT_DIM)
 	_centered("WHAT'S INSIDE", 24, UiKit.ACCENT_2)
 	var odds := GridContainer.new()
@@ -75,6 +78,8 @@ func _open() -> void:
 		_close()
 		return
 	_clear()
+	_add_chest("drop_open", 260.0)
+	_pop(_chest, 0.4)
 	_centered("YOU GOT", 30, UiKit.TEXT_DIM)
 	_shine = _centered(String(reward["label"]), 86, UiKit.ACCENT, 14)
 	for line: String in reward.get("levels", []):
@@ -96,6 +101,19 @@ func _open() -> void:
 	tw.tween_property(_shine, "scale", Vector2.ONE, 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
+func _add_chest(art: String, height: float) -> void:
+	_chest = GameArt.rect(GameArt.ui(art), Vector2(height * 1.1, height))
+	_chest.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_chest_open = art == "drop_open"
+	_box.add_child(_chest)
+
+
+func _pop(c: Control, from: float) -> void:
+	c.scale = Vector2(from, from)
+	var tw: Tween = c.create_tween()
+	tw.tween_property(c, "scale", Vector2.ONE, 0.5).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+
+
 func _close() -> void:
 	closed.emit()
 	queue_free()
@@ -103,5 +121,13 @@ func _close() -> void:
 
 func _process(delta: float) -> void:
 	_t += delta
+	if is_instance_valid(_chest):
+		_chest.pivot_offset = _chest.size / 2.0
+		if _chest_open:
+			_chest.rotation = 0.0
+		else:
+			# A closed drop rattles every couple of seconds, as if something wants out
+			var shake: float = maxf(0.0, sin(_t * 2.2)) ** 6
+			_chest.rotation = sin(_t * 38.0) * 0.06 * shake
 	if is_instance_valid(_shine):
 		_shine.add_theme_color_override("font_color", UiKit.ACCENT.lerp(Color.WHITE, 0.25 + 0.25 * sin(_t * 5.0)))

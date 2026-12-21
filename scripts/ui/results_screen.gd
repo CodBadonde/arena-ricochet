@@ -11,6 +11,7 @@ var player: SimBody
 
 var _t: float = 0.0
 var _drop_button: Button
+var _mvp: SimBody
 
 
 func _init(p_world: SimWorld, p_player: SimBody) -> void:
@@ -22,7 +23,7 @@ func _ready() -> void:
 	UiKit.full_rect(self)
 	theme = UiKit.theme()
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	add_child(UiKit.dim_layer(0.8))
+	add_child(UiKit.dim_layer(0.84))
 
 	var won: bool = world.winner == player
 	var headline: String = "DRAW"
@@ -34,59 +35,73 @@ func _ready() -> void:
 		headline = "%s WINS" % world.winner.display_name
 		head_col = CharacterRoster.accent(world.winner.character_id)
 
-	var rays := Rays.new()
-	rays.color = Color(head_col, 0.16 if won else 0.07)
-	UiKit.place(rays, Vector2(0.5, 0.0), Vector2(-700, -560), Vector2(1400, 1400))
-	rays.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(rays)
+	var ranked: Array[SimBody] = world.bodies.duplicate()
+	ranked.sort_custom(func(a: SimBody, b: SimBody) -> bool:
+		return (a.placement if a.placement > 0 else 99) < (b.placement if b.placement > 0 else 99))
+	_mvp = _pick_mvp()
 
+	# Layout (D-036, modelled on the big mobile PvP games): banner on top, the top
+	# three on a lit podium on the left, your match on the right (summary and
+	# scoreboard tabs, then rewards), next steps along the bottom.
 	var margin := MarginContainer.new()
 	UiKit.full_rect(margin)
 	for side: String in ["left", "right"]:
-		margin.add_theme_constant_override("margin_" + side, 60)
+		margin.add_theme_constant_override("margin_" + side, 56)
 	for side: String in ["top", "bottom"]:
-		margin.add_theme_constant_override("margin_" + side, 26)
+		margin.add_theme_constant_override("margin_" + side, 22)
 	add_child(margin)
 	var main := VBoxContainer.new()
-	main.add_theme_constant_override("separation", 14)
+	main.add_theme_constant_override("separation", 10)
 	margin.add_child(main)
 
-	var title := UiKit.label(headline, 104, head_col, 18)
-	title.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	main.add_child(title)
-	var sub_text: String = "You placed #%d of %d  •  %s" % [maxi(player.placement, 1), world.bodies.size(), _format_time(world.match_time)]
-	if world.time_limit > 0.0 and world.time_left() <= 0.0:
-		sub_text = "Time up: most floor captured wins  •  " + sub_text
-	var sub := UiKit.label(sub_text, 28, UiKit.TEXT_DIM)
-	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	main.add_child(sub)
+	var banner := _banner(headline, head_col, won)
+	main.add_child(banner)
 
 	var body := HBoxContainer.new()
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	body.add_theme_constant_override("separation", 30)
 	main.add_child(body)
 
-	var ranked: Array[SimBody] = world.bodies.duplicate()
-	ranked.sort_custom(func(a: SimBody, b: SimBody) -> bool:
-		return (a.placement if a.placement > 0 else 99) < (b.placement if b.placement > 0 else 99))
-
+	var stage := Control.new()
+	stage.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	stage.custom_minimum_size.x = 760
+	body.add_child(stage)
+	var rays := Rays.new()
+	rays.color = Color(head_col, 0.14 if won else 0.06)
+	rays.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	UiKit.place(rays, Vector2(0.5, 0.45), Vector2(-800, -800), Vector2(1600, 1600))
+	stage.add_child(rays)
 	var podium := Podium.new()
 	podium.ranked = ranked
 	podium.player = player
-	podium.custom_minimum_size = Vector2(620, 0)
-	podium.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	body.add_child(podium)
+	podium.mvp = _mvp
+	podium.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	UiKit.full_rect(podium)
+	stage.add_child(podium)
 
 	var right := VBoxContainer.new()
-	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	right.add_theme_constant_override("separation", 16)
+	right.custom_minimum_size.x = 860
+	right.add_theme_constant_override("separation", 12)
 	body.add_child(right)
-	var table_panel := PanelContainer.new()
-	table_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	right.add_child(table_panel)
-	table_panel.add_child(_standings(ranked))
-	right.add_child(_awards())
+	var tab_row := HBoxContainer.new()
+	tab_row.add_theme_constant_override("separation", 12)
+	right.add_child(tab_row)
+	var card := PanelContainer.new()
+	card.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	card.add_theme_stylebox_override("panel", GameArt.panel_box())
+	right.add_child(card)
+	var summary: Control = _summary(ranked)
+	var board: Control = _standings(ranked)
+	card.add_child(summary)
+	card.add_child(board)
+	board.visible = false
+	var tabs: Array[Button] = UiKit.tabs(["SUMMARY", "SCOREBOARD"], func(i: int) -> void:
+		summary.visible = i == 0
+		board.visible = i == 1, 250.0)
+	for t: Button in tabs:
+		t.custom_minimum_size.y = 64
+		tab_row.add_child(t)
+	tabs[0].button_pressed = true
 	var report: Dictionary = PlayerProfile.last_report
 	var rewards: Control = null
 	if not report.is_empty() and report.get("character", "") == player.character_id:
@@ -101,16 +116,16 @@ func _ready() -> void:
 	buttons.add_child(UiKit.with_sound(UiKit.button("MENU", func() -> void: choice_made.emit("menu"), 260), "ui_back"))
 	main.add_child(buttons)
 
-	title.pivot_offset = Vector2(900, 60)
-	title.scale = Vector2(2.2, 2.2)
-	title.modulate.a = 0.0
-	var tw: Tween = title.create_tween().set_parallel(true)
-	tw.tween_property(title, "scale", Vector2.ONE, 0.5).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tw.tween_property(title, "modulate:a", 1.0, 0.2)
-	UiKit.animate_in(sub, 0.25)
-	UiKit.animate_in(podium, 0.2, Vector2(-80, 0), 0.5)
-	UiKit.animate_in(right, 0.3, Vector2(80, 0), 0.5)
-	UiKit.animate_in(buttons, 0.7, Vector2(0, 60))
+	if won:
+		var confetti := Confetti.new()
+		confetti.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		UiKit.full_rect(confetti)
+		add_child(confetti)
+
+	UiKit.animate_in(podium, 0.2, Vector2(0, 60), 0.5)
+	UiKit.animate_in(tab_row, 0.3, Vector2(80, 0), 0.45)
+	UiKit.animate_in(card, 0.35, Vector2(80, 0), 0.5)
+	UiKit.animate_in(buttons, 0.8, Vector2(0, 60))
 	if rewards != null:
 		UiKit.animate_in(rewards, 1.1, Vector2(0, 50), 0.45)
 
@@ -118,6 +133,154 @@ func _ready() -> void:
 	Sound.play("victory" if won else "defeat")
 	if won:
 		Haptics.pulse(120, 0.8)
+
+
+## The headline on a slanted ribbon that slams in, with the placement below.
+func _banner(headline: String, col: Color, won: bool) -> Control:
+	var holder := VBoxContainer.new()
+	holder.alignment = BoxContainer.ALIGNMENT_CENTER
+	holder.add_theme_constant_override("separation", 0)
+	var ribbon := PanelContainer.new()
+	ribbon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	var sb: StyleBoxFlat = UiKit.box(Color(col.darkened(0.6), 0.95), 10, col.lightened(0.2), 4)
+	sb.skew = Vector2(0.22, 0.0)
+	sb.content_margin_left = 90
+	sb.content_margin_right = 90
+	sb.content_margin_top = 0
+	sb.content_margin_bottom = 4
+	sb.shadow_color = Color(col, 0.45 if won else 0.2)
+	sb.shadow_size = 28
+	ribbon.add_theme_stylebox_override("panel", sb)
+	var title := UiKit.label(headline, 96, col.lightened(0.3) if won else col.lightened(0.15), 18)
+	title.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	ribbon.add_child(title)
+	holder.add_child(ribbon)
+	var sub_text: String = "PLACED #%d OF %d  •  %s" % [maxi(player.placement, 1), world.bodies.size(), _format_time(world.match_time)]
+	if world.time_limit > 0.0 and world.time_left() <= 0.0:
+		sub_text = "TIME UP: MOST FLOOR WINS  •  " + sub_text
+	var sub := UiKit.label(sub_text, 26, UiKit.TEXT_DIM, 4)
+	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	holder.add_child(sub)
+	ribbon.ready.connect(func() -> void:
+		ribbon.pivot_offset = ribbon.size / 2.0
+		ribbon.scale = Vector2(2.2, 2.2)
+		ribbon.modulate.a = 0.0
+		var tw: Tween = ribbon.create_tween().set_parallel(true)
+		tw.tween_property(ribbon, "scale", Vector2.ONE, 0.5).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tw.tween_property(ribbon, "modulate:a", 1.0, 0.2), CONNECT_DEFERRED)
+	UiKit.animate_in(sub, 0.3)
+	return holder
+
+
+## Most valuable player: damage, plus 30 a knockout, plus floor in Capture.
+func _pick_mvp() -> SimBody:
+	var best: SimBody = null
+	var best_score: float = -1.0
+	for b: SimBody in world.bodies:
+		var score: float = _mvp_score(b)
+		if score > best_score:
+			best_score = score
+			best = b
+	return best
+
+
+func _mvp_score(b: SimBody) -> float:
+	var score: float = b.damage_dealt + 30.0 * b.eliminations
+	if world.paint != null:
+		score += world.coverage(b) * 300.0
+	return score
+
+
+## SUMMARY tab: your fighter and placement, your numbers as big tiles, the MVP
+## and the match awards.
+func _summary(ranked: Array[SimBody]) -> Control:
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 22)
+	box.alignment = BoxContainer.ALIGNMENT_CENTER
+	var accent: Color = CharacterRoster.accent(player.character_id)
+
+	var you := HBoxContainer.new()
+	you.add_theme_constant_override("separation", 18)
+	var medal := Medal.new()
+	medal.place = maxi(player.placement, 1)
+	medal.custom_minimum_size = Vector2(110, 110)
+	medal.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	you.add_child(medal)
+	var portrait: TextureRect = GameArt.rect(GameArt.portrait(player.character_id), Vector2(120, 120))
+	you.add_child(portrait)
+	var who := VBoxContainer.new()
+	who.alignment = BoxContainer.ALIGNMENT_CENTER
+	who.add_theme_constant_override("separation", -4)
+	who.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	who.add_child(UiKit.label("YOUR MATCH", 20, UiKit.TEXT_DIM))
+	who.add_child(UiKit.label(CharacterRoster.display_name(player.character_id), 46, accent.lightened(0.3), 8))
+	you.add_child(who)
+	if _mvp == player:
+		you.add_child(_mvp_tag())
+	box.add_child(you)
+
+	var tiles := HBoxContainer.new()
+	tiles.add_theme_constant_override("separation", 12)
+	var stats: Array = [
+		["DAMAGE", float(player.damage_dealt), "%d"],
+		["HITS", float(player.hits_landed), "%d"],
+		["KOs", float(player.eliminations), "%d"],
+		["BIGGEST HIT", float(player.biggest_hit), "%d"],
+	]
+	if world.paint != null:
+		stats.append(["FLOOR", world.coverage(player) * 100.0, "%.0f%%"])
+	var i: int = 0
+	for st: Array in stats:
+		var tile := PanelContainer.new()
+		tile.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var tb: StyleBoxFlat = UiKit.box(Color(accent.darkened(0.75), 0.9), 16, Color(accent, 0.6), 2)
+		tb.content_margin_top = 18
+		tb.content_margin_bottom = 16
+		tile.add_theme_stylebox_override("panel", tb)
+		var v := VBoxContainer.new()
+		v.add_theme_constant_override("separation", -2)
+		var n: Label = _count_label(st[1], Color.WHITE, 0.6 + i * 0.12, 60, st[2])
+		n.add_theme_constant_override("outline_size", 6)
+		n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		v.add_child(n)
+		var k := UiKit.label(st[0], 17, accent.lightened(0.4))
+		k.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		v.add_child(k)
+		tile.add_child(v)
+		tiles.add_child(tile)
+		UiKit.animate_in(tile, 0.5 + i * 0.1, Vector2(0, 30), 0.35)
+		i += 1
+	box.add_child(tiles)
+
+	if _mvp != null and _mvp != player:
+		var mvp_row := HBoxContainer.new()
+		mvp_row.alignment = BoxContainer.ALIGNMENT_CENTER
+		mvp_row.add_theme_constant_override("separation", 14)
+		mvp_row.add_child(_mvp_tag())
+		mvp_row.add_child(GameArt.rect(GameArt.portrait(_mvp.character_id), Vector2(56, 56)))
+		mvp_row.add_child(UiKit.label(_mvp.display_name, 30, CharacterRoster.accent(_mvp.character_id).lightened(0.3), 6))
+		mvp_row.add_child(UiKit.label("%d DMG  •  %d KOs" % [_mvp.damage_dealt, _mvp.eliminations], 22, UiKit.TEXT_DIM))
+		box.add_child(mvp_row)
+	box.add_child(_awards())
+	return box
+
+
+func _mvp_tag() -> Control:
+	var tag := UiKit.label("MVP", 30, Color("2a1300"), 0)
+	tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	tag.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	var sb: StyleBoxFlat = UiKit.box(UiKit.ACCENT, 10, Color.WHITE, 3)
+	sb.skew = Vector2(0.2, 0)
+	sb.content_margin_left = 22
+	sb.content_margin_right = 22
+	sb.content_margin_top = 4
+	sb.content_margin_bottom = 4
+	sb.shadow_color = Color(UiKit.ACCENT, 0.6)
+	sb.shadow_size = 14
+	tag.add_theme_stylebox_override("normal", sb)
+	tag.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	return tag
 
 
 func _process(delta: float) -> void:
@@ -136,7 +299,7 @@ func _standings(ranked: Array[SimBody]) -> Control:
 		headers.append("FLOOR")
 	var grid := GridContainer.new()
 	grid.columns = headers.size()
-	grid.add_theme_constant_override("h_separation", 34)
+	grid.add_theme_constant_override("h_separation", 26)
 	var big: bool = ranked.size() <= 6
 	grid.add_theme_constant_override("v_separation", 12 if big else 4)
 	for h: String in headers:
@@ -146,13 +309,13 @@ func _standings(ranked: Array[SimBody]) -> Control:
 		var mine: bool = b == player
 		var col: Color = UiKit.ACCENT if mine else UiKit.TEXT
 		var cells: Array[Control] = []
-		var fs: int = 34 if big else 29
+		var fs: int = 30 if big else 25
 		var place := UiKit.label(str(b.placement) if b.placement > 0 else "-", fs, col)
 		cells.append(place)
 		var who := HBoxContainer.new()
 		who.add_theme_constant_override("separation", 10)
 		var icon := TextureRect.new()
-		icon.texture = CharacterRoster.texture(b.character_id)
+		icon.texture = GameArt.portrait(b.character_id)
 		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		icon.custom_minimum_size = Vector2(fs + 20, fs + 20)
 		who.add_child(icon)
@@ -234,7 +397,7 @@ func _award_chip(title: String, b: SimBody, value: String) -> Control:
 	h.add_theme_constant_override("separation", 12)
 	chip.add_child(h)
 	var icon := TextureRect.new()
-	icon.texture = CharacterRoster.texture(b.character_id)
+	icon.texture = GameArt.portrait(b.character_id)
 	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	icon.custom_minimum_size = Vector2(64, 64)
 	icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -269,10 +432,15 @@ class Rays extends Control:
 			draw_polygon(pts, cols)
 
 
-## Top three on stepped blocks: 2nd, 1st, 3rd. Blocks rise in, tokens drop on top.
+## Top three on stepped, lit blocks: 2nd, 1st, 3rd (D-036). Spotlights sweep
+## down, blocks rise, the fighters' full-body art drops on with a bounce. Each
+## block carries a medal (trophy for the winner) and the name; YOU and MVP tags
+## float over the heads.
 class Podium extends Control:
+	const MEDALS: Array[Color] = [Color("ffcf40"), Color("cfd8e3"), Color("e08a4a")]
 	var ranked: Array[SimBody] = []
 	var player: SimBody
+	var mvp: SimBody
 	var _t: float = 0.0
 
 	func _process(delta: float) -> void:
@@ -282,40 +450,151 @@ class Podium extends Control:
 	func _draw() -> void:
 		var font: Font = UiKit.font()
 		var slots: Array[int] = [1, 0, 2]  # index into ranked, left to right
-		var heights: Array[float] = [0.36, 0.5, 0.26]
+		var heights: Array[float] = [0.25, 0.34, 0.18]
 		var w: float = size.x / 3.0
-		var base_y: float = size.y - 10.0
+		var base_y: float = size.y - 4.0
 		for s: int in 3:
 			var idx: int = slots[s]
 			if idx >= ranked.size():
 				continue
 			var b: SimBody = ranked[idx]
 			var accent: Color = CharacterRoster.accent(b.character_id)
+			var cx: float = s * w + w / 2.0
+			# Spotlight from above
+			var light_k: float = clampf((_t - 0.1 - s * 0.1) / 0.5, 0.0, 1.0)
+			var light_a: float = (0.22 if idx == 0 else 0.13) * light_k * (0.85 + 0.15 * sin(_t * 2.0 + s))
+			var top_w: float = w * 0.12
+			var bot_w: float = w * 0.55
+			draw_polygon(PackedVector2Array([Vector2(cx - top_w, 0), Vector2(cx + top_w, 0), Vector2(cx + bot_w, base_y), Vector2(cx - bot_w, base_y)]),
+				PackedColorArray([Color(accent.lightened(0.5), light_a), Color(accent.lightened(0.5), light_a), Color(accent, 0.0), Color(accent, 0.0)]))
+
+			# Block rises
 			var k: float = clampf((_t - 0.35 - s * 0.12) / 0.45, 0.0, 1.0)
 			k = 1.0 - pow(1.0 - k, 3.0)
 			var h: float = size.y * heights[s] * k
-			var x: float = s * w + 8.0
-			var block := Rect2(x, base_y - h, w - 16.0, h)
-			draw_rect(block, Color(accent.darkened(0.55), 0.95))
-			draw_rect(Rect2(block.position, Vector2(block.size.x, 10.0)), accent)
-			var place_txt: String = str(idx + 1)
-			if h > 90.0:
-				draw_string(font, Vector2(x, base_y - h + 96.0), place_txt, HORIZONTAL_ALIGNMENT_CENTER, w - 16.0, 84, Color(1, 1, 1, 0.85))
-			# Token drops onto its block
+			var bx: float = s * w + 14.0
+			var block := Rect2(bx, base_y - h, w - 28.0, h)
+			draw_rect(block, Color(accent.darkened(0.62), 0.97))
+			draw_rect(Rect2(block.position, Vector2(block.size.x, 12.0)), accent.lightened(0.15))
+			draw_rect(Rect2(block.position + Vector2(0, 12), Vector2(block.size.x, 6.0)), Color(0, 0, 0, 0.3))
+			draw_rect(Rect2(block.position.x, block.position.y, 6.0, h), Color(1, 1, 1, 0.08))
+			draw_rect(Rect2(block.end.x - 6.0, block.position.y, 6.0, h), Color(0, 0, 0, 0.25))
+			if h > 120.0:
+				# Medal (trophy for the winner) and the name on the block's face
+				var face_y: float = base_y - h + 30.0
+				var trophy: Texture2D = GameArt.ui("trophy")
+				if idx == 0 and trophy != null:
+					var ts: float = minf(w * 0.42, h * 0.48) * (1.0 + 0.03 * sin(_t * 2.5))
+					draw_texture_rect(trophy, Rect2(cx - ts / 2.0, face_y, ts, ts), false)
+					face_y += ts + 8.0
+				else:
+					var mr: float = minf(w * 0.13, h * 0.22)
+					var mc := Vector2(cx, face_y + mr)
+					draw_circle(mc + Vector2(0, 4), mr, Color(0, 0, 0, 0.4))
+					draw_circle(mc, mr, MEDALS[idx])
+					draw_circle(mc, mr * 0.78, MEDALS[idx].darkened(0.2))
+					var num: String = str(idx + 1)
+					var fs: int = int(mr * 1.3)
+					draw_string(font, Vector2(cx - mr, mc.y + fs * 0.36), num, HORIZONTAL_ALIGNMENT_CENTER, mr * 2.0, fs, Color.WHITE)
+					face_y += mr * 2.0 + 10.0
+				var label: String = "YOU" if b == player else b.display_name
+				var lfs: int = 30 if label.length() <= 8 else 24
+				if face_y + lfs < base_y - 4.0:
+					draw_string_outline(font, Vector2(bx, face_y + lfs), label, HORIZONTAL_ALIGNMENT_CENTER, block.size.x, lfs, 8, Color(0, 0, 0, 0.9))
+					draw_string(font, Vector2(bx, face_y + lfs), label, HORIZONTAL_ALIGNMENT_CENTER, block.size.x, lfs,
+						UiKit.ACCENT if b == player else accent.lightened(0.35))
+
+			# The fighter drops onto the block
 			var tk: float = clampf((_t - 0.7 - s * 0.12) / 0.35, 0.0, 1.0)
 			if tk <= 0.0:
 				continue
 			var bounce: float = absf(sin(tk * PI * 1.5)) * (1.0 - tk) * 60.0
-			var r: float = minf(w * 0.36, 96.0) * (1.1 if idx == 0 else 1.0)
-			var c := Vector2(x + (w - 16.0) / 2.0, base_y - h - r - 46.0 - bounce + sin(_t * 2.0 + s) * 4.0)
-			if idx == 0:
-				draw_circle(c, r + 16.0 + sin(_t * 3.0) * 4.0, Color(accent, 0.3))
-			draw_circle(c + Vector2(6, 12), r, Color(0, 0, 0, 0.35))
-			draw_texture_rect(CharacterRoster.texture(b.character_id), Rect2(c - Vector2(r, r), Vector2(r, r) * 2.0), false)
-			var label: String = "YOU" if b == player else b.display_name
-			draw_string_outline(font, Vector2(x, c.y + r + 38.0), label, HORIZONTAL_ALIGNMENT_CENTER, w - 16.0, 30, 8, Color(0, 0, 0, 0.9))
-			draw_string(font, Vector2(x, c.y + r + 38.0), label, HORIZONTAL_ALIGNMENT_CENTER, w - 16.0, 30,
-				UiKit.ACCENT if b == player else accent.lightened(0.3))
+			var pose: Texture2D = GameArt.pose(b.character_id)
+			var ph: float = size.y * (0.56 if idx == 0 else 0.48)
+			var pw: float = ph * pose.get_width() / pose.get_height()
+			if pw > w * 1.05:
+				pw = w * 1.05
+				ph = pw * pose.get_height() / pose.get_width()
+			var feet := Vector2(cx, base_y - h + 10.0 - bounce)
+			draw_set_transform(Vector2(feet.x, feet.y - 2.0), 0.0, Vector2(1.0, 0.25))
+			draw_circle(Vector2.ZERO, pw * 0.42, Color(0, 0, 0, 0.5))
+			draw_set_transform(Vector2.ZERO)
+			var breathe: float = 1.0 + 0.012 * sin(_t * 2.3 + s)
+			draw_texture_rect(pose, Rect2(feet.x - pw / 2.0, feet.y - ph * breathe, pw, ph * breathe), false)
+
+			# Tags over the head
+			var tag_y: float = feet.y - ph - 10.0
+			if b == mvp:
+				_tag(font, Vector2(cx, tag_y), "MVP", UiKit.ACCENT, Color("2a1300"))
+				tag_y -= 50.0
+			if b == player:
+				_tag(font, Vector2(cx, tag_y), "YOU", UiKit.ACCENT_2, UiKit.BG)
+
+	func _tag(font: Font, at: Vector2, text: String, fill: Color, ink: Color) -> void:
+		var fs: int = 28
+		var tw: float = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + 36.0
+		var r := Rect2(at.x - tw / 2.0, at.y - 40.0, tw, 40.0)
+		var skew: float = 8.0
+		var pts := PackedVector2Array([r.position + Vector2(skew, 0), Vector2(r.end.x + skew, r.position.y),
+			r.end - Vector2(skew, 0), Vector2(r.position.x - skew, r.end.y)])
+		draw_colored_polygon(pts, fill)
+		draw_polyline(pts + PackedVector2Array([pts[0]]), Color.WHITE, 3.0, true)
+		draw_string(font, Vector2(r.position.x, r.end.y - 9.0), text, HORIZONTAL_ALIGNMENT_CENTER, r.size.x, fs, ink)
+
+
+## Round medal with your placement (gold, silver, bronze, then steel).
+class Medal extends Control:
+	var place: int = 1
+
+	func _draw() -> void:
+		var c: Vector2 = size / 2.0
+		var r: float = minf(size.x, size.y) / 2.0 - 2.0
+		var col: Color = Podium.MEDALS[place - 1] if place <= 3 else Color("7f8ea3")
+		draw_circle(c + Vector2(0, 4), r, Color(0, 0, 0, 0.4))
+		draw_circle(c, r, col)
+		draw_circle(c, r * 0.8, col.darkened(0.22))
+		var font: Font = UiKit.font()
+		var text: String = "#%d" % place
+		var fs: int = int(r * 0.95)
+		draw_string(font, Vector2(c.x - r, c.y + fs * 0.36), text, HORIZONTAL_ALIGNMENT_CENTER, r * 2.0, fs, Color.WHITE)
+
+
+## Confetti in the medal colours that rains down after a win.
+class Confetti extends Control:
+	const COUNT: int = 140
+	var _bits: Array[Dictionary] = []
+	var _t: float = 0.0
+
+	func _ready() -> void:
+		var rng := RandomNumberGenerator.new()
+		rng.randomize()
+		var cols: Array[Color] = [UiKit.ACCENT, UiKit.ACCENT_2, UiKit.GOOD, Color("ff5ad1"), Color.WHITE]
+		for i: int in COUNT:
+			_bits.append({"x": rng.randf(), "delay": rng.randf_range(0.2, 2.6), "speed": rng.randf_range(260.0, 520.0),
+				"sway": rng.randf_range(20.0, 70.0), "spin": rng.randf_range(-8.0, 8.0), "col": cols[i % cols.size()],
+				"w": rng.randf_range(10.0, 18.0), "phase": rng.randf() * TAU})
+
+	func _process(delta: float) -> void:
+		_t += delta
+		if _t > 7.0:
+			queue_free()
+			return
+		queue_redraw()
+
+	func _draw() -> void:
+		for bit: Dictionary in _bits:
+			var t: float = _t - float(bit["delay"])
+			if t <= 0.0:
+				continue
+			var y: float = -30.0 + t * float(bit["speed"])
+			if y > size.y + 30.0:
+				continue
+			var x: float = float(bit["x"]) * size.x + sin(t * 3.0 + float(bit["phase"])) * float(bit["sway"])
+			var w: float = float(bit["w"])
+			var flip: float = absf(cos(t * float(bit["spin"])))
+			draw_set_transform(Vector2(x, y), t * float(bit["spin"]) * 0.5, Vector2(1.0, maxf(0.15, flip)))
+			draw_rect(Rect2(-w / 2.0, -w * 0.3, w, w * 0.6), bit["col"])
+		draw_set_transform(Vector2.ZERO)
 
 
 ## Coins, XP and anything unlocked by this match (docs/ECONOMY.md, Phase A).

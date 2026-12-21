@@ -16,6 +16,7 @@ var _was_ready: bool = false
 func _ready() -> void:
 	_font = UiKit.font()
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 
 
 func _process(delta: float) -> void:
@@ -52,12 +53,16 @@ func _draw() -> void:
 	var usable: bool = world.can_use_ability(body)
 	var ready: bool = body.ability_ready() and not body.armed
 	draw_circle(c, r + 8.0, Color(0, 0, 0, 0.55))
-	draw_circle(c, r, Color(accent.darkened(0.55), 0.7))
-	# Token inside, dimmed while charging
-	var tex: Texture2D = CharacterRoster.texture(body.character_id)
-	var icon: float = r * 1.35
-	var tint: Color = Color(1, 1, 1, 0.95) if ready else Color(0.45, 0.45, 0.5, 0.7)
+	# Conor's painted ability icon fills the button, dimmed while charging
+	var tex: Texture2D = GameArt.ability_icon(body.character_id)
+	var icon: float = r * 2.0
+	var tint: Color = Color(1, 1, 1, 1) if ready else Color(0.42, 0.42, 0.48, 0.85)
 	draw_texture_rect(tex, Rect2(c - Vector2(icon, icon) / 2.0, Vector2(icon, icon)), false, tint)
+	if not ready:
+		# Charge fills up from the bottom over the dimmed icon
+		var fill_h: float = icon * charge
+		draw_texture_rect_region(tex, Rect2(c.x - icon / 2.0, c.y + icon / 2.0 - fill_h, icon, fill_h),
+			Rect2(0, tex.get_height() * (1.0 - charge), tex.get_width(), tex.get_height() * charge), Color(1, 1, 1, 0.9))
 	# Charge ring
 	draw_arc(c, r + 2.0, 0.0, TAU, 64, Color(1, 1, 1, 0.15), 10.0, true)
 	if charge > 0.0:

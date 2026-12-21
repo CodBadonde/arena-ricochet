@@ -84,6 +84,7 @@ func _ready() -> void:
 
 func _process(_delta: float) -> void:
 	_status.queue_redraw()
+	_keep_buttons_over_arena()
 	if _timer.visible:
 		var left: float = game.world.time_left()
 		var secs: int = ceili(left)
@@ -167,6 +168,18 @@ func _make_overlay(dim: float = 0.65) -> VBoxContainer:
 	box.add_theme_constant_override("separation", 20)
 	panel.add_child(box)
 	return box
+
+
+## On wide phones the arena art doesn't reach the screen edges (D-036): keep
+## the ability button, pause button and clock over the arena, not the strips.
+func _keep_buttons_over_arena() -> void:
+	var art: Rect2 = game.arena_screen_rect()
+	var vp: Vector2 = _root.size
+	var left: float = maxf(0.0, art.position.x)
+	var right: float = maxf(0.0, vp.x - art.end.x)
+	UiKit.place(_ability, Vector2(0.0, 1.0), Vector2(36 + left, -262), Vector2(190, 226))
+	UiKit.place(_pause, Vector2(1.0, 0.0), Vector2(-124 - right, 14), Vector2(100, 100))
+	UiKit.place(_timer, Vector2(1.0, 0.0), Vector2(-194 - right, 130), Vector2(180, 110))
 
 
 func open_pause_menu() -> void:
