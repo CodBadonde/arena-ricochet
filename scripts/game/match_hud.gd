@@ -17,6 +17,7 @@ var _results_shown: bool = false
 var _player_out_shown: bool = false
 var _message_tween: Tween
 var _pause: Button
+var _ability: AbilityButton
 
 
 func _ready() -> void:
@@ -42,6 +43,13 @@ func _ready() -> void:
 	pause.pressed.connect(open_pause_menu)
 	_root.add_child(pause)
 
+	# Signature ability: bottom-left, opposite the pause button (D-022)
+	_ability = AbilityButton.new()
+	_ability.world = game.world
+	_ability.body = game.player
+	UiKit.place(_ability, Vector2(0.0, 1.0), Vector2(36, -262), Vector2(190, 226))
+	_root.add_child(_ability)
+
 	# Capture clock sits under the pause button, clear of the arena floor
 	_timer = UiKit.label("", 38, UiKit.TEXT, 10)
 	_timer.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -57,7 +65,7 @@ func _ready() -> void:
 	_center_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(_center_label)
 
-	_hint = UiKit.label("Touch anywhere for the joystick, pull back to aim, release to launch", 30, UiKit.TEXT, 10)
+	_hint = UiKit.label("Touch anywhere, pull back to aim, release to launch. Round button = your ability", 30, UiKit.TEXT, 10)
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	UiKit.place(_hint, Vector2(0.5, 1.0), Vector2(-700, -150), Vector2(1400, 50))
 	_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -69,7 +77,7 @@ func _ready() -> void:
 	_root.add_child(_feed)
 
 	_debug = UiKit.label("", 22, UiKit.TEXT, 6)
-	UiKit.place(_debug, Vector2(0.0, 1.0), Vector2(30, -260), Vector2(500, 120))
+	UiKit.place(_debug, Vector2(0.0, 1.0), Vector2(300, -260), Vector2(500, 120))
 	_debug.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(_debug)
 
@@ -86,6 +94,14 @@ func _process(_delta: float) -> void:
 		var p: SimBody = game.player
 		_debug.text = "FPS %d\nspeed %d  at rest %s\nalive %d" % [
 			Engine.get_frames_per_second(), roundi(p.velocity.length()), str(p.at_rest), game.world.alive_bodies().size()]
+
+
+func ability_hit(screen_pos: Vector2) -> bool:
+	return _ability != null and _ability.hit(screen_pos) and not is_overlay_open()
+
+
+func ability_pressed() -> void:
+	_ability.pressed()
 
 
 func set_countdown(value: int) -> void:
@@ -204,7 +220,8 @@ func _show_player_out() -> void:
 func show_results() -> void:
 	_results_shown = true
 	_clear_overlay()
-	for c: CanvasItem in [_status, _feed, _timer, _hint, _pause, _center_label]:
+	_ability.body = null
+	for c: CanvasItem in [_status, _feed, _timer, _hint, _pause, _center_label, _ability]:
 		c.hide()
 	var results := ResultsScreen.new(game.world, game.player)
 	results.choice_made.connect(func(target: String) -> void: game.exit_requested.emit(target))

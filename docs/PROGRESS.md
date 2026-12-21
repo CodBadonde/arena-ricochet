@@ -19,6 +19,30 @@ Template:
 
 ---
 
+## 2026-12-21: Character stats and signature abilities built
+**By:** Claude (Conor's main account) · **Milestone:** M1 / M4 · **PRs/Issues:** #38
+
+**Done**
+- All 18 characters now play differently: Power (damage dealt), Speed (launch speed), Weight (mass) and Toughness (health) from `docs/CHARACTERS.md`, applied in the simulation.
+- All 18 signature abilities, in a new `SimAbilities` (pure simulation, server-ready): armed launches (Stampede, Chain Lightning, Fire Trail, Deep Freeze, Singularity, Vanish, Body Slam, Riptide), mid-flight (Nitro, Blink), instant (Spike Shell, Acid Pool, Repair, Detonate, Buzzsaw, Shockwave, Spore Cloud) and Magnet's two-way Polarity.
+- Round ability button bottom-left with charge ring, READY/ARMED states; works with a second finger while aiming. Zones (fire, acid, cloud, well, current) and status effects (armed glow, spikes, saw teeth, frozen, stunned, repairing, invisible) are drawn.
+- Bots use abilities with simple per-character rules.
+- Character select shows the ability name, trigger and one-line description.
+- Physics Settings: switches for character stats and for abilities.
+- Tests: 108 headless checks pass (38 new). New balance preset `characters` (per-character duel and four-player win rates); 5 tuning rounds.
+
+**Decisions**
+- D-025 (supersedes D-022): built with Conor's approval and tuned numbers.
+
+**Next up**
+- Conor playtests. Watch Boom in 1v1, Tide in crowds, Champ overall.
+- Follow-up PR: Conor's 18 new characters (Fang to Shark) in the same system.
+
+**Blockers / questions for Conor**
+- None.
+
+---
+
 ## 2026-12-20: Economy Phase A playable (no real money)
 **By:** Claude (Conor's main account) · **Milestone:** M5 (early) · **PRs/Issues:** #36
 

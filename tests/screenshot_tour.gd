@@ -141,4 +141,35 @@ func _run() -> void:
 	await _wait(4.5)
 	await _shot("11_capture_results")
 	GameSettings.paint_mode = GameSettings.PAINT_OFF
+	# Signature abilities: ability button, zones and status effects
+	GameSettings.arena_id = "stone_ruins"
+	GameSettings.opponent_count = 7
+	GameSettings.player_character = "boom"
+	_main.start_match()
+	await _wait(4.0)
+	game = _main.current_screen()
+	for b: SimBody in game.world.bodies:
+		b.ability_wait = 0.0
+	var ab: SimAbilities = game.world.abilities
+	var pl: SimBody = game.player
+	ab._add_zone("acid", Vector2(560, 300), 130.0, 6.0, game.world.bodies[1])
+	ab._add_zone("cloud", Vector2(1380, 820), 170.0, 6.0, game.world.bodies[2])
+	ab._add_zone("well", Vector2(1450, 330), 340.0, 6.0, game.world.bodies[3])
+	for i: int in 12:
+		ab._add_zone("fire", Vector2(420 + i * 40, 780), 44.0, 6.0, game.world.bodies[4])
+		var cz: Dictionary = ab._add_zone("current", Vector2(1100 + i * 40, 560 - i * 10), 70.0, 6.0, game.world.bodies[5])
+		cz["dir"] = Vector2(1, -0.25).normalized()
+	game.world.bodies[6].shell_time = 3.0
+	game.world.bodies[7].freeze_time = 1.5
+	await _wait(0.6)
+	await _shot("18_abilities")
+	game.use_player_ability()
+	await _wait(0.15)
+	await _shot("19_boom_detonate")
+	_main.show_select()
+	await _wait(1.0)
+	select = _main.current_screen()
+	select._select("magnet", false)
+	await _wait(0.4)
+	await _shot("20_select_ability")
 	get_tree().quit()

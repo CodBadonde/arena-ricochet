@@ -11,6 +11,11 @@ signal wall_hit(body: SimBody, point: Vector2, normal: Vector2, speed: float, bu
 signal stopped(body: SimBody)
 signal eliminated(body: SimBody, by: SimBody)
 signal match_over(winner: SimBody)
+## A signature ability was triggered (armed, or went off straight away).
+signal ability_used(body: SimBody)
+## Something an ability did, for effects: kind is e.g. "chain", "freeze",
+## "slam", "boom", "quake", "repel", "attract", "blink", "nitro", "stampede".
+signal ability_effect(kind: String, source: SimBody, target: SimBody, point: Vector2)
 
 const SUBSTEPS: int = 4
 const CAST_STEP: float = 8.0
@@ -30,6 +35,9 @@ var time_limit: float = 0.0
 ## Seconds the match has been running (excludes the countdown).
 var match_time: float = 0.0
 
+## Signature abilities (D-022): live zones and per-character effects.
+var abilities: SimAbilities
+
 var _last_hitter: Dictionary = {}
 var _last_hit_bank: Dictionary = {}  # victim id -> was the last hit a bank shot
 
@@ -37,6 +45,7 @@ var _last_hit_bank: Dictionary = {}  # victim id -> was the last hit a bank shot
 func _init(p_layout: ArenaLayout, p_tuning: SimTuning) -> void:
 	layout = p_layout
 	tuning = p_tuning
+	abilities = SimAbilities.new(self)
 
 
 func add_body(character_id: String, is_bot: bool, display_name: String, spawn_index: int) -> SimBody:
@@ -47,10 +56,27 @@ func add_body(character_id: String, is_bot: bool, display_name: String, spawn_in
 	body.display_name = display_name
 	body.position = layout.spawns[spawn_index % layout.spawns.size()]
 	body.radius = tuning.token_radius
-	body.max_health = tuning.max_health
-	body.health = tuning.max_health
+	_apply_character(body)
 	bodies.append(body)
 	return body
+
+
+## Stats from the roster (1-5) turned into numbers by the tuning steps.
+func _apply_character(body: SimBody) -> void:
+	var cid: String = body.character_id
+	body.power_mult = tuning.stat_mult(tuning.power_steps, CharacterRoster.stat(cid, "power"))
+	body.launch_mult = tuning.stat_mult(tuning.speed_steps, CharacterRoster.stat(cid, "speed"))
+	body.mass = tuning.stat_mult(tuning.weight_steps, CharacterRoster.stat(cid, "weight"))
+	body.max_health = tuning.max_health * tuning.stat_mult(tuning.toughness_steps, CharacterRoster.stat(cid, "toughness"))
+	body.health = body.max_health
+	body.ability_cooldown = tuning.abilities.cooldown(cid)
+	body.ability_wait = body.ability_cooldown * (1.0 - tuning.abilities.start_charge)
+
+
+## Full-power launch speed for this body.
+func launch_speed(body: SimBody, power: float) -> float:
+	var speed: float = tuning.launch_speed_for_power(power) * body.launch_mult
+	return speed * abilities.launch_power_mult(body)
 
 
 ## Turns on floor painting. Call after adding bodies: each gets a starting splat.
@@ -84,7 +110,16 @@ func alive_bodies() -> Array[SimBody]:
 
 
 func can_launch(body: SimBody) -> bool:
-	return running and not finished and body != null and body.alive and body.at_rest
+	return running and not finished and body != null and body.alive and body.at_rest and not body.is_stunned()
+
+
+## Triggers the body's signature ability. Returns false if it is not allowed now.
+func use_ability(body_id: int) -> bool:
+	return abilities.use(get_body(body_id))
+
+
+func can_use_ability(body: SimBody) -> bool:
+	return abilities.can_use(body)
 
 
 ## The only way anything moves on purpose. Returns false if the launch is not allowed.
@@ -92,7 +127,7 @@ func launch(body_id: int, direction: Vector2, power: float) -> bool:
 	var body: SimBody = get_body(body_id)
 	if not can_launch(body) or direction.length_squared() < 0.0001:
 		return false
-	var speed: float = tuning.launch_speed_for_power(power)
+	var speed: float = launch_speed(body, power)
 	if speed < tuning.stop_speed * 2.0:
 		return false
 	body.velocity = direction.normalized() * speed
@@ -100,6 +135,7 @@ func launch(body_id: int, direction: Vector2, power: float) -> bool:
 	body.launches += 1
 	body.flight_bounces = 0
 	body.flight_kos = 0
+	abilities.on_launch(body)
 	launched.emit(body)
 	return true
 
@@ -109,6 +145,8 @@ func step(dt: float) -> void:
 	if running:
 		match_time += dt
 	var h: float = dt / SUBSTEPS
+	if running and not finished:
+		abilities.step(dt)
 	for _i: int in SUBSTEPS:
 		_integrate(h)
 		_collide_bodies()
@@ -131,9 +169,10 @@ func _integrate(h: float) -> void:
 		if speed <= 0.0:
 			continue
 		speed = minf(speed, tuning.max_speed)
-		var new_speed: float = tuning.apply_slowdown(speed, h, layout.floor_grip)
+		var new_speed: float = tuning.apply_slowdown(speed, h, layout.floor_grip * abilities.grip_mult(body))
 		body.velocity = body.velocity / speed * new_speed
 		body.position += body.velocity * h
+		abilities.on_moved(body)
 		if paint != null:
 			_paint_at(body)
 
@@ -156,6 +195,7 @@ func _update_rest() -> void:
 		elif speed <= tuning.stop_speed:
 			body.velocity = Vector2.ZERO
 			body.at_rest = true
+			abilities.on_stopped(body)
 			stopped.emit(body)
 
 
@@ -189,10 +229,22 @@ func _collide_bodies() -> void:
 				continue
 			var s_a: float = maxf(0.0, a.velocity.dot(n))
 			var s_b: float = maxf(0.0, -b.velocity.dot(n))
+			var damage_speed: float = approach
+			# Saw's Buzzsaw: glancing hits count as head-on
+			if a.buzz_time > 0.0 or b.buzz_time > 0.0:
+				damage_speed = maxf(approach, (a.velocity - b.velocity).length())
+				if a.buzz_time > 0.0:
+					s_a = maxf(s_a, a.velocity.length())
+				if b.buzz_time > 0.0:
+					s_b = maxf(s_b, b.velocity.length())
+			var va: Vector2 = a.velocity
+			var vb: Vector2 = b.velocity
 			var impulse: float = (1.0 + tuning.token_bounce) * approach / (1.0 / a.mass + 1.0 / b.mass)
 			a.velocity -= n * (impulse / a.mass)
 			b.velocity += n * (impulse / b.mass)
-			_apply_impact_damage(a, b, s_a, s_b, approach, a.position + n * a.radius)
+			_apply_impact_damage(a, b, s_a, s_b, damage_speed, a.position + n * a.radius)
+			abilities.on_contact(a, b, va, vb, n)
+			abilities.on_contact(b, a, vb, va, -n)
 
 
 func _collide_static(body: SimBody) -> void:
@@ -239,6 +291,7 @@ func _bounce_bounds(body: SimBody, n: Vector2, corrected: Vector2) -> void:
 func _on_static_hit(body: SimBody, point: Vector2, n: Vector2, speed: float, bumper: bool) -> void:
 	body.flight_bounces += 1
 	wall_hit.emit(body, point, n, speed, bumper)
+	abilities.on_static_hit(body, point)
 	if tuning.wall_damage > 0.0 and not finished:
 		var dmg: float = impact_damage(speed) * tuning.wall_damage * 0.5
 		if dmg > 0.0:
@@ -264,11 +317,19 @@ func _apply_impact_damage(a: SimBody, b: SimBody, s_a: float, s_b: float, approa
 		var frac_a: float = 0.5 if attack_total < 1.0 else s_a / attack_total
 		var adv: float = tuning.attacker_advantage
 		var total_mass: float = a.mass + b.mass
-		dmg_b = base * lerpf(0.5, frac_a, adv) * (2.0 * a.mass / total_mass)
-		dmg_a = base * lerpf(0.5, 1.0 - frac_a, adv) * (2.0 * b.mass / total_mass)
+		dmg_b = base * lerpf(0.5, frac_a, adv) * (2.0 * a.mass / total_mass) * a.power_mult * abilities.hit_bonus(a)
+		dmg_a = base * lerpf(0.5, 1.0 - frac_a, adv) * (2.0 * b.mass / total_mass) * b.power_mult * abilities.hit_bonus(b)
 		_deal(b, a, dmg_b)
 		_deal(a, b, dmg_a)
+		abilities.on_damage_exchanged(a, b, dmg_a, dmg_b, point)
 	impact.emit(a, b, point, approach, dmg_a, dmg_b)
+
+
+## Damage from an ability (not a collision). Counts toward stats and KOs.
+func deal_ability_damage(victim: SimBody, attacker: SimBody, amount: float) -> void:
+	if victim == null or attacker == null or not victim.alive or finished:
+		return
+	_deal(victim, attacker, amount)
 
 
 func _deal(victim: SimBody, attacker: SimBody, amount: float) -> void:
@@ -277,6 +338,7 @@ func _deal(victim: SimBody, attacker: SimBody, amount: float) -> void:
 	victim.health -= amount
 	victim.damage_taken += amount
 	attacker.damage_dealt += amount
+	abilities.on_damage(victim, attacker, amount)
 	attacker.biggest_hit = maxf(attacker.biggest_hit, amount)
 	var bank: bool = attacker.flight_bounces > 0 and not attacker.at_rest
 	if amount >= 1.0:

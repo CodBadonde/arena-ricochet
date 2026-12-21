@@ -105,6 +105,12 @@ func on_impact(normal: Vector2, strength: float, took_damage: bool) -> void:
 			_spin_dir = signf(tangent)
 
 
+func on_ability() -> void:
+	_launch_pop = 1.0
+	_flash = maxf(_flash, 0.7)
+	_flash_color = Color(accent.r * 2.5, accent.g * 2.5, accent.b * 2.5)
+
+
 func on_eliminated() -> void:
 	_death_t = 0.0
 	_trail.clear_points()
@@ -171,7 +177,16 @@ func _process(delta: float) -> void:
 	var ratio: float = body.health_ratio()
 	if ratio < 0.3:
 		mod = mod.lerp(Color(1.6, 0.6, 0.6), 0.35 + 0.35 * sin(_time * 9.0))
+	if body.freeze_time > 0.0:
+		mod = mod * Color(0.6, 0.9, 1.6)
+	elif body.burn_time > 0.0:
+		mod = mod.lerp(Color(1.8, 0.9, 0.4), 0.3 + 0.2 * sin(_time * 20.0))
 	_sprite.self_modulate = mod
+	# Shadow's Vanish: almost invisible to others, see-through to yourself
+	var target_alpha: float = 1.0
+	if body.is_hidden():
+		target_alpha = 0.4 if is_player else 0.1 + 0.05 * sin(_time * 12.0)
+	modulate.a = move_toward(modulate.a, target_alpha, delta * 6.0)
 
 	_update_health_display(delta)
 	_update_trail(speed)
@@ -239,6 +254,39 @@ func _draw() -> void:
 		var width: float = 6.0 if is_player else 3.0
 		var col := Color(accent, 0.55 + 0.4 * pulse) if is_player else Color(accent, 0.35)
 		draw_arc(Vector2.ZERO, r + 12.0 + pulse * 5.0, 0.0, TAU, 56, col, width, true)
+	_draw_status(r)
+
+
+## Ability states that other players need to read at a glance.
+func _draw_status(r: float) -> void:
+	if body.armed or (body.flight_effect and not body.at_rest):
+		var p: float = 0.5 + 0.5 * sin(_time * 12.0)
+		draw_arc(Vector2.ZERO, r + 7.0, 0.0, TAU, 56, Color(accent.lightened(0.4), 0.6 + 0.4 * p), 7.0, true)
+		draw_circle(Vector2.ZERO, r + 4.0, Color(accent, 0.12 + 0.1 * p))
+	if body.shell_time > 0.0:
+		for i: int in 12:
+			var a: float = TAU * i / 12.0
+			var d := Vector2.from_angle(a)
+			var s := d.orthogonal() * 9.0
+			draw_colored_polygon(PackedVector2Array([d * (r + 26.0), d * (r + 2.0) + s, d * (r + 2.0) - s]), Color(0.9, 0.9, 0.95))
+	if body.buzz_time > 0.0:
+		var spin: float = _time * 14.0
+		for i: int in 16:
+			var a2: float = spin + TAU * i / 16.0
+			var d2 := Vector2.from_angle(a2)
+			draw_colored_polygon(PackedVector2Array([d2 * (r + 2.0), d2.rotated(0.2) * (r + 18.0), d2.rotated(0.39) * (r + 2.0)]), Color(0.85, 0.85, 0.9))
+	if body.freeze_time > 0.0:
+		draw_arc(Vector2.ZERO, r + 5.0, 0.0, TAU, 6, Color(0.75, 0.95, 1.0, 0.9), 6.0, true)
+	if body.stun_time > 0.0:
+		for i: int in 3:
+			var a3: float = _time * 6.0 + TAU * i / 3.0
+			draw_circle(Vector2(cos(a3) * 30.0, -r - 52.0 + sin(a3) * 8.0), 7.0, Color(1.0, 0.95, 0.4))
+	if body.repair_left > 0.0:
+		var k: float = fmod(_time * 1.5, 1.0)
+		var c := Vector2(r * 0.6, -r * 0.4 - 40.0 * k)
+		var col := Color(UiKit.GOOD, 1.0 - k)
+		draw_line(c - Vector2(10, 0), c + Vector2(10, 0), col, 6.0)
+		draw_line(c - Vector2(0, 10), c + Vector2(0, 10), col, 6.0)
 
 
 func _draw_overlay() -> void:

@@ -61,6 +61,19 @@ extends Resource
 @export var preview_length: float = 0.45
 @export var bounce_preview: bool = true
 
+@export_group("Characters")
+## Use each character's own stats (docs/CHARACTERS.md). Off = everyone is a 3/3/3/3.
+@export var character_stats: bool = true
+## Signature abilities on or off.
+@export var abilities_enabled: bool = true
+## Multipliers for a stat of 1, 2, 3, 4 and 5.
+@export var power_steps: PackedFloat32Array = PackedFloat32Array([0.8, 0.9, 1.0, 1.1, 1.2])
+@export var speed_steps: PackedFloat32Array = PackedFloat32Array([0.85, 0.925, 1.0, 1.1, 1.2])
+@export var weight_steps: PackedFloat32Array = PackedFloat32Array([0.8, 0.9, 1.0, 1.1, 1.15])
+@export var toughness_steps: PackedFloat32Array = PackedFloat32Array([0.85, 0.925, 1.0, 1.075, 1.15])
+## Ability numbers. Not on the settings screen.
+@export var abilities: AbilityTuning = AbilityTuning.new()
+
 @export_group("Bots")
 ## 0 = easy, 1 = normal, 2 = hard.
 @export var bot_difficulty: int = 1
@@ -87,3 +100,10 @@ func apply_slowdown(speed: float, dt: float, grip: float = 1.0) -> float:
 
 func launch_speed_for_power(power: float) -> float:
 	return max_launch_speed * pow(clampf(power, 0.0, 1.0), power_curve)
+
+
+## Multiplier for a 1-5 stat from one of the *_steps arrays (3 = 1.0).
+func stat_mult(steps: PackedFloat32Array, value: int) -> float:
+	if not character_stats or steps.size() < 5:
+		return 1.0
+	return steps[clampi(value, 1, 5) - 1]

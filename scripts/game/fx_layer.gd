@@ -5,6 +5,7 @@ extends Node2D
 
 var _rings: Array[Dictionary] = []
 var _flashes: Array[Dictionary] = []
+var _bolts: Array[Dictionary] = []
 var _font: Font
 var _spark_tex: Texture2D
 var _shard_tex: Texture2D
@@ -24,6 +25,9 @@ func _process(delta: float) -> void:
 	for f: Dictionary in _flashes:
 		f["t"] += delta
 	_flashes = _flashes.filter(func(f: Dictionary) -> bool: return f["t"] < f["life"])
+	for b: Dictionary in _bolts:
+		b["t"] += delta
+	_bolts = _bolts.filter(func(b: Dictionary) -> bool: return b["t"] < b["life"])
 	queue_redraw()
 
 
@@ -34,6 +38,10 @@ func _draw() -> void:
 		var col: Color = ring["color"]
 		col.a *= 1.0 - k
 		draw_arc(ring["pos"], radius, 0.0, TAU, 64, col, ring["width"] * (1.0 - k * 0.7), true)
+	for b: Dictionary in _bolts:
+		var fade: float = 1.0 - b["t"] / b["life"]
+		draw_polyline(b["pts"], Color(b["color"], fade), 10.0 * fade + 2.0, true)
+		draw_polyline(b["pts"], Color(1, 1, 1, fade), 3.0, true)
 	# Impact flashes: a hot white core and a star of streaks that snap outwards
 	for f: Dictionary in _flashes:
 		var k: float = f["t"] / f["life"]
@@ -47,6 +55,18 @@ func _draw() -> void:
 			var inner: float = r * (0.8 + 1.2 * k)
 			var outer: float = inner + f["r"] * (1.6 - k) * (0.7 + 0.5 * float(i % 2))
 			draw_line(f["pos"] + dir * inner, f["pos"] + dir * outer, Color(f["color"], a), maxf(2.0, 9.0 * a), true)
+
+
+## Jagged electric arc between two points (Volt's chain, Magnet's pull).
+func lightning(from: Vector2, to: Vector2, color: Color = Color(1.0, 0.95, 0.45)) -> void:
+	var pts := PackedVector2Array()
+	var steps: int = 9
+	var side: Vector2 = (to - from).orthogonal().normalized()
+	for i: int in steps + 1:
+		var k: float = float(i) / steps
+		var jitter: float = 0.0 if i == 0 or i == steps else randf_range(-28.0, 28.0)
+		pts.append(from.lerp(to, k) + side * jitter)
+	_bolts.append({"pts": pts, "color": color, "life": 0.3, "t": 0.0})
 
 
 func sparks(pos: Vector2, color_a: Color, color_b: Color, strength: float) -> void:
