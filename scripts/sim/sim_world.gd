@@ -32,6 +32,8 @@ var winner: SimBody = null
 var paint: SimPaint = null
 ## Capture mode: seconds of play before the match ends on coverage. 0 = no limit.
 var time_limit: float = 0.0
+## Multiplies all damage (Capture lowers it so KOs only come late; D-033).
+var damage_mult: float = 1.0
 ## Seconds the match has been running (excludes the countdown).
 var match_time: float = 0.0
 
@@ -87,6 +89,14 @@ func enable_paint() -> void:
 	paint = SimPaint.new(layout, tuning.paint_cell_size)
 	for body: SimBody in bodies:
 		_paint_at(body)
+
+
+## Capture mode (D-033): paint on, a match clock, and much lower damage so a
+## pure knockout game only just finishes near the clock.
+func start_capture() -> void:
+	enable_paint()
+	time_limit = tuning.capture_time
+	damage_mult = tuning.capture_damage
 
 
 func coverage(body: SimBody) -> float:
@@ -304,7 +314,7 @@ func _on_static_hit(body: SimBody, point: Vector2, n: Vector2, speed: float, bum
 	wall_hit.emit(body, point, n, speed, bumper)
 	abilities.on_static_hit(body, point)
 	if tuning.wall_damage > 0.0 and not finished:
-		var dmg: float = impact_damage(speed) * tuning.wall_damage * 0.5
+		var dmg: float = impact_damage(speed) * tuning.wall_damage * 0.5 * damage_mult
 		if dmg > 0.0:
 			body.health -= dmg
 			body.damage_taken += dmg
@@ -344,7 +354,7 @@ func deal_ability_damage(victim: SimBody, attacker: SimBody, amount: float) -> v
 
 
 func _deal(victim: SimBody, attacker: SimBody, amount: float) -> void:
-	amount *= abilities.taken_mult(victim)
+	amount *= abilities.taken_mult(victim) * damage_mult
 	if amount <= 0.0:
 		return
 	victim.health -= amount

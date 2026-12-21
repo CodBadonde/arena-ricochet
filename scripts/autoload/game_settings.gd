@@ -53,7 +53,8 @@ var opponent_count: int = 3
 ## "stone_ruins", "ice_temple" or "random"
 var arena_id: String = "random"
 var show_debug: bool = false
-## Floor paint (D-012): PAINT_OFF, PAINT_ON (score only) or PAINT_CAPTURE (timed, coverage wins).
+## Floor paint (D-012): PAINT_OFF (Elimination) or PAINT_CAPTURE (timed, coverage wins, low damage;
+## D-033). PAINT_ON (paint as a bonus score) still works but is no longer offered.
 var paint_mode: int = PAINT_OFF
 
 # Sound and vibration (presentation only, not part of the simulation tuning)
@@ -133,6 +134,8 @@ func load_settings() -> void:
 	opponent_count = clampi(cfg.get_value("match", "opponent_count", opponent_count), 1, 7)
 	arena_id = cfg.get_value("match", "arena_id", arena_id)
 	paint_mode = clampi(cfg.get_value("match", "paint_mode", paint_mode), PAINT_OFF, PAINT_CAPTURE)
+	if paint_mode == PAINT_ON:
+		paint_mode = PAINT_OFF  # Paint Brawl was dropped from the menus (D-033)
 	music_volume = clampf(cfg.get_value("prefs", "music_volume", music_volume), 0.0, 1.0)
 	sfx_volume = clampf(cfg.get_value("prefs", "sfx_volume", sfx_volume), 0.0, 1.0)
 	vibration = cfg.get_value("prefs", "vibration", vibration)

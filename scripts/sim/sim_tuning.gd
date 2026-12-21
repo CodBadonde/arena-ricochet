@@ -52,6 +52,9 @@ extends Resource
 @export var paint_cell_size: float = 16.0
 ## Length of a capture-mode match in seconds.
 @export var capture_time: float = 45.0
+## Capture mode: all damage is multiplied by this, so knockouts are possible
+## but usually only near the end of the clock (D-033).
+@export var capture_damage: float = 0.4
 
 @export_group("Feel")
 ## Seconds of freeze per 10 damage on big hits.
