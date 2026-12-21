@@ -68,6 +68,8 @@ var groove_time: float = 0.0    # Disco Groove
 var scales_time: float = 0.0    # Draco Dragon Scales
 var gum_time: float = 0.0       # Candy Bubblegum
 var bulwark_time: float = 0.0   # Knight Bulwark
+## Toxic: seconds left leaking toxic waste puddles.
+var leak_time: float = 0.0
 var hot_time: float = 0.0       # Chilli Hot Feet
 var frenzy_time: float = 0.0    # Shark Frenzy
 ## Mass before Bulwark made it heavier.

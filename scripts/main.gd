@@ -1,6 +1,6 @@
 extends Node
 ## App entry point: switches between screens and hosts the settings overlay.
-## Screens: MainMenu → CharacterSelect → Match (→ results) → ...
+## Screens: MainMenu → MatchSetup (mode, fighter, arena) → Match (→ results) → ...
 
 var _screen: Node
 var _settings_layer: CanvasLayer
@@ -19,6 +19,8 @@ func _ready() -> void:
 	if "--tour" in OS.get_cmdline_user_args():
 		var tour: Node = load("res://tests/screenshot_tour.gd").new()
 		add_child(tour)
+	elif "--ability-tour" in OS.get_cmdline_user_args():
+		add_child(load("res://tests/ability_tour.gd").new())
 
 
 ## Swaps screens behind the diamond-wipe transition. `build` makes the new screen.
@@ -46,7 +48,7 @@ func show_menu() -> void:
 
 func _make_menu() -> Node:
 	var menu := MainMenu.new()
-	menu.start_pressed.connect(show_select)
+	menu.start_pressed.connect(show_setup)
 	menu.settings_pressed.connect(open_settings)
 	menu.progress_pressed.connect(show_progress)
 	menu.shop_pressed.connect(show_shop)
@@ -54,12 +56,18 @@ func _make_menu() -> Node:
 	return menu
 
 
-func show_select() -> void:
+## The three-step path into a match, opened at `step` (MatchSetup.Step).
+func show_setup(step: int = MatchSetup.Step.MODE) -> void:
 	_set_screen(func() -> Node:
-		var select := CharacterSelect.new()
-		select.start_requested.connect(start_match)
-		select.back_requested.connect(show_menu)
-		return select)
+		var setup := MatchSetup.new(step)
+		setup.start_requested.connect(start_match)
+		setup.back_requested.connect(show_menu)
+		return setup)
+
+
+## Straight to the fighter step (results screen CHARACTERS button).
+func show_select() -> void:
+	show_setup(MatchSetup.Step.FIGHTER)
 
 
 func show_progress() -> void:
@@ -126,7 +134,9 @@ func _handle_back() -> void:
 		close_settings()
 	elif _screen is Match:
 		(_screen as Match).handle_back()
-	elif _screen is CharacterSelect or _screen is ProgressScreen or _screen is ShopScreen:
+	elif _screen is MatchSetup:
+		(_screen as MatchSetup).go_back()
+	elif _screen is ProgressScreen or _screen is ShopScreen:
 		show_menu()
 	else:
 		get_tree().quit()

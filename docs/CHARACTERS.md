@@ -18,7 +18,7 @@ P = Power, S = Speed, W = Weight, T = Toughness (1 to 5). Every character has 12
 | <img src="../assets/characters/volt.png" width="48" alt="Volt"> | **Volt** | Striker | 3 | 4 | 2 | 3 | Chain Lightning (15 s) |
 | <img src="../assets/characters/blaze.png" width="48" alt="Blaze"> | **Blaze** | Zoner | 4 | 3 | 2 | 3 | Fire Trail (15 s) |
 | <img src="../assets/characters/frost.png" width="48" alt="Frost"> | **Frost** | Control | 2 | 3 | 3 | 4 | Deep Freeze (16 s) |
-| <img src="../assets/characters/toxic.png" width="48" alt="Toxic"> | **Toxic** | Attrition tank | 2 | 2 | 3 | 5 | Acid Pool (14 s) |
+| <img src="../assets/characters/toxic.png" width="48" alt="Toxic"> | **Toxic** | Attrition tank | 2 | 2 | 3 | 5 | Toxic Leak (14 s) |
 | <img src="../assets/characters/robo.png" width="48" alt="Robo"> | **Robo** | All-rounder | 3 | 3 | 3 | 3 | Repair (22 s) |
 | <img src="../assets/characters/gravity.png" width="48" alt="Gravity"> | **Gravity** | Control | 2 | 3 | 4 | 3 | Singularity (17 s) |
 | <img src="../assets/characters/boom.png" width="48" alt="Boom"> | **Boom** | Burst | 5 | 3 | 2 | 2 | Detonate (18 s) |
@@ -149,9 +149,9 @@ Power ●●○○○ · Speed ●●●○○ · Weight ●●●○○ · Toug
 
 Power ●●○○○ · Speed ●●○○○ · Weight ●●●○○ · Toughness ●●●●●
 
-**Acid Pool** (Instant, 14 s cooldown): Drop a pool of acid where you are for 5 s. Enemies inside take 3.5 damage per second and are slowed hard.
+**Toxic Leak** (Instant, 14 s cooldown): Drop a pool of acid where you are for 5 s, then leak toxic waste for 4 s: every launch leaves a trail of puddles (2.5 s each). Enemies in the pool take 3.5 damage per second, in a puddle 1.5 per second (puddles don't stack), and both slow them hard.
 
-- **Play it:** Drop it when you stop, so anyone who rams you lands in it.
+- **Play it:** Drop it, then launch through the crowd so your waste trail cuts them off.
 - **Beat it:** Hit him from a distance with enough speed to pass through.
 
 ### Robo: All-rounder

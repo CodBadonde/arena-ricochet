@@ -43,14 +43,54 @@ func _drag(pos: Vector2) -> void:
 	Input.parse_input_event(e)
 
 
+## Swipes the roster upwards starting on a tile (as a finger would) and checks
+## that it scrolled without picking the tile.
+func _swipe_roster(select: CharacterSelect) -> void:
+	Input.emulate_touch_from_mouse = true
+	var picked: String = select._picked
+	var tile: Button = select._tiles["dash"]
+	var start: Vector2 = tile.get_global_rect().get_center() + Vector2(0, 200)
+	var e := InputEventMouseButton.new()
+	e.button_index = MOUSE_BUTTON_LEFT
+	e.pressed = true
+	e.position = start
+	e.global_position = start
+	Input.parse_input_event(e)
+	for i: int in 12:
+		var m := InputEventMouseMotion.new()
+		m.button_mask = MOUSE_BUTTON_MASK_LEFT
+		m.position = start - Vector2(0, 30 * (i + 1))
+		m.global_position = m.position
+		m.relative = Vector2(0, -30)
+		Input.parse_input_event(m)
+		await _wait(0.03)
+	var up := InputEventMouseButton.new()
+	up.button_index = MOUSE_BUTTON_LEFT
+	up.pressed = false
+	up.position = start - Vector2(0, 360)
+	up.global_position = up.position
+	Input.parse_input_event(up)
+	await _wait(0.6)
+	print("roster swipe: scroll=", select._grid_scroll.scroll_vertical, " picked same=", select._picked == picked)
+
+
 func _run() -> void:
 	await _wait(3.0)
 	await _shot("01_menu")
-	_main.show_select()
+	_main.show_setup()
 	await _wait(0.22)
 	await _shot("01b_transition")
 	await _wait(1.0)
+	await _shot("02a_setup_mode")
+	var setup: MatchSetup = _main.current_screen()
+	setup.show_step(MatchSetup.Step.FIGHTER)
+	await _wait(1.0)
 	await _shot("02_character_select")
+	await _swipe_roster(setup.fighter)
+	await _shot("02b_select_scrolled")
+	setup.show_step(MatchSetup.Step.ARENA)
+	await _wait(1.0)
+	await _shot("02c_setup_arena")
 	_main.open_settings()
 	await _wait(0.5)
 	await _shot("03_settings")
@@ -113,7 +153,7 @@ func _run() -> void:
 		await _shot("15_shop_tab%d" % tab)
 	_main.show_select()
 	await _wait(1.0)
-	var select: CharacterSelect = _main.current_screen()
+	var select: CharacterSelect = (_main.current_screen() as MatchSetup).fighter
 	select._select("volt", false)
 	await _wait(0.4)
 	await _shot("16_select_locked")
@@ -130,7 +170,7 @@ func _run() -> void:
 	GameSettings.paint_mode = GameSettings.PAINT_CAPTURE
 	GameSettings.arena_id = "ice_temple"
 	GameSettings.opponent_count = 7
-	_main.show_select()
+	_main.show_setup()
 	await _wait(0.8)
 	await _shot("09_select_capture")
 	_main.start_match()
@@ -174,7 +214,7 @@ func _run() -> void:
 	await _shot("19_boom_detonate")
 	_main.show_select()
 	await _wait(1.0)
-	select = _main.current_screen()
+	select = (_main.current_screen() as MatchSetup).fighter
 	select._select("magnet", false)
 	await _wait(0.4)
 	await _shot("20_select_ability")

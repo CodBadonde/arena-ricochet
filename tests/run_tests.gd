@@ -17,6 +17,7 @@ func _initialize() -> void:
 		_test_paint_mask(layout)
 		_test_spawns_clear(layout)
 	_test_arena_ids_round_trip()
+	_test_arena_traits()
 	_test_paint_trail_and_steal()
 	_test_capture_match_ends_on_time()
 	_test_mutual_ko_has_winner()
@@ -171,6 +172,14 @@ func _test_arena_ids_round_trip() -> void:
 		var layout: ArenaLayout = ArenaLayout.by_id(String(a["id"]))
 		ok = ok and layout.id == a["id"] and layout.display_name == a["name"] and ResourceLoader.exists(layout.background_path)
 	_check(ok and ArenaLayout.ARENAS.size() == 5, "all 5 arenas load by id with their art")
+
+
+## The arena step of the match setup describes what makes each arena different.
+func _test_arena_traits() -> void:
+	_check(ArenaLayout.by_id("ice_temple").trait_text().contains("Slippery")
+		and ArenaLayout.by_id("lava_forge").trait_text().contains("bouncy")
+		and ArenaLayout.by_id("desert_temple").trait_text().contains("Grippy")
+		and ArenaLayout.by_id("stone_ruins").trait_text() == "Classic bounce", "arena cards name each arena's twist")
 
 
 func _test_paint_trail_and_steal() -> void:
@@ -543,6 +552,22 @@ func _test_abilities_area_effects() -> void:
 	w.use_ability(0)
 	_run(w, 2.0)
 	_check(w.bodies[1].damage_taken > 5.0 and w.bodies[0].damage_taken < 0.1, "Acid Pool hurts enemies, not Toxic")
+	# Toxic leaks waste puddles as it moves, and they hurt whoever touches them
+	w = _cast(["toxic", "robo"], [Vector2(400, 550), Vector2(1300, 550)])
+	w.use_ability(0)
+	w.launch(0, Vector2.RIGHT, 0.8)
+	_run(w, 1.5)
+	var leaks: Array = w.abilities.zones.filter(func(z: Dictionary) -> bool: return z["kind"] == "leak")
+	_check(leaks.size() >= 4, "Toxic Leak drops waste puddles along its path (%d)" % leaks.size())
+	w.abilities.zones = w.abilities.zones.filter(func(z: Dictionary) -> bool: return z["kind"] == "leak")
+	w.bodies[0].leak_time = 0.0
+	var victim: SimBody = w.bodies[1]
+	var before: float = victim.damage_taken
+	victim.position = leaks[leaks.size() - 1]["pos"]
+	victim.velocity = Vector2.ZERO
+	_run(w, 0.5)
+	var leak_dmg: float = victim.damage_taken - before
+	_check(leak_dmg > 0.5 and leak_dmg < 3.0, "leak puddles hurt, without stacking (%.2f)" % leak_dmg)
 	# Spore cloud weakens launches
 	w = _cast(["spore", "robo"], [Vector2(300, 550), Vector2(400, 550)])
 	var normal: float = w.launch_speed(w.bodies[1], 1.0)

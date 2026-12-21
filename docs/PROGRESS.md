@@ -19,6 +19,60 @@ Template:
 
 ---
 
+## 2026-12-21: Every special as loud as the bull's; Toxic leaks waste
+**By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** #45 (PR #46, now includes PR #47's match setup)
+
+**Done**
+- Checked all 36 specials: each works in the simulation (146 headless checks pass, 3 new for Toxic).
+- Toxic's special is now **Toxic Leak**: the acid pool plus 5 s of leaking real acid puddles wherever it moves (they hurt and slow). Conor never noticed the old pool.
+- Every character has its own big signature shape while its special is live, not just the bull: jets, armour plates, lightning arcs, flame crowns, ice spikes, drips, vortex, orbiting icons, floor cracks, target reticle. One-shot specials glow for 1.5 s.
+
+**Decisions**
+- D-030: Toxic Leak, and a signature look per character.
+
+**Next up**
+- Conor plays the full build. Art from Conor that would help most is listed in the thread (ability icons first).
+
+**Blockers / questions for Conor**
+- None.
+
+---
+
+## 2026-12-21: Match setup screens, roster scrolling, arena fit
+**By:** Claude (Conor's main account) · **Milestone:** M1 · **PRs/Issues:** #44, PR #47 (stacked on #46)
+
+**Done**
+- PLAY now opens three steps: MODE (Elimination, Paint Brawl, Capture cards, plus opponents and AI skill), FIGHTER, ARENA (art cards with each arena's twist, plus Random). Each remembers your last pick.
+- Roster: swiping from a character now scrolls (a tap still picks), badges no longer cut off on the top row, chunky yellow scroll bar on the right, 4 rows visible.
+- Locked characters are greyed out (this never worked before: the dimming ran before the tile was registered) and keep a coloured badge with their level or Coin price.
+- Match camera shows the full floor and the wall edge at the top and bottom again; thin side strips on very wide phones are filled with the arena art.
+- Tests: 144 checks pass (1 new). Screenshot tour visits all three steps and checks a swipe that starts on a tile scrolls without picking it.
+
+**Decisions**
+- D-029: three-step match setup and the new camera fit.
+
+**Next up**
+- Conor tries the flow on the S25 and says if the fit or the steps need changing.
+## 2026-12-21: Abilities you can see, hear and feel
+**By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** #45 (stacked on #43)
+
+**Done**
+- New `AbilityFx` layer: every one of the 36 abilities now has a big name callout, a burst, a glowing aura with its own colours and particles while live, speed lines on armed launches, and finisher callouts when it lands.
+- Toxic leaks toxic waste (puddles behind it while its pool is down, and a splash when it drops). The bull's Stampede charges behind blazing horns and a bow wave, with a rumble the whole way and a huge TRAMPLED! hit.
+- 13 new sounds (power-up, bull roar, zap, freeze, fire, splat, explosion, warp, buzz, heal, magic, metal, wind). Your own ability: double vibration thump, freeze-frame and a colour flash.
+- Debug `--ability-tour` screenshots every ability. Tests: 143 checks pass (no sim numbers changed).
+
+**Decisions**
+- D-028: how abilities are shown.
+
+**Next up**
+- Conor plays with a few characters and says which effects are too much or too little.
+
+**Blockers / questions for Conor**
+- None.
+
+---
+
 ## 2026-12-21: 18 new characters (Fang to Shark)
 **By:** Claude (Conor's main account) · **Milestone:** M1 / M4 · **PRs/Issues:** #42 (stacked on #41)
 

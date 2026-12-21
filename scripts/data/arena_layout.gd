@@ -31,6 +31,20 @@ const ARENAS: Array[Dictionary] = [
 ]
 
 
+## What makes this arena play differently, for the arena picker cards.
+func trait_text() -> String:
+	var parts: Array[String] = []
+	if floor_grip < 0.95:
+		parts.append("Slippery floor")
+	elif floor_grip > 1.05:
+		parts.append("Grippy floor")
+	if wall_bounce_scale > 1.05:
+		parts.append("Extra bouncy walls")
+	if parts.is_empty():
+		parts.append("Classic bounce")
+	return "  •  ".join(parts)
+
+
 ## Returns the arena with this id; "random" (or an unknown id) picks one at random.
 static func by_id(arena_id: String) -> ArenaLayout:
 	match arena_id:

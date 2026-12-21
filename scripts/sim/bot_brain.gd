@@ -217,7 +217,8 @@ func _ability_makes_sense(me: SimBody) -> bool:
 		"spike":
 			return me.at_rest and _incoming(me, 600.0)
 		"toxic":
-			return me.at_rest and _enemies_within(me, me.position, 450.0) > 0
+			# Pool where it stands, then leaks waste on the way in
+			return _enemies_within(me, me.position, 450.0) > 0 or (not me.at_rest and _enemy_ahead(me, 100.0, 800.0))
 		"robo":
 			return me.health_ratio() < 0.7 and _enemies_within(me, me.position, 450.0) == 0
 		"boom":

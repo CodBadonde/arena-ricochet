@@ -57,6 +57,9 @@ extends Resource
 ## Seconds of freeze per 10 damage on big hits.
 @export var hit_stop: float = 0.03
 @export var screen_shake: float = 1.0
+## World units of wall art kept visible above and below the playable floor by
+## the match camera (presentation only; D-029).
+@export var camera_edge_margin: float = 24.0
 ## Fraction of the predicted travel distance shown by the aim line.
 @export var preview_length: float = 0.45
 @export var bounce_preview: bool = true
