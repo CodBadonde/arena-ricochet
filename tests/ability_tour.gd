@@ -7,6 +7,8 @@ extends Node
 var _dir: String = "user://fx_shots"
 var _only: PackedStringArray = []
 var _main: Node
+## Press the real on-screen ability button with a touch instead of calling the API.
+var _touch: bool = false
 
 
 func _ready() -> void:
@@ -14,6 +16,8 @@ func _ready() -> void:
 	for arg: String in OS.get_cmdline_user_args():
 		if arg.begins_with("--shots="):
 			_dir = arg.trim_prefix("--shots=")
+		elif arg == "--touch":
+			_touch = true
 		elif arg.begins_with("--only="):
 			_only = arg.trim_prefix("--only=").split(",")
 	DirAccess.make_dir_recursive_absolute(_dir)
@@ -61,7 +65,20 @@ func _fire(cid: String) -> void:
 	if kind == CharacterAbility.FLIGHT or cid == "toxic" or cid == "biker" or cid == "storm" or cid == "chilli":
 		game.world.launch(me.id, Vector2(1, -0.25).normalized(), 0.7)
 		await _wait(0.12)
-	game.use_player_ability()
+	if _touch:
+		# Window coordinates, like a real finger (the viewport is stretched on phones)
+		var at: Vector2 = game._hud._ability.get_global_rect().get_center()
+		at = get_viewport().get_final_transform() * at
+		for pressed: bool in [true, false]:
+			var e := InputEventScreenTouch.new()
+			e.index = 0
+			e.position = at
+			e.pressed = pressed
+			Input.parse_input_event(e)
+			await _wait(0.05)
+		print("touched ", at, " used=", game.player.ability_wait > 0.0 or game.player.armed)
+	else:
+		game.use_player_ability()
 	await _wait(0.12)
 	await _shot(cid + "_1")
 	if kind == CharacterAbility.ARMED:

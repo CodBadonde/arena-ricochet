@@ -1,6 +1,6 @@
 class_name ModePreview
 extends Control
-## A looping mini-battle on each mode card (D-031), so the difference between
+## A looping mini-battle on each mode card (D-032), so the difference between
 ## the modes is obvious without reading:
 ##   ELIMINATION  a fighter launches, smashes another, big damage, KO, crown.
 ##   PAINT BRAWL  two fighters paint trails with live %, then a KO decides it.
