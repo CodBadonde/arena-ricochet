@@ -1,6 +1,6 @@
 # Characters: stats and signature abilities
 
-> **Status: built (issue #38, D-025).** Conor approved the draft (issue #27) with the recommended answers. Numbers below are the shipped defaults after balance sims; they all live in `SimTuning` and `AbilityTuning` (D-005).
+> **Status: built (issue #38, D-026).** Conor approved the draft (issue #27) with the recommended answers. Numbers below are the shipped defaults after balance sims; they all live in `SimTuning` and `AbilityTuning` (D-005).
 
 ![Abilities in a match: acid pool, spore cloud, gravity well, fire trail, riptide current, spike shell, frozen token and the ability button bottom-left](screenshots/abilities_match.jpg)
 

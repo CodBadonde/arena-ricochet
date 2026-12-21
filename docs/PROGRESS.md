@@ -32,7 +32,7 @@ Template:
 - Tests: 108 headless checks pass (38 new). New balance preset `characters` (per-character duel and four-player win rates); 5 tuning rounds.
 
 **Decisions**
-- D-025 (supersedes D-022): built with Conor's approval and tuned numbers.
+- D-026 (supersedes D-022): built with Conor's approval and tuned numbers.
 
 **Next up**
 - Conor playtests. Watch Boom in 1v1, Tide in crowds, Champ overall.
