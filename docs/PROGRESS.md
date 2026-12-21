@@ -19,6 +19,25 @@ Template:
 
 ---
 
+## 2026-12-21: Mode cards show live mini-battles
+**By:** Claude (Conor's main account) · **Milestone:** M1 · **PRs/Issues:** #50
+
+**Done**
+- Each mode card now plays a looping example: Elimination (launch, smash, KO, crown), Paint Brawl (trails with live %, then a KO beats the paint leader), Capture (tiles claimed against a 45 s clock, nobody KO'd, biggest colour wins).
+- Bold WIN line on every card so the difference is obvious at a glance.
+- Fighter card back to its slimmer fixed width (620 px).
+
+**Decisions**
+- D-031: mode cards show a live mini-battle and the win condition.
+
+**Next up**
+- Conor decides whether Paint Brawl stays, gets reworked, or goes.
+
+**Blockers / questions for Conor**
+- Paint Brawl wins exactly like Elimination (paint is only a bonus score). Keep it, give paint a real effect, or drop it?
+
+---
+
 ## 2026-12-21: Every special as loud as the bull's; Toxic leaks waste
 **By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** #45 (PR #46, now includes PR #47's match setup)
 

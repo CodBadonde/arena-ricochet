@@ -12,6 +12,7 @@ signal start_requested
 const COLUMNS: int = 6
 const TILE_SIZE: Vector2 = Vector2(168, 186)
 const SCROLLBAR_WIDTH: int = 34
+const CARD_WIDTH: float = 620.0
 ## Finger travel (px) after which a touch on a tile counts as a scroll, not a pick.
 const TAP_SLOP: float = 18.0
 const GREY_SHADER: String = """
@@ -49,6 +50,7 @@ func _ready() -> void:
 	var body := HBoxContainer.new()
 	UiKit.full_rect(body)
 	body.add_theme_constant_override("separation", 34)
+	body.alignment = BoxContainer.ALIGNMENT_CENTER
 	add_child(body)
 
 	# Left: the roster. Four rows show at once; swipe anywhere (tiles included)
@@ -83,8 +85,9 @@ func _ready() -> void:
 	body.add_child(_grid_scroll)
 
 	# Right: stat card and NEXT
+	# A slim card (as before 0.1.43), so the stat bars don't stretch across the screen
 	var right := VBoxContainer.new()
-	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	right.custom_minimum_size.x = CARD_WIDTH
 	right.alignment = BoxContainer.ALIGNMENT_CENTER
 	right.add_theme_constant_override("separation", 18)
 	body.add_child(right)
@@ -92,7 +95,7 @@ func _ready() -> void:
 	_card.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	right.add_child(_card)
 	_card.add_child(_build_card())
-	_start = UiKit.primary_button("NEXT", _on_start, 560)
+	_start = UiKit.primary_button("NEXT", _on_start, CARD_WIDTH)
 	right.add_child(_start)
 	UiKit.animate_in(right, 0.15, Vector2(100, 0), 0.5)
 

@@ -186,3 +186,8 @@ Template:
 **Decision:** Toxic's Acid Pool becomes **Toxic Leak**: the pool as before, plus 4 s of leaking, where moving drops acid puddles (radius 62, 2.5 s, 1.5 damage/s, slow like the pool; overlapping puddles don't stack). Numbers in `AbilityTuning` (leak_*). On top of D-028, every character now has a bold signature shape drawn while its special is live (`sig` in `AbilityFx.STYLES`): horns, jets, armour plates, lightning arcs, flame crowns, ice spikes, drips, vortex, orbiting icons, floor cracks or a target reticle. One-shot specials keep their glow for 1.5 s.
 **Consequences:** One gameplay change (Toxic); everything else is presentation. Toxic duel win rate vs all 35 others (bots, 105 duels): 39% without the leak, 60% at 5 s / 3 dmg, 48% at the shipped 4 s / 1.5 dmg / 2.5 s puddles.
 
+
+## D-031: Mode cards show a live mini-battle and say how you win
+**Date:** 2026-12-21 · **Status:** Accepted · **Decided by:** Conor (mode screen "underwhelming", wanted battle examples), Claude (content)
+**Decision:** Each mode card plays a looping scripted mini-battle (`ModePreview`, presentation only) and has one bold WIN line: Elimination (launch, smash, KO, crown; "WIN: LAST ONE STANDING"), Paint Brawl (two trails with live %, then a KO beats the paint leader; "WIN: LAST ONE STANDING"), Capture (tiles claimed against a 45 s clock, light hits, nobody KO'd, biggest colour wins; "WIN: MOST FLOOR AT 0:45"). The fighter card is back to a fixed 620 px width.
+**Consequences:** The previews make it plain that Paint Brawl wins the same way as Elimination. Whether to keep, rework or drop it is an open question for Conor.

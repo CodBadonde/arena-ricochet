@@ -13,13 +13,14 @@ signal back_requested
 enum Step { MODE, FIGHTER, ARENA }
 
 const STEP_NAMES: Array[String] = ["MODE", "FIGHTER", "ARENA"]
+## "win" is the one line that tells the modes apart; "text" is the detail.
 const MODES: Array[Dictionary] = [
 	{"mode": GameSettings.PAINT_OFF, "name": "ELIMINATION", "color": Color("ff5a4f"),
-		"text": "Smash everyone else out of the arena. Last fighter standing wins."},
+		"win": "WIN: LAST ONE STANDING", "text": "Smash rivals until their health hits zero. No clock."},
 	{"mode": GameSettings.PAINT_ON, "name": "PAINT BRAWL", "color": Color("b06bff"),
-		"text": "Your trail paints the floor as you fly. Knockouts still decide the winner."},
+		"win": "WIN: LAST ONE STANDING", "text": "Same as Elimination, but trails paint the floor. Paint % is a bonus score only."},
 	{"mode": GameSettings.PAINT_CAPTURE, "name": "CAPTURE", "color": Color("54e38e"),
-		"text": "Race the clock. When time runs out, the survivor with the most floor wins."},
+		"win": "WIN: MOST FLOOR AT 0:45", "text": "Claim floor with your trail. When the clock ends, the biggest colour wins."},
 ]
 
 var step: int = Step.MODE
@@ -162,25 +163,28 @@ func _mode_page() -> Control:
 		card.button_pressed = GameSettings.paint_mode == m["mode"]
 		card.pressed.connect(func() -> void: GameSettings.paint_mode = m["mode"])
 		var box := VBoxContainer.new()
-		box.alignment = BoxContainer.ALIGNMENT_CENTER
-		box.add_theme_constant_override("separation", 14)
+		box.add_theme_constant_override("separation", 8)
 		box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		UiKit.full_rect(box)
-		box.offset_left = 30
-		box.offset_right = -30
-		var icon := ModeIcon.new()
-		icon.kind = m["mode"]
-		icon.color = m["color"]
-		icon.custom_minimum_size = Vector2(0, 260)
-		box.add_child(icon)
-		var title := UiKit.label(m["name"], 46, m["color"], 10)
+		box.offset_left = 18
+		box.offset_right = -18
+		box.offset_top = 18
+		box.offset_bottom = -16
+		var preview := ModePreview.new()
+		preview.kind = m["mode"]
+		preview.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		box.add_child(preview)
+		var title := UiKit.label(m["name"], 44, m["color"], 10)
 		title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		box.add_child(title)
-		var text := UiKit.label(m["text"], 24, UiKit.TEXT)
+		var win := UiKit.label(m["win"], 28, Color.WHITE, 6)
+		win.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		box.add_child(win)
+		var text := UiKit.label(m["text"], 21, UiKit.TEXT_DIM)
 		text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		box.add_child(text)
-		for c: Control in [icon, title, text]:
+		for c: Control in [preview, title, win, text]:
 			c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		card.add_child(box)
 		cards.add_child(card)
@@ -347,50 +351,3 @@ func _choice_buttons(labels: Array, on_pick: Callable) -> Array[Button]:
 		b.pressed.connect(on_pick.bind(i))
 		out.append(b)
 	return out
-
-
-## Small animated picture of each mode on its card.
-class ModeIcon:
-	extends Control
-
-	var kind: int = 0
-	var color: Color = Color.WHITE
-	var _t: float = 0.0
-
-	func _process(delta: float) -> void:
-		_t += delta
-		queue_redraw()
-
-	func _draw() -> void:
-		var c: Vector2 = size / 2.0
-		var r: float = minf(size.y * 0.24, 62.0)
-		match kind:
-			GameSettings.PAINT_OFF:
-				# Two tokens colliding with an impact burst
-				var gap: float = r * (1.15 + 0.25 * sin(_t * 4.0))
-				draw_circle(c - Vector2(gap, 0), r, color)
-				draw_circle(c + Vector2(gap, 0), r, Color("3fd0ff"))
-				for i: int in 8:
-					var a: float = TAU * i / 8.0 + 0.2
-					var d := Vector2.from_angle(a)
-					draw_line(c + d * r * 0.4, c + d * r * (1.0 + 0.3 * sin(_t * 8.0)), Color("ffc23d"), 6.0)
-			GameSettings.PAINT_ON:
-				# A token dragging a painted trail
-				var pts := PackedVector2Array()
-				for i: int in 30:
-					var x: float = -size.x * 0.32 + i * size.x * 0.022
-					pts.append(c + Vector2(x, sin(i * 0.35 + _t * 2.0) * r * 0.8))
-				draw_polyline(pts, Color(color, 0.85), r * 0.9, true)
-				draw_circle(pts[pts.size() - 1], r, color.lightened(0.3))
-			_:
-				# A painted grid with a ticking clock
-				var cell: float = r * 0.7
-				for gx: int in 5:
-					for gy: int in 3:
-						var owned: bool = (gx + gy * 2) % 3 != 0
-						var p: Vector2 = c + Vector2((gx - 2.5) * cell * 1.1 - r, (gy - 1.5) * cell * 1.1)
-						draw_rect(Rect2(p, Vector2(cell, cell)), Color(color, 0.85) if owned else Color(1, 1, 1, 0.12))
-				var clock: Vector2 = c + Vector2(r * 2.3, 0)
-				draw_circle(clock, r, Color("eef3ff"))
-				draw_arc(clock, r, 0.0, TAU, 40, color.darkened(0.3), 5.0)
-				draw_line(clock, clock + Vector2.from_angle(_t * 2.0 - PI / 2.0) * r * 0.8, Color("11161f"), 5.0)

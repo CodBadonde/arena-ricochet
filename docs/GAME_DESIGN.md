@@ -180,7 +180,7 @@ What is in the build now, on top of the table above:
 
 - **Main menu:** logo and PLAY / SETTINGS / QUIT on the left over a live bot battle; on the right a card with your current fighter and your lifetime matches, wins and KOs.
 - **Match setup (D-029):** PLAY opens three quick steps, each remembering the last choice so a returning player can tap NEXT, NEXT, FIGHT. Step pills at the top show where you are; BACK (or a done pill) steps back.
-  1. **MODE:** three big cards (Elimination, Paint Brawl, Capture) with a picture and one-line rules; OPPONENTS (1 to 7) and AI SKILL underneath.
+  1. **MODE:** three big cards (Elimination, Paint Brawl, Capture), each playing a looping mini-battle of that mode, with a bold WIN line (D-031); OPPONENTS (1 to 7) and AI SKILL underneath.
   2. **FIGHTER:** the roster (6 columns, 4 rows visible) with a chunky scroll bar on the right; swiping works from anywhere, tiles included. Locked fighters are greyed out with a badge saying how to get them (level, Coins or FREE THIS WEEK). Stat card on the right: token, name, tagline, rarity, stat bars, ability, mastery and your record. NEXT (or UNLOCK) below.
   3. **ARENA:** a card per arena with its art, name and twist (Classic bounce, Slippery floor, Grippy floor, Extra bouncy walls), plus RANDOM; a summary line and FIGHT!.
 - **Results:** headline (light rays on a win), podium for the top three, standings with numbers that count up (damage, hits, KOs, biggest hit, floor %), awards (heaviest hit, most damage, most KOs, floor boss) and REMATCH / CHARACTERS / MENU.
