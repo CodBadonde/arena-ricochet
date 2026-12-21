@@ -49,6 +49,8 @@ var _last_hit_bank: Dictionary = {}  # victim id -> was the last hit a bank shot
 func _init(p_layout: ArenaLayout, p_tuning: SimTuning) -> void:
 	layout = p_layout
 	tuning = p_tuning
+	if tuning.abilities == null:
+		tuning.abilities = AbilityTuning.new()
 	abilities = SimAbilities.new(self)
 
 

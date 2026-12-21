@@ -200,3 +200,9 @@ Template:
 **Date:** 2026-12-21 · **Status:** Accepted · **Decided by:** Conor (drop Paint Brawl, low-damage Capture where KOs only come near the clock, live arena windows with transitions), Claude (numbers, layout)
 **Decision:** The menus offer two modes: Elimination and Capture. Paint Brawl is dropped for now (code kept; old saved settings fall back to Elimination). Capture keeps its 45 s clock and floor win, and all damage is multiplied by `capture_damage` = 0.5 (SimWorld.start_capture; Conor asked for a round 50% after trying 45%), so a skilled KO-only player beats the clock in about 2 of 3 1v1s and 1 in 4 games against three rivals (docs/BALANCE.md). The live window has rounded corners with its glowing border drawn in front. The mode screen shows each mode as a live bot match in a 16:9 window that flies in and out of the glowing mode buttons. Supersedes the mini-battle cards of D-032.
 **Consequences:** A third mode, if wanted, should have its own way to win.
+
+## D-034: Tuning sub-resources are never null; reproduce device bugs on the exported build
+**Status:** Accepted · **Date:** 2026-12-21 · **By:** Claude
+
+The Android export loaded `default_tuning.tres` with `abilities = null` (the editor and tests filled in the script default, so nothing caught it). On phones every cooldown fell back to 15 s and most INSTANT abilities, Toxic first, crashed before their effect. `SimTuning.abilities` now has a setter that replaces null with a fresh `AbilityTuning`, and `SimWorld` guards it too. When Conor reports something that can't be reproduced in the editor, unzip the APK and run its `assets/` folder with the same Godot version (`--path <assets> -- --ability-tour`, tests copied in) before guessing.
+

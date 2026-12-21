@@ -19,6 +19,24 @@ Template:
 
 ---
 
+## 2026-12-21: Found why Toxic never worked on phones
+**By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** #51, PR #52
+
+**Done**
+- Ran the real 0.1.58 APK contents (exported scripts and resources) on desktop Godot instead of the editor project. It reproduced Conor's bug at once: the exported `default_tuning` loads with `abilities = null`, so every ability number was missing on phones.
+- Effects of that on device: every cooldown fell back to the 15 s default (Conor's "CHARGING 15s"); Toxic set its cooldown and then crashed before dropping waste or showing anything; Tide, Hive, Quake, Frost and others crashed the same way; the "damage charges your ability" step errored on hits. Rammer looked fine because its path fires the effect before reading any number.
+- Fix: `SimTuning.abilities` can never be null (setter makes a fresh AbilityTuning), and SimWorld also guards it. Checked by swapping the fixed scripts into the exported APK files: no script errors, Toxic shows 14 s and leaks waste.
+- New test: default tuning has ability numbers, can't be cleared, Toxic gets 14 s, every character has a cooldown entry. 191 checks pass.
+
+**Decisions** (also add to DECISIONS.md)
+- D-034: nested tuning resources must never be null; device bugs get reproduced on the exported APK files first.
+
+**Next up**
+- Consider a CI step that runs the exported build once with `--ability-tour` and fails on any SCRIPT ERROR.
+
+**Blockers / questions for Conor**
+- None.
+
 ## 2026-12-21: Ability button always answers; Toxic trigger checked
 **By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** #51
 

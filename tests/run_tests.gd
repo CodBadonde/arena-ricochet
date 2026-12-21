@@ -40,6 +40,7 @@ func _initialize() -> void:
 	_test_bots_use_abilities()
 	_test_second_wave_abilities()
 	_test_every_ability_fires()
+	_test_ability_tuning_never_missing()
 	print("%d checks, %d failed" % [_count, _failures])
 	quit(1 if _failures > 0 else 0)
 
@@ -794,6 +795,21 @@ func _first_hit_damage(chars: Array[String], ability: bool) -> float:
 
 
 ## Every character's button does something when charged, stopped or moving (D-031).
+## The Android export loaded default_tuning.tres with no ability numbers, so on
+## phones every cooldown fell back to 15 s and Toxic (and others) crashed (D-034).
+func _test_ability_tuning_never_missing() -> void:
+	var t: SimTuning = (load("res://resources/default_tuning.tres") as SimTuning).duplicate() as SimTuning
+	_check(t.abilities != null, "default tuning has ability numbers")
+	t.abilities = null
+	_check(t.abilities != null, "ability numbers can't be cleared to null")
+	_check(is_equal_approx(t.abilities.cooldown("toxic"), 14.0), "Toxic cooldown is 14 s, not the 15 s fallback")
+	var world := SimWorld.new(ArenaLayout.by_id("stone_ruins"), t)
+	var toxic: SimBody = world.add_body("toxic", false, "YOU", 0)
+	_check(is_equal_approx(toxic.ability_cooldown, 14.0), "Toxic body gets its own cooldown")
+	for cid: String in CharacterRoster.ids():
+		_check(t.abilities.cooldowns.has(cid), "%s has a cooldown entry" % cid)
+
+
 func _test_every_ability_fires() -> void:
 	var dead: Array[String] = []
 	for cid: String in CharacterRoster.ids():
