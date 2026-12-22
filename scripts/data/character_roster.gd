@@ -19,7 +19,7 @@ const CHARACTERS: Array[Dictionary] = [
 	{"id": "shadow", "name": "SHADOW", "color": Color("9575cd"), "tagline": "You never see the hit.", "power": 4, "speed": 4, "weight": 1, "toughness": 3, "role": "Assassin"},
 	{"id": "magnet", "name": "MAGNET", "color": Color("448aff"), "tagline": "Opposites crash together.", "power": 3, "speed": 3, "weight": 4, "toughness": 2, "role": "Control"},
 	{"id": "champ", "name": "CHAMP", "color": Color("ffb300"), "tagline": "Undefeated. Allegedly.", "power": 3, "speed": 2, "weight": 5, "toughness": 2, "role": "Heavyweight"},
-	{"id": "saw", "name": "SAW", "color": Color("ff7043"), "tagline": "Cuts every corner.", "power": 4, "speed": 3, "weight": 3, "toughness": 2, "role": "Striker"},
+	{"id": "saw", "name": "SAW", "color": Color("ff7043"), "tagline": "Cuts every corner.", "power": 4, "speed": 2, "weight": 3, "toughness": 3, "role": "Striker"},
 	{"id": "quake", "name": "QUAKE", "color": Color("ffab40"), "tagline": "Shakes the whole floor.", "power": 3, "speed": 1, "weight": 5, "toughness": 3, "role": "Fortress"},
 	{"id": "spore", "name": "SPORE", "color": Color("8bc34a"), "tagline": "Grows on you. Hard.", "power": 1, "speed": 3, "weight": 3, "toughness": 5, "role": "Support tank"},
 	{"id": "tide", "name": "TIDE", "color": Color("26c6da"), "tagline": "Rolls in, washes out.", "power": 3, "speed": 4, "weight": 3, "toughness": 2, "role": "Mover"},

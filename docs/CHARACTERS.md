@@ -25,7 +25,7 @@ P = Power, S = Speed, W = Weight, T = Toughness (1 to 5). Every character has 12
 | <img src="../assets/characters/shadow.png" width="48" alt="Shadow"> | **Shadow** | Assassin | 4 | 4 | 1 | 3 | Vanish (16 s) |
 | <img src="../assets/characters/magnet.png" width="48" alt="Magnet"> | **Magnet** | Control | 3 | 3 | 4 | 2 | Polarity (15 s) |
 | <img src="../assets/characters/champ.png" width="48" alt="Champ"> | **Champ** | Heavyweight | 3 | 2 | 5 | 2 | Body Slam (18 s) |
-| <img src="../assets/characters/saw.png" width="48" alt="Saw"> | **Saw** | Striker | 4 | 3 | 3 | 2 | Buzzsaw (14 s) |
+| <img src="../assets/characters/saw.png" width="48" alt="Saw"> | **Saw** | Striker | 4 | 2 | 3 | 3 | Buzzsaw (14 s) |
 | <img src="../assets/characters/quake.png" width="48" alt="Quake"> | **Quake** | Fortress | 3 | 1 | 5 | 3 | Shockwave (15 s) |
 | <img src="../assets/characters/spore.png" width="48" alt="Spore"> | **Spore** | Support tank | 1 | 3 | 3 | 5 | Spore Cloud (16 s) |
 | <img src="../assets/characters/tide.png" width="48" alt="Tide"> | **Tide** | Mover | 3 | 4 | 3 | 2 | Riptide (10 s) |
@@ -224,12 +224,12 @@ Power ●●●○○ · Speed ●●○○○ · Weight ●●●●● · Toug
 
 <img src="../assets/characters/saw.png" width="96" alt="Saw">
 
-Power ●●●●○ · Speed ●●●○○ · Weight ●●●○○ · Toughness ●●○○○
+Power ●●●●○ · Speed ●●○○○ · Weight ●●●○○ · Toughness ●●●○○
 
-**Buzzsaw** (Instant, 14 s cooldown): For 3 s, glancing hits count as full head-on hits, and staying in contact grinds 18 damage per second.
+**Buzzsaw** (Instant, 14 s cooldown): For 3 s, glancing hits count as full head-on hits, and staying in contact grinds 18 damage per second, and Saw takes 30% less damage.
 
 - **Play it:** Skim past enemies instead of needing a perfect head-on line.
-- **Beat it:** Avoid him for 3 s; low toughness.
+- **Beat it:** Avoid him for 3 s; he is slow.
 
 ### Quake: Fortress
 
@@ -446,7 +446,7 @@ Power ●●●○○ · Speed ●●●○○ · Weight ●○○○○ · Toug
 
 Power ●●●○○ · Speed ●●●●● · Weight ●●●○○ · Toughness ●○○○○
 
-**Swerve** (Mid-flight, 7 s cooldown): Tap while moving to turn straight toward the nearest enemy, keeping your speed and hitting 40% harder.
+**Swerve** (Mid-flight, 7 s cooldown): Tap while moving to turn straight toward the nearest enemy, keeping your speed and hitting 40% harder. Every knockout heals 25 and readies Swerve again.
 
 - **Play it:** Launch fast anywhere, then swerve into a target.
 - **Beat it:** Lowest health: one good hit hurts.
@@ -487,50 +487,50 @@ Power ●●●●○ · Speed ●●●●○ · Weight ●●○○○ · Toug
 
 ### Balance sims
 
-After D-047 (no sweeping, new start zones and power-ups) all 36 were run again: Normal bots, all six arenas with power-ups, 140 duels and about 130 four-player matches each. Fair is 50% and 25%; give or take 8 points on every number.
+After D-047 (no sweeping, new start zones and power-ups) all 36 were run again: Normal bots, with power-ups. Duels: 140 each, from D-047, except Biker and Saw (280 each). The 4-player column was run again for D-059: all seven arenas with breakables, about 220 matches each. Fair is 50% and 25%; give or take 8 points on duels, 6 on 4-player.
 
 `balance_sim.gd -- 30 characters:1` gives a quicker version. Bots don't play like people (they under-use speed and mobility), so treat this as a check that nobody runs away with it.
 
 | Character | Duel win | 4-player win |
 |---|:-:|:-:|
-| Alien | 61% | 34% |
-| Biker | 57% | 10% |
-| Blaze | 59% | 27% |
-| Boom | 63% | 15% |
-| Candy | 51% | 31% |
-| Champ | 60% | 12% |
-| Chilli | 68% | 21% |
-| Dash | 36% | 22% |
-| Disco | 59% | 35% |
-| Draco | 52% | 24% |
+| Alien | 61% | 30% |
+| Biker | 59% | 26% |
+| Blaze | 59% | 21% |
+| Boom | 63% | 12% |
+| Candy | 51% | 37% |
+| Champ | 60% | 19% |
+| Chilli | 68% | 19% |
+| Dash | 36% | 14% |
+| Disco | 59% | 34% |
+| Draco | 52% | 26% |
 | Fang | 54% | 28% |
-| Frost | 32% | 20% |
-| Gravity | 32% | 39% |
-| Hive | 51% | 31% |
-| Jester | 37% | 27% |
-| Knight | 63% | 30% |
-| Magnet | 48% | 22% |
-| Pharaoh | 39% | 25% |
-| Quake | 59% | 28% |
-| Rammer | 51% | 13% |
-| Robo | 62% | 24% |
-| Saw | 34% | 10% |
-| Shadow | 36% | 16% |
-| Shark | 61% | 16% |
-| Shogun | 56% | 21% |
-| Spike | 52% | 31% |
-| Spore | 29% | 30% |
-| Steam | 53% | 16% |
-| Storm | 33% | 38% |
-| Target | 52% | 34% |
-| Thorn | 49% | 30% |
-| Tide | 56% | 18% |
-| Toxic | 51% | 41% |
-| Void | 41% | 22% |
-| Volt | 54% | 19% |
-| Wizard | 49% | 37% |
+| Frost | 32% | 18% |
+| Gravity | 32% | 35% |
+| Hive | 51% | 26% |
+| Jester | 37% | 24% |
+| Knight | 63% | 28% |
+| Magnet | 48% | 19% |
+| Pharaoh | 39% | 24% |
+| Quake | 59% | 23% |
+| Rammer | 51% | 12% |
+| Robo | 62% | 26% |
+| Saw | 61% | 24% |
+| Shadow | 36% | 20% |
+| Shark | 61% | 20% |
+| Shogun | 56% | 14% |
+| Spike | 52% | 27% |
+| Spore | 29% | 33% |
+| Steam | 53% | 14% |
+| Storm | 33% | 28% |
+| Target | 52% | 37% |
+| Thorn | 49% | 35% |
+| Tide | 56% | 21% |
+| Toxic | 51% | 43% |
+| Void | 41% | 20% |
+| Volt | 54% | 27% |
+| Wizard | 49% | 34% |
 
-Watch in playtests: Chilli, Knight, Boom and Robo in duels; Toxic, Gravity, Storm and Wizard in crowds. Biker, Saw, Champ and Rammer rarely win in crowds; Spore, Gravity, Frost, Storm and Saw lose most duels.
+Watch in playtests: Chilli, Knight, Boom, Robo and Saw in duels; Toxic, Target, Candy, Thorn and Gravity in crowds. Rammer, Boom, Steam, Shogun and Dash rarely win in crowds; Spore, Gravity, Frost and Storm lose most duels.
 
 
 ## Decisions (Conor approved the recommendations)

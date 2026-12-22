@@ -307,13 +307,15 @@ func hit_bonus(attacker: SimBody, victim: SimBody) -> float:
 	return m
 
 
-## Damage multiplier for anything `victim` takes (Dragon Scales, Bubblegum).
+## Damage multiplier for anything `victim` takes (Dragon Scales, Bubblegum, Buzzsaw).
 func taken_mult(victim: SimBody) -> float:
 	var m: float = 1.0
 	if victim.scales_time > 0.0:
 		m *= _t().scales_mult
 	if victim.gum_time > 0.0:
 		m *= _t().gum_mult
+	if victim.buzz_time > 0.0:
+		m *= _t().buzz_mult
 	return m
 
 
@@ -367,6 +369,16 @@ func _reflect(spiky: SimBody, hitter: SimBody, amount: float, point: Vector2) ->
 	var away: Vector2 = (hitter.position - spiky.position).normalized()
 	hitter.velocity += away * t.spike_push
 	world.ability_effect.emit("spikes", spiky, hitter, point)
+
+
+## Biker: a knockout heals and readies the next Swerve, so it can go from one rival
+## to the next. A duel ends with the knockout, so this only counts in bigger matches (D-059).
+func on_knockout(by: SimBody) -> void:
+	if not enabled() or by.character_id != "biker" or by.health <= 0.0:
+		return
+	by.health = minf(by.max_health, by.health + _t().swerve_ko_heal)
+	by.ability_wait = 0.0
+	world.ability_effect.emit("refuel", by, null, by.position)
 
 
 func on_damage(victim: SimBody, attacker: SimBody, amount: float) -> void:

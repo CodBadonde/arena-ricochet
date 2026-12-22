@@ -107,6 +107,8 @@ extends Resource
 @export_group("Saw: Buzzsaw")
 @export var buzz_time: float = 3.0
 @export var grind_dps: float = 18.0
+## Share of damage taken while the saw spins.
+@export var buzz_mult: float = 0.7
 
 @export_group("Quake: Shockwave")
 @export var quake_radius: float = 260.0
@@ -216,6 +218,8 @@ extends Resource
 @export var swerve_range: float = 900.0
 ## Damage multiplier for the rest of that flight.
 @export var swerve_power: float = 1.4
+## Health for each knockout, which also readies Swerve again.
+@export var swerve_ko_heal: float = 25.0
 
 @export_group("Target: Airstrike")
 @export var strike_range: float = 1000.0

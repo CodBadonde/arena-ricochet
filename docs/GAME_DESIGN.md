@@ -49,7 +49,7 @@ The objective is to collide with opponents, inflict damage through physical impa
 - **Recovery:** a token knocked by someone else grips the floor twice as hard, so it stops sooner, and it already settles (at half speed) while it slides.
 - **Sitting still:** after 8 s of not launching when you could, you lose 6 health a second (with a warning 3 s before).
 - **Finding yourself:** at the start of the countdown the arena is mostly dark around a pool of light on your token, with a beam, rings and an arrow. It lightens steadily and is back to normal when the count shows 1.
-- **Start zones:** mirrored and evenly parted. 2 players start west and east; 4 add north and south; 8 add one between each. Odd numbers have one at the north. Who gets which is shuffled every match.
+- **Start zones:** mirrored and evenly parted. 2 players start west and east; 4 add north and south; 8 add one between each. Odd numbers have one at the north. With 3, how far down the two southern ones sit depends on the arena, so all three win about equally (D-059). Who gets which is shuffled every match.
 
 Still open for the prototype review: preview length and bounce preview (skill ceiling), power curve.
 

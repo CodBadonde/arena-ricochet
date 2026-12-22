@@ -19,6 +19,26 @@ Template:
 
 ---
 
+## 2026-12-22: Biker, Saw and 3-player starts balanced
+**By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** #89, its own PR (contains #72, #74 and #88)
+
+**Done**
+- Biker: a knockout heals 25 and readies Swerve again. Wins about 26% of 4-player matches, up from 12% (fair is 25%).
+- Saw: sturdier, a little slower, and takes 30% less damage while Buzzsaw runs. About 24%, up from 15%.
+- 3-player matches: the top start won about half in four arenas (Desert Temple, Ice Temple, Sunken Ruins, Twin Shrines). Now 31 to 37% in each.
+- Checked: 956 unit checks and several thousand bot matches (docs/BALANCE.md). Bots only; not played by people yet.
+
+**Decisions** (also add to DECISIONS.md)
+- D-059.
+
+**Next up**
+- Same treatment for the others that stand out in 4-player matches: Rammer, Boom, Steam, Shogun and Dash are weak, Toxic is strong.
+
+**Blockers / questions for Conor**
+- Play Biker and Saw: do they feel fair, to use and to face?
+
+---
+
 ## 2026-12-22: Full plan to release
 **By:** Claude (Conor's main account) · **Milestone:** R1 to R6 (new) · **PRs/Issues:** #75 to #87, its own PR (contains #74)
 

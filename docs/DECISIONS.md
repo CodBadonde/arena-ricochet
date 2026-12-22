@@ -432,3 +432,13 @@ The Android export loaded `default_tuning.tres` with `abilities = null` (the edi
 - No paid adverts at scale until a new player earns back more than they cost.
 **Alternatives considered:** Launching worldwide as soon as the shop works (quicker, but a first impression can't be repeated); both stores at once (twice the store work before we know if players stay).
 **Consequences:** Server-side rewards, safety tools and store requirements now come before new content. The dates assume no fixed launch date or budget, because none has been set.
+
+## D-059: Biker, Saw and the 3-player starts evened out
+**Date:** 2026-12-22 · **Status:** Accepted · **Decided by:** Conor (fix these), Claude (how and numbers)
+**Context:** Biker and Saw won 12 to 15% of 4-player matches (fair is 25%). With 3 players the north start won about half in Desert Temple, and also in Ice Temple, Sunken Ruins and Twin Shrines.
+**Decision:**
+- **Biker:** each knockout heals 25 and readies Swerve again. A duel ends with the knockout, so duels stay as they were.
+- **Saw:** one point moves from Speed to Toughness (4/2/3/3), and Buzzsaw also means 30% less damage taken.
+- **3-player starts:** in those four arenas the two southern starts move up, so all three rivals find each other equally soon. Still mirrored. Brassworks moved a little too, with no clear change.
+**Alternatives considered:** Shorter cooldowns and stronger abilities (no effect in tests); more Toughness for Biker (would have cost its speed).
+**Consequences:** Network protocol version 8. Saw now wins 61% of duels, on the high side. Rammer, Boom, Steam, Shogun and Dash are still weak in 4-player matches and Toxic is strong (about 43%); not touched here. Results in [BALANCE.md](BALANCE.md).

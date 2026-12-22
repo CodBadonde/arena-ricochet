@@ -30,7 +30,7 @@ const ABILITIES: Dictionary = {
 	"shadow": {"name": "VANISH", "trigger": ARMED, "text": "Next launch is invisible. First hit +25%."},
 	"magnet": {"name": "POLARITY", "trigger": CONTEXT, "text": "Stopped: blast everyone away. Moving: pull an enemy in."},
 	"champ": {"name": "BODY SLAM", "trigger": ARMED, "text": "Next hit throws them twice as far. Wall hit = bonus damage."},
-	"saw": {"name": "BUZZSAW", "trigger": INSTANT, "text": "3 s: glancing hits count as head-on, contact grinds."},
+	"saw": {"name": "BUZZSAW", "trigger": INSTANT, "text": "3 s: glancing hits count as head-on, contact grinds, and you take 30% less damage."},
 	"quake": {"name": "SHOCKWAVE", "trigger": INSTANT, "text": "Slam: hurt, push away and stun everyone near you."},
 	"spore": {"name": "SPORE CLOUD", "trigger": INSTANT, "text": "Cloud: enemies inside launch weaker and blind. You heal."},
 	"tide": {"name": "RIPTIDE", "trigger": ARMED, "text": "Next launch leaves a current that sweeps others along and hurts them."},
@@ -50,7 +50,7 @@ const ABILITIES: Dictionary = {
 	"hive": {"name": "SWARM", "trigger": INSTANT, "text": "A swarm chases the nearest enemy for 4 s, stinging 2.2 per second."},
 	"chilli": {"name": "HOT FEET", "trigger": INSTANT, "text": "3.5 s: launch faster, stop sooner and settle twice as fast."},
 	"wizard": {"name": "REWIND", "trigger": INSTANT, "text": "Jump back to where you were 3 s ago, settled and slightly healed."},
-	"biker": {"name": "SWERVE", "trigger": FLIGHT, "text": "Swerve at the nearest enemy and hit 40% harder. Tap in flight or before."},
+	"biker": {"name": "SWERVE", "trigger": FLIGHT, "text": "Swerve at the nearest enemy and hit 40% harder. A knockout heals you and reloads it."},
 	"target": {"name": "AIRSTRIKE", "trigger": INSTANT, "text": "Mark the nearest enemy's spot: 1.5 s later it explodes."},
 	"shark": {"name": "FRENZY", "trigger": INSTANT, "text": "5 s: launch faster and deal +30% damage to anyone under 60% health."},
 }

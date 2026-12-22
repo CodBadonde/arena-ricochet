@@ -1206,6 +1206,10 @@ func _test_abilities_movement() -> void:
 		w.launch(0, Vector2.RIGHT, 1.0)
 		_run(w, 0.4)
 		glance.append(w.bodies[1].damage_taken)
+	w = _cast(["saw", "robo"], [Vector2(250, 550), Vector2(500, 630)])
+	w.use_ability(0)
+	w.deal_ability_damage(w.bodies[0], w.bodies[1], 10.0)
+	_check(is_equal_approx(w.bodies[0].damage_taken, 10.0 * w.tuning.abilities.buzz_mult), "Buzzsaw softens hits on Saw")
 	_check(glance[1] > glance[0] * 1.5 + 1.0, "Buzzsaw makes glancing hits count (%.1f vs %.1f)" % [glance[1], glance[0]])
 
 
@@ -1285,6 +1289,16 @@ func _test_second_wave_abilities() -> void:
 	w.step(1.0 / 60.0)
 	w.use_ability(0)
 	_check(w.bodies[0].velocity.normalized().dot((w.bodies[1].position - w.bodies[0].position).normalized()) > 0.99, "Swerve turns Biker at the nearest enemy")
+	# A knockout heals Biker and readies Swerve; nobody else gets that (D-059)
+	for id: String in ["biker", "robo"]:
+		w = _cast([id, "robo", "robo"], [Vector2(300, 550), Vector2(700, 850), Vector2(1500, 850)])
+		w.bodies[0].health = 20.0
+		w.bodies[0].ability_wait = 5.0
+		w.bodies[1].health = 1.0
+		w.deal_ability_damage(w.bodies[1], w.bodies[0], 2.0)
+		w.step(1.0 / 60.0)
+		var refuelled: bool = w.bodies[0].health > 40.0 and w.bodies[0].ability_ready()
+		_check(not w.bodies[1].alive and refuelled == (id == "biker"), "%s after a knockout: refuelled %s" % [id, refuelled])
 	# Target's airstrike explodes after the fuse
 	w = _cast(["target", "robo"], [Vector2(300, 550), Vector2(600, 800)])
 	w.use_ability(0)
