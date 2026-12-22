@@ -23,7 +23,7 @@ Template:
 **By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** #71
 
 **Done**
-- Every fighter is bigger, broader in the chest and head, and stands with its feet on the floor. It breathes, shifts its weight and flexes every few seconds.
+- Every fighter is bigger, broader in the chest and head, and stands with its feet on the floor. It grows and shrinks very slightly from the feet, like breathing (an earlier bending version looked wrong on Conor's phone).
 - Profile and rank share one panel. The season panel is purple and gold, with a clear gap below the daily challenges.
 - The Free Drop crate hops and glows when a Drop is waiting, and bursts when tapped. Three lamps show today's Drops.
 - Light runs round the floor circle, motes drift around the fighter, and the torches light the walls.
@@ -31,7 +31,7 @@ Template:
 - All 36 fighters and every tab looked at in screenshots; not on a phone yet.
 
 **Decisions** (also add to DECISIONS.md)
-- D-054.
+- D-054, D-055.
 
 **Next up**
 - Conor to check the movement and smoothness on his phone.

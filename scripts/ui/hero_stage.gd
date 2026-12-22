@@ -2,16 +2,17 @@ class_name HeroStage
 extends Control
 ## The big full-body character on the select screen (and the main menu):
 ## a spotlight in the character's colour with slowly turning light rays,
-## a glowing floor ring, rising sparks, and the pose on top: feet planted, the
-## body breathing, shifting its weight and flexing now and then.
+## a glowing floor ring, rising sparks, and the pose on top: feet planted,
+## the body slowly growing and shrinking a little.
 ## Switching characters swipes the old one out and slams the new one in with
 ## a white flash and a shockwave on the floor ring.
 
 const RAYS: int = 14
 const SPARKS: int = 26
-## Cells the pose is cut into so it can bend, and how often it flexes (s).
+## Cells the pose is cut into, so the chest can be drawn wider than the legs.
 const GRID := Vector2i(8, 18)
-const FLEX_EVERY: float = 5.5
+## How much the fighter grows and shrinks while standing.
+const BREATH: float = 0.012
 
 ## Fraction of the height the pose fills.
 @export var pose_height: float = 0.94
@@ -136,7 +137,7 @@ func _draw_spotlight(center: Vector2, accent: Color) -> void:
 
 ## Puts the body (not the picture) over the floor ring with the soles on the
 ## floor, but never pushes art that would fit out of the stage. The picture is
-## drawn as a grid so it can move like a puppet; `life` 0 holds it still.
+## drawn as a grid (see _puppet); `life` 0 holds it still.
 func _draw_pose(tex: Texture2D, anchor: Vector2, cx: float, floor_y: float, h: float, tint: Color, life: float = 1.0) -> void:
 	var tsize: Vector2 = tex.get_size()
 	var w: float = tsize.x * h / tsize.y
@@ -164,27 +165,12 @@ func _draw_pose(tex: Texture2D, anchor: Vector2, cx: float, floor_y: float, h: f
 		PackedInt32Array(), PackedFloat32Array(), tex.get_rid())
 
 
-## Moves one point of the picture (measured from between the feet) for the idle
-## animation. Nothing at floor level moves, so the feet stay planted.
+## Moves one point of the picture, measured from between the feet. The whole
+## body grows and shrinks a little from the soles, so the feet stay locked and
+## the head rises and falls the most.
 func _puppet(p: Vector2, h: float, life: float) -> Vector2:
-	var up: float = clampf(-p.y / h, 0.0, 1.0)  # 0 at the soles, 1 at the top
-	p.x *= 1.0 + heroic * smoothstep(0.3, 0.85, up)
-	if life <= 0.0:
-		return p
-	var chest: float = exp(-pow((up - 0.64) / 0.2, 2.0))
-	var breath: float = sin(_t * 2.1)
-	# Every few seconds: dip, then rise tall and settle
-	var beat: float = fmod(_t, FLEX_EVERY) - (FLEX_EVERY - 1.3)
-	var flex: float = 0.0
-	if beat > 0.0:
-		flex = -sin(beat / 0.35 * PI) * 0.6 if beat < 0.35 else sin((beat - 0.35) / 0.95 * PI)
-	var hips: float = sin(_t * 0.95) * 0.016 * smoothstep(0.0, 0.45, up)
-	var lean: float = sin(_t * 0.95 - 0.7) * 0.030 * up * up
-	var head: float = sin(_t * 1.9 - 1.2) * 0.008 * up * up * up
-	p.x += h * (hips + lean + head) * life
-	p.x *= 1.0 + (0.016 * breath + 0.045 * flex) * chest * life
-	p.y -= h * up * (0.007 * breath + 0.028 * flex + 0.006 * cos(_t * 1.9)) * life
-	return p
+	p.x *= 1.0 + heroic * smoothstep(0.3, 0.85, clampf(-p.y / h, 0.0, 1.0))
+	return p * (1.0 + BREATH * sin(_t * 1.7) * life)
 
 
 func _ellipse(c: Vector2, rx: float, col: Color, filled: bool, width: float = 2.0) -> void:

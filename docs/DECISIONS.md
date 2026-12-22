@@ -394,3 +394,9 @@ The Android export loaded `default_tuning.tres` with `abilities = null` (the edi
 - On the title screen the chest and head are drawn up to 10% wider than the legs, and the name covers the feet.
 **Alternatives considered:** Bobbing the whole picture (that was the floating Conor saw); cutting 36 fighters into jointed parts (needs new art for what is behind each limb).
 **Consequences:** Arms can't move on their own. That would need extra poses or layered art. New main screens call `LobbyTabs.attach()`.
+
+## D-055: Fighters breathe by scaling, not bending
+**Date:** 2026-12-22 · **Status:** Accepted · **Decided by:** Conor
+**Decision:** Replaces the bending in D-054, which looked wrong on a phone. The whole picture grows and shrinks by about 1% from the soles, so the feet stay locked and the head rises and falls slightly. No sway, weight shift or flex.
+**Alternatives considered:** Smaller bends (still bends armour and weapons).
+**Consequences:** The size, lower position and broader chest from D-054 stay.
