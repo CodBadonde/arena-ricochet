@@ -117,12 +117,32 @@ func _make_menu() -> Node:
 	menu.setup_pressed.connect(show_setup)
 	menu.settings_pressed.connect(open_settings)
 	menu.missions_pressed.connect(show_progress)
-	menu.progress_pressed.connect(show_progress.bind(ProgressScreen.LEVEL_ROAD))
-	menu.shop_pressed.connect(show_shop)
+	menu.tab_picked.connect(go_tab)
 	menu.season_pressed.connect(show_season)
 	menu.online_pressed.connect(show_online)
 	menu.fighter_pressed.connect(show_heroes)
 	return menu
+
+
+## The tab bar (LobbyTabs). Tapping the screen you are on does nothing.
+func go_tab(id: String) -> void:
+	GameSettings.save_settings()  # HEROES may have changed the fighter
+	match id:
+		"home":
+			if not _screen is MainMenu:
+				show_menu()
+		"heroes":
+			if not _screen is OnlineFighterScreen:
+				show_heroes()
+		"missions":
+			if not (_screen is ProgressScreen and (_screen as ProgressScreen).first_tab == ProgressScreen.CHALLENGES):
+				show_progress()
+		"shop":
+			if not _screen is ShopScreen:
+				show_shop()
+		"progress":
+			if not (_screen is ProgressScreen and (_screen as ProgressScreen).first_tab != ProgressScreen.CHALLENGES):
+				show_progress(ProgressScreen.LEVEL_ROAD)
 
 
 ## The three-step path into a match, opened at `step` (MatchSetup.Step).
@@ -144,6 +164,7 @@ func show_heroes() -> void:
 	_set_screen(func() -> Node:
 		var screen := OnlineFighterScreen.new()
 		screen.heroes = true
+		screen.tab_picked.connect(go_tab)
 		screen.from_menu = true
 		screen.done.connect(show_menu)
 		screen.cancelled.connect(show_menu)
@@ -155,6 +176,7 @@ func show_progress(tab: int = 0) -> void:
 		var screen := ProgressScreen.new()
 		screen.first_tab = tab
 		screen.back_requested.connect(show_menu)
+		screen.tab_picked.connect(go_tab)
 		return screen)
 
 
@@ -162,6 +184,7 @@ func show_season(tab: int = SeasonScreen.Tab.PASS) -> void:
 	_set_screen(func() -> Node:
 		var screen := SeasonScreen.new(tab)
 		screen.back_requested.connect(show_menu)
+		screen.tab_picked.connect(go_tab)
 		return screen)
 
 
@@ -216,6 +239,7 @@ func show_shop() -> void:
 	_set_screen(func() -> Node:
 		var screen := ShopScreen.new()
 		screen.back_requested.connect(show_menu)
+		screen.tab_picked.connect(go_tab)
 		return screen)
 
 

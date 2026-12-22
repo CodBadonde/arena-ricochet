@@ -7,6 +7,8 @@ extends Node
 ##   rules (countdown beacon, steady ring, idle warning; D-046, D-047),
 ##   arenas (every arena right after GO with 8 fighters), starts (one arena with 2 to 8 fighters),
 ##   home (title screen with wide and thin fighters, and rewards waiting), taps (every title screen button),
+##   tabs (walks the bottom tab bar and shoots each screen), fighters (all 36 on the title screen),
+##   idle (the title screen's movement, then a tap on the crate),
 ##   faces (token expressions, once there is art for them)
 
 var _dir: String = "user://shots"
@@ -120,6 +122,49 @@ func _do_taps() -> void:
 			await _shot("taps_online")
 			await _wait(NetProtocol.QUICK_WAIT + 3.0)
 			print("then -> ", (_main.current_screen().get_script() as Script).get_global_name())
+
+
+## Walks the bottom tabs from screen to screen and prints where each one leads.
+func _do_tabs() -> void:
+	_main.show_menu()
+	await _wait(1.8)
+	for tab: String in ["Heroes", "Missions", "Shop", "Progress", "Heroes", "Progress", "Missions", "Missions", "Home"]:
+		await _tap(_main.current_screen(), tab)
+		await _wait(1.9)
+		var now: Node = _main.current_screen()
+		print("tab ", tab, " -> ", (now.get_script() as Script).get_global_name(), " tab %d" % (now as ProgressScreen)._tab if now is ProgressScreen else "")
+		await _shot("tabs_" + tab.to_lower())
+	for t: int in [SeasonScreen.Tab.PASS, SeasonScreen.Tab.RANK]:
+		_main.show_season(t)
+		await _wait(1.9)
+		await _shot("tabs_season_%d" % t)
+	await _tap(_main.current_screen(), "Progress")
+	await _wait(1.6)
+	print("tab Progress from season -> ", (_main.current_screen().get_script() as Script).get_global_name())
+
+
+func _do_idle() -> void:
+	PlayerProfile.data.drops_pending = 2
+	_main.show_menu()
+	await _wait(1.8)
+	for i: int in 9:
+		await _shot("idle_%d" % i)
+		await _wait(0.55)
+	(_main.current_screen().find_child("Drop", true, false) as Button).pressed.emit()
+	await _wait(0.3)
+	await _shot("idle_poke")
+	await _wait(1.0)
+	await _shot("idle_popup")
+
+
+func _do_fighters() -> void:
+	var before: String = GameSettings.player_character
+	for id: String in CharacterRoster.ids():
+		GameSettings.player_character = id
+		_main.show_menu()
+		await _wait(1.5)
+		await _shot("fighter_" + id)
+	GameSettings.player_character = before
 
 
 func _tap(menu: Node, button: String) -> void:

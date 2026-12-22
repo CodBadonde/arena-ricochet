@@ -12,22 +12,20 @@ signal setup_pressed
 ## Online: true goes straight into the quick match queue, false opens the rooms.
 signal online_pressed(quick: bool)
 signal settings_pressed
+## A tab along the bottom (LobbyTabs.TABS).
+signal tab_picked(id: String)
 signal missions_pressed
-signal progress_pressed
-signal shop_pressed
 signal fighter_pressed
 signal season_pressed(tab: int)
 
-const CONTENT_W: float = 2060.0
-const SIDE_MIN: float = 72.0
 const LEFT_W: float = 640.0
 const RIGHT_W: float = 420.0
 const TOP_Y: float = 28.0
 const TOP_H: float = 104.0
-const NAV_H: float = 136.0
-const NAV_GAP: float = 20.0
-const HERO_W: float = 620.0
-const PLATE_H: float = 190.0
+const HERO_W: float = 700.0
+const PLATE_H: float = 182.0
+## How far up the name plate the soles are: the name covers the feet.
+const FEET_UP: float = 104.0
 
 const TOXIC: Color = Color("86ff2e")
 const PLAY_MODES: Array[Array] = [["solo", "SOLO"], ["online", "ONLINE"], ["private", "PRIVATE MATCH"]]
@@ -41,9 +39,8 @@ var _stage: HeroStage
 var _top: Control
 var _left: VBoxContainer
 var _right: VBoxContainer
-var _nav: Control
+var _nav: LobbyTabs
 var _version: Label
-var _badge: PanelContainer  # Drops waiting, on the MISSIONS tab
 var _mode_buttons: Dictionary = {}
 var _mode_note: Button
 var _drop_holder: Control
@@ -70,7 +67,9 @@ func _ready() -> void:
 	_left = _column()
 	_build_left()
 	_right = _column()
-	_nav = _build_nav()
+	_right.add_theme_constant_override("separation", 34)
+	_nav = LobbyTabs.new("home")
+	_nav.picked.connect(func(id: String) -> void: tab_picked.emit(id))
 	_root.add_child(_nav)
 	_version = UiKit.label("v%s" % ProjectSettings.get_setting("application/config/version", "0.1"), 16, Color(UiKit.TEXT_DIM, 0.7))
 	_version.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -125,24 +124,23 @@ func _column() -> VBoxContainer:
 ## Places the zones: inside the safe margins, at most CONTENT_W wide.
 func _place() -> void:
 	var view: Vector2 = _root.size
-	var side: float = maxf(SIDE_MIN, (view.x - CONTENT_W) / 2.0)
+	var side: float = LobbyTabs.side_space(view.x)
 	var width: float = view.x - side * 2.0
 	_rect(_top, Rect2(side, TOP_Y, width, TOP_H))
-	var nav_y: float = view.y - NAV_H - NAV_GAP
-	_rect(_nav, Rect2(side, nav_y, width, NAV_H))
+	_nav.fit(_root)
 	var body_y: float = TOP_Y + TOP_H + 8.0
-	var body_h: float = nav_y - 14.0 - body_y
-	_rect(_left, Rect2(side, body_y, LEFT_W, body_h))
-	_rect(_right, Rect2(side + width - RIGHT_W, body_y, RIGHT_W, body_h))
+	var bottom: float = view.y - LobbyTabs.ROOM
+	_rect(_left, Rect2(side, body_y, LEFT_W, bottom - body_y))
+	_rect(_right, Rect2(side + width - RIGHT_W, body_y, RIGHT_W, bottom - body_y))
 	# The fighter stands in the middle of what is left, a little right of centre
-	var free_from: float = side + LEFT_W
-	var cx: float = (free_from + side + width - RIGHT_W) / 2.0
-	var top_y: float = maxf(66.0, nav_y - 980.0)
-	_rect(_hero, Rect2(cx - HERO_W / 2.0, top_y, HERO_W, nav_y - 14.0 - top_y))
-	var feet: float = _hero.size.y - PLATE_H + 6.0
+	var cx: float = (side + LEFT_W + side + width - RIGHT_W) / 2.0
+	var hero_y: float = maxf(26.0, bottom - 1000.0)
+	_rect(_hero, Rect2(cx - HERO_W / 2.0, hero_y, HERO_W, bottom - hero_y))
+	var feet: float = _hero.size.y - FEET_UP
 	_stage.position = Vector2.ZERO
 	_stage.size = Vector2(HERO_W, feet / _stage.floor_at)
 	_scene.spot = _hero.position + Vector2(HERO_W / 2.0, feet)
+	_scene.front.position = Vector2.ZERO
 	_rect(_version, Rect2(side + width - 300.0, view.y - 20.0, 300.0, 18.0))
 
 
@@ -160,11 +158,7 @@ func _refresh() -> void:
 	_drop_holder.add_child(_drop_card())
 	_right.add_child(_missions_card())
 	_right.add_child(_season_card())
-	var drops: int = PlayerProfile.data.drops_pending
-	_badge.visible = drops > 0
-	for c: Node in _badge.get_children():
-		c.queue_free()
-	_badge.add_child(_centered(str(drops), 24, Color.WHITE, 0))
+	_nav.refresh()
 	_show_mode()
 
 
@@ -186,31 +180,11 @@ func _box_button(text: String, box: LobbyBox, font_size: int, font_color: Color,
 	b.text = text
 	b.focus_mode = Control.FOCUS_NONE
 	b.pressed.connect(on_press)
-	_dress(b, box)
+	box.dress(b)
 	b.add_theme_font_size_override("font_size", font_size)
 	for key: String in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color"]:
 		b.add_theme_color_override(key, font_color)
 	return b
-
-
-func _dress(b: Button, box: LobbyBox) -> void:
-	var hover: LobbyBox = box.held()
-	hover.pressed = false
-	hover.top = box.top.lightened(0.12)
-	hover.bottom = box.bottom.lightened(0.08)
-	hover.set_margins(Vector2(box.content_margin_left, box.content_margin_top))
-	b.add_theme_stylebox_override("normal", box)
-	b.add_theme_stylebox_override("hover", hover)
-	b.add_theme_stylebox_override("pressed", box.held())
-	b.add_theme_stylebox_override("hover_pressed", box.held())
-
-
-static func _gold(cut: Vector2, lip: float) -> LobbyBox:
-	var box: LobbyBox = LobbyBox.make(Color("ffd94a"), Color("f48a12"), Color("fff0a8"), cut)
-	box.lip = lip
-	box.lip_color = Color("8f3d06")
-	box.shine = 0.2
-	return box
 
 
 ## Fills a button or panel with a row that ignores touches.
@@ -244,10 +218,7 @@ func _top_bar() -> Control:
 	var bar := HBoxContainer.new()
 	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	bar.add_theme_constant_override("separation", 16)
-	bar.add_child(GameArt.avatar(GameSettings.player_character, p.border, TOP_H))
-	bar.add_child(_text_stack([UiKit.label(Online.player_name(), 34, UiKit.TEXT, 8),
-		UiKit.label(PlayerProgress.title_text(p.title), 24, UiKit.ACCENT, 6)], -2))
-	bar.add_child(_rank_button())
+	bar.add_child(_profile_panel())
 	var gap := Control.new()
 	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -288,19 +259,44 @@ func _top_bar() -> Control:
 	return bar
 
 
-## Your rank and Trophies; opens the RANK tab.
-func _rank_button() -> Control:
-	var trophies: int = PlayerProfile.data.trophies
-	var rank_name: String = SeasonCatalog.rank_name(trophies)
-	var b: Button = _box_button("", LobbyBox.panel(), 20, UiKit.TEXT, func() -> void: season_pressed.emit(SeasonScreen.Tab.RANK))
-	b.custom_minimum_size = Vector2(310, 92)
+## One plate for who you are: avatar, name and title, then your rank and
+## Trophies, which open the RANK tab.
+func _profile_panel() -> Control:
+	var p: PlayerProgress = PlayerProfile.data
+	var rank_col: Color = UiKit.readable(SeasonCatalog.rank_color(p.trophies))
+	var skin: LobbyBox = LobbyBox.panel(Vector2(0, 0))
+	skin.content_margin_left = 6
+	skin.content_margin_right = 6
+	var plate := PanelContainer.new()
+	plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	plate.add_theme_stylebox_override("panel", skin)
+	var row := HBoxContainer.new()
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_theme_constant_override("separation", 14)
+	plate.add_child(row)
+	row.add_child(GameArt.avatar(GameSettings.player_character, p.border, TOP_H))
+	row.add_child(_text_stack([UiKit.label(Online.player_name(), 32, UiKit.TEXT, 6),
+		UiKit.label(PlayerProgress.title_text(p.title), 22, UiKit.ACCENT, 5)], -2))
+	var line := ColorRect.new()
+	line.color = Color(rank_col, 0.45)
+	line.custom_minimum_size = Vector2(3, 64)
+	line.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(line)
+	var rank_name: String = SeasonCatalog.rank_name(p.trophies)
+	var clear := LobbyBox.make(Color(rank_col, 0.16), Color(rank_col, 0.03), Color.TRANSPARENT, Vector2(14, 14))
+	clear.rim_width = 0.0
+	clear.shine = 0.0
+	var b: Button = _box_button("", clear, 20, UiKit.TEXT, func() -> void: season_pressed.emit(SeasonScreen.Tab.RANK))
 	b.name = "Rank"
+	b.custom_minimum_size = Vector2(296, 88)
 	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	var row: HBoxContainer = _row_in(b, Vector2(16, 0))
-	row.add_child(RankBadge.new(trophies, 80.0))
-	row.add_child(_text_stack([UiKit.label(rank_name, 28 if rank_name.length() < 12 else 24, UiKit.readable(SeasonCatalog.rank_color(trophies)), 6),
-		UiKit.label("%s TROPHIES" % UiKit.thousands(trophies), 20, UiKit.TEXT)]))
-	return b
+	var inside: HBoxContainer = _row_in(b, Vector2(8, 0))
+	inside.add_child(RankBadge.new(p.trophies, 84.0))
+	inside.add_child(_text_stack([UiKit.label(rank_name, 28 if rank_name.length() < 12 else 24, rank_col, 6),
+		UiKit.label("%s TROPHIES" % UiKit.thousands(p.trophies), 20, UiKit.TEXT)]))
+	row.add_child(b)
+	return plate
 
 
 # --- Left: logo, BATTLE!, how to play, the free Drop ----------------------------------
@@ -422,7 +418,7 @@ func _show_mode() -> void:
 			lit.glow = Color(TOXIC, 0.3)
 			lit.glow_size = 9.0
 			lit.shine = 0.12
-			_dress(b, lit)
+			lit.dress(b)
 		else:
 			var plain := StyleBoxEmpty.new()
 			for key: String in ["normal", "hover", "pressed", "hover_pressed"]:
@@ -458,27 +454,46 @@ func _drop_card() -> Control:
 	var box: LobbyBox = LobbyBox.make(Color("28324cf2"), Color("121828f2"), TOXIC if ready_now else Color("6b7a9e"), Vector2(30, 999))
 	if ready_now:
 		box.glow = Color(TOXIC, 0.3)
-	var card: Button = _box_button("", box, 20, UiKit.TEXT, _open_drops if ready_now else func() -> void: missions_pressed.emit())
-	card.custom_minimum_size = Vector2(LEFT_W - 100.0, 112)
+	var chest := DropChest.new(ready_now)
+	chest.opened.connect(_open_drops)
+	var card: Button = _box_button("", box, 20, UiKit.TEXT, chest.poke)
+	card.custom_minimum_size = Vector2(LEFT_W - 60.0, 112)
 	card.name = "Drop"
+	card.set_meta("sfx", "ui_confirm" if ready_now else "ui_select")
 	card.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	card.size_flags_vertical = Control.SIZE_SHRINK_CENTER | Control.SIZE_EXPAND
-	var row: HBoxContainer = _row_in(card, Vector2(12, -14), 18)
+	card.size_flags_vertical = Control.SIZE_SHRINK_END | Control.SIZE_EXPAND
+	var row: HBoxContainer = _row_in(card, Vector2(14, 0), 18)
+	row.offset_top = -34
 	row.offset_right = -36
-	var chest: TextureRect = GameArt.rect(GameArt.ui("drop_closed"), Vector2(160, 140))
+	row.offset_bottom = -2
+	chest.custom_minimum_size.x = 170
 	row.add_child(chest)
 	var words: VBoxContainer = _text_stack([
 		UiKit.label("%d DROP%s READY" % [p.drops_pending, "" if p.drops_pending == 1 else "S"] if ready_now else "FREE DROP", 32, TOXIC, 7),
-		UiKit.label("Tap the chest to open" if ready_now else ("In %d more win%s" % [next_win, "" if next_win == 1 else "s"] if next_win > 0 else "Next one tomorrow"), 24, UiKit.TEXT, 4)], 0)
+		UiKit.label("Tap to open!" if ready_now else ("Win %d more match%s" % [next_win, "" if next_win == 1 else "es"] if next_win > 0 else "Next one tomorrow"), 24, UiKit.TEXT, 4)], 0)
 	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	words.size_flags_vertical = Control.SIZE_SHRINK_END
+	words.custom_minimum_size.y = 108
 	row.add_child(words)
-	if ready_now:
-		var tw: Tween = chest.create_tween().set_loops()
-		tw.tween_callback(func() -> void: chest.pivot_offset = chest.size / 2.0)
-		tw.tween_interval(1.4)
-		for a: float in [0.09, -0.09, 0.06, 0.0]:
-			tw.tween_property(chest, "rotation", a, 0.07)
+	row.add_child(_drop_pips(p.wins_today))
 	return card
+
+
+## Today's Drops as three small lamps: lit for each one already won.
+func _drop_pips(wins: int) -> Control:
+	var pips := HBoxContainer.new()
+	pips.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pips.add_theme_constant_override("separation", 8)
+	pips.size_flags_vertical = Control.SIZE_SHRINK_END
+	pips.custom_minimum_size.y = 108
+	for w: int in EconomyCatalog.DROP_WINS:
+		var pip := Panel.new()
+		pip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		pip.custom_minimum_size = Vector2(22, 22)
+		pip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		pip.add_theme_stylebox_override("panel", UiKit.box(TOXIC if wins >= w else Color(0, 0, 0, 0.5), 11, Color(TOXIC, 0.7), 2))
+		pips.add_child(pip)
+	return pips
 
 
 func _open_drops() -> void:
@@ -499,8 +514,11 @@ func _build_hero() -> void:
 	_stage = HeroStage.new()
 	_stage.spotlight = false
 	_stage.floor_tilt = 0.18  # as flat as the painted circle
+	_stage.pose_height = 0.95
+	_stage.heroic = 0.1
 	_hero.add_child(_stage)
 	_stage.set_character(id, false)
+	_hero.add_sibling(_scene.front)  # motes that pass in front of the fighter
 
 	var shade := GameArt.rect(HeroStage._radial_texture())  # keeps the name readable over the lit floor
 	shade.stretch_mode = TextureRect.STRETCH_SCALE
@@ -526,7 +544,7 @@ func _build_hero() -> void:
 	plate.offset_top = -PLATE_H
 	plate.alignment = BoxContainer.ALIGNMENT_END
 	_hero.add_child(plate)
-	plate.add_child(_centered(CharacterRoster.display_name(id), 60, UiKit.readable(accent).lightened(0.1), 16))
+	plate.add_child(_centered(CharacterRoster.display_name(id), 58, UiKit.readable(accent).lightened(0.1), 18))
 	plate.add_child(_centered("MASTERY %d" % PlayerProfile.data.mastery_level_of(id), 26, UiKit.ACCENT, 8))
 	var card := PanelContainer.new()
 	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -642,7 +660,8 @@ func _season_card() -> Control:
 	var tier: int = p.pass_tier()
 	var waiting: int = p.unclaimed_tiers().size() + p.fighter_picks
 	var card := PanelContainer.new()
-	var skin: LobbyBox = LobbyBox.panel(Vector2(24, 14))
+	# Purple and gold, so it doesn't read as part of the navy challenges above
+	var skin: LobbyBox = LobbyBox.make(Color("4a2f78f5"), Color("20143cf5"), Color("c79a3e"), Vector2(18, 18), Vector2(24, 14))
 	if waiting > 0:
 		skin.rim = UiKit.ACCENT
 		skin.glow = Color(UiKit.ACCENT, 0.25)
@@ -650,9 +669,14 @@ func _season_card() -> Control:
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 8)
 	card.add_child(box)
-	box.add_child(_centered("SEASON %d  •  TIER %d" % [p.season, tier], 27, UiKit.ACCENT))
+	var head := HBoxContainer.new()
+	head.alignment = BoxContainer.ALIGNMENT_CENTER
+	head.add_theme_constant_override("separation", 10)
+	head.add_child(GameArt.rect(GameArt.ui("trophy"), Vector2(44, 44)))
+	head.add_child(UiKit.label("SEASON %d  •  TIER %d" % [p.season, tier], 27, UiKit.ACCENT, 6))
+	box.add_child(head)
 	if waiting > 0:
-		var claim: Button = _box_button("CLAIM %d REWARD%s" % [waiting, "" if waiting == 1 else "S"], _gold(Vector2(16, 16), 9.0), 30, Color("3a1700"),
+		var claim: Button = _box_button("CLAIM %d REWARD%s" % [waiting, "" if waiting == 1 else "S"], LobbyBox.gold(Vector2(16, 16), 9.0), 30, Color("3a1700"),
 			func() -> void: season_pressed.emit(SeasonScreen.Tab.PASS))
 		claim.custom_minimum_size.y = 84
 		box.add_child(claim)
@@ -671,55 +695,6 @@ func _season_card() -> Control:
 	open.pressed.connect(func() -> void: season_pressed.emit(SeasonScreen.Tab.PASS))
 	card.add_child(open)
 	return card
-
-
-# --- Tab bar -------------------------------------------------------------------------------
-
-func _build_nav() -> Control:
-	var bar := HBoxContainer.new()
-	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	bar.add_theme_constant_override("separation", 8)
-	var tabs: Array[Array] = [
-		["home", "HOME", func() -> void: pass],
-		["heroes", "HEROES", func() -> void: fighter_pressed.emit()],
-		["missions", "MISSIONS", func() -> void: missions_pressed.emit()],
-		["shop", "SHOP", func() -> void: shop_pressed.emit()],
-		["progress", "PROGRESS", func() -> void: progress_pressed.emit()],
-	]
-	for t: Array in tabs:
-		var here: bool = t[0] == "home"
-		var skin: LobbyBox = _gold(Vector2(20, 20), 10.0) if here else LobbyBox.make(Color("323d59"), Color("171e30"), Color("7a89ad"), Vector2(20, 20))
-		skin.lip = 10.0
-		if here:
-			skin.glow = Color(UiKit.ACCENT, 0.22)
-		var b: Button = _box_button("", skin, 20, UiKit.TEXT, t[2])
-		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var box: VBoxContainer = _text_stack([], -2)
-		UiKit.full_rect(box)
-		box.offset_bottom = -12
-		var pic: TextureRect = _icon(t[0], 66)
-		box.add_child(pic)
-		box.add_child(_centered(t[1], 27, UiKit.TEXT, 9))
-		b.add_child(box)
-		b.name = String(t[1]).capitalize()
-		if t[0] == "missions":
-			_badge = PanelContainer.new()
-			_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			var dot := StyleBoxFlat.new()
-			dot.bg_color = Color("e8232f")
-			dot.border_color = Color.WHITE
-			dot.set_border_width_all(3)
-			dot.set_corner_radius_all(22)
-			_badge.add_theme_stylebox_override("panel", dot)
-			_badge.custom_minimum_size = Vector2(44, 44)
-			_badge.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-			_badge.offset_left = -58
-			_badge.offset_right = -14
-			_badge.offset_top = -8
-			_badge.offset_bottom = 36
-			b.add_child(_badge)
-		bar.add_child(b)
-	return bar
 
 
 ## Light spilling out from behind BATTLE!, pulsing slowly.

@@ -384,3 +384,13 @@ The Android export loaded `default_tuning.tres` with `abilities = null` (the edi
 - `LobbyScene` places the picture so the circle is under the fighter on every screen shape, so the top of the banners is cropped on wide phones.
 **Alternatives considered:** Squashing the platform to match (its carved sides would look too thin); centring the picture (the fighter stands right of centre, off the circle).
 **Consequences:** A new room picture needs its circle, grooves and torch positions updated in `LobbyScene`.
+
+## D-054: Tabs on every main screen, and a painted fighter that moves
+**Date:** 2026-12-22 · **Status:** Accepted · **Decided by:** Conor (what to improve), Claude (how)
+**Decision:**
+- `LobbyTabs` sits in the same place on HOME, HEROES, MISSIONS, SHOP, PROGRESS and the season screen, which lights PROGRESS. Match setup, online rooms, matchmaking, matches and results don't have it, so a stray tap can't leave them.
+- MISSIONS and PROGRESS are now separate: MISSIONS holds challenges and Drops; PROGRESS holds the level road, achievements and mastery.
+- There is one painted pose per fighter, so `HeroStage` bends that picture as a grid: breathing, weight shift, head sway and a flex every 5.5 seconds. Points at floor level never move, which keeps the feet planted. This is used wherever a fighter stands on a stage.
+- On the title screen the chest and head are drawn up to 10% wider than the legs, and the name covers the feet.
+**Alternatives considered:** Bobbing the whole picture (that was the floating Conor saw); cutting 36 fighters into jointed parts (needs new art for what is behind each limb).
+**Consequences:** Arms can't move on their own. That would need extra poses or layered art. New main screens call `LobbyTabs.attach()`.

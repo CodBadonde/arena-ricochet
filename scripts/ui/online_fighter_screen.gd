@@ -7,6 +7,8 @@ extends Control
 
 signal done
 signal cancelled
+## Only as HEROES: a tab along the bottom.
+signal tab_picked(id: String)
 
 ## Opened from the main menu ONLINE button: BACK goes to the menu, not the lobby.
 var from_menu: bool = false
@@ -48,6 +50,9 @@ func _ready() -> void:
 	UiKit.full_rect(fighter)
 	holder.add_child(fighter)
 	UiKit.animate_in(holder, 0.0, Vector2(160, 0), 0.35)
+	if heroes:
+		main.add_theme_constant_override("separation", 8)
+		LobbyTabs.attach(self, margin, "heroes", func(id: String) -> void: tab_picked.emit(id))
 
 
 func _confirm() -> void:

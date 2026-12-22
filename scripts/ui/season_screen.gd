@@ -5,6 +5,7 @@ extends Control
 ## rank pays, and how Trophies are won and lost.
 
 signal back_requested
+signal tab_picked(id: String)
 
 enum Tab { PASS, RANK }
 
@@ -49,6 +50,7 @@ func _ready() -> void:
 	main.add_child(_content)
 	show_tab(_start_tab)
 	UiKit.animate_in(main, 0.05, Vector2(0, 40))
+	LobbyTabs.attach(self, margin, "progress", func(id: String) -> void: tab_picked.emit(id))
 
 
 func show_tab(index: int) -> void:

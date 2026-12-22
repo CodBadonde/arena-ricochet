@@ -38,6 +38,29 @@ static func panel(margin: Vector2 = Vector2(22, 16)) -> LobbyBox:
 	return b
 
 
+## The gold plate of the open tab and the CLAIM buttons.
+static func gold(p_cut: Vector2, p_lip: float) -> LobbyBox:
+	var b: LobbyBox = make(Color("ffd94a"), Color("f48a12"), Color("fff0a8"), p_cut)
+	b.lip = p_lip
+	b.lip_color = Color("8f3d06")
+	b.shine = 0.2
+	return b
+
+
+## Uses this box for a button, with lighter and pressed versions.
+func dress(b: Button) -> void:
+	var hover: LobbyBox = held()
+	hover.pressed = false
+	hover.top = top.lightened(0.12)
+	hover.bottom = bottom.lightened(0.08)
+	hover.content_margin_top = content_margin_top
+	hover.content_margin_bottom = content_margin_bottom
+	b.add_theme_stylebox_override("normal", self)
+	b.add_theme_stylebox_override("hover", hover)
+	b.add_theme_stylebox_override("pressed", held())
+	b.add_theme_stylebox_override("hover_pressed", held())
+
+
 func set_margins(margin: Vector2) -> void:
 	content_margin_left = margin.x
 	content_margin_right = margin.x

@@ -2,12 +2,16 @@ class_name HeroStage
 extends Control
 ## The big full-body character on the select screen (and the main menu):
 ## a spotlight in the character's colour with slowly turning light rays,
-## a glowing floor ring, rising sparks, and the pose breathing on top.
+## a glowing floor ring, rising sparks, and the pose on top: feet planted, the
+## body breathing, shifting its weight and flexing now and then.
 ## Switching characters swipes the old one out and slams the new one in with
 ## a white flash and a shockwave on the floor ring.
 
 const RAYS: int = 14
 const SPARKS: int = 26
+## Cells the pose is cut into so it can bend, and how often it flexes (s).
+const GRID := Vector2i(8, 18)
+const FLEX_EVERY: float = 5.5
 
 ## Fraction of the height the pose fills.
 @export var pose_height: float = 0.94
@@ -17,13 +21,15 @@ const SPARKS: int = 26
 @export var spotlight: bool = true
 ## How flat the floor rings lie; match the floor behind when there is one.
 @export var floor_tilt: float = 0.26
+## Makes the chest and head this much bigger than the legs (0 = as painted).
+@export var heroic: float = 0.0
 
 var character_id: String = ""
 
 var _tex: Texture2D
 var _old_tex: Texture2D
-var _anchor_x: float = 0.5  # middle of the body in the picture
-var _old_anchor_x: float = 0.5
+var _anchor := Vector2(0.5, 1.0)  # middle of the body and the soles in the picture
+var _old_anchor := Vector2(0.5, 1.0)
 var _accent: Color = UiKit.ACCENT
 var _old_accent: Color = UiKit.ACCENT
 var _t: float = 0.0
@@ -48,10 +54,10 @@ func set_character(id: String, animate: bool = true) -> void:
 		return
 	_old_tex = _tex if animate else null
 	_old_accent = _accent
-	_old_anchor_x = _anchor_x
+	_old_anchor = _anchor
 	character_id = id
 	_tex = GameArt.pose(id)
-	_anchor_x = CharacterRoster.pose_anchor(id).x
+	_anchor = CharacterRoster.pose_anchor(id)
 	_accent = CharacterRoster.accent(id)
 	_in = 0.0 if animate else 1.0
 	_out = 0.0
@@ -81,8 +87,8 @@ func _draw() -> void:
 	if spotlight:
 		_ellipse(Vector2(cx, floor_y), fw * 1.0, Color(0, 0, 0, 0.5), true)
 	else:
-		var soft := Vector2(fw * 1.25, fw * 1.25 * floor_tilt)
-		draw_texture_rect(_glow, Rect2(Vector2(cx, floor_y) - soft, soft * 2.0), false, Color(0, 0, 0, 0.75))
+		var soft := Vector2(fw * 1.15, fw * 1.15 * floor_tilt)
+		draw_texture_rect(_glow, Rect2(Vector2(cx, floor_y) - soft, soft * 2.0), false, Color(0, 0, 0, 0.9))
 	for i: int in 3:
 		var pulse: float = fmod(_t * 0.5 + i / 3.0, 1.0)
 		_ellipse(Vector2(cx, floor_y), fw * (0.7 + pulse * 0.8), Color(accent.lightened(0.3), 0.5 * (1.0 - pulse)), false, 4.0)
@@ -103,16 +109,14 @@ func _draw() -> void:
 	# The previous fighter swipes out to the left
 	if _old_tex != null and _out < 1.0:
 		var k_out: float = _out * _out
-		_draw_pose(_old_tex, _old_anchor_x, cx - k_out * size.x * 0.35, floor_y, h * (1.0 - 0.1 * k_out), Color(1, 1, 1, 1.0 - k_out))
+		_draw_pose(_old_tex, _old_anchor, cx - k_out * size.x * 0.35, floor_y, h * (1.0 - 0.1 * k_out), Color(1, 1, 1, 1.0 - k_out), 0.0)
 
 	# The current fighter drops in from the right, overshoots and settles
 	var k_in: float = _back_out(_in)
-	var bob: float = sin(_t * 1.8) * h * 0.008
-	var breathe: float = 1.0 + 0.012 * sin(_t * 2.3)
 	var x: float = cx + (1.0 - k_in) * size.x * 0.3
 	var flash: float = clampf(1.0 - _in * 2.2, 0.0, 1.0) if _in < 1.0 else 0.0
 	var tint := Color(1.0 + 2.0 * flash, 1.0 + 2.0 * flash, 1.0 + 2.0 * flash, clampf(_in * 3.0, 0.0, 1.0))
-	_draw_pose(_tex, _anchor_x, x, floor_y + bob, h * breathe * (0.92 + 0.08 * k_in), tint)
+	_draw_pose(_tex, _anchor, x, floor_y, h * (0.92 + 0.08 * k_in), tint)
 
 
 ## Glow and light rays behind the character.
@@ -130,20 +134,57 @@ func _draw_spotlight(center: Vector2, accent: Color) -> void:
 			PackedColorArray([Color(accent.lightened(0.4), alpha), Color(accent, 0.0), Color(accent, 0.0)]))
 
 
-## Puts the body (not the picture) over the floor ring, but never pushes art
-## that would fit out of the stage.
-func _draw_pose(tex: Texture2D, anchor_x: float, cx: float, floor_y: float, h: float, tint: Color) -> void:
+## Puts the body (not the picture) over the floor ring with the soles on the
+## floor, but never pushes art that would fit out of the stage. The picture is
+## drawn as a grid so it can move like a puppet; `life` 0 holds it still.
+func _draw_pose(tex: Texture2D, anchor: Vector2, cx: float, floor_y: float, h: float, tint: Color, life: float = 1.0) -> void:
 	var tsize: Vector2 = tex.get_size()
-	var scale_f: float = h / tsize.y
-	var w: float = tsize.x * scale_f
+	var w: float = tsize.x * h / tsize.y
 	# Very wide art (the dragon, the bike) is capped to the stage width
-	if w > size.x * 1.05:
-		scale_f = size.x * 1.05 / tsize.x
-		w = tsize.x * scale_f
-		h = tsize.y * scale_f
+	var widest: float = size.x * 1.05
+	if w > widest:
+		h *= widest / w
+		w = widest
 	var spare: float = maxf(0.0, (size.x - w) / 2.0)
-	var left: float = cx - w / 2.0 + clampf((0.5 - anchor_x) * w, -spare, spare)
-	draw_texture_rect(tex, Rect2(left, floor_y - h, w, h), false, tint)
+	var middle: float = cx - w / 2.0 + clampf((0.5 - anchor.x) * w, -spare, spare) + anchor.x * w
+	var points := PackedVector2Array()
+	var uvs := PackedVector2Array()
+	var colors := PackedColorArray()
+	var indices := PackedInt32Array()
+	for j: int in GRID.y + 1:
+		for i: int in GRID.x + 1:
+			var uv := Vector2(float(i) / GRID.x, float(j) / GRID.y)
+			uvs.append(uv)
+			colors.append(tint)
+			points.append(Vector2(middle, floor_y) + _puppet((uv - anchor) * Vector2(w, h), h, life))
+			if i < GRID.x and j < GRID.y:
+				var k: int = j * (GRID.x + 1) + i
+				indices.append_array([k, k + 1, k + GRID.x + 1, k + 1, k + GRID.x + 2, k + GRID.x + 1])
+	RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), indices, points, colors, uvs,
+		PackedInt32Array(), PackedFloat32Array(), tex.get_rid())
+
+
+## Moves one point of the picture (measured from between the feet) for the idle
+## animation. Nothing at floor level moves, so the feet stay planted.
+func _puppet(p: Vector2, h: float, life: float) -> Vector2:
+	var up: float = clampf(-p.y / h, 0.0, 1.0)  # 0 at the soles, 1 at the top
+	p.x *= 1.0 + heroic * smoothstep(0.3, 0.85, up)
+	if life <= 0.0:
+		return p
+	var chest: float = exp(-pow((up - 0.64) / 0.2, 2.0))
+	var breath: float = sin(_t * 2.1)
+	# Every few seconds: dip, then rise tall and settle
+	var beat: float = fmod(_t, FLEX_EVERY) - (FLEX_EVERY - 1.3)
+	var flex: float = 0.0
+	if beat > 0.0:
+		flex = -sin(beat / 0.35 * PI) * 0.6 if beat < 0.35 else sin((beat - 0.35) / 0.95 * PI)
+	var hips: float = sin(_t * 0.95) * 0.016 * smoothstep(0.0, 0.45, up)
+	var lean: float = sin(_t * 0.95 - 0.7) * 0.030 * up * up
+	var head: float = sin(_t * 1.9 - 1.2) * 0.008 * up * up * up
+	p.x += h * (hips + lean + head) * life
+	p.x *= 1.0 + (0.016 * breath + 0.045 * flex) * chest * life
+	p.y -= h * up * (0.007 * breath + 0.028 * flex + 0.006 * cos(_t * 1.9)) * life
+	return p
 
 
 func _ellipse(c: Vector2, rx: float, col: Color, filled: bool, width: float = 2.0) -> void:

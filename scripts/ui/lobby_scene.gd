@@ -22,6 +22,9 @@ var spot := Vector2(1200, 760):
 			_fit()
 			_fit()
 
+## Motes on the near side of the circle; the title screen puts it over the fighter.
+var front: Node2D
+
 var _room: Node2D
 var _light: Node2D
 var _soft: Texture2D
@@ -33,6 +36,10 @@ var _t: float = 0.0
 
 func _init(p_accent: Color) -> void:
 	accent = p_accent
+	_add.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	front = Node2D.new()
+	front.material = _add
+	front.draw.connect(_draw_motes.bind(true))
 
 
 func _ready() -> void:
@@ -40,7 +47,6 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	clip_contents = true
 	_soft = HeroStage._radial_texture()
-	_add.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
 	_room = Node2D.new()
 	add_child(_room)
 	var art := Sprite2D.new()
@@ -118,25 +124,75 @@ func _fit() -> void:
 func _process(delta: float) -> void:
 	_t += delta
 	_light.queue_redraw()
+	front.queue_redraw()
 
 
 ## Coloured light behind and under the fighter, breathing slowly.
 func _draw_light() -> void:
 	var breathe: float = 1.0 + 0.06 * sin(_t * 1.4)
+	for i: int in TORCHES.size():  # the walls flicker with the flames
+		var flicker: float = 0.8 + 0.12 * sin(_t * 9.0 + i * 2.0) + 0.08 * sin(_t * 23.0 + i * 5.0)
+		_blob(_room.position + TORCHES[i] * _room.scale, Vector2(230, 250), Color(1.0, 0.5, 0.15, 0.32 * flicker))
+	_draw_shafts()
 	_blob(spot - Vector2(0, 330), Vector2(560, 560) * breathe, Color(accent, 0.34))
 	_blob(spot, Vector2(780, 142) * breathe, Color(accent, 0.45))
 	for i: int in GROOVES.size():  # the painted grooves light up, wave after wave
-		var g: Vector3 = GROOVES[i]
-		var at: Vector2 = _room.position + Vector2(CIRCLE.x, g.x) * _room.scale
-		var pts := PackedVector2Array()
-		for k: int in 97:
-			pts.append(at + Vector2(cos(TAU * k / 96.0) * g.y, sin(TAU * k / 96.0) * g.z) * _room.scale)
+		var pts: PackedVector2Array = _groove(i, 0.0, TAU, 96)
 		var pulse: float = 0.5 + 0.5 * sin(_t * 1.8 - i * 1.1)
 		_light.draw_polyline(pts, Color(accent, 0.08 + 0.10 * pulse), 13.0, true)
 		_light.draw_polyline(pts, Color(accent.lightened(0.4), 0.2 + 0.28 * pulse), 3.5, true)
+		# Two streaks of light run round each groove, every other one backwards
+		for j: int in 2:
+			var way: float = 1.0 if i % 2 == 0 else -1.0
+			var head: float = way * _t * (0.55 - 0.1 * i) + PI * j
+			var tail: PackedVector2Array = _groove(i, head - way * 0.9, head, 18)
+			var cols := PackedColorArray()
+			for k: int in tail.size():
+				cols.append(Color(accent.lightened(0.5), 0.95 * pow(float(k) / (tail.size() - 1), 2.0)))
+			_light.draw_polyline_colors(tail, cols, 7.0, true)
+			_blob(tail[-1], Vector2(34, 16), Color(accent.lightened(0.6), 0.9))
 	for i: int in 5:  # drifting mist
 		var x: float = sin(_t * 0.13 + i * 2.1) * 420.0
 		_blob(spot + Vector2(x, -20.0 + 18.0 * i), Vector2(420, 90), Color(accent, 0.12 + 0.05 * sin(_t * 0.6 + i * 1.3)))
+	_draw_motes(false)
+
+
+## Part of a painted groove, between two angles.
+func _groove(i: int, from: float, to: float, steps: int) -> PackedVector2Array:
+	var g: Vector3 = GROOVES[i]
+	var at: Vector2 = _room.position + Vector2(CIRCLE.x, g.x) * _room.scale
+	var pts := PackedVector2Array()
+	for k: int in steps + 1:
+		var a: float = lerpf(from, to, float(k) / steps)
+		pts.append(at + Vector2(cos(a) * g.y, sin(a) * g.z) * _room.scale)
+	return pts
+
+
+## Faint beams from above that sway over the circle.
+func _draw_shafts() -> void:
+	for i: int in 3:
+		var sway: float = sin(_t * 0.31 + i * 2.0) * 60.0
+		var x: float = spot.x + (i - 1) * 210.0
+		var col := Color(accent.lightened(0.55), 0.10 + 0.04 * sin(_t * 0.8 + i * 1.9))
+		var clear := Color(col, 0.0)
+		var top: float = x + (i - 1) * 40.0 - sway * 0.4
+		var low: float = x + sway
+		_light.draw_polygon(PackedVector2Array([Vector2(top - 50, -20), Vector2(top, -20), Vector2(low, spot.y), Vector2(low - 150, spot.y)]), PackedColorArray([clear, col, clear, clear]))
+		_light.draw_polygon(PackedVector2Array([Vector2(top, -20), Vector2(top + 50, -20), Vector2(low + 150, spot.y), Vector2(low, spot.y)]), PackedColorArray([col, clear, clear, clear]))
+
+
+## Points of light circling the fighter: the far half behind, the near half in front.
+func _draw_motes(near: bool) -> void:
+	var on: Node2D = front if near else _light
+	for i: int in 12:
+		var a: float = _t * (0.35 + 0.05 * (i % 3)) + TAU * i / 12.0
+		if (sin(a) > 0.0) != near:
+			continue
+		var reach: float = 300.0 + 45.0 * (i % 4)
+		var at: Vector2 = spot + Vector2(cos(a) * reach, sin(a) * reach * 0.18 - 40.0 - 34.0 * (i % 5) - 14.0 * sin(_t * 1.3 + i))
+		var r: float = 9.0 + 5.0 * sin(a)
+		var glow: float = 0.55 + 0.35 * sin(_t * 2.2 + i * 1.7)
+		on.draw_texture_rect(_soft, Rect2(at - Vector2(r, r) * 2.0, Vector2(r, r) * 4.0), false, Color(accent.lightened(0.45), glow))
 
 
 func _blob(at: Vector2, radius: Vector2, col: Color) -> void:
