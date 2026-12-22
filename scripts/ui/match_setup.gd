@@ -408,6 +408,7 @@ func _arena_page() -> Control:
 	var group := ButtonGroup.new()
 	var entries: Array = ArenaLayout.ARENAS.duplicate()
 	entries.append({"id": "random", "name": "RANDOM"})
+	var trap_labels: Array[Label] = []
 	for i: int in entries.size():
 		var id: String = entries[i]["id"]
 		var layout: ArenaLayout = null if id == "random" else ArenaLayout.by_id(id)
@@ -445,6 +446,13 @@ func _arena_page() -> Control:
 		var trait_label := UiKit.label("Surprise me" if layout == null else layout.trait_text(), 21, UiKit.TEXT_DIM)
 		trait_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		box.add_child(trait_label)
+		if layout != null:
+			var trap_label := UiKit.label("Trap: " + layout.trap_text(), 21, UiKit.GOOD)
+			trap_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			trap_label.visible = GameSettings.traps_on
+			trap_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			trap_labels.append(trap_label)
+			box.add_child(trap_label)
 		for c: Control in [thumb, name_label, trait_label]:
 			c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		card.add_child(box)
@@ -457,12 +465,24 @@ func _arena_page() -> Control:
 	summary.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	summary.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	bottom.add_child(summary)
+	var traps: Button = UiKit.button(_traps_text(), func() -> void: pass, 260)
+	traps.pressed.connect(func() -> void:
+		GameSettings.traps_on = not GameSettings.traps_on
+		traps.text = _traps_text()
+		for l: Label in trap_labels:
+			l.visible = GameSettings.traps_on)
+	traps.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	bottom.add_child(traps)
 	var fight: Button = UiKit.primary_button("FIGHT!", func() -> void:
 		GameSettings.save_settings()
 		start_requested.emit(), 460)
 	bottom.add_child(fight)
 	page.add_child(bottom)
 	return page
+
+
+func _traps_text() -> String:
+	return "TRAPS: ON" if GameSettings.traps_on else "TRAPS: OFF"
 
 
 func _summary() -> String:

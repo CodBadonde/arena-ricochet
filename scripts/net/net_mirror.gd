@@ -13,6 +13,9 @@ const TELEPORT_DIST: float = 260.0
 ## Further behind than this and the clock jumps instead of catching up.
 const MAX_LAG_TICKS: float = 45.0
 
+## A fighter emoted (D-040); not part of the simulation, so not a world signal.
+signal emoted(body: SimBody, index: int)
+
 var world: SimWorld
 var layout: ArenaLayout
 var setup: Dictionary
@@ -23,10 +26,17 @@ var countdown: float = NetProtocol.COUNTDOWN
 var render_tick: float = -1.0
 var latest_tick: int = -1
 var over: bool = false
+## Seconds since the server last sent anything about this match.
+var silence: float = 0.0
 
 var _snaps: Array[Dictionary] = []
+var _server_position: Vector2 = Vector2.ZERO  # your body as the server has it on screen
 var _events: Array = []
 var _over_msg: Array = []
+## Shows your own launches at once instead of a round trip later (D-043).
+var _predictor: NetPredictor
+## Events before this tick are already part of the state we resumed from.
+var _resume_tick: int = 0
 
 
 func _init(p_setup: Dictionary) -> void:
@@ -34,6 +44,8 @@ func _init(p_setup: Dictionary) -> void:
 	layout = ArenaLayout.by_id(str(setup.get("arena", "stone_ruins")))
 	var base: SimTuning = load(NetRoom.DEFAULT_TUNING_PATH) as SimTuning
 	var tuning: SimTuning = base.duplicate() as SimTuning if base != null else SimTuning.new()
+	if bool(setup.get("traps", false)):
+		layout.enable_traps()
 	world = SimWorld.new(layout, tuning)
 	var list: Array = setup.get("bodies", [])
 	list.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a["id"]) < int(b["id"]))
@@ -44,6 +56,33 @@ func _init(p_setup: Dictionary) -> void:
 	you = int(setup.get("you", -1))
 	code = str(setup.get("code", ""))
 	countdown = float(setup.get("countdown", NetProtocol.COUNTDOWN))
+	if player() != null:
+		_predictor = NetPredictor.new(world, you)
+		_predictor.wall_hit.connect(func(p: Vector2, n: Vector2, s: float, bumper: bool) -> void:
+			world.wall_hit.emit(player(), p, n, s, bumper))
+		_predictor.trap_used.connect(func(kind: String, index: int, p: Vector2) -> void:
+			world.traps.mark_used(index)
+			world.trap_used.emit(kind, index, player(), p))
+	if setup.has("resume"):
+		_resume(setup["resume"])
+
+
+## Coming back to a running match: start from the state the server sent.
+func _resume(state: Dictionary) -> void:
+	var owners: PackedByteArray = state.get("paint", PackedByteArray())
+	if world.paint != null:
+		for i: int in owners.size():
+			if owners[i] != SimPaint.BLOCKED + 2:
+				world.paint.set_owner(i, owners[i] - 2)
+	on_snapshot(state["snapshot"])
+	_resume_tick = latest_tick
+	render_tick = float(latest_tick)
+	_apply_state()
+
+
+## The result is in, even if it isn't on screen yet.
+func is_ending() -> bool:
+	return over or not _over_msg.is_empty()
 
 
 func player() -> SimBody:
@@ -59,16 +98,71 @@ func on_snapshot(msg: Array) -> void:
 	if tick <= latest_tick:
 		return  # late or duplicate
 	latest_tick = tick
+	silence = 0.0
 	_snaps.append({"tick": tick, "flags": int(msg[2]), "time": float(msg[3]), "countdown": float(msg[4]),
-		"bodies": msg[5], "zones": msg[6]})
+		"bodies": msg[5], "zones": NetProtocol.unpack_zones(msg[6])})
+	_correct_prediction(_snaps[-1])
 
 
 func on_events(msg: Array) -> void:
 	if msg.size() < 2:
 		return
 	for e: Variant in msg[1]:
-		if typeof(e) == TYPE_ARRAY and (e as Array).size() >= 2:
+		if typeof(e) == TYPE_ARRAY and (e as Array).size() >= 2 and int(e[0]) >= _resume_tick:
 			_events.append(e)
+			if str(e[1]) == "launched" and int(e[2]) == you and _predictor != null and _predictor.active and _predictor.start_tick < 0:
+				_predictor.confirm(int(e[0]))
+				for snap: Dictionary in _snaps:
+					_correct_prediction(snap)
+
+
+# --- Your own launches -------------------------------------------------------------------
+
+## Shows your launch right away. `round_trip` is the connection's delay in
+## seconds. Returns the number to send along with the launch.
+func predict_launch(dir: Vector2, power: float, round_trip: float) -> int:
+	if _predictor == null or not world.can_launch(player()):
+		return 0
+	if not _predictor.begin(world, dir, power, round_trip * NetProtocol.TICK_RATE + INTERP_TICKS):
+		return 0
+	var me: SimBody = player()
+	me.velocity = _predictor.velocity
+	me.at_rest = false
+	world.launched.emit(me)
+	return _predictor.seq
+
+
+func on_refused(msg: Array) -> void:
+	if msg.size() >= 2 and _predictor != null:
+		_predictor.refuse(int(msg[1]), _server_position)
+
+
+func _correct_prediction(snap: Dictionary) -> void:
+	var bodies: Array = snap["bodies"]
+	if _predictor != null and _predictor.active and you < bodies.size():
+		var zones: Array[Dictionary] = []
+		zones.assign(snap["zones"])
+		_predictor.correct(int(snap["tick"]), bodies[you], zones)
+
+
+## Puts your body where its predicted flight is, on top of the server's state.
+func _apply_prediction(dt: float) -> void:
+	var me: SimBody = player()
+	if _predictor == null or me == null:
+		return
+	_server_position = me.position
+	if not me.alive:
+		_predictor.active = false
+		return
+	var hit_tick: int = -1
+	for e: Array in _events:
+		if str(e[1]) == "impact" and (int(e[2]) == you or int(e[3]) == you) and float(e[0]) > render_tick:
+			hit_tick = int(e[0])
+			break
+	me.position = _predictor.update(dt, render_tick, _server_position, hit_tick, world.bodies)
+	if _predictor.active:
+		me.velocity = _predictor.velocity
+		me.at_rest = false
 
 
 func on_over(msg: Array) -> void:
@@ -86,6 +180,7 @@ func on_over(msg: Array) -> void:
 ## Advances the drawing clock by `dt` seconds (0 during hit-stop) and applies
 ## state and events up to it.
 func update(dt: float) -> void:
+	silence += 1.0 / NetProtocol.TICK_RATE
 	if _snaps.is_empty() or over:
 		return
 	var target: float = float(latest_tick) - INTERP_TICKS
@@ -97,6 +192,7 @@ func update(dt: float) -> void:
 		render_tick += dt * NetProtocol.TICK_RATE * rate
 	render_tick = minf(render_tick, float(latest_tick))
 	_apply_state()
+	_apply_prediction(dt)
 	_dispatch_events()
 	if not _over_msg.is_empty() and render_tick >= float(_over_msg[1]):
 		_finish()
@@ -156,7 +252,7 @@ func _play(e: Array) -> void:
 	match kind:
 		"launched":
 			var b: SimBody = _body(e[2])
-			if b != null:
+			if b != null and not (b.id == you and _predictor != null and _predictor.is_own_launch(int(e[0]))):
 				b.velocity = e[3]
 				b.at_rest = false
 				world.launched.emit(b)
@@ -167,7 +263,7 @@ func _play(e: Array) -> void:
 				world.impact.emit(a, b, e[4], float(e[5]), float(e[6]), float(e[7]))
 		"wall":
 			var b: SimBody = _body(e[2])
-			if b != null:
+			if b != null and not (b.id == you and _predictor != null and _predictor.has_shown_wall(int(e[0]))):
 				world.wall_hit.emit(b, e[3], e[4], float(e[5]), bool(e[6]))
 		"stopped":
 			var b: SimBody = _body(e[2])
@@ -190,6 +286,17 @@ func _play(e: Array) -> void:
 			var s: SimBody = _body(e[3])
 			if s != null:
 				world.ability_effect.emit(str(e[2]), s, _body(e[4]), e[5])
+		"trap":
+			var b: SimBody = _body(e[4])
+			if b != null and int(e[3]) < layout.traps.size():
+				if b.id == you and _predictor != null and _predictor.has_shown_pad(int(e[0])):
+					return
+				world.traps.mark_used(int(e[3]))
+				world.trap_used.emit(str(e[2]), int(e[3]), b, e[5])
+		"emote":
+			var b: SimBody = _body(e[2])
+			if b != null and Emotes.is_valid(e[3]):
+				emoted.emit(b, int(e[3]))
 		"paint":
 			if world.paint != null:
 				var cells: PackedInt32Array = e[2]

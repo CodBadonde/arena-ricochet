@@ -1,6 +1,7 @@
 extends SceneTree
 ## Headless simulation tests. Run with:
 ##   godot --headless --path . -s res://tests/run_tests.gd
+##   godot --headless --path . -s res://tests/run_tests.gd -- --online   (only the online tests)
 ## Exits with code 1 if any test fails.
 
 var _failures: int = 0
@@ -8,6 +9,10 @@ var _count: int = 0
 
 
 func _initialize() -> void:
+	if "--online" in OS.get_cmdline_user_args():
+		_online_tests()
+		_finish()
+		return
 	_test_launch_moves_and_stops()
 	_test_no_launch_while_moving()
 	_test_head_on_beats_glancing()
@@ -16,6 +21,7 @@ func _initialize() -> void:
 		_test_bot_match_finishes(layout)
 		_test_paint_mask(layout)
 		_test_spawns_clear(layout)
+		_test_trap_layout(layout.id)
 	_test_arena_ids_round_trip()
 	_test_arena_traits()
 	_test_paint_trail_and_steal()
@@ -32,6 +38,11 @@ func _initialize() -> void:
 	_test_economy_level_road_and_unlocks()
 	_test_economy_challenges()
 	_test_economy_achievements_and_save()
+	_test_season_dates_and_ranks()
+	_test_trophies_from_matches()
+	_test_season_pass_rewards()
+	_test_season_pass_pace()
+	_test_season_rollover()
 	_test_character_stats()
 	_test_ability_rules()
 	_test_abilities_hit_effects()
@@ -43,12 +54,40 @@ func _initialize() -> void:
 	_test_ability_tuning_never_missing()
 	_test_character_art_complete()
 	_test_round2_art_complete()
+	_test_emote_art_complete()
+	_test_emote_rules()
+	_test_token_faces()
+	_test_shop_fighter_of_the_day()
 	_test_tutorial_steps()
 	_test_tutorial_hit_is_reachable()
+	_test_gear_and_vine()
+	_test_vortex()
+	_test_solid_traps()
+	_test_bots_use_vortex()
+	_test_net_traps()
+	_online_tests()
+	_finish()
+
+
+func _online_tests() -> void:
 	_test_net_protocol()
+	_test_net_emotes()
 	_test_net_room_rules()
 	_test_net_mirror_matches_server(NetProtocol.MODE_ELIMINATION)
 	_test_net_mirror_matches_server(NetProtocol.MODE_CAPTURE)
+	_test_net_zones()
+	_test_net_security_rules()
+	_test_net_rejoin(NetProtocol.MODE_ELIMINATION)
+	_test_net_rejoin(NetProtocol.MODE_CAPTURE)
+	_test_net_abandoned_room()
+	_test_predicted_wall_flight()
+	_test_predicted_hit_waits()
+	_test_predicted_launch_refused()
+	_test_predicted_match_stays_true()
+	_test_predicted_traps()
+
+
+func _finish() -> void:
 	print("%d checks, %d failed" % [_count, _failures])
 	quit(1 if _failures > 0 else 0)
 
@@ -73,6 +112,164 @@ func _world(count: int) -> SimWorld:
 func _run(w: SimWorld, seconds: float) -> void:
 	for _i: int in int(seconds * 60.0):
 		w.step(1.0 / 60.0)
+
+
+func _trap_world(arena: String, count: int = 1) -> SimWorld:
+	var layout: ArenaLayout = ArenaLayout.by_id(arena)
+	layout.enable_traps()
+	var w := SimWorld.new(layout, SimTuning.new())
+	for i: int in count:
+		w.add_body("rammer", true, "B%d" % i, i)
+	w.running = true
+	return w
+
+
+## Every arena has a trap; layouts are fair, clear of spawns, and bots finish on them.
+func _test_trap_layout(id: String) -> void:
+	var w := _trap_world(id, 4)
+	var layout: ArenaLayout = w.layout
+	_check(not layout.traps.is_empty() and layout.trap_text() != "", "%s has traps" % id)
+	var fair: bool = true
+	var clear: bool = true
+	for t: Dictionary in layout.traps:
+		var turned: Vector2 = layout.size - Vector2(t["c"])
+		fair = fair and layout.traps.any(func(o: Dictionary) -> bool: return turned.distance_to(o["c"]) < 1.0)
+		for s: Vector2 in layout.spawns:
+			clear = clear and s.distance_to(t["c"]) > 46.0 + 100.0
+		_check(ResourceLoader.exists("res://assets/props/%s.png" % t["art"]), "%s trap art exists" % id)
+	_check(fair, "%s traps are the same turned upside down" % id)
+	_check(clear, "%s traps keep clear of spawns" % id)
+	var bots: Array[BotBrain] = []
+	for b: SimBody in w.bodies:
+		bots.append(BotBrain.new(w, b.id, 40 + b.id))
+	var used: Array[int] = [0]
+	w.trap_used.connect(func(_k: String, _i: int, _b: SimBody, _p: Vector2) -> void: used[0] += 1)
+	var inside: bool = true
+	while not w.finished and w.match_time < 400.0:
+		for bot: BotBrain in bots:
+			bot.update(1.0 / 60.0)
+		w.step(1.0 / 60.0)
+		for b: SimBody in w.bodies:
+			inside = inside and layout.bounds.has_point(b.position)
+	_check(w.finished and inside, "%s bot match with traps finishes in bounds (%.0f s, %d pad uses)" % [id, w.match_time, used[0]])
+
+
+## Speed left after rolling `power` right across the trap from 250 px away.
+func _roll_over(w: SimWorld, trap: int, speed: float) -> float:
+	var b: SimBody = w.bodies[0]
+	var c: Vector2 = w.layout.traps[trap]["c"]
+	b.position = c - Vector2(150, 0)
+	b.velocity = Vector2.RIGHT * speed
+	b.at_rest = false
+	while b.position.x < c.x + 100.0 and not b.at_rest:
+		w.step(1.0 / 60.0)
+	return b.speed()
+
+
+func _test_gear_and_vine() -> void:
+	var w := _trap_world("lava_forge")
+	var cap: float = w.traps.speed_ceiling(w.bodies[0])
+	var boosted: float = _roll_over(w, 0, 1500.0)
+	var resting: float = _roll_over(w, 0, 1500.0)
+	_check(boosted > resting * 1.2, "gear speeds a token up (%.0f vs %.0f)" % [boosted, resting])
+	_run(w, w.tuning.gear_rest + 0.1)
+	_check(w.traps.is_ready(0), "gear works again after its rest")
+	_check(_roll_over(w, 0, cap) <= cap, "gear never passes a full-power launch")
+	_run(w, w.tuning.gear_rest + 0.1)
+	_check(_roll_over(w, 0, cap + 800.0) > cap, "gear never slows a faster token down")
+	var v := _trap_world("stone_ruins")
+	var slowed: float = _roll_over(v, 0, 1500.0)
+	_check(slowed < resting * 0.8, "vines slow a token down (%.0f vs %.0f)" % [slowed, resting])
+
+
+func _test_vortex() -> void:
+	var w := _trap_world("sunken_ruins")
+	var b: SimBody = w.bodies[0]
+	var a: Vector2 = w.layout.traps[0]["c"]
+	var z: Vector2 = w.layout.traps[1]["c"]
+	b.position = a + Vector2(20, -200)
+	var cast: Dictionary = w.cast_circle(b.position, Vector2.DOWN, 500.0, b.radius, b)
+	_check(cast.has("via") and Vector2(cast["point"]).distance_to(z + Vector2(20, 300)) < 10.0, "aim line comes out of the other vortex")
+	b.velocity = Vector2.DOWN * 1500.0
+	b.at_rest = false
+	while b.position.y < a.y + 100.0:
+		w.step(1.0 / 60.0)
+	_check(absf(b.position.x - z.x - 20.0) < 1.0, "token comes out of the other vortex")
+	_check(b.velocity.normalized().dot(Vector2.DOWN) > 0.999 and b.speed() > 1000.0, "vortex keeps direction and speed")
+	_check(w.traps.open_vortex_at(a) < 0 and w.traps.open_vortex_at(z) < 0, "both ends close after a trip")
+	b.position = z
+	b.velocity = Vector2.ZERO
+	b.at_rest = true
+	_run(w, w.tuning.vortex_rest + 0.5)
+	_check(b.position.distance_to(z) < 1.0 and w.traps.open_vortex_at(z) == 1, "a token resting on a vortex stays put")
+	w.launch(0, Vector2.UP, 0.6)
+	_run(w, 0.3)
+	_check(absf(b.position.x - z.x) < 1.0, "launching off a vortex does not send you through")
+
+
+func _test_solid_traps() -> void:
+	for id: String in ["desert_temple", "ice_temple"]:
+		var w := _trap_world(id)
+		var b: SimBody = w.bodies[0]
+		var c: Vector2 = w.layout.traps[0]["c"]
+		var before: Array[float] = [0.0]
+		b.position = c - Vector2(0, 200)
+		b.velocity = Vector2.DOWN * 1200.0
+		b.at_rest = false
+		w.wall_hit.connect(func(_b: SimBody, _p: Vector2, _n: Vector2, s: float, _bump: bool) -> void: before[0] = s)
+		while b.velocity.y > 0.0:
+			w.step(1.0 / 240.0)
+		var ratio: float = b.speed() / before[0]
+		if id == "desert_temple":
+			_check(ratio > 0.96 and ratio <= 1.001, "tablet bounce loses no speed (%.2f)" % ratio)
+		else:
+			_check(ratio > 1.1, "crystal bounce adds speed (%.2f)" % ratio)
+			b.position = c - Vector2(0, 200)
+			b.velocity = Vector2.DOWN * w.traps.speed_ceiling(b)
+			while b.velocity.y > 0.0:
+				w.step(1.0 / 240.0)
+			_check(b.speed() <= w.traps.speed_ceiling(b) + 1.0, "crystal never passes a full-power launch")
+
+
+func _test_bots_use_vortex() -> void:
+	var w := _trap_world("sunken_ruins", 2)
+	# Shooter left of the left vortex, target right of the right one: the well blocks the straight line
+	w.bodies[0].position = Vector2(w.layout.traps[0]["c"]) - Vector2(200, 0)
+	w.bodies[1].position = Vector2(w.layout.traps[1]["c"]) + Vector2(200, 0)
+	var bot := BotBrain.new(w, 0, 5)
+	var shot: Dictionary = bot._plan_vortex(w.bodies[0], w.bodies[1])
+	_check(not shot.is_empty() and Vector2(shot["dir"]).dot(Vector2.RIGHT) > 0.999, "bots aim through the vortex")
+
+
+func _test_net_traps() -> void:
+	var room := NetRoom.new("TRAPS", 3)
+	room.arena_id = "lava_forge"
+	room.add_member(1, "ANA", "rammer")
+	room.start(1)
+	var mirror: NetMirror = null
+	for item: Array in room.take_outbox():
+		if int(item[2][0]) == NetProtocol.S_START:
+			mirror = NetMirror.new(item[2][1])
+	_check(mirror.layout.traps.size() == room.world.layout.traps.size(), "phone gets the server's traps")
+	var seen: Array[int] = [0]
+	mirror.world.trap_used.connect(func(kind: String, index: int, b: SimBody, _p: Vector2) -> void:
+		if kind == SimTraps.GEAR and index == 0 and b.id == 0:
+			seen[0] += 1)
+	room._bots.clear()
+	room.countdown = 0.0
+	room.world.running = true
+	room.world.bodies[0].position = Vector2(room.world.layout.traps[0]["c"]) - Vector2(200, 0)
+	room.world.bodies[0].velocity = Vector2(1500, 0)
+	room.world.bodies[0].at_rest = false
+	for _i: int in 60:
+		room.step(1.0 / 60.0)
+		for item: Array in room.take_outbox():
+			if int(item[2][0]) == NetProtocol.S_SNAPSHOT:
+				mirror.on_snapshot(item[2])
+			elif int(item[2][0]) == NetProtocol.S_EVENTS:
+				mirror.on_events(item[2])
+		mirror.update(1.0 / 60.0)
+	_check(seen[0] == 1 and not mirror.world.traps.is_ready(0), "phone sees the gear go off and rest")
 
 
 func _test_launch_moves_and_stops() -> void:
@@ -353,6 +550,140 @@ func _summary(won: bool, kos: int, extra: Dictionary = {}) -> Dictionary:
 	return s
 
 
+func _test_season_dates_and_ranks() -> void:
+	_check(SeasonCatalog.season_of("2026-12-21") == 1 and SeasonCatalog.season_of("2027-01-19") == 1, "season 1 lasts 30 days")
+	_check(SeasonCatalog.season_of("2027-01-20") == 2, "season 2 starts on day 31")
+	_check(SeasonCatalog.season_of("2020-01-01") == 1, "a clock set to the past is season 1")
+	_check(SeasonCatalog.days_left(1, "2026-12-21") == 30 and SeasonCatalog.days_left(1, "2027-01-19") == 1, "days left counts today")
+	_check(SeasonCatalog.rank_name(0) == "BRONZE III" and SeasonCatalog.rank_name(119) == "BRONZE I", "Bronze divisions")
+	_check(SeasonCatalog.rank_name(300) == "GOLD III" and SeasonCatalog.rank_name(5000) == "CHAMPION", "rank names by Trophies")
+	var ok: bool = true
+	for t: int in 1600:
+		var step: Array[int] = SeasonCatalog.step_range(t)
+		if t < step[0] or t >= step[1] or SeasonCatalog.rank_name(step[1]) == SeasonCatalog.rank_name(t) \
+				or SeasonCatalog.rank_name(step[1] - 1) != SeasonCatalog.rank_name(t):
+			ok = false
+	_check(ok, "every Trophy count sits inside its own rank step")
+
+
+func _test_trophies_from_matches() -> void:
+	for field: int in range(2, 9):
+		for start: int in [0, 200, 500, 800, 1200, 3000]:
+			var last: int = 1000
+			var falling: bool = true
+			for place: int in range(1, field + 1):
+				var c: int = SeasonCatalog.trophy_change(place, field, 1, start)
+				falling = falling and c <= last
+				last = c
+				if place <= ceili(field / 2.0):
+					falling = falling and c > 0
+				else:
+					falling = falling and c <= 0
+			_check(falling, "better places never pay less (%d fighters, %d Trophies)" % [field, start])
+	_check(SeasonCatalog.trophy_change(4, 4, 1, 50) == 0, "no losses in Bronze")
+	_check(SeasonCatalog.trophy_change(4, 4, 1, 302) == -2, "a loss stops at the start of your rank")
+	_check(SeasonCatalog.trophy_change(1, 4, 0, 0) < SeasonCatalog.trophy_change(1, 4, 1, 0), "Easy bots pay less")
+	var p := PlayerProgress.create()
+	p.trophies = 115
+	p.best_trophies = 115
+	var r: Dictionary = p.record_match(_summary(true, 0), "2026-12-22")
+	_check(int(r["trophies"]) == 12 and p.trophies == 127 and p.season_best == 127, "a 4-player win gives 12 Trophies")
+	_check(r["rank_rewards"].size() == 1, "reaching Silver pays once")
+	p.trophies = 119
+	r = p.record_match(_summary(true, 0), "2026-12-22")
+	_check(r["rank_rewards"].is_empty(), "reaching Silver again pays nothing")
+	var before: int = p.trophies
+	p.record_match(_summary(true, 0, {"ranked": false}), "2026-12-22")
+	_check(p.trophies == before, "private rooms don't move Trophies")
+
+
+func _test_season_pass_rewards() -> void:
+	var p := PlayerProgress.create()
+	p.refresh("2026-12-22")
+	_check(p.pass_tier() == 0 and p.claim_tier(1).is_empty(), "nothing to claim at the start")
+	p.add_xp(SeasonCatalog.total_xp(25))
+	_check(p.pass_tier() == 25, "tier 25 at exactly its XP")
+	var coins: int = p.coins
+	_check(p.claim_tier(1)["kind"] == "coins" and p.coins == coins + SeasonCatalog.PASS_COINS_EARLY, "tier 1 pays Coins")
+	_check(p.claim_tier(1).is_empty() and p.coins == coins + SeasonCatalog.PASS_COINS_EARLY, "a tier pays only once")
+	_check(p.claim_tier(26).is_empty(), "an unfinished tier can't be claimed")
+	for t: int in p.unclaimed_tiers():
+		p.claim_tier(t)
+	_check(p.fighter_picks == 1 and p.drops_pending == 2, "tier 25 gives a pick, tiers 5 and 15 a Drop")
+	_check(not p.pick_fighter("draco") and not p.pick_fighter("robo"), "the pick can't be a Legendary or an owned fighter")
+	_check(p.pick_fighter("alien") and p.is_owned("alien") and p.fighter_picks == 0, "the pick unlocks an Epic")
+	_check(not p.pick_fighter("boom"), "one pick, one fighter")
+	p.add_xp(SeasonCatalog.total_xp(SeasonCatalog.PASS_TIERS) - p.pass_xp)
+	for t: int in p.unclaimed_tiers():
+		p.claim_tier(t)
+	_check(p.equip("border_season_1") and p.border == "border_season_1", "tier 50 border can be worn")
+	_check(p.equip("title_season_1") and PlayerProgress.title_text(p.title) == "SEASON 1 STAR", "tier 40 title can be worn")
+	_check("border_season_1" in p.owned_of("border") and "title_season_1" in p.owned_of("title"), "season items show in the shop")
+	coins = p.coins
+	var lines: Array[String] = p.add_xp(SeasonCatalog.PASS_BONUS_XP)
+	_check(lines.any(func(l: String) -> bool: return l.begins_with("SEASON BONUS")) and p.pass_bonuses == 1, "Coins keep coming after tier 50")
+	var all := PlayerProgress.create()
+	for id: String in CharacterRoster.ids():
+		all.owned[id] = true
+	all.refresh("2026-12-22")
+	all.pass_xp = SeasonCatalog.total_xp(25)
+	_check(int(all.claim_tier(25)["amount"]) == SeasonCatalog.PICK_FALLBACK_COINS and all.fighter_picks == 0, "owning everything turns the pick into Coins")
+	for t: int in SeasonCatalog.PASS_PAID_PLAN:
+		_check(not "DROP" in String(SeasonCatalog.PASS_PAID_PLAN[t]), "no Drops on the paid track (tier %d)" % t)
+	var copy: PlayerProgress = PlayerProgress.from_dict(p.to_dict())
+	_check(copy.pass_claimed == p.pass_claimed and copy.pass_xp == p.pass_xp and copy.season == 1, "season survives save and load")
+	var old: Dictionary = PlayerProgress.create().to_dict()
+	for key: String in ["trophies", "season", "pass_xp", "pass_claimed", "season_report"]:
+		old.erase(key)
+	var updated: PlayerProgress = PlayerProgress.from_dict(old)
+	updated.refresh("2026-12-22")
+	_check(updated.season == 1 and updated.season_report.is_empty(), "a save from before seasons just joins the season")
+
+
+## The plan (docs/ECONOMY.md section 5): regular players finish in about three
+## weeks, casual ones reach about tier 30 in the season.
+func _test_season_pass_pace() -> void:
+	var reached: Dictionary = {}
+	for plan: Array in [["casual", 4, 4], ["regular", 10, 6]]:
+		var p := PlayerProgress.create()
+		var match_no: int = 0
+		var done_day: int = 99
+		for day: int in SeasonCatalog.SEASON_DAYS:
+			var date: String = Time.get_date_string_from_unix_time(int(Time.get_unix_time_from_datetime_string("2026-12-21T00:00:00")) + day * 86400)
+			if day % 7 >= int(plan[2]):
+				continue
+			for _i: int in int(plan[1]):
+				match_no += 1
+				p.record_match(_summary(match_no % 4 == 0, 1, {"top_half": match_no % 2, "damage": 90, "bank_hits": 1, "best_hit": 26}), date)
+			if p.pass_tier() >= SeasonCatalog.PASS_TIERS:
+				done_day = mini(done_day, day + 1)
+		reached[plan[0]] = [p.pass_tier(), done_day]
+	print("  pass pace (tier, day finished): ", reached)
+	_check(reached["casual"][0] >= 25 and reached["casual"][0] <= 38, "a casual player reaches about tier 30")
+	_check(reached["regular"][1] >= 15 and reached["regular"][1] <= 26, "a regular player finishes in about three weeks")
+
+
+func _test_season_rollover() -> void:
+	var p := PlayerProgress.create()
+	p.refresh("2026-12-22")
+	p.trophies = 700
+	p.season_best = 700
+	p.season_matches = 5
+	p.add_xp(SeasonCatalog.total_xp(3))
+	var coins: int = p.coins
+	p.refresh("2027-01-20")
+	_check(p.season == 2 and p.pass_xp == 0 and p.pass_claimed.is_empty(), "a new season starts the pass again")
+	_check(p.trophies == 500 and p.season_best == 500, "Trophies above 300 are halved")
+	_check(p.coins == coins + 700 + 2 * SeasonCatalog.PASS_COINS_EARLY, "season reward and unclaimed tiers are paid")
+	_check(p.equip("title_rank_1_platinum") and PlayerProgress.title_text(p.title) == "SEASON 1 PLATINUM", "Platinum gives a dated title")
+	_check(int(p.season_report["claimed"]) == 2, "the season report lists what was handed over")
+	p.season_report = {}
+	p.refresh("2026-12-30")
+	_check(p.season == 2 and p.trophies == 500, "turning the clock back changes nothing")
+	p.refresh("2027-02-25")
+	_check(p.season_report.is_empty(), "no report for a season you didn't play")
+
+
 func _test_economy_new_profile() -> void:
 	var p := PlayerProgress.create()
 	p.refresh("2026-12-21")
@@ -392,6 +723,8 @@ func _test_economy_daily_cap_and_drops() -> void:
 	var reward: Dictionary = p.open_drop(rng)
 	_check(not reward.is_empty() and p.drops_pending == 2, "opening a Drop gives a reward")
 	_check(p.coins + p.gems >= before or reward["label"].ends_with("XP") or reward["label"].begins_with("TITLE"), "Drop reward is paid")
+	_check(reward.get("kind", "") in ["coins", "gems", "xp", "item"] and (reward["kind"] == "item" or int(reward["amount"]) > 0),
+		"Drop reward says what it is and how much, for the opening")
 	p.record_match(_summary(true, 0), "2026-12-22")
 	_check(p.wins_today == 1 and p.match_coins_today < EconomyCatalog.DAILY_MATCH_COIN_CAP, "daily counters reset on a new day")
 
@@ -1030,3 +1363,361 @@ func _test_round2_art_complete() -> void:
 	for layout: ArenaLayout in ArenaLayout.all():
 		_check(pads.has(layout.id) and ResourceLoader.exists("res://assets/props/%s.png" % pads[layout.id]),
 			"arena %s has a spawn pad" % layout.id)
+
+
+func _test_emote_art_complete() -> void:
+	for id: String in CharacterRoster.ids():
+		_check(ResourceLoader.exists("res://assets/emotes/%s.webp" % id), "%s has an emote sheet" % id)
+	for name: String in ["coach", "splash"]:
+		_check(ResourceLoader.exists("res://assets/ui/%s.png" % name), "UI art %s exists" % name)
+	_check(ResourceLoader.exists("res://assets/ui/key_art.jpg"), "loading screen art exists")
+
+
+func _emote_world() -> SimWorld:
+	var world := SimWorld.new(ArenaLayout.arena_03(), SimTuning.new())
+	world.add_body("dash", false, "ANA", 0)
+	world.add_body("boom", true, "BOT", 1)
+	return world
+
+
+func _test_emote_rules() -> void:
+	_check(Emotes.is_valid(Emotes.SALUTE) and not Emotes.is_valid(Emotes.COUNT) and not Emotes.is_valid(-1) and not Emotes.is_valid("0"),
+		"emotes: only the six faces are valid")
+	_check(Emotes.region(Vector2(768, 512), Emotes.THUMBS_UP) == Rect2(256, 256, 256, 256), "emotes: thumbs up is bottom middle of the sheet")
+	var world: SimWorld = _emote_world()
+	var bank := EmoteBank.new(world, 3)
+	var seen: Array[int] = [0, 0]  # [player, bot]
+	bank.emoted.connect(func(b: SimBody, _index: int) -> void: seen[1 if b.is_bot else 0] += 1)
+	var ana: SimBody = world.bodies[0]
+	_check(bank.request(ana, Emotes.LAUGH) and seen[0] == 1, "emotes: a player can emote")
+	_check(not bank.request(ana, Emotes.LAUGH), "emotes: no spamming, there is a short wait")
+	for _round: int in 12:
+		for _i: int in int(EmoteBank.BOT_COOLDOWN * 60.0) + 10:
+			bank.update(1.0 / 60.0)
+		bank.request(ana, Emotes.LAUGH)
+	_check(seen[0] == 13, "emotes: ready again after the wait")
+	_check(seen[1] >= 4 and seen[1] <= 12, "emotes: bots answer most of the time (%d of 12)" % seen[1])
+	ana.alive = false
+	bank.update(10.0)
+	_check(not bank.request(ana, Emotes.CRY), "emotes: knocked out fighters cannot emote")
+
+
+func _test_token_faces() -> void:
+	for id: String in CharacterRoster.ids():
+		var anchor: Vector2 = CharacterRoster.POSE_ANCHORS.get(id, Vector2.ZERO)
+		_check(anchor.x > 0.3 and anchor.x < 0.7 and anchor.y > 0.85 and anchor.y <= 1.0, "%s has a podium anchor" % id)
+	var f := TokenFace.new()
+	_check(f.current(1.0, false) == TokenFace.NONE, "faces: calm token shows its painted face")
+	_check(f.current(1.0, true) == TokenFace.ANGRY, "faces: determined while aiming")
+	_check(f.current(0.2, false) == TokenFace.CRY, "faces: worried on low health")
+	f.on_launched()
+	_check(f.current(0.2, false) == TokenFace.ANGRY, "faces: launching beats low health")
+	f.on_hit(12.0, 4.0)
+	f.on_damage(4.0)  # the health bar drops for the same hit
+	_check(f.current(1.0, false) == TokenFace.LAUGH, "faces: laughs after winning a hit")
+	f.on_hit(4.0, 12.0)
+	_check(f.current(1.0, false) == TokenFace.SHOCK, "faces: shocked after losing a hit")
+	f.update(TokenFace.HURT_TIME + 0.01)
+	_check(f.current(1.0, false) == TokenFace.NONE, "faces: back to normal afterwards")
+	f.on_damage(0.2)
+	_check(f.current(1.0, false) == TokenFace.NONE, "faces: poison ticks do not flicker")
+	f.on_damage(8.0)
+	_check(f.current(1.0, false) == TokenFace.SHOCK, "faces: ability damage counts as being hit")
+	f.on_eliminated()
+	f.on_won()
+	_check(f.current(0.0, false) == TokenFace.SHOCK, "faces: knocked out stays shocked")
+
+
+func _test_net_emotes() -> void:
+	var room := NetRoom.new("EMOTE", 5)
+	room.add_member(1, "ANA", "rammer")
+	_check(not room.emote(1, Emotes.LAUGH), "net emotes: refused before the match")
+	room.start(1)
+	var mirror: NetMirror = null
+	var got: Array = []
+	var sent: bool = false
+	for _i: int in 300:
+		room.step(1.0 / 60.0)
+		if mirror != null and not sent:
+			sent = true
+			_check(not room.emote(99, Emotes.LAUGH) and not room.emote(1, 77) and not room.emote(1, "hi"),
+				"net emotes: strangers and bad numbers are refused")
+			_check(room.emote(1, Emotes.SALUTE), "net emotes: a player in the room can emote")
+			_check(not room.emote(1, Emotes.SALUTE), "net emotes: the server enforces the wait")
+		for item: Array in room.take_outbox():
+			var msg: Array = item[2]
+			match int(msg[0]):
+				NetProtocol.S_START:
+					mirror = NetMirror.new(msg[1])
+					mirror.emoted.connect(func(b: SimBody, index: int) -> void: got.append([b.is_bot, index]))
+				NetProtocol.S_SNAPSHOT:
+					mirror.on_snapshot(msg)
+				NetProtocol.S_EVENTS:
+					mirror.on_events(msg)
+		if mirror != null:
+			mirror.update(1.0 / 60.0)
+	_check([false, Emotes.SALUTE] in got, "net emotes: the emote shows on the phone")
+
+
+func _test_shop_fighter_of_the_day() -> void:
+	var p := PlayerProgress.create()
+	var picks: Dictionary = {}
+	for day: int in range(1, 29):
+		var id: String = EconomyCatalog.featured("2026-12-%02d" % day, p.is_owned)
+		picks[id] = true
+		if p.is_owned(id) or EconomyCatalog.price(id) <= 0:
+			_check(false, "fighter of the day can be bought (%s)" % id)
+	_check(picks.size() > 5, "fighter of the day changes (%d different in 28 days)" % picks.size())
+	_check(EconomyCatalog.featured("2026-12-01", func(_id: String) -> bool: return true) == "", "no fighter of the day once everything is owned")
+
+
+# --- Real servers (D-043): packed zones, encryption rules, rejoin, instant launches ------
+
+func _test_net_zones() -> void:
+	var w := _world(2)
+	w.abilities._add_zone("swarm", Vector2(300, 400), 60.0, 5.0, w.bodies[1])["target"] = 0
+	w.abilities._add_zone("current", Vector2(500, 600), 40.0, 2.0, w.bodies[0])["dir"] = Vector2.UP
+	_check(NetProtocol.unpack_zones(NetProtocol.pack_zones(w.abilities.zones)) == w.abilities.zones, "net: ability zones survive packing")
+
+
+func _test_net_security_rules() -> void:
+	for a: String in ["127.0.0.1", "192.168.1.20", "10.0.0.4", "172.20.1.1", "localhost"]:
+		_check(NetSecurity.is_local(a), "net security: %s is a local address" % a)
+	for a: String in ["8.8.8.8", "172.32.0.1", "192.169.1.1", "play.example.com", "10.evil.com", "127.0.0.1.evil.com"]:
+		_check(not NetSecurity.is_local(a) and not NetSecurity.client_options(a).is_unsafe_client(),
+			"net security: %s must prove who it is" % a)
+	_check(NetSecurity.make_token().length() == 32 and NetSecurity.make_token() != NetSecurity.make_token(), "net security: tickets are long and random")
+
+
+## A phone and a server with `delay` ticks each way between them (120 ms round
+## trip at 4). Player 1 against bots that `still` keeps from acting.
+class LagLink:
+	var room: NetRoom
+	var mirror: NetMirror
+	var delay: int
+	var tick: int = 0
+	var connected: bool = true
+	var to_phone: Array = []
+	var to_server: Array = []
+
+	func _init(p_room: NetRoom, p_delay: int) -> void:
+		room = p_room
+		delay = p_delay
+
+	func step() -> void:
+		tick += 1
+		while not to_server.is_empty() and int(to_server[0][0]) <= tick:
+			var cmd: Array = to_server.pop_front()[1]
+			if not room.launch(1, cmd[0], cmd[1]):
+				to_phone.append([tick + delay, [NetProtocol.S_REFUSED, cmd[2]]])
+		room.step(1.0 / 60.0)
+		for item: Array in room.take_outbox():
+			if connected:
+				to_phone.append([tick + delay, item[2]])
+		while not to_phone.is_empty() and int(to_phone[0][0]) <= tick:
+			var msg: Array = to_phone.pop_front()[1]
+			match int(msg[0]):
+				NetProtocol.S_START:
+					mirror = NetMirror.new(msg[1])
+				NetProtocol.S_SNAPSHOT:
+					mirror.on_snapshot(msg)
+				NetProtocol.S_EVENTS:
+					mirror.on_events(msg)
+				NetProtocol.S_OVER:
+					mirror.on_over(msg)
+				NetProtocol.S_REFUSED:
+					mirror.on_refused(msg)
+		if mirror != null:
+			mirror.update(1.0 / 60.0)
+
+	func launch(dir: Vector2, power: float) -> void:
+		to_server.append([tick + delay, [dir, power, mirror.predict_launch(dir, power, 2.0 * delay / 60.0)]])
+
+
+func _lag_link(spots: Array[Vector2], delay: int = 4, still: bool = true, arena: String = "stone_ruins") -> LagLink:
+	var room := NetRoom.new("LAGGY", 77)
+	room.arena_id = arena
+	room.add_member(1, "ANA", "rammer")
+	room.start(maxi(1, spots.size() - 1))
+	if still:
+		room._bots.clear()
+	for i: int in spots.size():
+		room.world.bodies[i].position = spots[i]
+	var link := LagLink.new(room, delay)
+	for _i: int in 240:
+		link.step()
+	return link
+
+
+func _test_predicted_wall_flight() -> void:
+	var link: LagLink = _lag_link([Vector2(300, 860), Vector2(1600, 250)])
+	var me: SimBody = link.mirror.player()
+	var walls: Array[int] = [0, 0]  # [phone, server]
+	var launches: Array[int] = [0]
+	link.mirror.world.wall_hit.connect(func(_b: SimBody, _p: Vector2, _n: Vector2, _s: float, _u: bool) -> void: walls[0] += 1)
+	link.room.world.wall_hit.connect(func(_b: SimBody, _p: Vector2, _n: Vector2, _s: float, _u: bool) -> void: walls[1] += 1)
+	link.mirror.world.launched.connect(func(_b: SimBody) -> void: launches[0] += 1)
+	var from: Vector2 = me.position
+	link.launch(Vector2.DOWN.rotated(0.35), 1.0)
+	link.step()
+	link.step()
+	_check(me.position.distance_to(from) > 25.0 and link.room.world.bodies[0].at_rest,
+		"net launch: you move at once (%.0f px in 2 ticks) before the server has even heard" % me.position.distance_to(from))
+	var biggest: float = 0.0
+	var last: Vector2 = me.position
+	for _i: int in 420:
+		link.step()
+		biggest = maxf(biggest, me.position.distance_to(last))
+		last = me.position
+	_check(biggest <= 60.0, "net launch: no jumps on the way (biggest step %.0f px)" % biggest)
+	_check(walls[1] > 0 and walls[0] == walls[1], "net launch: each wall hit shows exactly once (%d/%d)" % [walls[0], walls[1]])
+	_check(launches[0] == 1, "net launch: the launch shows exactly once")
+	_check(me.at_rest and me.position.distance_to(link.room.world.bodies[0].position) < 1.0, "net launch: you stop where the server says")
+
+
+func _test_predicted_hit_waits() -> void:
+	var link: LagLink = _lag_link([Vector2(400, 860), Vector2(800, 860)])
+	var me: SimBody = link.mirror.player()
+	var foe: SimBody = link.mirror.world.bodies[1]
+	var hits: Array[float] = []
+	link.mirror.world.impact.connect(func(a: SimBody, b: SimBody, _p: Vector2, _s: float, _da: float, _db: float) -> void:
+		hits.append(a.position.distance_to(b.position)))
+	var deepest: float = INF
+	link.launch(Vector2.RIGHT, 1.0)
+	for _i: int in 300:
+		link.step()
+		if hits.is_empty():
+			deepest = minf(deepest, me.position.distance_to(foe.position))
+	_check(hits.size() >= 1 and hits[0] < 150.0, "net launch: a hit lands with both fighters touching (%.0f px apart)" % (hits[0] if not hits.is_empty() else -1.0))
+	_check(deepest >= 70.0, "net launch: you never slide through someone while waiting for the server (closest %.0f px)" % deepest)
+	_check(me.position.distance_to(link.room.world.bodies[0].position) < 1.0 and is_equal_approx(foe.health, link.room.world.bodies[1].health),
+		"net launch: after a hit the phone ends exactly where the server does")
+
+
+func _test_predicted_launch_refused() -> void:
+	var link: LagLink = _lag_link([Vector2(400, 860), Vector2(1600, 250)], 6)
+	var me: SimBody = link.mirror.player()
+	# Knocked away on the server an instant before the launch gets there
+	link.room.world.bodies[0].velocity = Vector2(0, -700)
+	link.room.world.bodies[0].at_rest = false
+	link.launch(Vector2.RIGHT, 1.0)
+	for _i: int in 300:
+		link.step()
+	_check(me.position.distance_to(link.room.world.bodies[0].position) < 1.0 and me.at_rest and link.room.world.bodies[0].launches == 0,
+		"net launch: a refused launch slides back to the server's position")
+
+
+## A whole match with delay: the player launches whenever it can. The phone must
+## agree with the server at the end and never show a second launch as possible too early.
+func _test_predicted_match_stays_true() -> void:
+	var link: LagLink = _lag_link([Vector2(400, 860), Vector2(1600, 250), Vector2(1000, 860)], 5, false)
+	var me: SimBody = link.mirror.player()
+	var sent: int = 0
+	var worst: float = 0.0
+	var last: Vector2 = me.position
+	for _i: int in 60 * 90:
+		if link.mirror.over:
+			break
+		if link.mirror.world.can_launch(me):
+			var foe: SimBody = link.mirror.world.bodies[1] if link.mirror.world.bodies[1].alive else link.mirror.world.bodies[2]
+			link.launch(foe.position - me.position, 0.9)
+			sent += 1
+		link.step()
+		worst = maxf(worst, me.position.distance_to(last))
+		last = me.position
+	var srv: SimBody = link.room.world.bodies[0]
+	_check(link.mirror.over and sent > 3, "net launch: a full laggy match finishes (%d launches)" % sent)
+	_check(me.launches == srv.launches and me.position.distance_to(srv.position) < 1.0 and me.placement == srv.placement,
+		"net launch: phone and server agree after a full match")
+	_check(worst < 170.0, "net launch: no big jumps in a full match (biggest step %.0f px)" % worst)
+
+
+## Your own launch through each pad: shown at once, once, and true at the end.
+func _test_predicted_traps() -> void:
+	for arena: String in ["sunken_ruins", "lava_forge", "stone_ruins"]:
+		var pad: Vector2 = ArenaLayout.TRAPS[arena]["at"][0] * 1.2
+		var link: LagLink = _lag_link([pad - Vector2(150, 0), Vector2(1500, 900)], 5, true, arena)
+		var me: SimBody = link.mirror.player()
+		var used: Array[int] = [0, 0, -1, -1]  # uses and first tick: [phone, server, phone, server]
+		for side: int in 2:
+			var w: SimWorld = link.mirror.world if side == 0 else link.room.world
+			w.trap_used.connect(func(_k: String, _i: int, _b: SimBody, _p: Vector2) -> void:
+				used[side] += 1
+				if used[side + 2] < 0:
+					used[side + 2] = link.tick)
+		link.launch(Vector2.RIGHT, 0.9)
+		var jumps: Array[int] = []
+		var last: Vector2 = me.position
+		for _i: int in 420:
+			link.step()
+			if me.position.distance_to(last) > 400.0:
+				jumps.append(link.tick)
+			last = me.position
+		_check(used[1] >= 1 and used[0] == used[1], "net traps (%s): each trap use shows exactly once (%d/%d)" % [arena, used[0], used[1]])
+		_check(used[2] <= used[3] + 1, "net traps (%s): your own trap shows without waiting for the server" % arena)
+		_check(me.position.distance_to(link.room.world.bodies[0].position) < 1.0, "net traps (%s): you stop where the server says" % arena)
+		if arena == "sunken_ruins":
+			_check(jumps.size() == 1, "net traps: one clean trip through the vortex, no flicker %s" % [jumps])
+
+
+func _test_net_rejoin(mode: int) -> void:
+	var label: String = "capture" if mode == NetProtocol.MODE_CAPTURE else "elimination"
+	var room := NetRoom.new("AGAIN", 31)
+	room.mode = mode
+	room.arena_id = "stone_ruins"
+	room.add_member(1, "ANA", "rammer")
+	room.add_member(2, "BEN", "boom")
+	_check(not room.rejoin(1, 9), "net rejoin (%s): nothing to come back to before the start" % label)
+	room.start(2)
+	for _i: int in 600:
+		room.step(1.0 / 60.0)
+	_check(room.drop_member(1) and room.world.bodies[0].is_bot and not 1 in Array(room.peers()), "net rejoin (%s): a bot covers a lost phone" % label)
+	for _i: int in 300:
+		room.step(1.0 / 60.0)
+	room.take_outbox()
+	_check(room.state == NetRoom.State.PLAYING and not room.rejoin(77, 9), "net rejoin (%s): a stranger gets no seat" % label)
+	_check(room.rejoin(1, 9) and not room.world.bodies[0].is_bot, "net rejoin (%s): the phone gets its fighter back" % label)
+	var mirror: NetMirror = null
+	var steps: int = 0
+	while (mirror == null or not mirror.over) and steps < 60 * 240:
+		steps += 1
+		for item: Array in room.take_outbox():
+			var to: PackedInt32Array = item[0]
+			if not to.is_empty() and not 9 in Array(to):
+				continue
+			var msg: Array = NetProtocol.decode(NetProtocol.encode(item[2]))
+			match int(msg[0]):
+				NetProtocol.S_START:
+					mirror = NetMirror.new(msg[1])
+					_check(mirror.you == 0 and mirror.world.running and mirror.player().position.distance_to(room.world.bodies[0].position) < 1.0,
+						"net rejoin (%s): the phone starts from the match as it is now" % label)
+				NetProtocol.S_SNAPSHOT:
+					mirror.on_snapshot(msg)
+				NetProtocol.S_EVENTS:
+					mirror.on_events(msg)
+				NetProtocol.S_OVER:
+					mirror.on_over(msg)
+		mirror.update(1.0 / 60.0)
+		room.step(1.0 / 60.0)
+	var same: bool = mirror.over
+	for b: SimBody in room.world.bodies:
+		var m: SimBody = mirror.world.get_body(b.id)
+		same = same and m.placement == b.placement and is_equal_approx(m.damage_dealt, b.damage_dealt)
+	_check(same, "net rejoin (%s): same result on phone and server" % label)
+	if mode == NetProtocol.MODE_CAPTURE:
+		_check(mirror.world.paint.owners == room.world.paint.owners, "net rejoin (capture): the floor paint is complete")
+
+
+func _test_net_abandoned_room() -> void:
+	var room := NetRoom.new("EMPTY", 8)
+	room.add_member(1, "ANA", "rammer")
+	room.start(1)
+	room._bots.clear()  # so the match can't end by itself
+	room.drop_member(1)
+	room._bots.clear()
+	for _i: int in int(NetProtocol.ABANDONED_AFTER * 60.0) - 60:
+		room.step(1.0 / 60.0)
+	_check(room.state == NetRoom.State.PLAYING, "net rejoin: an empty match waits a while")
+	for _i: int in 120:
+		room.step(1.0 / 60.0)
+	_check(room.state == NetRoom.State.CLOSED, "net rejoin: then it closes")

@@ -18,6 +18,8 @@ var character_id: String = ""
 
 var _tex: Texture2D
 var _old_tex: Texture2D
+var _anchor_x: float = 0.5  # middle of the body in the picture
+var _old_anchor_x: float = 0.5
 var _accent: Color = UiKit.ACCENT
 var _old_accent: Color = UiKit.ACCENT
 var _t: float = 0.0
@@ -42,8 +44,10 @@ func set_character(id: String, animate: bool = true) -> void:
 		return
 	_old_tex = _tex if animate else null
 	_old_accent = _accent
+	_old_anchor_x = _anchor_x
 	character_id = id
 	_tex = GameArt.pose(id)
+	_anchor_x = CharacterRoster.pose_anchor(id).x
 	_accent = CharacterRoster.accent(id)
 	_in = 0.0 if animate else 1.0
 	_out = 0.0
@@ -100,7 +104,7 @@ func _draw() -> void:
 	# The previous fighter swipes out to the left
 	if _old_tex != null and _out < 1.0:
 		var k_out: float = _out * _out
-		_draw_pose(_old_tex, cx - k_out * size.x * 0.35, floor_y, h * (1.0 - 0.1 * k_out), Color(1, 1, 1, 1.0 - k_out))
+		_draw_pose(_old_tex, _old_anchor_x, cx - k_out * size.x * 0.35, floor_y, h * (1.0 - 0.1 * k_out), Color(1, 1, 1, 1.0 - k_out))
 
 	# The current fighter drops in from the right, overshoots and settles
 	var k_in: float = _back_out(_in)
@@ -109,10 +113,12 @@ func _draw() -> void:
 	var x: float = cx + (1.0 - k_in) * size.x * 0.3
 	var flash: float = clampf(1.0 - _in * 2.2, 0.0, 1.0) if _in < 1.0 else 0.0
 	var tint := Color(1.0 + 2.0 * flash, 1.0 + 2.0 * flash, 1.0 + 2.0 * flash, clampf(_in * 3.0, 0.0, 1.0))
-	_draw_pose(_tex, x, floor_y + bob, h * breathe * (0.92 + 0.08 * k_in), tint)
+	_draw_pose(_tex, _anchor_x, x, floor_y + bob, h * breathe * (0.92 + 0.08 * k_in), tint)
 
 
-func _draw_pose(tex: Texture2D, cx: float, floor_y: float, h: float, tint: Color) -> void:
+## Puts the body (not the picture) over the floor ring, but never pushes art
+## that would fit out of the stage.
+func _draw_pose(tex: Texture2D, anchor_x: float, cx: float, floor_y: float, h: float, tint: Color) -> void:
 	var tsize: Vector2 = tex.get_size()
 	var scale_f: float = h / tsize.y
 	var w: float = tsize.x * scale_f
@@ -121,7 +127,9 @@ func _draw_pose(tex: Texture2D, cx: float, floor_y: float, h: float, tint: Color
 		scale_f = size.x * 1.05 / tsize.x
 		w = tsize.x * scale_f
 		h = tsize.y * scale_f
-	draw_texture_rect(tex, Rect2(cx - w / 2.0, floor_y - h, w, h), false, tint)
+	var spare: float = maxf(0.0, (size.x - w) / 2.0)
+	var left: float = cx - w / 2.0 + clampf((0.5 - anchor_x) * w, -spare, spare)
+	draw_texture_rect(tex, Rect2(left, floor_y - h, w, h), false, tint)
 
 
 func _ellipse(c: Vector2, rx: float, col: Color, filled: bool, width: float = 2.0) -> void:

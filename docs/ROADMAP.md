@@ -40,11 +40,12 @@ Groundwork started early at Conor's request (#55, D-037, docs/ONLINE.md): headle
 
 - Choose networking architecture and hosting (decision record required): architecture done (D-037); hosting provider to pick with Conor
 - Headless authoritative server running the simulation ✅
-- Client input sending, state sync, interpolation ✅, own-character prediction
+- Client input sending, state sync, interpolation, own-character prediction ✅ (D-043)
 - Private rooms with join codes ✅
 - Matchmaking (basic queue) ✅
 - Match countdown, elimination, spectator mode, results screen ✅ (spectate your own match after a KO)
-- Encryption, reconnect to a running match, server on the internet
+- Encryption and reconnect to a running match ✅ (D-043)
+- Server on the internet: waiting on Conor's hosting account (recommendation in docs/ONLINE.md)
 
 **Exit criteria:** 2 to 8 players on separate devices finish a match over the internet with consistent results.
 
@@ -59,21 +60,22 @@ Groundwork started early at Conor's request (#55, D-037, docs/ONLINE.md): headle
 
 ## M4: Arenas and presentation 🔄
 
-Started early at Conor's request (premium feel): SFX, music, haptics, screen transitions and the menu/select/results UI pass are in (#24, #25). Five arenas are in (Stone Ruins, Ice Temple, Lava Forge, Desert Temple, Sunken Ruins, #39). Character identity is in (stats and signature abilities, #38). Traps are still to do.
+Started early at Conor's request (premium feel): SFX, music, haptics, screen transitions and the menu/select/results UI pass are in (#24, #25). Five arenas are in (Stone Ruins, Ice Temple, Lava Forge, Desert Temple, Sunken Ruins, #39). Character identity is in (stats and signature abilities, #38). The first five traps are in (D-045).
 
 - Modular tile set and arena authoring workflow
 - 3+ visually distinct arenas designed for ricochets
 - Physics obstacles, character art, VFX, SFX and music (VFX, SFX, music done: #24)
-- Traps and hazards (art for 9 ready, #19)
+- Traps and hazards (plan in [TRAPS.md](TRAPS.md), #19): the five that need no new art are in (D-045), breakables wait for art
 - Menus and UI art pass (done: #25)
 - First-launch tutorial match (done: #57)
+- Screen polish, chat emotes, loading screen (done: #60, D-040)
 
 **Exit criteria:** 3 polished arenas, consistent art direction, audio in place.
 
 ## M5: Competitive features ⏳
 
 - Player accounts and statistics
-- Ranked matchmaking and leaderboards
+- Ranks (Trophies) and a free season pass: first version done on the device (D-042). Needs accounts: rank matchmaking, worldwide leaderboard. Needs Play billing: the paid track
 - Further candidates from the long-term vision (characters, cosmetics, hazards, power-ups, teams, seasons), prioritised later
 - Economy and progression (draft plan in `docs/ECONOMY.md`, D-020 Proposed): server wallet with M2, Play billing with M3, seasons and Pass here
 

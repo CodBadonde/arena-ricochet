@@ -138,12 +138,15 @@ Neon Foundry was removed at Conor's request (D-013). The camera zooms to fill th
 
 **Traps (planned, art ready, #19):** saw wheel, mine, hazard canister, bounce pad, tesla coil, acid grate, turret, black hole, scrap pile.
 
+**Traps from the painted floor objects (D-044, D-045):** one type per arena is in: vine pads slow you (Stone Ruins), crystals bounce you 15% faster (Ice Temple), gears speed you up 25% (Lava Forge), scarab tablets bounce with no speed lost (Desert Temple), paired vortexes carry you across (Sunken Ruins). On by default, TRAPS button in match setup, always on online, off in the tutorial. Breakable ones wait for art; see [TRAPS.md](TRAPS.md).
+
 ## 8. Visual direction
 
 - Clean, colourful, modern arcade aesthetic.
 - Simple, recognisable, visually distinct characters (strong silhouettes and colours for up to 8 players).
 - Modular 2D tile-based arenas with additional physics obstacles.
 - Current arenas (D-025): Stone Ruins, Ice Temple (slippery), Lava Forge (bouncier walls), Desert Temple (grippy sand), Sunken Ruins (glides further). Each has one central obstacle and chamfered corners.
+- **Tokens (D-041):** curling stones you throw, never full-body fighters. They will change expression when launching, hitting, being hit, on low health and when knocked out, once Conor's new token art is ready. Until then they keep their painted look.
 - Painted art by Conor (D-035): every character has a round top-down token (used in the arena), a full-body pose (character select, menu, results podium), a portrait crop (roster tiles, shop, lists) and a round ability icon (ability button, select card). The UI uses his logo, coin, gem, star, trophy, padlock, drop chests, button, panel and frames.
 
 Visual feedback must clearly communicate:
@@ -179,14 +182,17 @@ What is in the build now, on top of the table above:
 
 ### Screens (#25)
 
-- **Main menu:** logo and PLAY / SETTINGS / QUIT on the left over a live bot battle; on the right a card with your current fighter and your lifetime matches, wins and KOs.
+- **Loading (D-040):** the key art fills the screen from the first frame and stays at least 3 s with a tip and a loading bar.
+- **Main menu (D-040):** over a live bot battle, clear of the screen edges: logo, PLAY, PLAY ONLINE, SHOP and PROGRESS on the left; daily challenges, the next free Drop and a small fighter card on the right; settings gear in the corner. No QUIT button.
+- **Match HUD (D-040):** on wide phones everything sits over the side walls: player chips down both sides, ability bottom-left, emotes bottom-right, pause and clock top-right. On 16:9 the chips are a row along the top.
+- **Emotes (D-040):** six faces per fighter (laugh, angry, cry, shock, thumbs up, salute) with a 2.5 s wait. Bots use them too.
 - **Match setup (D-029):** PLAY opens three quick steps, each remembering the last choice so a returning player can tap NEXT, NEXT, FIGHT. Step pills at the top show where you are; BACK (or a done pill) steps back.
   1. **MODE (D-033):** two glowing mode buttons on the left (Elimination red, Capture green), each with its WIN line; on the right a 16:9 window plays a live bot match of that mode on its own arena (Lava Forge, Stone Ruins) with a LIVE tag and, for Capture, the clock. Tapping the other mode shrinks the window back into its button and bursts the new one out of the tapped button. OPPONENTS (1 to 7) and AI SKILL under the buttons.
   2. **FIGHTER:** the roster (6 columns, 4 rows visible) with a chunky scroll bar on the right; swiping works from anywhere, tiles included. Locked fighters are greyed out with a badge saying how to get them (level, Coins or FREE THIS WEEK). Stat card on the right: token, name, tagline, rarity, stat bars, ability, mastery and your record. NEXT (or UNLOCK) below.
   3. **ARENA:** a card per arena with its art, name and twist (Classic bounce, Slippery floor, Grippy floor, Extra bouncy walls), plus RANDOM; a summary line and FIGHT!.
 - **Results:** headline (light rays on a win), podium for the top three, standings with numbers that count up (damage, hits, KOs, biggest hit, floor %), awards (heaviest hit, most damage, most KOs, floor boss) and REMATCH / CHARACTERS / MENU.
 - Lifetime stats are stored on the device (`user://stats.cfg`), per character.
-- **Tutorial (D-038):** the first launch opens a guided match against a practice dummy instead of the menu: aim and launch, bounce off a wall, smash the dummy, use your ability, knock it out. Skippable; replay from Settings → HOW TO PLAY.
+- **Tutorial (D-038):** the first launch opens a guided match against a practice dummy instead of the menu: aim and launch, bounce off a wall, smash the dummy, use your ability, knock it out. The robot coach explains each step. Skippable; replay from Settings → HOW TO PLAY.
 
 ## 9. Technology
 

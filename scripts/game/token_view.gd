@@ -3,16 +3,34 @@ extends Node2D
 ## Draws and animates one character token. Reads SimBody state; never changes it.
 ## All animation is procedural: roll-spin, squash and stretch, idle breathing,
 ## impact wobble, hit flash, ready ring, low-health pulse and elimination.
+## Expressions (D-041) are off until assets/token_faces has art for the fighter;
+## without it the token looks and moves exactly as painted. With it, they pop over the painted face and stay upright while the
+## stone spins underneath; TokenFace decides which one shows.
+
+## Expression disc size as a share of the token's width (covers the painted face).
+const FACE_SIZE: float = 0.78
+## Knock-out: hold the shocked face, then spin away.
+const KO_HOLD: float = 0.3
+const KO_SPIN: float = 0.6
 
 var body: SimBody
 var is_player: bool = false
 var accent: Color = Color.WHITE
 ## Position before the last physics step, for smooth rendering between ticks.
+## A longer move than this in one step is a vortex trip: jump, don't streak across.
+const JUMP_DIST: float = 400.0
 var prev_position: Vector2 = Vector2.ZERO
 var show_ready: bool = true
+## Screen height the HUD covers at the top; names stay below it.
+var top_inset: float = 0.0
 
 var _squash_node: Node2D
 var _sprite: Sprite2D
+var _face_sprite: Sprite2D
+var _face := TokenFace.new()
+var _face_shown: int = TokenFace.NONE
+var _face_pop: float = 0.0  # 0 hidden .. 1 fully out
+var _seen_health: float = 0.0
 var _overlay: Node2D
 var _trail: Line2D
 var _font: Font
@@ -34,6 +52,7 @@ var _death_t: float = -1.0
 var _launch_pop: float = 0.0
 var _aim_power: float = 0.0
 var _aim_dir: Vector2 = Vector2.ZERO
+var _tag_below: bool = false  # name and health hang under the token near the top edge
 
 
 func setup(p_body: SimBody, p_is_player: bool) -> void:
@@ -66,6 +85,13 @@ func setup(p_body: SimBody, p_is_player: bool) -> void:
 	_sprite = Sprite2D.new()
 	_sprite.texture = CharacterRoster.texture(body.character_id)
 	_squash_node.add_child(_sprite)
+	_face_sprite = Sprite2D.new()
+	_face_sprite.texture = GameArt.token_faces(body.character_id)
+	_face_sprite.region_enabled = true
+	_face_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	_face_sprite.visible = false
+	_squash_node.add_child(_face_sprite)
+	_seen_health = body.health
 
 	_overlay = Node2D.new()
 	_overlay.z_index = 5
@@ -83,6 +109,7 @@ func _update_scale() -> void:
 
 func on_launched() -> void:
 	_launch_pop = 1.0
+	_face.on_launched()
 	_spin_dir = 1.0 if randf() < 0.5 else -1.0
 	_aim_power = 0.0
 
@@ -105,6 +132,15 @@ func on_impact(normal: Vector2, strength: float, took_damage: bool) -> void:
 			_spin_dir = signf(tangent)
 
 
+## A collision between fighters, with the damage each way.
+func on_hit(dealt: float, taken: float) -> void:
+	_face.on_hit(dealt, taken)
+
+
+func on_won() -> void:
+	_face.on_won()
+
+
 func on_ability() -> void:
 	_launch_pop = 1.0
 	_flash = maxf(_flash, 0.7)
@@ -113,6 +149,7 @@ func on_ability() -> void:
 
 func on_eliminated() -> void:
 	_death_t = 0.0
+	_face.on_eliminated()
 	_trail.clear_points()
 
 
@@ -128,6 +165,9 @@ func _process(delta: float) -> void:
 		return
 	_time += delta
 	var frac: float = Engine.get_physics_interpolation_fraction()
+	if prev_position.distance_to(body.position) > JUMP_DIST:
+		prev_position = body.position
+		_trail.clear_points()
 	position = prev_position.lerp(body.position, frac)
 	_update_scale()
 
@@ -182,6 +222,7 @@ func _process(delta: float) -> void:
 	elif body.burn_time > 0.0:
 		mod = mod.lerp(Color(1.8, 0.9, 0.4), 0.3 + 0.2 * sin(_time * 20.0))
 	_sprite.self_modulate = mod
+	_update_face(delta, axis, mod)
 	# Shadow's Vanish: almost invisible to others, see-through to yourself
 	var target_alpha: float = 1.0
 	if body.is_hidden():
@@ -192,6 +233,44 @@ func _process(delta: float) -> void:
 	_update_trail(speed)
 	queue_redraw()
 	_overlay.queue_redraw()
+
+
+func _update_face(delta: float, axis: float, tint: Color) -> void:
+	if body.health < _seen_health:
+		_face.on_damage(_seen_health - body.health)
+	_seen_health = body.health
+	_face.update(delta)
+	var face: int = _face.current(body.health_ratio(), _aim_power > 0.0)
+	if _face_sprite.texture == null:
+		return
+	if face != TokenFace.NONE and face != _face_shown:
+		_face_shown = face
+		_face_sprite.region_rect = TokenFace.region(_face_sprite.texture.get_size(), face)
+		_face_pop = minf(_face_pop, 0.45)
+	_face_pop = move_toward(_face_pop, 0.0 if face == TokenFace.NONE else 1.0, delta * 6.0)
+	if _face_pop <= 0.0:
+		_face_shown = TokenFace.NONE
+	_face_sprite.visible = _face_pop > 0.0
+	# Each mood moves in its own way
+	var tilt: float = 0.0
+	match _face_shown:
+		TokenFace.LAUGH:
+			tilt = 0.16 * sin(_time * 16.0)
+		TokenFace.SHOCK:
+			tilt = 0.07 * sin(_time * 45.0)
+		TokenFace.CRY:
+			tilt = 0.06 * sin(_time * 3.0 + _phase)
+	_place_face(axis, tilt)
+	_face_sprite.self_modulate = tint
+
+
+func _place_face(axis: float, tilt: float) -> void:
+	var width: float = _face_sprite.region_rect.size.x
+	if width <= 0.0:
+		return
+	var overshoot: float = 1.0 + 0.25 * sin(_face_pop * PI)
+	_face_sprite.scale = Vector2.ONE * (body.radius * 2.0 * FACE_SIZE / width) * _face_pop * overshoot
+	_face_sprite.rotation = tilt - axis
 
 
 func _update_health_display(delta: float) -> void:
@@ -221,13 +300,17 @@ func _update_trail(speed: float) -> void:
 
 func _animate_death(delta: float) -> void:
 	_death_t += delta
-	var t: float = clampf(_death_t / 0.6, 0.0, 1.0)
+	var hold: float = KO_HOLD if _face_sprite.texture != null else 0.0
+	var t: float = clampf((_death_t - hold) / KO_SPIN, 0.0, 1.0)
 	_spin += delta * 18.0
 	_sprite.rotation = _spin
 	_squash_node.rotation = 0.0
+	if hold > 0.0:
+		_squash_node.position = Vector2(randf_range(-1, 1), randf_range(-1, 1)) * 7.0 * (1.0 - t)
+		_update_face(delta, 0.0, Color(1, 1, 1, 1.0 - t * t))
 	var s: float = (1.0 + 0.35 * sin(t * PI)) * (1.0 - t)
 	_squash_node.scale = Vector2.ONE * maxf(0.0, s)
-	_sprite.self_modulate = Color(3, 3, 3).lerp(Color(1, 1, 1, 0), t)
+	_sprite.self_modulate = (Color(3, 3, 3).lerp(Color.WHITE, clampf(_death_t / hold, 0.0, 1.0)) if hold > 0.0 else Color(3, 3, 3)).lerp(Color(1, 1, 1, 0), t)
 	if _trail.get_point_count() > 0:
 		_trail.remove_point(0)
 	queue_redraw()
@@ -315,6 +398,15 @@ func _draw_status(r: float) -> void:
 		draw_line(c - Vector2(0, 10), c + Vector2(0, 10), col, 6.0)
 
 
+static var _pills: Dictionary = {}  # accent -> StyleBoxFlat
+
+
+static func _name_pill(accent_color: Color) -> StyleBox:
+	if not _pills.has(accent_color):
+		_pills[accent_color] = UiKit.box(Color(0.03, 0.04, 0.07, 0.72), 9, Color(accent_color.lightened(0.15), 0.9), 2)
+	return _pills[accent_color]
+
+
 static var _frame_box: StyleBox
 static var _frame_loaded: bool = false
 
@@ -333,7 +425,12 @@ func _draw_overlay() -> void:
 	var r: float = body.radius
 	var w: float = 96.0
 	var h: float = 12.0
-	var top: Vector2 = Vector2(-w / 2.0, -r - 30.0)
+	# Against the top wall the name would leave the screen, so it moves below.
+	# The gap between the two limits stops it flickering back and forth.
+	var canvas: Transform2D = get_global_transform_with_canvas()
+	var name_top: float = canvas.origin.y - (r + 72.0) * canvas.get_scale().y
+	_tag_below = name_top < top_inset + (24.0 if _tag_below else 4.0)
+	var top: Vector2 = Vector2(-w / 2.0, r + 52.0 if _tag_below else -r - 30.0)
 	_overlay.draw_rect(Rect2(top - Vector2(3, 3), Vector2(w + 6, h + 6)), Color(0, 0, 0, 0.7))
 	_overlay.draw_rect(Rect2(top, Vector2(w * _ghost_health, h)), Color(1, 1, 1, 0.85))
 	_overlay.draw_rect(Rect2(top, Vector2(w * _shown_health, h)), UiKit.health_color(body.health_ratio()))
@@ -341,9 +438,13 @@ func _draw_overlay() -> void:
 	if frame != null:
 		_overlay.draw_style_box(frame, Rect2(top, Vector2(w, h)).grow(4.0))
 	var tag: String = "YOU" if is_player else body.display_name
-	var size: int = 22 if is_player else 18
-	var col: Color = UiKit.ACCENT if is_player else Color(accent, 0.95)
+	# Bright name on a dark pill with the fighter's colour as its edge (D-040):
+	# readable on every floor, even for dark-coloured fighters.
+	var size: int = 26 if is_player else 23
+	var col: Color = UiKit.ACCENT if is_player else accent.lerp(Color.WHITE, 0.72)
 	var text_w: float = _font.get_string_size(tag, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
-	var pos := Vector2(-text_w / 2.0, top.y - 8.0)
+	var pos := Vector2(-text_w / 2.0, top.y - 13.0)
+	var pill := Rect2(pos.x - 10.0, pos.y - size * 0.86, text_w + 20.0, size * 1.12)
+	_overlay.draw_style_box(_name_pill(accent), pill)
 	_overlay.draw_string_outline(_font, pos, tag, HORIZONTAL_ALIGNMENT_LEFT, -1, size, 6, Color(0, 0, 0, 0.9))
 	_overlay.draw_string(_font, pos, tag, HORIZONTAL_ALIGNMENT_LEFT, -1, size, col)

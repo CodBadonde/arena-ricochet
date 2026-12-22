@@ -12,6 +12,10 @@ var capsules: Array[Dictionary] = []
 ## Each circle: {"c": Vector2, "r": float, "bumper": bool}
 var circles: Array[Dictionary] = []
 var spawns: Array[Vector2] = []
+## Floor traps (D-044), empty until enable_traps(). Each: {"kind": String,
+## "c": Vector2, "art": prop name}, plus "r" for pads tokens roll over and "pair" (index of the
+## other end) for a vortex. Solid traps are also in capsules / circles.
+var traps: Array[Dictionary] = []
 var background_path: String = ""
 var id: String = ""
 var display_name: String = ""
@@ -21,6 +25,22 @@ var floor_grip: float = 1.0
 ## result stays below 1, so a wall never adds speed.
 var wall_bounce_scale: float = 1.0
 
+## Trap kinds and places per arena, in the art's 1600 x 900 space. Every layout
+## is the same when turned 180 degrees and stays clear of the spawn pads.
+const TRAPS: Dictionary = {
+	"stone_ruins": {"kind": "vine", "art": "vine_pad", "name": "Vine pads", "at": [Vector2(470, 640), Vector2(1130, 260)]},
+	"ice_temple": {"kind": "crystal", "art": "ice_crystal", "name": "Bouncy crystals", "at": [Vector2(400, 450), Vector2(1200, 450)]},
+	"lava_forge": {"kind": "gear", "art": "gear_pad", "name": "Speed gears", "at": [Vector2(400, 450), Vector2(1200, 450)]},
+	"desert_temple": {"kind": "tablet", "art": "desert_tablet", "name": "Bank-shot tablets", "at": [Vector2(400, 450), Vector2(1200, 450)]},
+	"sunken_ruins": {"kind": "vortex", "art": "vortex_pad", "name": "Linked vortexes", "at": [Vector2(390, 450), Vector2(1210, 450)]},
+}
+## How close a token's centre must come to a pad's centre to set it off.
+const PAD_RADIUS: Dictionary = {"vine": 78.0, "gear": 60.0, "vortex": 50.0}
+const CRYSTAL_RADIUS: float = 52.0
+## Scarab tablet: half its solid width, and how rounded its corners are.
+const TABLET_HALF: float = 58.0
+const TABLET_CORNER: float = 10.0
+
 ## "short" is the label on the arena picker buttons.
 const ARENAS: Array[Dictionary] = [
 	{"id": "stone_ruins", "name": "STONE RUINS", "short": "RUINS"},
@@ -29,6 +49,34 @@ const ARENAS: Array[Dictionary] = [
 	{"id": "desert_temple", "name": "DESERT TEMPLE", "short": "DESERT"},
 	{"id": "sunken_ruins", "name": "SUNKEN RUINS", "short": "OCEAN"},
 ]
+
+
+## Adds this arena's traps. Call before giving the layout to a SimWorld.
+func enable_traps() -> void:
+	if not traps.is_empty() or not TRAPS.has(id):
+		return
+	const ART_SCALE: float = 1.2
+	var kind: String = TRAPS[id]["kind"]
+	for p: Vector2 in TRAPS[id]["at"]:
+		var c: Vector2 = p * ART_SCALE
+		var trap: Dictionary = {"kind": kind, "c": c, "art": TRAPS[id]["art"]}
+		if PAD_RADIUS.has(kind):
+			trap["r"] = PAD_RADIUS[kind]
+		if kind == "vortex":
+			trap["pair"] = 1 - traps.size()
+		elif kind == "crystal":
+			circles.append({"c": c, "r": CRYSTAL_RADIUS, "bumper": true, "trap": kind})
+		elif kind == "tablet":
+			var h: float = TABLET_HALF - TABLET_CORNER
+			var corners: Array[Vector2] = [Vector2(-h, -h), Vector2(h, -h), Vector2(h, h), Vector2(-h, h)]
+			for i: int in 4:
+				capsules.append({"a": c + corners[i], "b": c + corners[(i + 1) % 4], "r": TABLET_CORNER, "trap": kind})
+		traps.append(trap)
+
+
+## Name of this arena's traps for the arena picker cards.
+func trap_text() -> String:
+	return String(TRAPS[id]["name"]) if TRAPS.has(id) else ""
 
 
 ## What makes this arena play differently, for the arena picker cards.

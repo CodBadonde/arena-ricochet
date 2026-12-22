@@ -1,6 +1,6 @@
 extends Node
 ## App entry point: switches between screens and hosts the settings overlay.
-## Screens: MainMenu → MatchSetup (mode, fighter, arena) → Match (→ results) → ...
+## Screens: LoadingScreen → MainMenu → MatchSetup (mode, fighter, arena) → Match (→ results) → ...
 ## A brand-new player starts in the tutorial match instead of the menu (D-038).
 
 var _screen: Node
@@ -12,6 +12,10 @@ func _ready() -> void:
 	if is_server_build():
 		_run_server()
 		return
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--load-clients="):
+			add_child(load("res://tests/load_clients.gd").new())  # tools/net/load_test.sh
+			return
 	get_tree().root.theme = UiKit.theme()
 	# Every button in the app gets the same squash, click sound and haptic tick
 	get_tree().node_added.connect(func(n: Node) -> void:
@@ -20,11 +24,14 @@ func _ready() -> void:
 	_transition = ScreenTransition.new()
 	add_child(_transition)
 	var args: PackedStringArray = OS.get_cmdline_user_args()
-	var debug_tour: bool = "--tour" in args or "--ability-tour" in args or "--tutorial-tour" in args or "--net-bot" in args
+	var debug_tour: bool = "--tour" in args or "--ability-tour" in args or "--tutorial-tour" in args or "--net-bot" in args or "--ui-tour" in args
+	var first: Callable = _make_menu
 	if "--tutorial" in args or (not GameSettings.tutorial_done and not debug_tour):
-		_set_screen_now(_make_tutorial())
+		first = _make_tutorial
+	if debug_tour and not "--loading" in args:
+		_set_screen_now(first.call())
 	else:
-		_set_screen_now(_make_menu())
+		_show_loading(first)
 	if "--tour" in args:
 		var tour: Node = load("res://tests/screenshot_tour.gd").new()
 		add_child(tour)
@@ -32,9 +39,25 @@ func _ready() -> void:
 		add_child(load("res://tests/ability_tour.gd").new())
 	elif "--tutorial-tour" in args:
 		add_child(load("res://tests/tutorial_tour.gd").new())
+	elif "--ui-tour" in args:
+		add_child(load("res://tests/ui_tour.gd").new())
 	elif "--net-bot" in args:
 		add_child(load("res://tests/net_bot.gd").new())
 	Online.match_ready.connect(_start_online_match)
+	Online.match_lost.connect(func(text: String) -> void:
+		Online.lost_message = text
+		if _screen is Match and (_screen as Match).is_online():
+			show_online())
+
+
+## Key art and a loading bar while the menu art loads, then the first screen.
+func _show_loading(first: Callable) -> void:
+	var loading := LoadingScreen.new()
+	loading.theme = UiKit.theme()
+	loading.finished.connect(func() -> void:
+		_set_screen(first)
+		Online.resume_saved_match())
+	_set_screen_now(loading)
 
 
 ## True for the headless game server: the server export, or `-- --server`.
@@ -52,6 +75,13 @@ func _run_server() -> void:
 			port = int(arg.trim_prefix("--port="))
 	var server := NetServer.new()
 	server.name = "NetServer"
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--max-players="):
+			server.max_players = clampi(int(arg.trim_prefix("--max-players=")), 2, 4000)
+		elif arg.begins_with("--tls-dir="):
+			server.tls_dir = arg.trim_prefix("--tls-dir=")
+		elif arg.begins_with("--stats="):
+			server.stats_every = float(arg.trim_prefix("--stats="))
 	add_child(server)
 	if server.start(port) != OK:
 		get_tree().quit(1)
@@ -81,13 +111,15 @@ func show_menu() -> void:
 
 
 func _make_menu() -> Node:
+	Online.stop_hosting()  # a server inside the app only runs while you play online
 	var menu := MainMenu.new()
 	menu.start_pressed.connect(show_setup)
 	menu.settings_pressed.connect(open_settings)
 	menu.progress_pressed.connect(show_progress)
 	menu.shop_pressed.connect(show_shop)
+	menu.season_pressed.connect(show_season)
 	menu.online_pressed.connect(show_online_fighter.bind(true))
-	menu.quit_pressed.connect(get_tree().quit)
+	menu.fighter_pressed.connect(show_select)
 	return menu
 
 
@@ -108,6 +140,13 @@ func show_select() -> void:
 func show_progress() -> void:
 	_set_screen(func() -> Node:
 		var screen := ProgressScreen.new()
+		screen.back_requested.connect(show_menu)
+		return screen)
+
+
+func show_season(tab: int = SeasonScreen.Tab.PASS) -> void:
+	_set_screen(func() -> Node:
+		var screen := SeasonScreen.new(tab)
 		screen.back_requested.connect(show_menu)
 		return screen)
 
@@ -136,6 +175,9 @@ func show_online_fighter(from_menu: bool = false) -> void:
 ## The server started a match this phone is in: Online already holds its mirror.
 func _start_online_match() -> void:
 	if Online.mirror == null:
+		return
+	if _screen is Match and (_screen as Match).is_online() and (_screen as Match).net.code == Online.mirror.code:
+		(_screen as Match).resume_online(Online.mirror)  # back after a lost connection
 		return
 	var mirror: NetMirror = Online.mirror
 	_set_screen(func() -> Node:
@@ -244,7 +286,9 @@ func _handle_back() -> void:
 	elif _screen is OnlineScreen:
 		Online.leave()
 		show_menu()
-	elif _screen is ProgressScreen or _screen is ShopScreen:
+	elif _screen is LoadingScreen:
+		pass  # nothing to go back to yet
+	elif _screen is ProgressScreen or _screen is ShopScreen or _screen is SeasonScreen:
 		show_menu()
 	else:
 		get_tree().quit()

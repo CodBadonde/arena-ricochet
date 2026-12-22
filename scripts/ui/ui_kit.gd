@@ -13,6 +13,11 @@ const ACCENT_2: Color = Color("3fd0ff")
 const DANGER: Color = Color("ff5a4f")
 const GOOD: Color = Color("54e38e")
 
+## Gap kept between menus and the screen edge (rounded corners, camera hole,
+## thumbs): left/right and top/bottom (D-040).
+const SAFE_X: int = 104
+const SAFE_Y: int = 44
+
 const FONT_PATH: String = "res://assets/fonts/RussoOne-Regular.ttf"
 
 static var _font: Font
@@ -328,6 +333,14 @@ static func dim_layer(alpha: float = 0.6) -> ColorRect:
 	return r
 
 
+## The same hue, lifted until it can be read as text on a dark panel.
+static func readable(color: Color) -> Color:
+	var out: Color = color
+	while out.get_luminance() < 0.6:
+		out = out.lerp(Color.WHITE, 0.12)
+	return out
+
+
 static func health_color(ratio: float) -> Color:
 	if ratio > 0.6:
 		return GOOD
@@ -433,6 +446,38 @@ static func tabs(names: Array, on_pick: Callable, min_width: float = 260.0) -> A
 		b.pressed.connect(on_pick.bind(i))
 		out.append(b)
 	return out
+
+
+## A card in Conor's painted metal frame (D-040), lightly washed with `tint`.
+static func framed_box(tint: Color = Color.WHITE, scale: float = 0.55, wash: float = 0.4) -> StyleBox:
+	var sb: StyleBoxTexture = GameArt.slice("panel", Vector4(26, 26, 26, 26), scale)
+	if sb == null:
+		return panel_box(tint)
+	# Tinted over white so the navy stays dark and only the frame takes the colour
+	sb.modulate_color = Color.WHITE.lerp(tint, wash) * 1.25
+	sb.modulate_color.a = 0.97
+	sb.content_margin_left = 26
+	sb.content_margin_right = 26
+	sb.content_margin_top = 18
+	sb.content_margin_bottom = 18
+	return sb
+
+
+static func framed_card(tint: Color = Color.WHITE) -> PanelContainer:
+	var card := PanelContainer.new()
+	card.add_theme_stylebox_override("panel", framed_box(tint))
+	return card
+
+
+## The margins every full-screen menu uses.
+static func safe_margin() -> MarginContainer:
+	var margin := MarginContainer.new()
+	full_rect(margin)
+	for side: String in ["left", "right"]:
+		margin.add_theme_constant_override("margin_" + side, SAFE_X)
+	for side: String in ["top", "bottom"]:
+		margin.add_theme_constant_override("margin_" + side, SAFE_Y)
+	return margin
 
 
 ## The standard screen header: BACK, a title, and the wallet on the right.

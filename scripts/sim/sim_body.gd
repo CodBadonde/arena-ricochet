@@ -72,6 +72,8 @@ var bulwark_time: float = 0.0   # Knight Bulwark
 var leak_time: float = 0.0
 var hot_time: float = 0.0       # Chilli Hot Feet
 var frenzy_time: float = 0.0    # Shark Frenzy
+## Which trap pads this token is on (one bit per trap, SimTraps).
+var on_pads: int = 0
 ## Mass before Bulwark made it heavier.
 var base_mass: float = 1.0
 ## Wizard: recent positions, oldest first (one every 0.1 s).

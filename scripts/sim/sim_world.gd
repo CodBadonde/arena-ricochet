@@ -17,6 +17,9 @@ signal ability_used(body: SimBody)
 ## "slam", "boom", "quake", "repel", "attract", "blink", "nitro", "stampede".
 signal ability_effect(kind: String, source: SimBody, target: SimBody, point: Vector2)
 
+## A trap pad reacted to a token. `point` is where the token rolled onto it.
+signal trap_used(kind: String, index: int, body: SimBody, point: Vector2)
+
 const SUBSTEPS: int = 4
 const CAST_STEP: float = 8.0
 
@@ -39,8 +42,17 @@ var match_time: float = 0.0
 
 ## Signature abilities (D-022): live zones and per-character effects.
 var abilities: SimAbilities
+## Floor traps (D-044). Empty unless the layout has them switched on.
+var traps: SimTraps
 ## Deterministic randomness for abilities (Disco's Groove).
 var rng := RandomNumberGenerator.new()
+
+## Box around each wall capsule and circle, grown by the token radius: a quick
+## "can't be touching" test before the exact one. Server load depends on this.
+var _capsule_boxes: Array[Rect2] = []
+var _circle_boxes: Array[Rect2] = []
+var _box_radius: float = -1.0
+var _settled: PackedVector2Array = PackedVector2Array()  # where each resting body was last checked against walls
 
 var _last_hitter: Dictionary = {}
 var _last_hit_bank: Dictionary = {}  # victim id -> was the last hit a bank shot
@@ -52,6 +64,7 @@ func _init(p_layout: ArenaLayout, p_tuning: SimTuning) -> void:
 	if tuning.abilities == null:
 		tuning.abilities = AbilityTuning.new()
 	abilities = SimAbilities.new(self)
+	traps = SimTraps.new(self)
 
 
 func add_body(character_id: String, is_bot: bool, display_name: String, spawn_index: int) -> SimBody:
@@ -64,6 +77,7 @@ func add_body(character_id: String, is_bot: bool, display_name: String, spawn_in
 	body.radius = tuning.token_radius
 	_apply_character(body)
 	bodies.append(body)
+	_settled.append(Vector2.INF)
 	return body
 
 
@@ -151,6 +165,7 @@ func launch(body_id: int, direction: Vector2, power: float) -> bool:
 	body.flight_bounces = 0
 	body.flight_kos = 0
 	abilities.on_launch(body)
+	traps.on_launch(body)
 	launched.emit(body)
 	return true
 
@@ -184,10 +199,11 @@ func _integrate(h: float) -> void:
 		if speed <= 0.0:
 			continue
 		speed = minf(speed, tuning.max_speed)
-		var new_speed: float = tuning.apply_slowdown(speed, h, layout.floor_grip * abilities.grip_mult(body))
+		var new_speed: float = tuning.apply_slowdown(speed, h, layout.floor_grip * abilities.grip_mult(body) * traps.grip_mult(body))
 		body.velocity = body.velocity / speed * new_speed
 		body.position += body.velocity * h
 		abilities.on_moved(body)
+		traps.on_moved(body)
 		if paint != null:
 			_paint_at(body)
 
@@ -265,14 +281,28 @@ func _collide_bodies() -> void:
 
 
 func _collide_static(body: SimBody) -> void:
+	# A body that hasn't moved since its last check can't have hit anything new
+	if body.velocity == Vector2.ZERO:
+		if _settled[body.id] == body.position:
+			return
+		_settled[body.id] = body.position
 	var r: float = body.radius
+	if r != _box_radius:
+		_make_boxes(r)
 	var wall_bounce: float = _wall_bounce()
-	for cap: Dictionary in layout.capsules:
+	for i: int in _capsule_boxes.size():
+		if not _capsule_boxes[i].has_point(body.position):
+			continue
+		var cap: Dictionary = layout.capsules[i]
 		var closest: Vector2 = Geometry2D.get_closest_point_to_segment(body.position, cap["a"], cap["b"])
-		_resolve_against_point(body, closest, r + float(cap["r"]), wall_bounce, false)
-	for circ: Dictionary in layout.circles:
+		_resolve_against_point(body, closest, r + float(cap["r"]), traps.solid_bounce(cap, wall_bounce), false)
+	for i: int in _circle_boxes.size():
+		if not _circle_boxes[i].has_point(body.position):
+			continue
+		var circ: Dictionary = layout.circles[i]
 		var bounce: float = tuning.bumper_bounce if circ["bumper"] else wall_bounce
-		_resolve_against_point(body, circ["c"], r + float(circ["r"]), bounce, bool(circ["bumper"]))
+		_resolve_against_point(body, circ["c"], r + float(circ["r"]), traps.solid_bounce(circ, bounce),
+			bool(circ["bumper"]), circ.has("trap"))
 	var rect: Rect2 = layout.bounds
 	if body.position.x < rect.position.x + r:
 		_bounce_bounds(body, Vector2.RIGHT, Vector2(rect.position.x + r, body.position.y))
@@ -284,7 +314,18 @@ func _collide_static(body: SimBody) -> void:
 		_bounce_bounds(body, Vector2.UP, Vector2(body.position.x, rect.end.y - r))
 
 
-func _resolve_against_point(body: SimBody, point: Vector2, min_dist: float, bounce: float, bumper: bool) -> void:
+func _make_boxes(radius: float) -> void:
+	_box_radius = radius
+	_capsule_boxes.clear()
+	_circle_boxes.clear()
+	for cap: Dictionary in layout.capsules:
+		var a: Vector2 = cap["a"]
+		_capsule_boxes.append(Rect2(a, Vector2.ZERO).expand(cap["b"]).grow(float(cap["r"]) + radius + 1.0))
+	for circ: Dictionary in layout.circles:
+		_circle_boxes.append(Rect2(circ["c"], Vector2.ZERO).grow(float(circ["r"]) + radius + 1.0))
+
+
+func _resolve_against_point(body: SimBody, point: Vector2, min_dist: float, bounce: float, bumper: bool, limited: bool = false) -> void:
 	var delta: Vector2 = body.position - point
 	var dist_sq: float = delta.length_squared()
 	if dist_sq >= min_dist * min_dist:
@@ -294,7 +335,10 @@ func _resolve_against_point(body: SimBody, point: Vector2, min_dist: float, boun
 	body.position = point + n * min_dist
 	var vn: float = body.velocity.dot(n)
 	if vn < 0.0:
+		var before: float = body.velocity.length()
 		body.velocity -= (1.0 + bounce + abilities.bounce_bonus(body)) * vn * n
+		if limited:  # a crystal never pushes a token past a full-power launch
+			body.velocity = body.velocity.limit_length(maxf(before, traps.speed_ceiling(body)))
 		_on_static_hit(body, point + n * (min_dist - body.radius), n, -vn, bumper)
 
 
@@ -464,21 +508,40 @@ func _capture_ranks_above(x: SimBody, y: SimBody) -> bool:
 
 ## Sweeps a circle of `radius` from `from` along `dir`. Returns
 ## {"hit": bool, "point": Vector2 (circle centre at contact), "normal": Vector2, "distance": float, "body": SimBody}.
-func cast_circle(from: Vector2, dir: Vector2, max_dist: float, radius: float, ignore: SimBody = null, hit_bodies: bool = true) -> Dictionary:
+## With `use_traps`, a sweep that rolls onto an open vortex carries on from its
+## partner, and the result also has "via": [entry point, exit point].
+func cast_circle(from: Vector2, dir: Vector2, max_dist: float, radius: float, ignore: SimBody = null, hit_bodies: bool = true, use_traps: bool = true) -> Dictionary:
 	var d: Vector2 = dir.normalized()
 	var travelled: float = 0.0
 	var prev: Vector2 = from
+	var origin: Vector2 = from
+	var via: Array[Vector2] = []
+	# Starting on a pad does not trigger it, and one trip closes the pair
+	var vortexes: bool = use_traps and not traps.list.is_empty() and traps.open_vortex_at(from) < 0
 	while travelled < max_dist:
 		travelled = minf(travelled + CAST_STEP, max_dist)
-		var p: Vector2 = from + d * travelled
+		var p: Vector2 = origin + d * travelled
 		var hit: Dictionary = _overlap_at(p, radius, ignore, hit_bodies)
 		if not hit.is_empty():
 			hit["point"] = prev
 			hit["distance"] = maxf(0.0, travelled - CAST_STEP)
 			hit["hit"] = true
+			if not via.is_empty():
+				hit["via"] = via
 			return hit
 		prev = p
-	return {"hit": false, "point": from + d * max_dist, "normal": Vector2.ZERO, "distance": max_dist, "body": null}
+		if vortexes:
+			var index: int = traps.open_vortex_at(p)
+			if index >= 0:
+				vortexes = false
+				var out: Vector2 = traps.exit_point(index, p)
+				via = [p, out]
+				origin += out - p
+				prev = out
+	var miss: Dictionary = {"hit": false, "point": origin + d * max_dist, "normal": Vector2.ZERO, "distance": max_dist, "body": null}
+	if not via.is_empty():
+		miss["via"] = via
+	return miss
 
 
 func _overlap_at(p: Vector2, radius: float, ignore: SimBody, hit_bodies: bool) -> Dictionary:

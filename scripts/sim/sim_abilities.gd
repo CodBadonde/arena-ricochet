@@ -185,7 +185,7 @@ func _fire_flight(body: SimBody) -> void:
 			world.ability_effect.emit("nitro", body, null, body.position)
 		"void":
 			var from: Vector2 = body.position
-			var cast: Dictionary = world.cast_circle(from, body.velocity, t.blink_distance, body.radius, body, false)
+			var cast: Dictionary = world.cast_circle(from, body.velocity, t.blink_distance, body.radius, body, false, false)
 			body.position = cast["point"]
 			world.ability_effect.emit("blink", body, null, from)
 		"biker":
@@ -214,6 +214,11 @@ func on_moved(body: SimBody) -> void:
 	else:
 		var z: Dictionary = _add_zone("current", body.position, t.current_radius, t.current_life, body)
 		z["dir"] = (body.position - last).normalized()
+
+
+## A vortex moved the body: start its trail afresh so it does not span the arena.
+func on_teleported(body: SimBody) -> void:
+	_trail_from[body.id] = body.position
 
 
 func on_stopped(body: SimBody) -> void:

@@ -36,7 +36,10 @@ var _content: Node2D
 var _tokens: Node2D
 var _camera: Camera2D
 var _fx: FxLayer
+var _emotes: EmoteBank  # offline only; online the server decides
+var _emote_view: EmoteView
 var _paint_view: PaintView
+var _trap_view: TrapView
 var _ability_view: AbilityView
 var _ability_fx: AbilityFx
 var _aim: AimView
@@ -59,10 +62,12 @@ var _end_timer: float = -1.0
 var _rng := RandomNumberGenerator.new()
 ## When the player's ability last fired (Time.get_ticks_msec), to drop duplicate taps.
 var _last_ability_ms: int = -100000
+var _recorded: bool = false  # this match already counted for rewards or Trophies
 
 
 func _ready() -> void:
 	_rng.randomize()
+	exit_requested.connect(func(_target: String) -> void: _record_leaving())
 	_camera = Camera2D.new()
 	add_child(_camera)
 	_build()
@@ -79,6 +84,8 @@ func _build() -> void:
 		world = net.world
 	else:
 		layout = ArenaLayout.by_id(arena)
+		if GameSettings.traps_on and not tutorial:
+			layout.enable_traps()
 		world = SimWorld.new(layout, _tutorial_tuning() if tutorial else GameSettings.tuning)
 	_camera.position = Vector2(layout.size.x / 2.0, layout.bounds.get_center().y)
 	_camera.make_current()
@@ -117,6 +124,9 @@ func _build() -> void:
 
 	_paint_view = PaintView.new()
 	_content.add_child(_paint_view)
+	_trap_view = TrapView.new()
+	_trap_view.world = world
+	_content.add_child(_trap_view)
 	_ability_view = AbilityView.new()
 	_ability_view.world = world
 	_content.add_child(_ability_view)
@@ -133,6 +143,10 @@ func _build() -> void:
 	_fx = FxLayer.new()
 	_content.add_child(_fx)
 	_ability_fx.fx = _fx
+	_emote_view = EmoteView.new()
+	_emote_view.layout = layout
+	_emote_view.views = views
+	_content.add_child(_emote_view)
 
 	if net != null:
 		_setup_online_bodies()
@@ -140,12 +154,15 @@ func _build() -> void:
 		_setup_local_bodies()
 
 	_ability_fx.player = player
+	_emote_view.player = player
 	for b: SimBody in world.bodies:
 		var v := TokenView.new()
 		_tokens.add_child(v)
 		v.setup(b, b == player)
 		v.show_ready = not attract
 		views[b.id] = v
+		if not b.alive:  # already out when we came back to a running online match
+			v.on_eliminated()
 
 	world.launched.connect(_on_launched)
 	world.impact.connect(_on_impact)
@@ -154,6 +171,13 @@ func _build() -> void:
 	world.match_over.connect(_on_match_over)
 	world.ability_used.connect(_on_ability_used)
 	world.ability_effect.connect(_on_ability_effect)
+	world.trap_used.connect(_on_trap_used)
+	_emotes = null
+	if net != null:
+		net.emoted.connect(_on_emoted)
+	elif not attract and not tutorial:
+		_emotes = EmoteBank.new(world)
+		_emotes.emoted.connect(_on_emoted)
 
 	if attract:
 		world.running = true
@@ -166,7 +190,7 @@ func _build() -> void:
 		_joystick = JoystickView.new()
 		_joystick.accent = _aim.accent
 		_joystick_layer.add_child(_joystick)
-		_countdown = COUNTDOWN_TIME if net == null else net.countdown
+		_countdown = COUNTDOWN_TIME if net == null else (0.0 if world.running else net.countdown)
 		_hud = MatchHud.new()
 		_hud.game = self
 		add_child(_hud)
@@ -183,7 +207,7 @@ func _build() -> void:
 
 
 ## Conor's floor objects (D-039): a painted pad under every spawn point, in
-## the arena's own style. Crates, blocks and urns wait for traps (issue #19).
+## the arena's own style. Traps are drawn by TrapView (D-044).
 const SPAWN_PADS: Dictionary = {
 	"stone_ruins": "stone_pad", "ice_temple": "ice_pad", "lava_forge": "lava_rune",
 	"desert_temple": "desert_pad", "sunken_ruins": "sunken_pad",
@@ -275,6 +299,7 @@ func _teardown() -> void:
 	views.clear()
 	bots.clear()
 	player = null
+	_recorded = false
 	_end_timer = -1.0
 	_hitstop = 0.0
 	_slowmo = 0.0
@@ -283,6 +308,12 @@ func _teardown() -> void:
 	_last_count = -1
 	paused = false
 	_aim_touch = -1
+
+
+## Back in the match after a lost connection: rebuilt from the server's state.
+func resume_online(mirror: NetMirror) -> void:
+	net = mirror
+	restart()
 
 
 func restart() -> void:
@@ -324,6 +355,8 @@ func _physics_process(delta: float) -> void:
 	if bots_active:
 		for bot: BotBrain in bots:
 			bot.update(dt)
+	if _emotes != null and _countdown <= 0.0:
+		_emotes.update(dt)
 	world.step(dt)
 	if _end_timer > 0.0:
 		_end_timer -= delta
@@ -381,12 +414,11 @@ func _online_physics(delta: float) -> void:
 			_hud.show_results()
 
 
-## Where the arena art is on screen (for keeping HUD buttons over the arena).
-func arena_screen_rect() -> Rect2:
+## Where the playable floor is on screen, ignoring shake (the HUD keeps off it).
+func floor_screen_rect() -> Rect2:
 	var vp: Vector2 = get_viewport_rect().size
-	var z: float = _camera.zoom.x
-	var top_left: Vector2 = vp / 2.0 + (Vector2.ZERO - _camera.position) * z
-	return Rect2(top_left, layout.size * z)
+	var z: float = _fit_zoom()
+	return Rect2(vp / 2.0 + (layout.bounds.position - _camera.position) * z, layout.bounds.size * z)
 
 
 ## Fit (D-029, refines D-014): zoom in as far as "cover", but never so far that
@@ -394,12 +426,15 @@ func arena_screen_rect() -> Rect2:
 ## bottom. On very wide phones that leaves thin side strips, filled by mirrored
 ## copies of the art's edges (D-036).
 func _fit_camera() -> void:
+	_camera.zoom = Vector2.ONE * _fit_zoom()
+
+
+func _fit_zoom() -> float:
 	var visible: Vector2 = get_viewport_rect().size
 	var cover: float = maxf(visible.x / layout.size.x, visible.y / layout.size.y)
 	var contain: float = minf(visible.x / layout.size.x, visible.y / layout.size.y)
 	var needed: float = layout.bounds.size.y + 2.0 * GameSettings.tuning.camera_edge_margin
-	var z: float = clampf(visible.y / needed, contain, cover)
-	_camera.zoom = Vector2(z, z)
+	return clampf(visible.y / needed, contain, cover)
 
 
 func handle_back() -> void:
@@ -420,9 +455,34 @@ func _input(event: InputEvent) -> void:
 		return
 	if event is InputEventScreenTouch and (event as InputEventScreenTouch).pressed:
 		var touch := event as InputEventScreenTouch
+		if touch.index != _aim_touch:
+			var picked: Dictionary = _hud.emote_touch(touch.position)
+			if int(picked["emote"]) >= 0:
+				send_emote(int(picked["emote"]))
+			if picked["used"]:
+				get_viewport().set_input_as_handled()
+				return
 		if touch.index != _aim_touch and _hud.ability_hit(touch.position):
 			use_player_ability()
 			get_viewport().set_input_as_handled()
+
+
+func send_emote(index: int) -> void:
+	if net != null:
+		Online.send_emote(index)
+	elif _emotes != null:
+		_emotes.request(player, index)
+
+
+func _on_emoted(body: SimBody, index: int) -> void:
+	if body != player and not GameSettings.show_emotes:
+		return
+	_emote_view.show_emote(body, index)
+	if body.is_hidden() and body != player:
+		return
+	Sound.play_varied("ui_select", 0.7 if body == player else 0.4, 0.85 + 0.09 * index)
+	if body == player:
+		Haptics.tick()
 
 
 func use_player_ability() -> void:
@@ -564,6 +624,8 @@ func _on_impact(a: SimBody, b: SimBody, point: Vector2, speed: float, dmg_a: flo
 	var n: Vector2 = (b.position - a.position).normalized()
 	(views[a.id] as TokenView).on_impact(-n, strength, dmg_a > 0.5)
 	(views[b.id] as TokenView).on_impact(n, strength, dmg_b > 0.5)
+	(views[a.id] as TokenView).on_hit(dmg_b, dmg_a)
+	(views[b.id] as TokenView).on_hit(dmg_a, dmg_b)
 	if speed > 150.0:
 		_fx.sparks(point, CharacterRoster.accent(a.character_id), CharacterRoster.accent(b.character_id), strength)
 	_damage_popup(a, dmg_a)
@@ -702,6 +764,11 @@ func _on_wall_hit(body: SimBody, point: Vector2, _normal: Vector2, speed: float,
 			if hub["bumper"] and point.distance_to(hub["c"]) < float(hub["r"]) + 20.0:
 				_fx.ring(hub["c"], UiKit.ACCENT_2, float(hub["r"]), float(hub["r"]) + 60.0, 0.35, 10.0)
 		_trauma = minf(1.0, _trauma + 0.1)
+	var solid: int = _trap_view.solid_at(point)
+	if solid >= 0:
+		_trap_view.pulse(solid, clampf(strength * 1.6, 0.0, 1.0))
+		if strength > 0.12:
+			_fx.sparks(point, Color(0.6, 0.9, 1.0) if bumper else Color(1.0, 0.85, 0.4), Color.WHITE, strength * 0.7)
 	(views[body.id] as TokenView).on_impact(_normal, strength * 0.6, false)
 	if not _feedback_on() or speed < 120.0:
 		return
@@ -710,6 +777,32 @@ func _on_wall_hit(body: SimBody, point: Vector2, _normal: Vector2, speed: float,
 	Sound.play_varied("bumper" if bumper else "wall", vol, 1.0 + (0.0 if bumper else 0.2 - strength * 0.3))
 	if mine and strength > 0.25:
 		Haptics.pulse(int(10 + 25 * strength), 0.3 + 0.4 * strength)
+
+
+func _on_trap_used(kind: String, index: int, body: SimBody, point: Vector2) -> void:
+	_trap_view.pulse(index)
+	var mine: bool = body == player
+	var sfx: String = "ab_splat"
+	var volume: float = 0.7 if mine else 0.35
+	match kind:
+		SimTraps.VINE:
+			_fx.sparks(point, Color(0.45, 0.85, 0.35), Color(0.5, 0.6, 1.0), 0.35)
+			volume *= 0.6
+		SimTraps.GEAR:
+			_fx.launch_puff(point, body.velocity.normalized(), 1.0, Color(1.0, 0.75, 0.3))
+			_fx.ring(layout.traps[index]["c"], Color(1.0, 0.75, 0.3), 40.0, 120.0, 0.35, 10.0)
+			sfx = "ab_power"
+		SimTraps.VORTEX:
+			var pair: int = int(layout.traps[index]["pair"])
+			_trap_view.pulse(pair)
+			_fx.ring(layout.traps[index]["c"], Color(0.7, 0.45, 1.0), 110.0, 20.0, 0.35, 10.0)
+			_fx.ring(layout.traps[pair]["c"], Color(0.7, 0.45, 1.0), 20.0, 130.0, 0.4, 10.0)
+			sfx = "ab_warp"
+	if not _feedback_on():
+		return
+	Sound.play_varied(sfx, volume, 1.1)
+	if mine:
+		Haptics.pulse(30, 0.5)
 
 
 func _on_eliminated(body: SimBody, by: SimBody) -> void:
@@ -732,9 +825,43 @@ func _on_eliminated(body: SimBody, by: SimBody) -> void:
 
 
 func _on_match_over(winner: SimBody) -> void:
+	if winner != null and views.has(winner.id):
+		(views[winner.id] as TokenView).on_won()
 	if _hud and world.time_limit > 0.0 and world.time_left() <= 0.0:
 		_hud.flash_message("TIME!", UiKit.ACCENT, 0.8)
 	_end_timer = 1.6 if not attract else 3.0
 	if not attract and not tutorial and player != null:
 		PlayerStats.record_match(player, winner == player)
-		PlayerProfile.record_match(PlayerProgress.summary_from_match(world, player, world.time_limit > 0.0))
+		_recorded = true
+		PlayerProfile.record_match(_match_summary())
+
+
+func _match_summary() -> Dictionary:
+	var s: Dictionary = PlayerProgress.summary_from_match(world, player, world.time_limit > 0.0)
+	s["ranked"] = is_ranked()
+	return s
+
+
+## Matches that move Trophies (D-042): offline and quick match, not private rooms.
+func is_ranked() -> bool:
+	return net == null or bool(net.setup.get("quick", true))
+
+
+## The Trophies leaving right now would cost or give: your placement if you are
+## already out, otherwise last place. 0 before GO and after the match.
+func leave_change() -> int:
+	if attract or tutorial or player == null or _recorded or not is_ranked() or countdown_active():
+		return 0
+	var place: int = player.placement if player.placement > 0 else world.bodies.size()
+	return SeasonCatalog.trophy_change(place, world.bodies.size(), world.tuning.bot_difficulty, PlayerProfile.data.trophies)
+
+
+## Leaving early counts, or quitting would be the way to never lose Trophies.
+func _record_leaving() -> void:
+	if attract or tutorial or player == null or _recorded or not is_ranked() or countdown_active():
+		return
+	_recorded = true
+	var s: Dictionary = _match_summary()
+	if player.placement <= 0:
+		s["placement"] = world.bodies.size()
+	PlayerProfile.record_leave(s)
