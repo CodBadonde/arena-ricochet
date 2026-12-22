@@ -37,6 +37,11 @@ func _initialize() -> void:
 	_test_economy_level_road_and_unlocks()
 	_test_economy_challenges()
 	_test_economy_achievements_and_save()
+	_test_season_dates_and_ranks()
+	_test_trophies_from_matches()
+	_test_season_pass_rewards()
+	_test_season_pass_pace()
+	_test_season_rollover()
 	_test_character_stats()
 	_test_ability_rules()
 	_test_abilities_hit_effects()
@@ -50,6 +55,7 @@ func _initialize() -> void:
 	_test_round2_art_complete()
 	_test_emote_art_complete()
 	_test_emote_rules()
+	_test_token_faces()
 	_test_shop_fighter_of_the_day()
 	_test_tutorial_steps()
 	_test_tutorial_hit_is_reachable()
@@ -377,6 +383,140 @@ func _summary(won: bool, kos: int, extra: Dictionary = {}) -> Dictionary:
 		"bank_hits": 0, "bank_kos": 0, "multi_ko": 0, "health_ratio": 0.5, "paint_pct": 0, "capture": false}
 	s.merge(extra, true)
 	return s
+
+
+func _test_season_dates_and_ranks() -> void:
+	_check(SeasonCatalog.season_of("2026-12-21") == 1 and SeasonCatalog.season_of("2027-01-19") == 1, "season 1 lasts 30 days")
+	_check(SeasonCatalog.season_of("2027-01-20") == 2, "season 2 starts on day 31")
+	_check(SeasonCatalog.season_of("2020-01-01") == 1, "a clock set to the past is season 1")
+	_check(SeasonCatalog.days_left(1, "2026-12-21") == 30 and SeasonCatalog.days_left(1, "2027-01-19") == 1, "days left counts today")
+	_check(SeasonCatalog.rank_name(0) == "BRONZE III" and SeasonCatalog.rank_name(119) == "BRONZE I", "Bronze divisions")
+	_check(SeasonCatalog.rank_name(300) == "GOLD III" and SeasonCatalog.rank_name(5000) == "CHAMPION", "rank names by Trophies")
+	var ok: bool = true
+	for t: int in 1600:
+		var step: Array[int] = SeasonCatalog.step_range(t)
+		if t < step[0] or t >= step[1] or SeasonCatalog.rank_name(step[1]) == SeasonCatalog.rank_name(t) \
+				or SeasonCatalog.rank_name(step[1] - 1) != SeasonCatalog.rank_name(t):
+			ok = false
+	_check(ok, "every Trophy count sits inside its own rank step")
+
+
+func _test_trophies_from_matches() -> void:
+	for field: int in range(2, 9):
+		for start: int in [0, 200, 500, 800, 1200, 3000]:
+			var last: int = 1000
+			var falling: bool = true
+			for place: int in range(1, field + 1):
+				var c: int = SeasonCatalog.trophy_change(place, field, 1, start)
+				falling = falling and c <= last
+				last = c
+				if place <= ceili(field / 2.0):
+					falling = falling and c > 0
+				else:
+					falling = falling and c <= 0
+			_check(falling, "better places never pay less (%d fighters, %d Trophies)" % [field, start])
+	_check(SeasonCatalog.trophy_change(4, 4, 1, 50) == 0, "no losses in Bronze")
+	_check(SeasonCatalog.trophy_change(4, 4, 1, 302) == -2, "a loss stops at the start of your rank")
+	_check(SeasonCatalog.trophy_change(1, 4, 0, 0) < SeasonCatalog.trophy_change(1, 4, 1, 0), "Easy bots pay less")
+	var p := PlayerProgress.create()
+	p.trophies = 115
+	p.best_trophies = 115
+	var r: Dictionary = p.record_match(_summary(true, 0), "2026-12-22")
+	_check(int(r["trophies"]) == 12 and p.trophies == 127 and p.season_best == 127, "a 4-player win gives 12 Trophies")
+	_check(r["rank_rewards"].size() == 1, "reaching Silver pays once")
+	p.trophies = 119
+	r = p.record_match(_summary(true, 0), "2026-12-22")
+	_check(r["rank_rewards"].is_empty(), "reaching Silver again pays nothing")
+	var before: int = p.trophies
+	p.record_match(_summary(true, 0, {"ranked": false}), "2026-12-22")
+	_check(p.trophies == before, "private rooms don't move Trophies")
+
+
+func _test_season_pass_rewards() -> void:
+	var p := PlayerProgress.create()
+	p.refresh("2026-12-22")
+	_check(p.pass_tier() == 0 and p.claim_tier(1).is_empty(), "nothing to claim at the start")
+	p.add_xp(SeasonCatalog.total_xp(25))
+	_check(p.pass_tier() == 25, "tier 25 at exactly its XP")
+	var coins: int = p.coins
+	_check(p.claim_tier(1)["kind"] == "coins" and p.coins == coins + SeasonCatalog.PASS_COINS_EARLY, "tier 1 pays Coins")
+	_check(p.claim_tier(1).is_empty() and p.coins == coins + SeasonCatalog.PASS_COINS_EARLY, "a tier pays only once")
+	_check(p.claim_tier(26).is_empty(), "an unfinished tier can't be claimed")
+	for t: int in p.unclaimed_tiers():
+		p.claim_tier(t)
+	_check(p.fighter_picks == 1 and p.drops_pending == 2, "tier 25 gives a pick, tiers 5 and 15 a Drop")
+	_check(not p.pick_fighter("draco") and not p.pick_fighter("robo"), "the pick can't be a Legendary or an owned fighter")
+	_check(p.pick_fighter("alien") and p.is_owned("alien") and p.fighter_picks == 0, "the pick unlocks an Epic")
+	_check(not p.pick_fighter("boom"), "one pick, one fighter")
+	p.add_xp(SeasonCatalog.total_xp(SeasonCatalog.PASS_TIERS) - p.pass_xp)
+	for t: int in p.unclaimed_tiers():
+		p.claim_tier(t)
+	_check(p.equip("border_season_1") and p.border == "border_season_1", "tier 50 border can be worn")
+	_check(p.equip("title_season_1") and PlayerProgress.title_text(p.title) == "SEASON 1 STAR", "tier 40 title can be worn")
+	_check("border_season_1" in p.owned_of("border") and "title_season_1" in p.owned_of("title"), "season items show in the shop")
+	coins = p.coins
+	var lines: Array[String] = p.add_xp(SeasonCatalog.PASS_BONUS_XP)
+	_check(lines.any(func(l: String) -> bool: return l.begins_with("SEASON BONUS")) and p.pass_bonuses == 1, "Coins keep coming after tier 50")
+	var all := PlayerProgress.create()
+	for id: String in CharacterRoster.ids():
+		all.owned[id] = true
+	all.refresh("2026-12-22")
+	all.pass_xp = SeasonCatalog.total_xp(25)
+	_check(int(all.claim_tier(25)["amount"]) == SeasonCatalog.PICK_FALLBACK_COINS and all.fighter_picks == 0, "owning everything turns the pick into Coins")
+	for t: int in SeasonCatalog.PASS_PAID_PLAN:
+		_check(not "DROP" in String(SeasonCatalog.PASS_PAID_PLAN[t]), "no Drops on the paid track (tier %d)" % t)
+	var copy: PlayerProgress = PlayerProgress.from_dict(p.to_dict())
+	_check(copy.pass_claimed == p.pass_claimed and copy.pass_xp == p.pass_xp and copy.season == 1, "season survives save and load")
+	var old: Dictionary = PlayerProgress.create().to_dict()
+	for key: String in ["trophies", "season", "pass_xp", "pass_claimed", "season_report"]:
+		old.erase(key)
+	var updated: PlayerProgress = PlayerProgress.from_dict(old)
+	updated.refresh("2026-12-22")
+	_check(updated.season == 1 and updated.season_report.is_empty(), "a save from before seasons just joins the season")
+
+
+## The plan (docs/ECONOMY.md section 5): regular players finish in about three
+## weeks, casual ones reach about tier 30 in the season.
+func _test_season_pass_pace() -> void:
+	var reached: Dictionary = {}
+	for plan: Array in [["casual", 4, 4], ["regular", 10, 6]]:
+		var p := PlayerProgress.create()
+		var match_no: int = 0
+		var done_day: int = 99
+		for day: int in SeasonCatalog.SEASON_DAYS:
+			var date: String = Time.get_date_string_from_unix_time(int(Time.get_unix_time_from_datetime_string("2026-12-21T00:00:00")) + day * 86400)
+			if day % 7 >= int(plan[2]):
+				continue
+			for _i: int in int(plan[1]):
+				match_no += 1
+				p.record_match(_summary(match_no % 4 == 0, 1, {"top_half": match_no % 2, "damage": 90, "bank_hits": 1, "best_hit": 26}), date)
+			if p.pass_tier() >= SeasonCatalog.PASS_TIERS:
+				done_day = mini(done_day, day + 1)
+		reached[plan[0]] = [p.pass_tier(), done_day]
+	print("  pass pace (tier, day finished): ", reached)
+	_check(reached["casual"][0] >= 25 and reached["casual"][0] <= 38, "a casual player reaches about tier 30")
+	_check(reached["regular"][1] >= 15 and reached["regular"][1] <= 26, "a regular player finishes in about three weeks")
+
+
+func _test_season_rollover() -> void:
+	var p := PlayerProgress.create()
+	p.refresh("2026-12-22")
+	p.trophies = 700
+	p.season_best = 700
+	p.season_matches = 5
+	p.add_xp(SeasonCatalog.total_xp(3))
+	var coins: int = p.coins
+	p.refresh("2027-01-20")
+	_check(p.season == 2 and p.pass_xp == 0 and p.pass_claimed.is_empty(), "a new season starts the pass again")
+	_check(p.trophies == 500 and p.season_best == 500, "Trophies above 300 are halved")
+	_check(p.coins == coins + 700 + 2 * SeasonCatalog.PASS_COINS_EARLY, "season reward and unclaimed tiers are paid")
+	_check(p.equip("title_rank_1_platinum") and PlayerProgress.title_text(p.title) == "SEASON 1 PLATINUM", "Platinum gives a dated title")
+	_check(int(p.season_report["claimed"]) == 2, "the season report lists what was handed over")
+	p.season_report = {}
+	p.refresh("2026-12-30")
+	_check(p.season == 2 and p.trophies == 500, "turning the clock back changes nothing")
+	p.refresh("2027-02-25")
+	_check(p.season_report.is_empty(), "no report for a season you didn't play")
 
 
 func _test_economy_new_profile() -> void:
@@ -1095,6 +1235,33 @@ func _test_emote_rules() -> void:
 	ana.alive = false
 	bank.update(10.0)
 	_check(not bank.request(ana, Emotes.CRY), "emotes: knocked out fighters cannot emote")
+
+
+func _test_token_faces() -> void:
+	for id: String in CharacterRoster.ids():
+		_check(ResourceLoader.exists("res://assets/token_faces/%s.webp" % id), "%s has token expressions" % id)
+		var anchor: Vector2 = CharacterRoster.POSE_ANCHORS.get(id, Vector2.ZERO)
+		_check(anchor.x > 0.3 and anchor.x < 0.7 and anchor.y > 0.85 and anchor.y <= 1.0, "%s has a podium anchor" % id)
+	var f := TokenFace.new()
+	_check(f.current(1.0, false) == TokenFace.NONE, "faces: calm token shows its painted face")
+	_check(f.current(1.0, true) == TokenFace.ANGRY, "faces: determined while aiming")
+	_check(f.current(0.2, false) == TokenFace.CRY, "faces: worried on low health")
+	f.on_launched()
+	_check(f.current(0.2, false) == TokenFace.ANGRY, "faces: launching beats low health")
+	f.on_hit(12.0, 4.0)
+	f.on_damage(4.0)  # the health bar drops for the same hit
+	_check(f.current(1.0, false) == TokenFace.LAUGH, "faces: laughs after winning a hit")
+	f.on_hit(4.0, 12.0)
+	_check(f.current(1.0, false) == TokenFace.SHOCK, "faces: shocked after losing a hit")
+	f.update(TokenFace.HURT_TIME + 0.01)
+	_check(f.current(1.0, false) == TokenFace.NONE, "faces: back to normal afterwards")
+	f.on_damage(0.2)
+	_check(f.current(1.0, false) == TokenFace.NONE, "faces: poison ticks do not flicker")
+	f.on_damage(8.0)
+	_check(f.current(1.0, false) == TokenFace.SHOCK, "faces: ability damage counts as being hit")
+	f.on_eliminated()
+	f.on_won()
+	_check(f.current(0.0, false) == TokenFace.SHOCK, "faces: knocked out stays shocked")
 
 
 func _test_net_emotes() -> void:

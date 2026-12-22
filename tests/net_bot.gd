@@ -41,6 +41,7 @@ func _ready() -> void:
 			Online.host_here()  # server inside this app, like HOST ON THIS PHONE
 		elif arg.begins_with("--room="):
 			_room = arg.trim_prefix("--room=")
+			_requested = _room == "none"  # only play a match we get back into (with --loading)
 		elif arg.begins_with("--code-file="):
 			_code_file = arg.trim_prefix("--code-file=")
 		elif arg.begins_with("--fighter="):

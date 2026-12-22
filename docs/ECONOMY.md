@@ -1,6 +1,6 @@
 # Economy and progression plan
 
-> **Status: approved by Conor on 2026-12-20 (D-020), with small changes from a check against top games (D-023, section 14).** Phase A (no real money, on the device) is built (D-024, issue #36): Coins, unlocks, level road, challenges, Drops, achievements, mastery and a Coin shop for titles and borders. The Pass, skins, effects, Gem purchases, ads and ranked are not built yet. All numbers are starting points to tune with real play data.
+> **Status: approved by Conor on 2026-12-20 (D-020), with small changes from a check against top games (D-023, section 14).** Phase A (no real money, on the device) is built (D-024, issue #36): Coins, unlocks, level road, challenges, Drops, achievements, mastery and a Coin shop for titles and borders. Ranks and the free season pass track are built too (D-042). The paid Pass track, skins, effects, Gem purchases and ads are not built yet. All numbers are starting points to tune with real play data.
 
 This is the plan for how Arena Ricochet earns money and keeps players coming back, written for a competitive mobile PvP game that aims for the top-grossing charts **without being pay-to-win**.
 
@@ -141,6 +141,8 @@ Most top-grossing mobile games run a pass (about 60% of the top 20% by 2022, per
 - Pass skins come back in the shop about a year later at full price, so missing one is not permanent.
 - Each season has a theme (e.g. "Frostbite", "Neon Nights") tied to the new skins, arena variant and challenges.
 
+**Built so far (D-042):** the free track, on the device. Tier 1 needs 300 XP and each later tier 18 more (37,050 for all 50). Simulated: a casual player (4 matches, 4 days a week) ends the season on tier 29, a regular one (10 matches, 6 days a week) finishes on day 23. Free rewards per season: 2,500 Coins, 50 Gems, 4 Drops, a Rare or Epic fighter, a title and a border. Emotes stay free for everyone (D-040), so the planned free emote became a title. The paid track is shown as "planned" and can't be bought. It must never contain Drops, because a paid Drop is a loot box.
+
 Pricing follows the Brawl Stars ladder ($3.48 Pass / $5.23 Plus in mid-2025) set slightly higher for a smaller game; tune with sales data.
 
 **Later idea: a monthly subscription ("Ricochet Club").** Since mid-2026 Google keeps only 10% of subscription payments versus 20% (plus a 5% billing fee) on one-off purchases for new installs in the US, UK and EU. A $4.99 a month subscription that includes the Pass and a daily Gem drip could therefore earn more per dollar. Test it after launch, not at launch.
@@ -187,6 +189,7 @@ Hidden achievements (e.g. "KO yourself into a wall at full speed and survive") a
 ## 9. Account level road and ranked
 
 - **Account level:** every match gives account XP. Levels 1 to 30 form a "road" of rewards: the 6 free characters (levels 2, 3, 5, 7, 10, 15), Coins, a starter border, and unlocking Ranked at level 8. Front-loaded so new players unlock something nearly every session in week one (Supercell credit early-reward buffs on Brawl Stars' Trophy Road for better early retention).
+- **Ranks, first version (D-042):** Bronze (0), Silver (120), Gold (300), Platinum (600), Diamond (1,000), Champion (1,600 Trophies), each split into III, II, I. Every normal match counts, from the first one (no level 8 lock: Bronze can't lose Trophies, and there is no separate ranked queue yet).
 - **Ranked (M5):** a rating with leagues (Bronze to Champion). Ranked seasons match Pass seasons. End-of-season rewards are borders, titles and Coins only. Everyone plays with the same balanced stats.
 
 ## 10. Ads (optional)

@@ -61,10 +61,12 @@ var _end_timer: float = -1.0
 var _rng := RandomNumberGenerator.new()
 ## When the player's ability last fired (Time.get_ticks_msec), to drop duplicate taps.
 var _last_ability_ms: int = -100000
+var _recorded: bool = false  # this match already counted for rewards or Trophies
 
 
 func _ready() -> void:
 	_rng.randomize()
+	exit_requested.connect(func(_target: String) -> void: _record_leaving())
 	_camera = Camera2D.new()
 	add_child(_camera)
 	_build()
@@ -290,6 +292,7 @@ func _teardown() -> void:
 	views.clear()
 	bots.clear()
 	player = null
+	_recorded = false
 	_end_timer = -1.0
 	_hitstop = 0.0
 	_slowmo = 0.0
@@ -614,6 +617,8 @@ func _on_impact(a: SimBody, b: SimBody, point: Vector2, speed: float, dmg_a: flo
 	var n: Vector2 = (b.position - a.position).normalized()
 	(views[a.id] as TokenView).on_impact(-n, strength, dmg_a > 0.5)
 	(views[b.id] as TokenView).on_impact(n, strength, dmg_b > 0.5)
+	(views[a.id] as TokenView).on_hit(dmg_b, dmg_a)
+	(views[b.id] as TokenView).on_hit(dmg_a, dmg_b)
 	if speed > 150.0:
 		_fx.sparks(point, CharacterRoster.accent(a.character_id), CharacterRoster.accent(b.character_id), strength)
 	_damage_popup(a, dmg_a)
@@ -782,9 +787,43 @@ func _on_eliminated(body: SimBody, by: SimBody) -> void:
 
 
 func _on_match_over(winner: SimBody) -> void:
+	if winner != null and views.has(winner.id):
+		(views[winner.id] as TokenView).on_won()
 	if _hud and world.time_limit > 0.0 and world.time_left() <= 0.0:
 		_hud.flash_message("TIME!", UiKit.ACCENT, 0.8)
 	_end_timer = 1.6 if not attract else 3.0
 	if not attract and not tutorial and player != null:
 		PlayerStats.record_match(player, winner == player)
-		PlayerProfile.record_match(PlayerProgress.summary_from_match(world, player, world.time_limit > 0.0))
+		_recorded = true
+		PlayerProfile.record_match(_match_summary())
+
+
+func _match_summary() -> Dictionary:
+	var s: Dictionary = PlayerProgress.summary_from_match(world, player, world.time_limit > 0.0)
+	s["ranked"] = is_ranked()
+	return s
+
+
+## Matches that move Trophies (D-042): offline and quick match, not private rooms.
+func is_ranked() -> bool:
+	return net == null or bool(net.setup.get("quick", true))
+
+
+## The Trophies leaving right now would cost or give: your placement if you are
+## already out, otherwise last place. 0 before GO and after the match.
+func leave_change() -> int:
+	if attract or tutorial or player == null or _recorded or not is_ranked() or countdown_active():
+		return 0
+	var place: int = player.placement if player.placement > 0 else world.bodies.size()
+	return SeasonCatalog.trophy_change(place, world.bodies.size(), world.tuning.bot_difficulty, PlayerProfile.data.trophies)
+
+
+## Leaving early counts, or quitting would be the way to never lose Trophies.
+func _record_leaving() -> void:
+	if attract or tutorial or player == null or _recorded or not is_ranked() or countdown_active():
+		return
+	_recorded = true
+	var s: Dictionary = _match_summary()
+	if player.placement <= 0:
+		s["placement"] = world.bodies.size()
+	PlayerProfile.record_leave(s)

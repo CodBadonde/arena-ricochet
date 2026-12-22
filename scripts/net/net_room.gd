@@ -211,7 +211,7 @@ func start(bots: int) -> bool:
 	countdown = NetProtocol.COUNTDOWN
 	state = State.PLAYING
 	tick = 0
-	var setup: Dictionary = {"arena": layout.id, "mode": mode, "bodies": setup_bodies, "code": code,
+	var setup: Dictionary = {"arena": layout.id, "mode": mode, "bodies": setup_bodies, "code": code, "quick": quick,
 		"tick_rate": NetProtocol.TICK_RATE, "countdown": countdown}
 	_setup = setup
 	for m: Dictionary in members:

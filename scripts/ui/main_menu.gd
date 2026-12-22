@@ -11,6 +11,7 @@ signal progress_pressed
 signal shop_pressed
 signal online_pressed
 signal fighter_pressed
+signal season_pressed(tab: int)
 
 const CARD_H: float = 640.0
 
@@ -83,6 +84,9 @@ func _ready() -> void:
 		UiKit.animate_in(c as CanvasItem, 0.05 + i * 0.1, Vector2(0, -80) if i == 0 else Vector2(-120, 0), 0.5)
 		i += 1
 	UiKit.animate_in(_side, 0.35, Vector2(120, 0), 0.55)
+	var ended: Dictionary = PlayerProfile.take_season_report()
+	if not ended.is_empty():
+		_root.add_child(SeasonEndPopup.new(ended))
 
 
 # --- Top bar ----------------------------------------------------------------------
@@ -97,11 +101,15 @@ func _top_bar() -> Control:
 	var who := VBoxContainer.new()
 	who.alignment = BoxContainer.ALIGNMENT_CENTER
 	who.add_theme_constant_override("separation", -2)
-	who.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	who.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	who.add_child(UiKit.label(Online.player_name(), 36, UiKit.TEXT, 8))
 	who.add_child(UiKit.label(PlayerProgress.title_text(p.title), 24, UiKit.ACCENT, 6))
 	bar.add_child(who)
+	bar.add_child(_rank_button())
+	var gap := Control.new()
+	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bar.add_child(gap)
 	var wallet := WalletBar.new()
 	wallet.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	bar.add_child(wallet)
@@ -111,6 +119,30 @@ func _top_bar() -> Control:
 	gear.pressed.connect(func() -> void: settings_pressed.emit())
 	bar.add_child(gear)
 	return bar
+
+
+## Your rank and Trophies; opens the RANK tab.
+func _rank_button() -> Control:
+	var trophies: int = PlayerProfile.data.trophies
+	var b: Button = UiKit.button("", func() -> void: season_pressed.emit(SeasonScreen.Tab.RANK), 300)
+	b.custom_minimum_size.y = 92
+	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var row := HBoxContainer.new()
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_theme_constant_override("separation", 12)
+	UiKit.full_rect(row)
+	row.offset_left = 22
+	row.offset_right = -22
+	b.add_child(row)
+	row.add_child(RankBadge.new(trophies, 72.0))
+	var text := VBoxContainer.new()
+	text.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	text.alignment = BoxContainer.ALIGNMENT_CENTER
+	text.add_theme_constant_override("separation", -4)
+	text.add_child(UiKit.label(SeasonCatalog.rank_name(trophies), 26, UiKit.readable(SeasonCatalog.rank_color(trophies)), 6))
+	text.add_child(UiKit.label("%s TROPHIES" % UiKit.thousands(trophies), 20, UiKit.TEXT))
+	row.add_child(text)
+	return b
 
 
 # --- Left: logo and the ways to play -------------------------------------------------
@@ -141,8 +173,23 @@ func _left_column() -> VBoxContainer:
 		var b: Button = UiKit.button(entry[0], entry[1], 290)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(b)
+	col.add_child(_season_button())
 	col.add_child(row)
 	return col
+
+
+## The season pass: your tier and how many rewards are waiting.
+func _season_button() -> Button:
+	var p: PlayerProgress = PlayerProfile.data
+	var waiting: int = p.unclaimed_tiers().size() + p.fighter_picks
+	var text: String = "SEASON %d  •  TIER %d" % [p.season, p.pass_tier()]
+	if waiting > 0:
+		text = "SEASON %d  •  %d TO CLAIM" % [p.season, waiting]
+	var b: Button = UiKit.button(text, func() -> void: season_pressed.emit(SeasonScreen.Tab.PASS), 600)
+	b.custom_minimum_size.y = 88
+	b.add_theme_font_size_override("font_size", 32)
+	b.add_theme_color_override("font_color", UiKit.GOOD if waiting > 0 else UiKit.ACCENT)
+	return b
 
 
 # --- Right: today and your fighter -------------------------------------------------

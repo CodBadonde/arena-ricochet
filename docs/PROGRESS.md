@@ -19,6 +19,85 @@ Template:
 
 ---
 
+## 2026-12-22: Ranks, victory screen, tokens and trap plan in one build
+**By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** #67 replaces #61, #62, #63 and #65
+
+**Done**
+- Merged the three pieces below into one pull request, so there is one download and one merge.
+- Results screen: the trophies row sits under the Coin details. Checked at 2340x1080 and 1920x1080, everything fits.
+- Tests: 651 checks pass, online smoke test passes.
+
+**Decisions** (also add to DECISIONS.md)
+- None new. D-041, D-042 and D-044 (Proposed) come from the merged work.
+
+**Next up**
+- Conor tests and merges #67. Online readiness builds on it.
+
+**Blockers / questions for Conor**
+- See the three entries below.
+
+---
+
+## 2026-12-22: Ranks and a free season pass
+**By:** Claude (Conor's main account) · **Milestone:** M5 · **PRs/Issues:** #64
+
+**Done**
+- **Ranks:** Trophies for every normal match, six ranks from Bronze to Champion, shown on the title screen, the results screen and a new RANK page.
+- **Season pass:** 50 free tiers with Coins, Gems, Drops, a Rare or Epic fighter of your choice, a title and a border. The paid track is visible but locked: nothing can be bought.
+- **Season end:** pays Coins and a title for your best rank, hands over unclaimed rewards, and shows a summary once.
+- Leaving a live match costs the Trophies for last place; the pause menu warns first.
+- Hidden test tools: +100 TROPHIES and +5 PASS TIERS.
+- 569 checks pass. Simulated pace: a regular player finishes the pass on day 23, a casual one reaches tier 29.
+
+**Decisions** (also add to DECISIONS.md)
+- D-042: rank and season rules, all numbers in `scripts/data/season_catalog.gd`.
+
+**Next up**
+- Worldwide leaderboard and rank matchmaking once online accounts exist; the paid track once Play purchases work.
+
+**Blockers / questions for Conor**
+- Optional art: six painted rank badges and a season 1 border. The current ones are drawn in code or tinted.
+
+---
+
+## 2026-12-22: Arena traps plan
+**By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** #19
+
+**Done**
+- Planned what each of the 18 painted floor objects does, which arena it goes in and which need damaged or broken art: `docs/TRAPS.md`, with mock-ups of all five arenas. No game code.
+- Art brief: a new "Trap sheets" section with two prompts and two reference pictures covers all 17 missing pieces.
+
+**Decisions** (also add to DECISIONS.md)
+- D-044 (Proposed): arena traps made from the painted floor objects.
+
+**Next up**
+- If Conor agrees: build the five trap types that need no new art. Breakables follow when the two sheets arrive.
+
+**Blockers / questions for Conor**
+- Is the trap plan right, and can the no-art traps be built now?
+
+---
+
+## 2026-12-22: Victory screen fixed, tokens show expressions
+**By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** #66, builds on PR #62
+
+**Done**
+- **Victory screen:** podiums 2 and 3 stand right beside 1, the shadows are gone, and every fighter has its soles on the stone. All 36 are lined up by body and feet instead of by picture (`CharacterRoster.POSE_ANCHORS`), checked by screenshot. The menu and fighter select use the same centring.
+- VICTORY and MVP lettering runs along the slant of its painted sign, clear of the star. YOU and MVP sit side by side. Rewards text gets full-width lines.
+- **Token expressions:** determined when aiming and launching, laughing after winning a hit or the match, shocked when hit or knocked out, worried below 30% health. Otherwise the painted token is unchanged. The face stays upright while the stone spins. Works online with no protocol change. Faces are cut from the emote sheets by `tools/art/make_token_faces.py`.
+- `--ui-tour` has two new screens: `podiums` (all 36) and `faces`.
+
+**Decisions** (also add to DECISIONS.md)
+- D-041: tokens stay curling stones and show expressions; podium anchors.
+
+**Next up**
+- Conor plays it on the phone: are the faces easy to read at token size, and do they change too often?
+
+**Blockers / questions for Conor**
+- Optional art, only if the current faces are not enough: a dizzy knocked-out face per fighter (36). Knock-outs use the shocked face for now.
+
+---
+
 ## 2026-12-21: Every screen polished, chat emotes, full-screen loading art
 **By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** #60
 

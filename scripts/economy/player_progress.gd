@@ -33,10 +33,25 @@ var week: int = -1
 var weekly: Array = []
 var weekly_bonus_claimed: bool = false
 
+# Ranks and the season pass (SeasonCatalog, D-042)
+var trophies: int = 0
+var season_best: int = 0  # most Trophies held this season
+var best_trophies: int = 0  # most ever
+var season_matches: int = 0
+var season: int = 0
+var pass_xp: int = 0  # this season
+var pass_claimed: Dictionary = {}  # tier -> true
+var pass_bonuses: int = 0  # Coin bonuses paid after the last tier
+var fighter_picks: int = 0  # free Rare or Epic fighters still to choose
+## What the last season paid out, until the player has seen it ({} = nothing).
+var season_report: Dictionary = {}
+
 const SAVE_KEYS: Array[String] = [
 	"coins", "gems", "level", "xp", "owned", "items", "title", "border", "mastery",
 	"counters", "achievements", "streak", "day", "daily", "rerolls_used", "wins_today",
 	"match_coins_today", "drops_pending", "week", "weekly", "weekly_bonus_claimed",
+	"trophies", "season_best", "best_trophies", "season_matches", "season", "pass_xp",
+	"pass_claimed", "pass_bonuses", "fighter_picks", "season_report",
 ]
 
 
@@ -96,6 +111,11 @@ func refresh(date: String) -> void:
 		weekly = []
 		for entry: Dictionary in EconomyCatalog.WEEKLY:
 			weekly.append({"id": entry["id"], "progress": 0, "done": false})
+	var s: int = SeasonCatalog.season_of(date)
+	if s > season:  # only forwards: turning the phone's clock back changes nothing
+		if season > 0:
+			_end_season()
+		season = s
 
 
 func can_reroll() -> bool:
@@ -175,6 +195,8 @@ func equip(item_id: String) -> bool:
 
 ## Display text for a title id (shop, achievement or mastery title).
 static func title_text(item_id: String) -> String:
+	if SeasonCatalog.is_season_item(item_id):
+		return SeasonCatalog.item_name(item_id)
 	if item_id.begins_with("m5_"):
 		return EconomyCatalog.mastery_title(item_id.trim_prefix("m5_"), 5)
 	if item_id.begins_with("m10_"):
@@ -183,18 +205,22 @@ static func title_text(item_id: String) -> String:
 
 
 static func border_color(item_id: String) -> Color:
+	if SeasonCatalog.is_season_item(item_id):
+		return SeasonCatalog.border_color(item_id)
 	if item_id.begins_with("m8_"):
 		return CharacterRoster.accent(item_id.trim_prefix("m8_"))
 	return EconomyCatalog.item(item_id).get("color", Color("263142"))
 
 
 static func border_name(item_id: String) -> String:
+	if SeasonCatalog.is_season_item(item_id):
+		return SeasonCatalog.item_name(item_id)
 	if item_id.begins_with("m8_"):
 		return CharacterRoster.display_name(item_id.trim_prefix("m8_"))
 	return String(EconomyCatalog.item(item_id).get("name", ""))
 
 
-## Owned titles or borders, in catalogue order then mastery ones.
+## Owned titles or borders, in catalogue order then mastery and season ones.
 func owned_of(type: String) -> Array[String]:
 	var out: Array[String] = []
 	for entry: Dictionary in EconomyCatalog.items_of(type):
@@ -202,7 +228,7 @@ func owned_of(type: String) -> Array[String]:
 			out.append(entry["id"])
 	for id: String in items.keys():
 		var mastery_item: bool = id.begins_with("m8_") if type == "border" else (id.begins_with("m5_") or id.begins_with("m10_"))
-		if mastery_item:
+		if mastery_item or (SeasonCatalog.is_season_item(id) and id.begins_with(type + "_")):
 			out.append(id)
 	return out
 
@@ -213,9 +239,10 @@ func xp_needed() -> int:
 	return EconomyCatalog.xp_for_level(level)
 
 
-## Adds XP and returns what each new level gave, e.g. ["LEVEL 3: TIDE unlocked"].
+## Adds XP to the level and the season pass. Returns what each new level gave,
+## e.g. ["LEVEL 3: TIDE unlocked"], and any Coins from past the last pass tier.
 func add_xp(amount: int) -> Array[String]:
-	var rewards: Array[String] = []
+	var rewards: Array[String] = _add_pass_xp(amount)
 	xp += amount
 	while level < EconomyCatalog.MAX_LEVEL and xp >= xp_needed():
 		xp -= xp_needed()
@@ -304,6 +331,7 @@ static func summary_from_match(world: SimWorld, player: SimBody, capture: bool) 
 		"health_ratio": player.health_ratio() if player.alive else 0.0,
 		"paint_pct": roundi(world.coverage(player) * 100.0) if world.paint != null else 0,
 		"capture": capture,
+		"difficulty": world.tuning.bot_difficulty,
 	}
 
 
@@ -318,8 +346,10 @@ func record_match(s: Dictionary, date: String) -> Dictionary:
 		"level_before": level, "xp_before": xp, "level_rewards": [],
 		"challenges": [], "achievements": [], "drops": 0,
 		"mastery_before": 0, "mastery_after": 0, "character": s.get("character", ""),
+		"trophies_before": trophies, "trophies": 0, "pass_tier_before": pass_tier(),
 	}
 	var coins_before: int = coins
+	report["trophies"] = record_placement(s, date)
 
 	# Match Coins, capped per day
 	var lines: Array = [["MATCH", EconomyCatalog.COINS_MATCH]]
@@ -406,6 +436,8 @@ func record_match(s: Dictionary, date: String) -> Dictionary:
 	report["xp"] = gained_xp
 	report["level_rewards"] = add_xp(gained_xp)
 	report["achievements"].append_array(check_achievements())
+	report["rank_rewards"] = take_rank_rewards()
+	report["pass_tier"] = pass_tier()
 	report["coins_total"] = coins - coins_before
 	return report
 
@@ -425,6 +457,138 @@ static func _advance(c: Dictionary, s: Dictionary) -> bool:
 		c["done"] = true
 		return true
 	return false
+
+
+# --- Ranks ------------------------------------------------------------------------
+
+## Moves Trophies for a finished (or abandoned) match and returns the change.
+## Private rooms pass "ranked": false, so friends can't trade wins.
+func record_placement(s: Dictionary, date: String) -> int:
+	refresh(date)
+	season_matches += 1
+	if not s.get("ranked", true):
+		return 0
+	var change: int = SeasonCatalog.trophy_change(int(s.get("placement", 0)), int(s.get("field", 0)), int(s.get("difficulty", 1)), trophies)
+	trophies += change
+	season_best = maxi(season_best, trophies)
+	return change
+
+
+## Pays the Coins for every rank reached for the first time ever.
+func take_rank_rewards() -> Array[String]:
+	var out: Array[String] = []
+	for i: int in range(SeasonCatalog.rank_index(best_trophies) + 1, SeasonCatalog.rank_index(trophies) + 1):
+		var rank: Dictionary = SeasonCatalog.RANKS[i]
+		coins += int(rank["first"])
+		out.append("%s REACHED  +%d" % [rank["name"], rank["first"]])
+	best_trophies = maxi(best_trophies, trophies)
+	return out
+
+
+## Pays out the season that just finished and starts everyone a little lower.
+func _end_season() -> void:
+	var played: bool = season_matches > 0 or pass_xp > 0
+	var report: Dictionary = {"season": season, "best": season_best, "trophies_before": trophies, "pass_tier": pass_tier(), "claimed": 0}
+	# Nothing earned is lost: unclaimed pass rewards are handed over
+	for tier: int in unclaimed_tiers():
+		claim_tier(tier)
+		report["claimed"] = int(report["claimed"]) + 1
+	if season_matches > 0:
+		var rank: int = SeasonCatalog.rank_index(season_best)
+		report["coins"] = int(SeasonCatalog.RANKS[rank]["season"])
+		coins += int(report["coins"])
+		if rank >= SeasonCatalog.SEASON_TITLE_RANK:
+			report["title"] = SeasonCatalog.rank_title(season, rank)
+			items[report["title"]] = true
+	trophies = SeasonCatalog.after_reset(trophies)
+	report["trophies"] = trophies
+	season_best = trophies
+	season_matches = 0
+	pass_xp = 0
+	pass_claimed = {}
+	pass_bonuses = 0
+	if played:
+		season_report = report
+
+
+# --- Season pass --------------------------------------------------------------------
+
+func pass_tier() -> int:
+	return SeasonCatalog.tier_of(pass_xp)
+
+
+func _add_pass_xp(amount: int) -> Array[String]:
+	var out: Array[String] = []
+	pass_xp += amount
+	var due: int = maxi(0, pass_xp - SeasonCatalog.total_xp(SeasonCatalog.PASS_TIERS)) / SeasonCatalog.PASS_BONUS_XP
+	while pass_bonuses < due:
+		pass_bonuses += 1
+		coins += SeasonCatalog.PASS_BONUS_COINS
+		out.append("SEASON BONUS: +%d COINS" % SeasonCatalog.PASS_BONUS_COINS)
+	return out
+
+
+func can_claim(tier: int) -> bool:
+	return tier >= 1 and tier <= pass_tier() and not pass_claimed.get(tier, false) and not SeasonCatalog.free_reward(tier).is_empty()
+
+
+## Finished tiers whose free reward is still waiting.
+func unclaimed_tiers() -> Array[int]:
+	var out: Array[int] = []
+	for tier: int in range(1, pass_tier() + 1):
+		if can_claim(tier):
+			out.append(tier)
+	return out
+
+
+## Takes a tier's free reward. Returns it ({} if there is nothing to take).
+func claim_tier(tier: int) -> Dictionary:
+	if not can_claim(tier):
+		return {}
+	pass_claimed[tier] = true
+	var reward: Dictionary = SeasonCatalog.free_reward(tier).duplicate()
+	match reward["kind"]:
+		"coins":
+			coins += int(reward["amount"])
+		"gems":
+			gems += int(reward["amount"])
+		"drop":
+			drops_pending += 1
+		"title":
+			reward["item"] = SeasonCatalog.pass_title(season)
+			items[reward["item"]] = true
+		"border":
+			reward["item"] = SeasonCatalog.pass_border(season)
+			items[reward["item"]] = true
+		"pick":
+			if pick_options().is_empty():
+				coins += SeasonCatalog.PICK_FALLBACK_COINS
+				reward = {"kind": "coins", "amount": SeasonCatalog.PICK_FALLBACK_COINS}
+			else:
+				fighter_picks += 1
+	return reward
+
+
+## Fighters the free pick can unlock: every Rare or Epic not owned yet.
+func pick_options() -> Array[String]:
+	var out: Array[String] = []
+	for id: String in CharacterRoster.ids():
+		if not is_owned(id) and EconomyCatalog.rarity(id) in SeasonCatalog.PICK_RARITIES:
+			out.append(id)
+	return out
+
+
+## Spends a free pick on a fighter.
+func pick_fighter(id: String) -> bool:
+	if fighter_picks <= 0 or not id in pick_options():
+		return false
+	fighter_picks -= 1
+	owned[id] = true
+	# Nothing left to choose: swap any other saved picks for Coins
+	if pick_options().is_empty():
+		coins += fighter_picks * SeasonCatalog.PICK_FALLBACK_COINS
+		fighter_picks = 0
+	return true
 
 
 # --- Drops --------------------------------------------------------------------------

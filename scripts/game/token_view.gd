@@ -3,6 +3,14 @@ extends Node2D
 ## Draws and animates one character token. Reads SimBody state; never changes it.
 ## All animation is procedural: roll-spin, squash and stretch, idle breathing,
 ## impact wobble, hit flash, ready ring, low-health pulse and elimination.
+## Expressions (D-041) pop over the painted face and stay upright while the
+## stone spins underneath; TokenFace decides which one shows.
+
+## Expression disc size as a share of the token's width (covers the painted face).
+const FACE_SIZE: float = 0.78
+## Knock-out: hold the shocked face, then spin away.
+const KO_HOLD: float = 0.3
+const KO_SPIN: float = 0.6
 
 var body: SimBody
 var is_player: bool = false
@@ -15,6 +23,11 @@ var top_inset: float = 0.0
 
 var _squash_node: Node2D
 var _sprite: Sprite2D
+var _face_sprite: Sprite2D
+var _face := TokenFace.new()
+var _face_shown: int = TokenFace.NONE
+var _face_pop: float = 0.0  # 0 hidden .. 1 fully out
+var _seen_health: float = 0.0
 var _overlay: Node2D
 var _trail: Line2D
 var _font: Font
@@ -69,6 +82,13 @@ func setup(p_body: SimBody, p_is_player: bool) -> void:
 	_sprite = Sprite2D.new()
 	_sprite.texture = CharacterRoster.texture(body.character_id)
 	_squash_node.add_child(_sprite)
+	_face_sprite = Sprite2D.new()
+	_face_sprite.texture = GameArt.token_faces(body.character_id)
+	_face_sprite.region_enabled = true
+	_face_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	_face_sprite.visible = false
+	_squash_node.add_child(_face_sprite)
+	_seen_health = body.health
 
 	_overlay = Node2D.new()
 	_overlay.z_index = 5
@@ -86,6 +106,7 @@ func _update_scale() -> void:
 
 func on_launched() -> void:
 	_launch_pop = 1.0
+	_face.on_launched()
 	_spin_dir = 1.0 if randf() < 0.5 else -1.0
 	_aim_power = 0.0
 
@@ -108,6 +129,15 @@ func on_impact(normal: Vector2, strength: float, took_damage: bool) -> void:
 			_spin_dir = signf(tangent)
 
 
+## A collision between fighters, with the damage each way.
+func on_hit(dealt: float, taken: float) -> void:
+	_face.on_hit(dealt, taken)
+
+
+func on_won() -> void:
+	_face.on_won()
+
+
 func on_ability() -> void:
 	_launch_pop = 1.0
 	_flash = maxf(_flash, 0.7)
@@ -116,6 +146,7 @@ func on_ability() -> void:
 
 func on_eliminated() -> void:
 	_death_t = 0.0
+	_face.on_eliminated()
 	_trail.clear_points()
 
 
@@ -185,6 +216,7 @@ func _process(delta: float) -> void:
 	elif body.burn_time > 0.0:
 		mod = mod.lerp(Color(1.8, 0.9, 0.4), 0.3 + 0.2 * sin(_time * 20.0))
 	_sprite.self_modulate = mod
+	_update_face(delta, axis, mod)
 	# Shadow's Vanish: almost invisible to others, see-through to yourself
 	var target_alpha: float = 1.0
 	if body.is_hidden():
@@ -195,6 +227,44 @@ func _process(delta: float) -> void:
 	_update_trail(speed)
 	queue_redraw()
 	_overlay.queue_redraw()
+
+
+func _update_face(delta: float, axis: float, tint: Color) -> void:
+	if body.health < _seen_health:
+		_face.on_damage(_seen_health - body.health)
+	_seen_health = body.health
+	_face.update(delta)
+	var face: int = _face.current(body.health_ratio(), _aim_power > 0.0)
+	if _face_sprite.texture == null:
+		return
+	if face != TokenFace.NONE and face != _face_shown:
+		_face_shown = face
+		_face_sprite.region_rect = TokenFace.region(_face_sprite.texture.get_size(), face)
+		_face_pop = minf(_face_pop, 0.45)
+	_face_pop = move_toward(_face_pop, 0.0 if face == TokenFace.NONE else 1.0, delta * 6.0)
+	if _face_pop <= 0.0:
+		_face_shown = TokenFace.NONE
+	_face_sprite.visible = _face_pop > 0.0
+	# Each mood moves in its own way
+	var tilt: float = 0.0
+	match _face_shown:
+		TokenFace.LAUGH:
+			tilt = 0.16 * sin(_time * 16.0)
+		TokenFace.SHOCK:
+			tilt = 0.07 * sin(_time * 45.0)
+		TokenFace.CRY:
+			tilt = 0.06 * sin(_time * 3.0 + _phase)
+	_place_face(axis, tilt)
+	_face_sprite.self_modulate = tint
+
+
+func _place_face(axis: float, tilt: float) -> void:
+	var width: float = _face_sprite.region_rect.size.x
+	if width <= 0.0:
+		return
+	var overshoot: float = 1.0 + 0.25 * sin(_face_pop * PI)
+	_face_sprite.scale = Vector2.ONE * (body.radius * 2.0 * FACE_SIZE / width) * _face_pop * overshoot
+	_face_sprite.rotation = tilt - axis
 
 
 func _update_health_display(delta: float) -> void:
@@ -224,13 +294,15 @@ func _update_trail(speed: float) -> void:
 
 func _animate_death(delta: float) -> void:
 	_death_t += delta
-	var t: float = clampf(_death_t / 0.6, 0.0, 1.0)
+	var t: float = clampf((_death_t - KO_HOLD) / KO_SPIN, 0.0, 1.0)
 	_spin += delta * 18.0
 	_sprite.rotation = _spin
 	_squash_node.rotation = 0.0
+	_squash_node.position = Vector2(randf_range(-1, 1), randf_range(-1, 1)) * 7.0 * (1.0 - t)
+	_update_face(delta, 0.0, Color(1, 1, 1, 1.0 - t * t))
 	var s: float = (1.0 + 0.35 * sin(t * PI)) * (1.0 - t)
 	_squash_node.scale = Vector2.ONE * maxf(0.0, s)
-	_sprite.self_modulate = Color(3, 3, 3).lerp(Color(1, 1, 1, 0), t)
+	_sprite.self_modulate = Color(3, 3, 3).lerp(Color.WHITE, clampf(_death_t / KO_HOLD, 0.0, 1.0)).lerp(Color(1, 1, 1, 0), t)
 	if _trail.get_point_count() > 0:
 		_trail.remove_point(0)
 	queue_redraw()

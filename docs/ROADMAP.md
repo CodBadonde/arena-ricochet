@@ -64,7 +64,7 @@ Started early at Conor's request (premium feel): SFX, music, haptics, screen tra
 - Modular tile set and arena authoring workflow
 - 3+ visually distinct arenas designed for ricochets
 - Physics obstacles, character art, VFX, SFX and music (VFX, SFX, music done: #24)
-- Traps and hazards (art for 9 ready, #19)
+- Traps and hazards (plan in [TRAPS.md](TRAPS.md), D-044 Proposed, #19)
 - Menus and UI art pass (done: #25)
 - First-launch tutorial match (done: #57)
 - Screen polish, chat emotes, loading screen (done: #60, D-040)
@@ -74,7 +74,7 @@ Started early at Conor's request (premium feel): SFX, music, haptics, screen tra
 ## M5: Competitive features ⏳
 
 - Player accounts and statistics
-- Ranked matchmaking and leaderboards
+- Ranks (Trophies) and a free season pass: first version done on the device (D-042). Needs accounts: rank matchmaking, worldwide leaderboard. Needs Play billing: the paid track
 - Further candidates from the long-term vision (characters, cosmetics, hazards, power-ups, teams, seasons), prioritised later
 - Economy and progression (draft plan in `docs/ECONOMY.md`, D-020 Proposed): server wallet with M2, Play billing with M3, seasons and Pass here
 
