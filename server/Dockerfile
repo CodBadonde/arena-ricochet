@@ -2,8 +2,9 @@
 # the server pack (see docs/ONLINE.md):
 #   godot --headless --path . --export-pack "Linux Server" server/arena-ricochet-server.pck
 #   docker build -t arena-ricochet-server server/
-#   docker run -d --restart unless-stopped -p 7777:7777/udp -v arena-tls:/home/game/tls arena-ricochet-server
+#   docker run -d --restart unless-stopped -p 7777:7777/udp -p 7778:7778/udp -v arena-tls:/home/game/tls -v arena-accounts:/home/game/accounts arena-ricochet-server
 # The arena-tls volume holds the server's private key: back it up, never put it in the repo.
+# The arena-accounts volume holds every player's progress (D-057): back it up daily.
 FROM ubuntu:24.04
 
 ARG GODOT_RELEASE=4.8-stable
@@ -18,9 +19,9 @@ RUN apt-get update \
 RUN useradd --create-home --shell /usr/sbin/nologin game
 WORKDIR /home/game
 COPY arena-ricochet-server.pck /home/game/
-RUN mkdir -p tls && chown game:game tls
+RUN mkdir -p tls accounts && chown game:game tls accounts
 USER game
-VOLUME /home/game/tls
+VOLUME ["/home/game/tls", "/home/game/accounts"]
 
-EXPOSE 7777/udp
-CMD ["godot", "--headless", "--main-pack", "/home/game/arena-ricochet-server.pck", "--", "--server", "--port=7777", "--max-players=100", "--stats=60", "--tls-dir=/home/game/tls"]
+EXPOSE 7777/udp 7778/udp
+CMD ["godot", "--headless", "--main-pack", "/home/game/arena-ricochet-server.pck", "--", "--server", "--port=7777", "--max-players=100", "--stats=60", "--tls-dir=/home/game/tls", "--accounts-dir=/home/game/accounts"]

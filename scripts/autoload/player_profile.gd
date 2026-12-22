@@ -19,6 +19,32 @@ func _ready() -> void:
 	_rng.randomize()
 	_load()
 	data.refresh(today())
+	_keep_fighter_playable()
+	_fill_identity(GameSettings.online_name, GameSettings.player_character)
+	_save()
+
+
+## Swaps in progress from an online save (Account).
+func replace(progress: PlayerProgress) -> void:
+	var before: PlayerProgress = data
+	data = progress
+	data.refresh(today())
+	last_report = {}
+	_keep_fighter_playable()
+	_fill_identity(before.player_name, before.avatar)
+	_save()
+
+
+## A name and a picture for players who haven't chosen any (and saves from
+## before there were any).
+func _fill_identity(old_name: String, old_avatar: String) -> void:
+	if data.player_name.strip_edges() == "":
+		data.player_name = old_name.strip_edges() if old_name.strip_edges() != "" else "PLAYER%04d" % _rng.randi_range(1000, 9999)
+	if data.avatar == "" and not data.set_avatar(old_avatar):
+		data.avatar = EconomyCatalog.STARTERS[0]
+
+
+func _keep_fighter_playable() -> void:
 	if not data.can_play(GameSettings.player_character):
 		GameSettings.player_character = EconomyCatalog.STARTERS[0]
 
@@ -69,6 +95,16 @@ func take_season_report() -> Dictionary:
 	return report
 
 
+## New fighters, ranks, titles and borders to show the player, once.
+func take_unseen() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	out.assign(data.unseen)
+	if not out.is_empty():
+		data.unseen = []
+		_save()
+	return out
+
+
 func unlock(id: String) -> bool:
 	return _saved(data.unlock(id))
 
@@ -79,6 +115,17 @@ func buy(item_id: String) -> bool:
 
 func equip(item_id: String) -> bool:
 	return _saved(data.equip(item_id))
+
+
+func set_avatar(id: String) -> bool:
+	return _saved(data.set_avatar(id))
+
+
+## An empty name keeps the old one.
+func rename(text: String) -> void:
+	if text.strip_edges() != "":
+		data.player_name = NetProtocol.clean_name(text)
+		_save()
 
 
 func reroll(index: int) -> bool:
@@ -110,11 +157,12 @@ func debug_add_xp(amount: int) -> void:
 
 
 func debug_reset() -> void:
+	var old_name: String = data.player_name
 	data = PlayerProgress.create()
 	data.refresh(today())
 	last_report = {}
-	if not data.can_play(GameSettings.player_character):
-		GameSettings.player_character = EconomyCatalog.STARTERS[0]
+	_keep_fighter_playable()
+	_fill_identity(old_name, "")
 	_saved(true)
 
 
@@ -125,16 +173,14 @@ func _saved(ok: bool) -> bool:
 
 
 func _save() -> void:
-	var cfg := ConfigFile.new()
-	cfg.set_value("progress", "data", data.to_dict())
-	cfg.save(SAVE_PATH)
+	SafeFile.save(SAVE_PATH, data.to_dict())
 	changed.emit()
 
 
 func _load() -> void:
-	var cfg := ConfigFile.new()
-	if cfg.load(SAVE_PATH) == OK:
-		data = PlayerProgress.from_dict(cfg.get_value("progress", "data", {}))
+	var saved: Dictionary = SafeFile.load_newest(SAVE_PATH)
+	if not saved.is_empty():
+		data = PlayerProgress.from_dict(saved)
 		return
 	data = PlayerProgress.create()
 	# Testers from before the economy keep every character they've played.

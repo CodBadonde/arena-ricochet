@@ -3,7 +3,8 @@ extends Control
 ## Choose one free Rare or Epic fighter (season pass tier 25). Two taps: pick,
 ## then UNLOCK. LATER keeps the pick saved.
 
-signal closed
+## `picked` is the fighter unlocked, "" if the player chose LATER.
+signal closed(picked: String)
 
 var _picked: String = ""
 var _unlock: Button
@@ -57,7 +58,7 @@ func _ready() -> void:
 	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
 	buttons.add_theme_constant_override("separation", 20)
 	box.add_child(buttons)
-	buttons.add_child(UiKit.with_sound(UiKit.button("LATER", _close, 260), "ui_back"))
+	buttons.add_child(UiKit.with_sound(UiKit.button("LATER", handle_back, 260), "ui_back"))
 	_unlock = UiKit.primary_button("UNLOCK", _confirm, 460, UiKit.GOOD)
 	_unlock.custom_minimum_size.y = 96
 	_unlock.disabled = true
@@ -72,11 +73,17 @@ func _pick(id: String) -> void:
 
 func _confirm() -> void:
 	if PlayerProfile.pick_fighter(_picked):
-		Sound.play("victory", 0.8)
-		Haptics.pulse(120, 0.9)
-		_close()
+		_close(_picked)
 
 
-func _close() -> void:
-	closed.emit()
+func _enter_tree() -> void:
+	add_to_group("popup")
+
+
+func handle_back() -> void:
+	_close("")
+
+
+func _close(picked: String) -> void:
+	closed.emit(picked)
 	queue_free()

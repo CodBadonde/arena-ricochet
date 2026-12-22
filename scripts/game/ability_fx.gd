@@ -73,6 +73,7 @@ const FINISHERS: Dictionary = {
 	"slam_wall": {"text": "WALL SLAM!", "snd": "ab_boom", "shake": 0.6},
 	"curse": {"text": "CURSED!", "snd": "ab_magic", "shake": 0.2},
 	"bloodbite": {"text": "LIFESTEAL!", "snd": "ab_heal", "shake": 0.2},
+	"refuel": {"text": "REFUELLED!", "snd": "ab_heal", "shake": 0.2},
 	"spikes": {"text": "SPIKED!", "snd": "ab_shield", "shake": 0.25},
 	"well": {"text": "SINGULARITY!", "snd": "ab_magic", "shake": 0.35},
 	"strike": {"text": "KABOOM!", "snd": "ab_boom", "shake": 0.5},

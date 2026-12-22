@@ -17,6 +17,11 @@ var owned: Dictionary = {}  # character id -> true
 var items: Dictionary = {}  # item id -> true
 var title: String = "title_rookie"
 var border: String = "border_none"
+## Who the player is, apart from the fighter they play (D-061): the name others
+## see and the picture, any owned fighter's portrait. Empty until PlayerProfile
+## fills them in.
+var player_name: String = ""
+var avatar: String = ""
 var mastery: Dictionary = {}  # character id -> points
 var counters: Dictionary = {}  # lifetime stats for achievements
 var achievements: Dictionary = {}  # achievement id -> tiers claimed (0..3)
@@ -45,14 +50,22 @@ var pass_bonuses: int = 0  # Coin bonuses paid after the last tier
 var fighter_picks: int = 0  # free Rare or Epic fighters still to choose
 ## What the last season paid out, until the player has seen it ({} = nothing).
 var season_report: Dictionary = {}
+## Fighters, ranks, titles and borders already given that the player hasn't been
+## shown yet (RewardReveal). Saved, so closing the app early doesn't hide them.
+var unseen: Array = []
 
 const SAVE_KEYS: Array[String] = [
 	"coins", "gems", "level", "xp", "owned", "items", "title", "border", "mastery",
 	"counters", "achievements", "streak", "day", "daily", "rerolls_used", "wins_today",
 	"match_coins_today", "drops_pending", "week", "weekly", "weekly_bonus_claimed",
 	"trophies", "season_best", "best_trophies", "season_matches", "season", "pass_xp",
-	"pass_claimed", "pass_bonuses", "fighter_picks", "season_report",
+	"pass_claimed", "pass_bonuses", "fighter_picks", "season_report", "unseen",
+	"player_name", "avatar",
 ]
+
+
+## Rewards that get a page of their own (RewardReveal).
+const BIG_REWARDS: Array[String] = ["fighter", "rank", "title", "border"]
 
 
 static func create() -> PlayerProgress:
@@ -169,6 +182,18 @@ func unlock(id: String) -> bool:
 	return true
 
 
+## An earned title or border, to be shown to the player later.
+func _give_item(id: String, why: String) -> void:
+	if has_item(id):
+		return
+	items[id] = true
+	unseen.append({"kind": item_type(id), "item": id, "why": why})
+
+
+static func item_type(id: String) -> String:
+	return "border" if id.begins_with("border") or id.begins_with("m8_") else "title"
+
+
 func has_item(id: String) -> bool:
 	return items.get(id, false)
 
@@ -186,10 +211,23 @@ func buy(item_id: String) -> bool:
 func equip(item_id: String) -> bool:
 	if not has_item(item_id):
 		return false
-	if item_id.begins_with("border") or item_id.begins_with("m8_"):
+	if item_type(item_id) == "border":
 		border = item_id
 	else:
 		title = item_id
+	return true
+
+
+## The picture to show: a new player's is the first starter.
+func avatar_id() -> String:
+	return avatar if is_owned(avatar) else EconomyCatalog.STARTERS[0]
+
+
+## Any fighter you own can be your picture; a free-week fighter can't.
+func set_avatar(id: String) -> bool:
+	if not is_owned(id):
+		return false
+	avatar = id
 	return true
 
 
@@ -250,11 +288,12 @@ func add_xp(amount: int) -> Array[String]:
 		var road_id: String = EconomyCatalog.ROAD.get(level, "")
 		if road_id != "" and not is_owned(road_id):
 			owned[road_id] = true
+			unseen.append({"kind": "fighter", "id": road_id, "why": "LEVEL %d" % level})
 			rewards.append("LEVEL %d: %s UNLOCKED" % [level, CharacterRoster.display_name(road_id)])
 		else:
 			var c: int = EconomyCatalog.level_coins(level)
 			coins += c
-			rewards.append("LEVEL %d: +%d COINS" % [level, c])
+			rewards.append("LEVEL %d  +%d" % [level, c])
 	if level >= EconomyCatalog.MAX_LEVEL:
 		xp = 0
 	return rewards
@@ -301,7 +340,7 @@ func check_achievements() -> Array[String]:
 			coins += EconomyCatalog.ACHIEVEMENT_COINS[t]
 			var line: String = "%s %s  +%d" % [a["name"].to_upper(), EconomyCatalog.TIER_NAMES[t], EconomyCatalog.ACHIEVEMENT_COINS[t]]
 			if t == 2 and a.has("gold"):
-				items[a["gold"]] = true
+				_give_item(a["gold"], "%s GOLD" % a["name"].to_upper())
 				line += "  +%s" % EconomyCatalog.item(a["gold"])["name"]
 			out.append(line)
 			t += 1
@@ -424,13 +463,13 @@ func record_match(s: Dictionary, date: String) -> Dictionary:
 			coins += EconomyCatalog.MASTERY_LEVEL_COINS
 			var line: String = "%s MASTERY %d  +%d" % [CharacterRoster.display_name(id), lv, EconomyCatalog.MASTERY_LEVEL_COINS]
 			if lv == 5:
-				items["m5_" + id] = true
+				_give_item("m5_" + id, "MASTERY 5")
 				line += "  +TITLE"
 			elif lv == 8:
-				items["m8_" + id] = true
+				_give_item("m8_" + id, "MASTERY 8")
 				line += "  +BORDER"
 			elif lv == 10:
-				items["m10_" + id] = true
+				_give_item("m10_" + id, "MASTERY 10")
 				line += "  +TITLE"
 			report["achievements"].append(line)
 
@@ -482,6 +521,7 @@ func take_rank_rewards() -> Array[String]:
 	for i: int in range(SeasonCatalog.rank_index(best_trophies) + 1, SeasonCatalog.rank_index(trophies) + 1):
 		var rank: Dictionary = SeasonCatalog.RANKS[i]
 		coins += int(rank["first"])
+		unseen.append({"kind": "rank", "trophies": maxi(int(rank["from"]), trophies if i == SeasonCatalog.rank_index(trophies) else 0), "amount": int(rank["first"])})
 		out.append("%s REACHED  +%d" % [rank["name"], rank["first"]])
 	best_trophies = maxi(best_trophies, trophies)
 	return out
@@ -526,7 +566,7 @@ func _add_pass_xp(amount: int) -> Array[String]:
 	while pass_bonuses < due:
 		pass_bonuses += 1
 		coins += SeasonCatalog.PASS_BONUS_COINS
-		out.append("SEASON BONUS: +%d COINS" % SeasonCatalog.PASS_BONUS_COINS)
+		out.append("SEASON BONUS  +%d" % SeasonCatalog.PASS_BONUS_COINS)
 	return out
 
 
@@ -569,6 +609,35 @@ func claim_tier(tier: int) -> Dictionary:
 			else:
 				fighter_picks += 1
 	return reward
+
+
+## Adds up Coins, Gems and Drops; keeps everything else in order.
+static func merge_rewards(rewards: Array[Dictionary]) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var sums: Dictionary = {"coins": 0, "gems": 0, "drop": 0}
+	for r: Dictionary in rewards:
+		if r["kind"] in BIG_REWARDS:
+			out.append(r)
+		if r["kind"] == "rank":
+			sums["coins"] += int(r["amount"])
+		elif sums.has(r["kind"]):
+			sums[r["kind"]] += int(r.get("amount", 1))
+	for kind: String in sums:
+		if int(sums[kind]) > 0:
+			out.append({"kind": kind, "amount": sums[kind]})
+	return out
+
+
+## "HEAVY HITTER GOLD  +500  +CRIMSON" -> ["HEAVY HITTER GOLD  +CRIMSON", 500].
+static func split_line(line: String) -> Array:
+	var text: String = ""
+	var amount: int = 0
+	for part: String in line.split("  +"):
+		if part.is_valid_int():
+			amount += int(part)
+		else:
+			text += part if text == "" else "  +" + part
+	return [text, amount]
 
 
 ## Fighters the free pick can unlock: every Rare or Epic not owned yet.

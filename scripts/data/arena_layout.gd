@@ -75,6 +75,14 @@ const ARENAS: Array[Dictionary] = [
 ]
 
 
+## How far down the two southern starts of a 3-player match sit, in art space (D-059).
+## At the bottom they see each other round the middle before the north one, which
+## then wins about half; higher up all three are found equally soon.
+const THREE_SOUTH_Y: Dictionary = {
+	"ice_temple": 600.0, "desert_temple": 580.0, "sunken_ruins": 600.0, "twin_shrines": 578.0,
+}
+
+
 ## Start spots for `count` fighters (D-047), mirrored and evenly parted on a ring
 ## round the arena. 2: west and east. 4: north and south as
 ## well. 8: one between each of those. Odd numbers have one at the north.
@@ -91,7 +99,8 @@ static func start_spots(count: int, arena_id: String = "") -> Array[Vector2]:
 		2:
 			spots = [W, E]
 		3:
-			spots = [N, Vector2(1420, 750), Vector2(180, 750)]
+			var south: float = THREE_SOUTH_Y.get(arena_id, S.y)
+			spots = [N, Vector2(1420, south), Vector2(180, south)]
 		4:
 			spots = [N, S, W, E]
 		5:
@@ -118,7 +127,7 @@ static func _brassworks_spots(count: int) -> Array[Vector2]:
 		2:
 			return [W, E]
 		3:
-			return [N, Vector2(1640, 850), Vector2(280, 850)]
+			return [N, Vector2(1640, 720), Vector2(280, 720)]
 		4:
 			return [Vector2(430, 270), Vector2(1490, 810), Vector2(1490, 270), Vector2(430, 810)]
 		5:

@@ -102,6 +102,10 @@ jobs:
       - name: Online smoke test
         run: tools/net/smoke_test.sh ~/godot/godot
 
+      # A real account server and two phones of one player (D-057)
+      - name: Account test
+        run: tools/net/account_test.sh ~/godot/godot
+
       - name: Set version
         run: |
           sed -i "s/^version\/code=.*/version\/code=${{ github.run_number }}/" export_presets.cfg

@@ -10,6 +10,7 @@
 - **If someone loses their connection**, a bot plays for them and their seat is kept. The phone shows RECONNECTING and keeps trying for 45 seconds, then drops them back into the match as it is now. This also works if the app was closed and opened again within 3 minutes. If someone chooses LEAVE MATCH, the bot keeps the fighter.
 - **Launches feel instant.** Your own fighter flies the moment you let go, even on a slow connection. The phone works out the flight (walls and all) with the same rules as the server and plays it slightly slow until the server's version catches up. Hits are never guessed: if you reach someone first, your fighter waits at the point of contact until the server says what happened.
 - **Everything is encrypted**, and the app refuses an internet server that can't prove it is ours.
+- **Your progress is saved online (D-057)**, once there is a server. See [Accounts](#accounts-d-057).
 - **Without paying for hosting** you can already play online: with no server address set, your phone becomes the server by itself. Friends on the same Wi-Fi type the address shown under **WI-FI PLAY**. Or run the server on a computer (below).
 
 ## What is built (and what is not yet)
@@ -19,7 +20,7 @@
 | Headless server (`-- --server`), server pack in every test build | Hosting box on the internet (needs Conor's account) |
 | Quick match (Elimination or Capture), private rooms with join codes, bots fill seats | Skill-based matchmaking, regions |
 | Server runs physics, damage, abilities, floor paint and results; own launches show at once | Instant ability presses (still one round trip) |
-| Snapshot interpolation, event replay, Capture paint sync | Accounts; server-side wallet (D-020) |
+| Snapshot interpolation, event replay, Capture paint sync | Google sign-in; server-side wallet (D-020) |
 | Version check, input checks, command rate limit, packet size limit | Built-in default server address (one line once the server exists) |
 | Encryption (DTLS); reconnect to a running match; spectate after a KO | Spectating a match you didn't play in |
 | Unit tests + a real two-phone smoke test in CI | Load test on the real box; several servers side by side |
@@ -78,13 +79,35 @@ tools/net/smoke_test.sh path/to/godot            # server + 2 headless phones on
 Every test build release now includes `arena-ricochet-server-0.1.N.pck`. It runs on the stock Godot 4.8 Linux binary.
 
 1. **Conor:** create an account with the provider in your name (see the comparison above), pick the UK and Ubuntu 24.04, and share access (an SSH key or a provider API token stored as a GitHub secret, never in the repo).
-2. Open **UDP port 7777** in the provider's firewall.
+2. Open **UDP ports 7777** (matches) **and 7778** (accounts) in the provider's firewall.
 3. Install the server with Docker (`server/Dockerfile`) or systemd (`server/arena-ricochet.service`).
 4. Trust it: on first start the server makes its own key and certificate in `--tls-dir`. Copy **`server.crt`** (public) into the repo as `resources/net/server.crt`; the app then only talks to that server. **`server.key`** is secret: it stays on the server, with one backup kept by Conor. Losing it means every player has to update the app.
+   Then set `SERVER` in `scripts/net/account_protocol.gd` to the server's address: that one line switches accounts on in the app.
+   Back up the accounts folder (`--accounts-dir`) every day, somewhere other than the server: it is every player's progress.
 5. Run `tools/net/load_test.sh` style clients against it (`-- --load-clients=50 --addr=...`) and set `--max-players`.
 6. Put the server's address in the app (later: a built-in default and a domain name, e.g. `play.<domain>`).
 
 When there are many players, the same server pack can run on a game-server host such as Edgegap that starts servers near players and charges per match.
+
+## Accounts (D-057)
+
+- **Nothing to sign up for.** The first time the app reaches our server it makes an account by itself: a random number, with no name, email or password.
+- **Saved online:** level, Coins, Gems, fighters, titles, borders, season, challenges, match record, player name and selected fighter. A few seconds after anything changes, the phone sends it. Sound and control settings stay on each phone.
+- **New phone:** Settings, ACCOUNT, I HAVE A CODE, and type the 16-letter code from the old phone. Up to 5 phones can share an account.
+- **No connection:** play as normal. The phone keeps its own copy and sends it later.
+- **Two phones played apart:** the player sees both saves side by side and picks one. The other is never replaced without asking.
+- **Code leaked:** NEW CODE stops the old code and signs out every other phone.
+- **DELETE ACCOUNT** removes the online copy and its backup from the server. The phone keeps its progress. Google Play requires this button, plus a web page where people can ask for the same; the page is still to do.
+
+**Not protected yet:** the phone still works out its own rewards, so a changed app could save made-up Coins or Trophies to its own account. Before a public leaderboard or real purchases, the server has to award those itself (D-020).
+
+For developers:
+
+- `scripts/autoload/account.gd` (phone), `scripts/net/account_client.gd`, `account_server.gd`, `account_store.gd` (rules and files), `account_protocol.gd` (messages, codes), `scripts/economy/save_data.gd` (what is saved, and checking it).
+- It has its own port and version number, so changing `NetProtocol.VERSION` never stops anyone saving. Bump `SaveData.FORMAT` when older apps can't use a new save.
+- Try it: `godot --headless --path . -- --server`, then the app with `-- --account-server=127.0.0.1:7778`.
+- `tools/net/account_test.sh <godot>` plays two phones through everything above against a real server (in CI, about 45 seconds).
+- Measured: a full save is 9 kB and takes the server about 2 ms.
 
 ## How it fits together (for developers)
 
@@ -99,7 +122,7 @@ OnlineScreen ─ Online (autoload) ─ NetClient ──UDP/ENet──▶ peers, 
                Match + views (unchanged signals)
 ```
 
-- `scripts/net/net_protocol.gd`: message ids, constants, body packing. Bump `VERSION` whenever packets change (now 6: start zones and power-ups).
+- `scripts/net/net_protocol.gd`: message ids, constants, body packing. Bump `VERSION` whenever packets change (the history is beside the constant).
 - `scripts/net/net_room.gd`: one match on the server, no sockets (unit-tested).
 - `scripts/net/net_server.gd`: ENet host, lobby, rooms, rate limits, seats kept for lost phones (`sessions`). Rooms are stepped on worker threads, so `NetRoom.step` must touch only its own room.
 - `scripts/net/net_security.gd`: DTLS options. Local addresses are encrypted but not checked (another phone can't have a known certificate); all others must match `resources/net/server.crt`, or the phone's certificate authorities if that file is missing.

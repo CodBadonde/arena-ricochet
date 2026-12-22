@@ -1,45 +1,65 @@
 class_name MatchSetup
 extends Control
-## The path into a match (D-029), three quick steps that each remember the last
-## choice, so a returning player can tap NEXT, NEXT, FIGHT:
-##   1 MODE     game mode cards, opponents and AI skill
-##   2 FIGHTER  the roster (CharacterSelect)
-##   3 ARENA    arena cards with their art and what makes each one different
-## BACK (and Android back) steps backwards; the step pills jump to a done step.
+## What BATTLE! opens (D-061): mode, arena and hero side by side, all remembered
+## from last time, and one big button to start. The title screen's picker decides
+## whether that is a solo battle, an online quick match or a private room.
+## CHANGE HERO swaps the page for the roster (CharacterSelect) and comes back.
 
-signal start_requested
+## "solo", "online" (quick match) or "private" (open a room).
+signal start_requested(kind: String)
+## The online screen: joining with a code, Wi-Fi play.
+signal rooms_requested
 signal back_requested
 
-enum Step { MODE, FIGHTER, ARENA }
+enum Step { MATCH, FIGHTER }
 
-const STEP_NAMES: Array[String] = ["MODE", "FIGHTER", "ARENA"]
 ## "win" is the one line that tells the modes apart; "text" is the detail;
 ## "arena" is the arena its live window shows. Paint Brawl was dropped (D-033).
 const MODES: Array[Dictionary] = [
 	{"mode": GameSettings.PAINT_OFF, "name": "ELIMINATION", "color": Color("ff5a4f"), "arena": "lava_forge",
 		"win": "LAST ONE STANDING WINS", "text": "Full damage, no clock. Smash every rival out."},
-	{"mode": GameSettings.PAINT_CAPTURE, "name": "CAPTURE", "color": Color("54e38e"), "arena": "stone_ruins",
-		"win": "MOST FLOOR AT 0:45 WINS", "text": "Your trail claims floor. Hits are weak, so a knockout win only comes near the clock."},
+	{"mode": GameSettings.PAINT_CAPTURE, "name": "PAINT CAPTURE", "color": Color("54e38e"), "arena": "stone_ruins",
+		"win": "MOST FLOOR PAINTED WINS", "text": "45 seconds. Your trail paints the floor, and hits are weaker."},
 ]
+const TITLES: Dictionary = {"solo": "SOLO BATTLE", "online": "ONLINE BATTLE", "private": "PRIVATE MATCH"}
+const START_TEXT: Dictionary = {"solo": "FIGHT!", "online": "FIND MATCH", "private": "CREATE ROOM"}
 
-var step: int = Step.MODE
-## The fighter page while step 2 is showing (the screenshot tour uses it).
+const ARENA_W: float = 600.0
+const HERO_W: float = 380.0
+const WINDOW_RADIUS: int = 34
+
+var step: int = Step.MATCH
+## The roster while it is showing (the screenshot tour uses it).
 var fighter: CharacterSelect
 
+var _kind: String = MainMenu.play_mode()
+var _title: Label
 var _page_holder: Control
 var _page: Control
-var _pills: Array[Button] = []
 var _count_label: Label
 var _mode_buttons: Array[Button] = []
+var _mode_text: Label
+var _mode_slot: Control  # where the live window goes
 var _mode_window: Control
 var _mode_index: int = 0
 
-const MODE_COLUMN: float = 560.0
-const WINDOW_RADIUS: int = 34
 
-
-func _init(first_step: int = Step.MODE) -> void:
+func _init(first_step: int = Step.MATCH) -> void:
 	step = first_step
+
+
+static func mode_name(paint_mode: int) -> String:
+	for m: Dictionary in MODES:
+		if m["mode"] == paint_mode:
+			return m["name"]
+	return MODES[0]["name"]
+
+
+static func arena_name(id: String) -> String:
+	for a: Dictionary in ArenaLayout.ARENAS:
+		if a["id"] == id:
+			return a["name"]
+	return "RANDOM ARENA"
 
 
 func _ready() -> void:
@@ -52,52 +72,23 @@ func _ready() -> void:
 	UiKit.full_rect(bg)
 	add_child(bg)
 	add_child(UiKit.dim_layer(0.82))
-	var shade := TextureRect.new()
-	shade.texture = UiKit.gradient_texture([Color(UiKit.BG, 0.0), Color(UiKit.BG, 0.9)], [0.4, 1.0])
-	shade.stretch_mode = TextureRect.STRETCH_SCALE
-	shade.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	UiKit.full_rect(shade)
-	add_child(shade)
 
 	var margin := MarginContainer.new()
 	UiKit.full_rect(margin)
-	for side: String in ["left", "right"]:
-		margin.add_theme_constant_override("margin_" + side, 50)
-	for side: String in ["top", "bottom"]:
-		margin.add_theme_constant_override("margin_" + side, 28)
+	margin.add_theme_constant_override("margin_top", 28)
+	margin.add_theme_constant_override("margin_bottom", 28)
+	var fit_sides := func() -> void:
+		for side: String in ["left", "right"]:
+			margin.add_theme_constant_override("margin_" + side, int(LobbyTabs.side_space(size.x)))
+	resized.connect(fit_sides)
+	fit_sides.call()
 	add_child(margin)
 	var main := VBoxContainer.new()
-	main.add_theme_constant_override("separation", 18)
+	main.add_theme_constant_override("separation", 14)
 	margin.add_child(main)
-
-	var header := HBoxContainer.new()
-	header.add_theme_constant_override("separation", 20)
-	header.add_child(UiKit.with_sound(UiKit.button("BACK", go_back, 200), "ui_back"))
-	var steps := HBoxContainer.new()
-	steps.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	steps.alignment = BoxContainer.ALIGNMENT_CENTER
-	steps.add_theme_constant_override("separation", 12)
-	for i: int in STEP_NAMES.size():
-		if i > 0:
-			var line := ColorRect.new()
-			line.color = Color(UiKit.TEXT_DIM, 0.5)
-			line.custom_minimum_size = Vector2(40, 4)
-			line.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-			line.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			steps.add_child(line)
-		var pill := Button.new()
-		pill.custom_minimum_size = Vector2(250, 76)
-		pill.add_theme_font_size_override("font_size", 28)
-		pill.pressed.connect(func() -> void:
-			if i < step:
-				show_step(i))
-		steps.add_child(pill)
-		_pills.append(pill)
-	header.add_child(steps)
-	header.add_child(WalletBar.new(true))
+	var header: Control = UiKit.screen_header("", go_back, true)
+	_title = header.get_node("Title")
 	main.add_child(header)
-
 	_page_holder = Control.new()
 	_page_holder.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	main.add_child(_page_holder)
@@ -110,136 +101,121 @@ func show_step(s: int, animate: bool = true) -> void:
 	if _page != null:
 		_page.queue_free()
 	fighter = null
-	match step:
-		Step.MODE:
-			_page = _mode_page()
-		Step.FIGHTER:
-			fighter = CharacterSelect.new()
-			fighter.start_requested.connect(func() -> void: show_step(Step.ARENA))
-			_page = fighter
-		_:
-			_page = _arena_page()
+	_mode_buttons.clear()
+	_mode_window = null
+	if step == Step.FIGHTER:
+		_title.text = "CHOOSE HERO"
+		fighter = CharacterSelect.new()
+		fighter.confirm_text = "SELECT"
+		fighter.start_requested.connect(func() -> void: show_step(Step.MATCH))
+		_page = fighter
+	else:
+		_title.text = TITLES[_kind]
+		_page = _match_page()
 	UiKit.full_rect(_page)
 	_page_holder.add_child(_page)
 	if animate:
 		UiKit.animate_in(_page, 0.0, Vector2(160 if forward else -160, 0), 0.35)
-	_update_pills()
 
 
-## BACK: previous step, or out to the menu from the first one.
+## BACK: from the roster to the match, from there to the title screen.
 func go_back() -> void:
-	if step == Step.MODE:
+	if step == Step.FIGHTER:
+		show_step(Step.MATCH)
+	else:
 		GameSettings.save_settings()
 		back_requested.emit()
+
+
+func _start() -> void:
+	GameSettings.save_settings()
+	if PlayerProfile.data.can_play(GameSettings.player_character):
+		start_requested.emit(_kind)
 	else:
-		show_step(step - 1)
+		show_step(Step.FIGHTER)  # its free week has ended
 
 
-func _update_pills() -> void:
-	for i: int in _pills.size():
-		var pill: Button = _pills[i]
-		var col: Color = UiKit.ACCENT if i == step else (UiKit.GOOD if i < step else UiKit.TEXT_DIM)
-		pill.text = "%d  %s" % [i + 1, STEP_NAMES[i]]
-		var fill: Color = Color(col.darkened(0.55), 0.95) if i == step else Color(UiKit.PANEL, 0.8)
-		var box: StyleBoxFlat = UiKit.box(fill, 38, col, 4 if i == step else 2)
-		for key: String in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
-			pill.add_theme_stylebox_override(key, box)
-		for key: String in ["font_color", "font_hover_color", "font_pressed_color", "font_disabled_color"]:
-			pill.add_theme_color_override(key, Color.WHITE if i == step else col)
-		pill.disabled = i >= step
-		pill.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if i < step else Control.CURSOR_ARROW
+# --- Everything about the match on one page -------------------------------------------
 
-
-# --- Step 1: mode ------------------------------------------------------------------
-
-func _mode_page() -> Control:
-	var page := Control.new()
-	_mode_buttons.clear()
-	_mode_window = null
-	var left := VBoxContainer.new()
-	left.add_theme_constant_override("separation", 18)
-	left.anchor_bottom = 1.0
-	left.offset_right = MODE_COLUMN
-	page.add_child(left)
-	var group := ButtonGroup.new()
-	for i: int in MODES.size():
-		var b: Button = _mode_button(MODES[i], group)
-		b.pressed.connect(_pick_mode.bind(i))
-		left.add_child(b)
-		_mode_buttons.append(b)
-		UiKit.animate_in(b, 0.05 + 0.08 * i, Vector2(-80, 0), 0.4)
-	var spacer := Control.new()
-	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	left.add_child(spacer)
-	left.add_child(_option_group("OPPONENTS", _count_controls()))
-	var levels: Array = BotBrain.LEVELS.map(func(l: Dictionary) -> String: return String(l["name"]).to_upper())
-	var level_buttons: Array[Button] = _choice_buttons(levels, func(i: int) -> void: GameSettings.tuning.bot_difficulty = i)
-	level_buttons[clampi(GameSettings.tuning.bot_difficulty, 0, levels.size() - 1)].button_pressed = true
-	left.add_child(_option_group("AI SKILL", level_buttons))
-
-	var next: Button = UiKit.primary_button("NEXT", func() -> void: show_step(Step.FIGHTER), 460)
-	next.anchor_left = 1.0
-	next.anchor_right = 1.0
-	next.anchor_top = 1.0
-	next.anchor_bottom = 1.0
-	next.offset_left = -460
-	next.offset_top = -112
-	page.add_child(next)
-
-	var current: int = 0
-	for i: int in MODES.size():
-		if MODES[i]["mode"] == GameSettings.paint_mode:
-			current = i
-	GameSettings.paint_mode = MODES[current]["mode"]
-	_mode_buttons[current].button_pressed = true
-	_mode_index = current
-	# The window needs the page's final size, so it opens on the next frame
-	page.ready.connect(func() -> void:
-		await get_tree().process_frame
-		if is_instance_valid(page):
-			_open_mode_window(page, current, null), CONNECT_ONE_SHOT)
+func _match_page() -> Control:
+	var page := VBoxContainer.new()
+	page.add_theme_constant_override("separation", 18)
+	var cols := HBoxContainer.new()
+	cols.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	cols.add_theme_constant_override("separation", 30)
+	page.add_child(cols)
+	cols.add_child(_mode_column())
+	cols.add_child(_arena_column())
+	cols.add_child(_hero_column())
+	page.add_child(_bottom_row())
 	return page
 
 
-## A big glowing mode button: name, how you win, one line of detail.
+func _column(title: String, width: float) -> VBoxContainer:
+	var col := VBoxContainer.new()
+	col.custom_minimum_size.x = width
+	col.add_theme_constant_override("separation", 10)
+	col.add_child(UiKit.label(title, 28, UiKit.ACCENT_2, 6))
+	return col
+
+
+func _mode_column() -> Control:
+	var col: VBoxContainer = _column("MODE", 0.0)
+	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 16)
+	col.add_child(row)
+	var group := ButtonGroup.new()
+	_mode_index = 0
+	for i: int in MODES.size():
+		var b: Button = _mode_button(MODES[i], group)
+		b.name = "Mode%d" % i
+		b.pressed.connect(_pick_mode.bind(i))
+		row.add_child(b)
+		_mode_buttons.append(b)
+		if MODES[i]["mode"] == GameSettings.paint_mode:
+			_mode_index = i
+	GameSettings.paint_mode = MODES[_mode_index]["mode"]
+	_mode_buttons[_mode_index].button_pressed = true
+	_mode_text = UiKit.label(MODES[_mode_index]["text"], 24, UiKit.TEXT)
+	_mode_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_mode_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_mode_text.custom_minimum_size.x = 600  # or it wraps to a tower before the page has a width
+	col.add_child(_mode_text)
+	_mode_slot = Control.new()
+	_mode_slot.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	col.add_child(_mode_slot)
+	# The window needs the page's final size, so it opens on the next frame
+	var slot: Control = _mode_slot
+	slot.ready.connect(func() -> void:
+		await get_tree().process_frame
+		if is_instance_valid(slot) and not slot.is_queued_for_deletion():
+			_open_mode_window(_mode_index, null), CONNECT_ONE_SHOT)
+	return col
+
+
+## A big glowing mode button: name and how you win.
 func _mode_button(m: Dictionary, group: ButtonGroup) -> Button:
 	var col: Color = m["color"]
-	var b := Button.new()
-	b.toggle_mode = true
-	b.button_group = group
-	b.custom_minimum_size = Vector2(MODE_COLUMN, 200)
-	var normal: StyleBoxFlat = UiKit.box(Color(UiKit.PANEL, 0.88), 26, Color(col, 0.35), 3)
-	b.add_theme_stylebox_override("normal", normal)
-	b.add_theme_stylebox_override("hover", normal)
-	var lit: StyleBoxFlat = UiKit.box(Color(col.darkened(0.62), 0.96), 26, col.lightened(0.35), 6)
-	lit.shadow_color = Color(col, 0.6)
-	lit.shadow_size = 26
-	b.add_theme_stylebox_override("pressed", lit)
-	b.add_theme_stylebox_override("hover_pressed", lit)
-	b.set_meta("glow", lit)
+	var b: Button = _card_button(group, col, Vector2(0, 124))
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b.set_meta("glow", b.get_theme_stylebox("pressed"))
 	var box := VBoxContainer.new()
 	box.alignment = BoxContainer.ALIGNMENT_CENTER
-	box.add_theme_constant_override("separation", 2)
+	box.add_theme_constant_override("separation", 0)
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	UiKit.full_rect(box)
-	box.offset_left = 26
-	box.offset_right = -20
-	var title := UiKit.label(m["name"], 50, col, 12)
-	box.add_child(title)
-	var win := UiKit.label(m["win"], 26, Color.WHITE, 6)
-	box.add_child(win)
-	var text := UiKit.label(m["text"], 20, UiKit.TEXT_DIM)
-	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	box.add_child(text)
-	for c: Control in [title, win, text]:
-		c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for line: Label in [UiKit.label(m["name"], 38, col, 10), UiKit.label(m["win"], 21, Color.WHITE, 5)]:
+		line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		box.add_child(line)
 	b.add_child(box)
 	return b
 
 
 ## Breathing glow on the picked mode button.
 func _process(_delta: float) -> void:
-	if step != Step.MODE or _mode_buttons.is_empty():
+	if _mode_buttons.is_empty():
 		return
 	var pulse: float = 0.5 + 0.5 * sin(Time.get_ticks_msec() / 1000.0 * 3.2)
 	var lit: StyleBoxFlat = _mode_buttons[_mode_index].get_meta("glow")
@@ -253,10 +229,10 @@ func _pick_mode(i: int) -> void:
 	var from: int = _mode_index
 	_mode_index = i
 	GameSettings.paint_mode = MODES[i]["mode"]
-	var page: Control = _mode_window.get_parent()
+	_mode_text.text = MODES[i]["text"]
 	# Old window shrinks back into its own mode button...
 	var old: Control = _mode_window
-	var old_target: Rect2 = _rect_in(page, _mode_buttons[from])
+	var old_target: Rect2 = _rect_in(_mode_slot, _mode_buttons[from])
 	old.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var tw: Tween = old.create_tween().set_parallel(true)
 	tw.tween_property(old, "position", old_target.position, 0.26).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
@@ -264,24 +240,24 @@ func _pick_mode(i: int) -> void:
 	tw.tween_property(old, "modulate:a", 0.0, 0.26).set_delay(0.06)
 	tw.chain().tween_callback(old.queue_free)
 	# ...and the new one bursts out of the tapped button.
-	_open_mode_window(page, i, _mode_buttons[i])
+	_open_mode_window(i, _mode_buttons[i])
 	Sound.play("launch", 0.5, 1.25)
 
 
 ## Opens the live window for mode `i`; grows it out of `from_button` if given.
-func _open_mode_window(page: Control, i: int, from_button: Control) -> void:
+func _open_mode_window(i: int, from_button: Control) -> void:
 	var m: Dictionary = MODES[i]
 	var col: Color = m["color"]
-	var area := Rect2(MODE_COLUMN + 40, 0, page.size.x - MODE_COLUMN - 40, page.size.y - 130)
-	var w: float = minf(area.size.x, area.size.y * 16.0 / 9.0)
-	var final := Rect2(area.position + Vector2((area.size.x - w) / 2.0, 0), Vector2(w, w * 9.0 / 16.0))
+	var area: Vector2 = _mode_slot.size - Vector2(24, 24)  # room for the frame
+	var w: float = minf(area.x, area.y * 16.0 / 9.0)
+	var final := Rect2(Vector2(12.0 + (area.x - w) / 2.0, 12.0), Vector2(w, w * 9.0 / 16.0))
 
 	# Layers: glow behind, rounded footage clipped to the frame, border in front
 	var win := Control.new()
 	win.position = final.position
 	win.size = final.size
 	win.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	page.add_child(win)
+	_mode_slot.add_child(win)
 	var glow := Panel.new()
 	var glow_box: StyleBoxFlat = UiKit.box(Color(col, 0.0), WINDOW_RADIUS, Color(0, 0, 0, 0), 0)
 	glow_box.shadow_color = Color(col, 0.55)
@@ -337,7 +313,7 @@ func _open_mode_window(page: Control, i: int, from_button: Control) -> void:
 		var clock := CaptureClock.new()
 		clock.game = live
 		clock.color = col
-		clock.position = Vector2(final.size.x / 2.0 - 70, 16)
+		clock.position = Vector2(final.size.x - 166, 16)
 		clock.size = Vector2(140, 64)
 		win.add_child(clock)
 	var flash := ColorRect.new()
@@ -351,7 +327,7 @@ func _open_mode_window(page: Control, i: int, from_button: Control) -> void:
 	ft.tween_callback(flash.queue_free)
 
 	if from_button != null:
-		var start: Rect2 = _rect_in(page, from_button)
+		var start: Rect2 = _rect_in(_mode_slot, from_button)
 		win.position = start.position
 		win.scale = Vector2.ONE * start.size.y / final.size.y
 		win.modulate.a = 0.2
@@ -393,106 +369,143 @@ class CaptureClock:
 			UiKit.DANGER if left < 10.0 else Color.WHITE)
 
 
-# --- Step 3: arena -----------------------------------------------------------------
+# --- Arena and hero ----------------------------------------------------------------
 
-func _arena_page() -> Control:
-	var page := VBoxContainer.new()
-	page.add_theme_constant_override("separation", 22)
+func _arena_column() -> Control:
+	var col: VBoxContainer = _column("ARENA" if _kind != "online" else "ARENA  •  YOUR VOTE", ARENA_W)
 	var grid := GridContainer.new()
-	grid.columns = 4
-	grid.add_theme_constant_override("h_separation", 26)
-	grid.add_theme_constant_override("v_separation", 22)
-	grid.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	grid.columns = 2
 	grid.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	page.add_child(grid)
+	grid.add_theme_constant_override("h_separation", 14)
+	grid.add_theme_constant_override("v_separation", 14)
+	col.add_child(grid)
+	var about := UiKit.label(_arena_text(), 21, UiKit.TEXT)
+	about.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var group := ButtonGroup.new()
-	var entries: Array = ArenaLayout.ARENAS.duplicate()
-	entries.append({"id": "random", "name": "RANDOM"})
-	var trap_labels: Array[Label] = []
-	for i: int in entries.size():
-		var id: String = entries[i]["id"]
-		var layout: ArenaLayout = null if id == "random" else ArenaLayout.by_id(id)
-		var col: Color = UiKit.ACCENT_2 if layout == null else UiKit.ACCENT
-		var card: Button = _card_button(group, col, Vector2(490, 0))
+	var entries: Array = [{"id": "random", "name": "RANDOM ARENA"}]
+	entries.append_array(ArenaLayout.ARENAS)
+	for entry: Dictionary in entries:
+		var id: String = entry["id"]
+		var tint: Color = UiKit.ACCENT_2 if id == "random" else UiKit.ACCENT
+		var card: Button = _card_button(group, tint, Vector2.ZERO)
+		card.name = "Arena_" + id
+		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		card.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		card.button_pressed = GameSettings.arena_id == id
-		card.pressed.connect(func() -> void: GameSettings.arena_id = id)
-		var box := VBoxContainer.new()
-		box.add_theme_constant_override("separation", 4)
-		box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		UiKit.full_rect(box)
-		box.offset_left = 14
-		box.offset_right = -14
-		box.offset_top = 14
-		box.offset_bottom = -10
+		card.pressed.connect(func() -> void:
+			GameSettings.arena_id = id
+			about.text = _arena_text())
 		var thumb: Control
-		if layout != null:
-			var tr := TextureRect.new()
-			tr.texture = load(layout.background_path)
-			tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-			tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-			thumb = tr
-		else:
-			var q := UiKit.label("?", 120, UiKit.ACCENT_2, 14)
+		if id == "random":
+			var q := UiKit.label("?", 84, UiKit.ACCENT_2, 14)
 			q.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			q.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 			thumb = q
-		thumb.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		else:
+			thumb = GameArt.rect(load(ArenaLayout.by_id(id).background_path))
+			(thumb as TextureRect).stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		thumb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		thumb.clip_contents = true
-		box.add_child(thumb)
-		var name_label := UiKit.label(String(entries[i]["name"]), 32, col, 8)
+		UiKit.full_rect(thumb)
+		thumb.offset_left = 9
+		thumb.offset_right = -9
+		thumb.offset_top = 9
+		thumb.offset_bottom = -38
+		card.add_child(thumb)
+		var name_label := UiKit.label(entry["name"], 23, Color.WHITE, 6)
 		name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		box.add_child(name_label)
-		var trait_label := UiKit.label("Surprise me" if layout == null else layout.trait_text(), 21, UiKit.TEXT_DIM)
-		trait_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		box.add_child(trait_label)
-		if layout != null:
-			var trap_label := UiKit.label(layout.trap_text(), 21, UiKit.GOOD)
-			trap_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			trap_label.visible = GameSettings.traps_on
-			trap_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			trap_labels.append(trap_label)
-			box.add_child(trap_label)
-		for c: Control in [thumb, name_label, trait_label]:
-			c.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		card.add_child(box)
+		name_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		name_label.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+		name_label.offset_top = -37
+		card.add_child(name_label)
 		grid.add_child(card)
-		UiKit.animate_in(card, 0.04 + 0.05 * i, Vector2(0, 40), 0.4)
+	col.add_child(about)
+	return col
 
-	var bottom := HBoxContainer.new()
-	bottom.add_theme_constant_override("separation", 30)
-	var summary := UiKit.label(_summary(), 26, UiKit.TEXT_DIM)
-	summary.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	summary.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	bottom.add_child(summary)
-	var traps: Button = UiKit.button(_traps_text(), func() -> void: pass, 340)
-	traps.pressed.connect(func() -> void:
-		GameSettings.traps_on = not GameSettings.traps_on
-		traps.text = _traps_text()
-		for l: Label in trap_labels:
-			l.visible = GameSettings.traps_on)
-	traps.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	bottom.add_child(traps)
-	var fight: Button = UiKit.primary_button("FIGHT!", func() -> void:
-		GameSettings.save_settings()
-		start_requested.emit(), 460)
-	bottom.add_child(fight)
-	page.add_child(bottom)
-	return page
+
+## What the picked arena is like.
+func _arena_text() -> String:
+	if GameSettings.arena_id == "random":
+		return "A different arena each time"
+	return ArenaLayout.by_id(GameSettings.arena_id).trait_text()
+
+
+func _hero_column() -> Control:
+	var id: String = GameSettings.player_character
+	var accent: Color = CharacterRoster.accent(id)
+	var col: VBoxContainer = _column("HERO", HERO_W)
+	var stage := HeroStage.new()
+	stage.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	stage.clip_contents = true
+	col.add_child(stage)
+	stage.set_character(id, false)
+	var tap := Button.new()
+	tap.flat = true
+	tap.name = "Hero"
+	tap.focus_mode = Control.FOCUS_NONE
+	tap.pressed.connect(show_step.bind(Step.FIGHTER))
+	UiKit.full_rect(tap)
+	stage.add_child(tap)
+	var name_label := UiKit.label(CharacterRoster.display_name(id), 48, accent.lightened(0.35), 12)
+	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	col.add_child(name_label)
+	var change: Button = UiKit.button("CHANGE HERO", show_step.bind(Step.FIGHTER), HERO_W)
+	change.name = "ChangeHero"
+	change.custom_minimum_size.y = 80
+	change.add_theme_font_size_override("font_size", 28)
+	col.add_child(change)
+	return col
+
+
+# --- Opponents and start -------------------------------------------------------------
+
+func _bottom_row() -> Control:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 26)
+	if _kind == "solo":
+		row.add_child(_option_group("OPPONENTS", _count_controls()))
+		var levels: Array = BotBrain.LEVELS.map(func(l: Dictionary) -> String: return String(l["name"]).to_upper())
+		var level_buttons: Array[Button] = _choice_buttons(levels, func(i: int) -> void: GameSettings.tuning.bot_difficulty = i)
+		level_buttons[clampi(GameSettings.tuning.bot_difficulty, 0, levels.size() - 1)].button_pressed = true
+		row.add_child(_option_group("AI SKILL", level_buttons))
+		var traps: Button = UiKit.button(_traps_text(), func() -> void: pass, 150)
+		traps.name = "Traps"
+		traps.custom_minimum_size.y = 80
+		traps.pressed.connect(func() -> void:
+			GameSettings.traps_on = not GameSettings.traps_on
+			traps.text = _traps_text())
+		row.add_child(_option_group("POWER-UPS & CRATES", [traps]))
+	else:
+		var note := UiKit.label(_online_note(), 24, UiKit.TEXT)
+		note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		note.custom_minimum_size.x = 700  # as above
+		note.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		note.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(note)
+		var rooms: Button = UiKit.button("JOIN WITH A CODE" if _kind == "private" else "ROOMS & WI-FI", func() -> void:
+			GameSettings.save_settings()
+			rooms_requested.emit(), 400)
+		rooms.name = "Rooms"
+		rooms.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		row.add_child(rooms)
+	var start: Button = UiKit.primary_button(START_TEXT[_kind], _start, 440)
+	start.name = "Start"
+	start.size_flags_horizontal = Control.SIZE_SHRINK_END | Control.SIZE_EXPAND if _kind == "solo" else Control.SIZE_SHRINK_END
+	start.size_flags_vertical = Control.SIZE_SHRINK_END
+	row.add_child(start)
+	return row
+
+
+func _online_note() -> String:
+	if _kind == "private":
+		return "Friends join with your room code." + (" Until our servers open, they need to be on your Wi-Fi." if Online.uses_own_phone() else "")
+	if Online.uses_own_phone():
+		return "Our servers aren't open yet, so bots take the other seats and your arena is always picked."
+	return "Up to %d players. Everyone votes for an arena and one vote is drawn." % NetProtocol.QUICK_SEATS
 
 
 func _traps_text() -> String:
-	return "POWER-UPS & CRATES: ON" if GameSettings.traps_on else "POWER-UPS & CRATES: OFF"
-
-
-func _summary() -> String:
-	var mode_name: String = "ELIMINATION"
-	for m: Dictionary in MODES:
-		if m["mode"] == GameSettings.paint_mode:
-			mode_name = m["name"]
-	var level: String = String(BotBrain.LEVELS[clampi(GameSettings.tuning.bot_difficulty, 0, 2)]["name"]).to_upper()
-	return "%s  •  %s  vs  %d %s BOT%s" % [mode_name, CharacterRoster.display_name(GameSettings.player_character),
-		GameSettings.opponent_count, level, "S" if GameSettings.opponent_count > 1 else ""]
+	return "ON" if GameSettings.traps_on else "OFF"
 
 
 # --- Shared bits --------------------------------------------------------------------

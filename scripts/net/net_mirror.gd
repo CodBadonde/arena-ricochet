@@ -29,6 +29,9 @@ var over: bool = false
 ## Seconds since the server last sent anything about this match.
 var silence: float = 0.0
 
+## Body id -> PlayerLook of the people in this match; bots have none (D-062).
+var looks: Dictionary = {}
+
 var _snaps: Array[Dictionary] = []
 var _server_position: Vector2 = Vector2.ZERO  # your body as the server has it on screen
 var _events: Array = []
@@ -54,7 +57,9 @@ func _init(p_setup: Dictionary) -> void:
 	world = SimWorld.new(layout, tuning)
 	list.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a["id"]) < int(b["id"]))
 	for entry: Dictionary in list:
-		world.add_body(str(entry["character"]), bool(entry["bot"]), str(entry["name"]), int(entry["spawn"]))
+		var body: SimBody = world.add_body(str(entry["character"]), bool(entry["bot"]), str(entry["name"]), int(entry["spawn"]))
+		if entry.has("look"):
+			looks[body.id] = PlayerLook.clean(entry["look"])
 	if int(setup.get("mode", 0)) == NetProtocol.MODE_CAPTURE:
 		world.start_capture()
 	you = int(setup.get("you", -1))

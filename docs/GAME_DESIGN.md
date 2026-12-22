@@ -49,7 +49,7 @@ The objective is to collide with opponents, inflict damage through physical impa
 - **Recovery:** a token knocked by someone else grips the floor twice as hard, so it stops sooner, and it already settles (at half speed) while it slides.
 - **Sitting still:** after 8 s of not launching when you could, you lose 6 health a second (with a warning 3 s before).
 - **Finding yourself:** at the start of the countdown the arena is mostly dark around a pool of light on your token, with a beam, rings and an arrow. It lightens steadily and is back to normal when the count shows 1.
-- **Start zones:** mirrored and evenly parted. 2 players start west and east; 4 add north and south; 8 add one between each. Odd numbers have one at the north. Who gets which is shuffled every match.
+- **Start zones:** mirrored and evenly parted. 2 players start west and east; 4 add north and south; 8 add one between each. Odd numbers have one at the north. With 3, how far down the two southern ones sit depends on the arena, so all three win about equally (D-059). Who gets which is shuffled every match.
 
 Still open for the prototype review: preview length and bounce preview (skill ceiling), power curve.
 
@@ -118,7 +118,7 @@ The simulation is kept **separate from input and presentation** (D-004), which i
 
 ### Floor paint option (D-012)
 
-Chosen on the MODE step of the match setup as **ELIMINATION / PAINT BRAWL / CAPTURE** (Elimination by default; D-029).
+Chosen under MODE in the match setup: **ELIMINATION** (default) or **PAINT CAPTURE** (D-033, D-061). PAINT BRAWL below is not offered at the moment.
 
 - **PAINT** (no longer offered in the menus, D-033)**:** every character paints the floor in its colour wherever it travels (trail width = token width, tunable). Driving over a rival's paint takes it. Each player's share of the paintable floor is shown live as a percentage under their health bar, with the leader marked TOP, and in the results table. Knockouts still decide the match.
 - **CAPTURE:** the same, plus a match clock (45 s by default, tunable; D-021) and **all damage at 50% (D-033)**, so a pure knockout game only just finishes near the clock (a strong 1v1 player about two times in three, against three rivals about one in four). If more than one player is still in when time runs out, the survivor with the most floor wins (a floor tie goes to the one with more health); the rest are ranked by floor. Knocking everyone out still wins early. Knocked-out players' paint stays on the floor until someone paints over it.
@@ -196,14 +196,16 @@ What is in the build now, on top of the table above:
 ### Screens (#25)
 
 - **Loading (D-040):** the key art fills the screen from the first frame and stays at least 3 s with a tip and a loading bar.
-- **Main menu (D-052, D-054, D-055):** a torch-lit stone hall with your selected fighter standing big on the painted floor circle, breathing slightly, lit in their colour (tap for HEROES). Left: logo, BATTLE!, the SOLO / ONLINE / PRIVATE MATCH picker (ONLINE by default) and the free Drop. Right: daily challenges, which fold away, and the season. Top: name, rank, level, Coins, Gems, settings. Bottom: tabs for HOME, HEROES, MISSIONS, SHOP, PROGRESS, which stay on all of those screens with the open one in gold. At most 2,060 units wide, so it stays clear of the edges on wide phones.
+- **Main menu (D-052, D-054, D-055, D-061):** a torch-lit stone hall with your selected fighter standing big on the painted floor circle, breathing slightly, lit in their colour (tap for HEROES). Left: logo, BATTLE!, the SOLO / ONLINE / PRIVATE MATCH picker (ONLINE by default), the picked mode and arena, and the free Drop. Right: daily challenges, which fold away, and the season. Top: your avatar, name and title (tap for PROFILE), rank, level, Coins, Gems, settings. Bottom: tabs for HOME, HEROES, MISSIONS, SHOP, PROGRESS, which stay on all of those screens with the open one in gold. At most 2,060 units wide, so it stays clear of the edges on wide phones.
 - **Match HUD (D-040):** on wide phones everything sits over the side walls: player chips down both sides, ability bottom-left, emotes bottom-right, pause and clock top-right. On 16:9 the chips are a row along the top.
 - **Emotes (D-040):** six faces per fighter (laugh, angry, cry, shock, thumbs up, salute) with a 2.5 s wait. Bots use them too.
-- **Match setup (D-029):** PLAY opens three quick steps, each remembering the last choice so a returning player can tap NEXT, NEXT, FIGHT. Step pills at the top show where you are; BACK (or a done pill) steps back.
+- **Match setup (D-061):** BATTLE! opens one page with mode (a live window shows it being played), arena and hero side by side, all remembered from last time, and one start button: FIGHT!, FIND MATCH or CREATE ROOM. Solo also has opponents, AI skill and power-ups. In a quick match the arena is a vote and one vote is drawn.
+- **Profile (D-061):** the player's name, avatar (any owned fighter), border and title, separate from the fighter they play. Locked ones are shown with how to get them. The account is opened from here or from Settings. Everyone else sees them in the online lobby and on the results: podium, scoreboard and MVP line (D-062).
   1. **MODE (D-033):** two glowing mode buttons on the left (Elimination red, Capture green), each with its WIN line; on the right a 16:9 window plays a live bot match of that mode on its own arena (Lava Forge, Stone Ruins) with a LIVE tag and, for Capture, the clock. Tapping the other mode shrinks the window back into its button and bursts the new one out of the tapped button. OPPONENTS (1 to 7) and AI SKILL under the buttons.
   2. **FIGHTER:** the roster (6 columns, 4 rows visible) with a chunky scroll bar on the right; swiping works from anywhere, tiles included. Locked fighters are greyed out with a badge saying how to get them (level, Coins or FREE THIS WEEK). Stat card on the right: token, name, tagline, rarity, stat bars, ability, mastery and your record. NEXT (or UNLOCK) below.
   3. **ARENA:** a card per arena with its art, name and twist (Classic bounce, Slippery floor, Grippy floor, Extra bouncy walls), plus RANDOM; a summary line and FIGHT!.
-- **Results:** headline (light rays on a win), podium for the top three, standings with numbers that count up (damage, hits, KOs, biggest hit, floor %), awards (heaviest hit, most damage, most KOs, floor boss) and REMATCH / CHARACTERS / MENU.
+- **Rewards (D-056):** a new fighter, rank, title or border gets a full page with USE FIGHTER or EQUIP; everything else is shown as tiles. Coins and Gems fly to the balance at the top, which counts up.
+- **Results:** headline (light rays on a win), podium for the top three, standings with numbers that count up (damage, hits, KOs, biggest hit, floor %), awards (heaviest hit, most damage, most KOs, floor boss) an ALL REWARDS list, and REMATCH / CHARACTERS / MENU.
 - Lifetime stats are stored on the device (`user://stats.cfg`), per character.
 - **Tutorial (D-038):** the first launch opens a guided match against a practice dummy instead of the menu: aim and launch, bounce off a wall, smash the dummy, use your ability, knock it out. The robot coach explains each step. Skippable; replay from Settings → HOW TO PLAY.
 

@@ -502,6 +502,7 @@ func _resolve_eliminations() -> void:
 		var by: SimBody = get_body(_last_hitter.get(body.id, -1))
 		if by != null and by != body:
 			by.eliminations += 1
+			abilities.on_knockout(by)
 			by.flight_kos += 1
 			by.best_flight_kos = maxi(by.best_flight_kos, by.flight_kos)
 			if _last_hit_bank.get(body.id, false):

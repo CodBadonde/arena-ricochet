@@ -19,6 +19,155 @@ Template:
 
 ---
 
+## 2026-12-22: Other players see your avatar, border and title
+**By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** #94, its own PR (contains #93)
+
+**Done**
+- Online lobby: every seat shows the player's avatar in its border, name and title, under the fighter they brought.
+- Results: the same on the podium, the scoreboard and the MVP line. The scoreboard also shows which fighter each person played. Bots look as before.
+- Changing your profile while still connected now reaches the server before your next match.
+- Results fit a 16:9 screen again: long names shrink instead of pushing the page off the edge.
+- Checked: unit checks, a two-player online match with a lost connection, and pictures at two screen sizes. Not on a phone yet.
+
+**Decisions** (also add to DECISIONS.md)
+- D-062. Network protocol version 11: everyone needs this build to play together.
+
+**Next up**
+- Google sign-in, once the app's name and ID are final.
+
+**Blockers / questions for Conor**
+- None.
+
+## 2026-12-22: Choose your match, your own profile, centred headings
+**By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** its own PR (contains #92, and so #72, #74, #88 and #90)
+
+**Done**
+- BATTLE! opens one screen with mode, arena and hero side by side, for SOLO, ONLINE and PRIVATE MATCH. Your last choices are remembered, so a returning player taps once more to start.
+- The paint mode is now called PAINT CAPTURE. The title screen shows the mode and arena you have picked, and tapping that opens the same screen.
+- Quick matches can be PAINT CAPTURE and use your arena. With several players, each votes and one vote is drawn.
+- Top left of the title screen is the player, not the fighter: tap it for PROFILE, to change name, avatar (any fighter you own), border and title. The account button is there too.
+- Headings are in the middle of the screen everywhere.
+- Fixed: on HEROES, long ability texts pushed the hero's role under the tabs.
+- Checked: 964 unit checks, online and account tests, and a script that taps every button. Not on a phone yet.
+
+**Decisions** (also add to DECISIONS.md)
+- D-061. Network protocol version 10: everyone needs this build to play together.
+
+**Next up**
+- Show avatars, borders and titles to other players in lobbies and results.
+
+**Blockers / questions for Conor**
+- None.
+
+---
+
+## 2026-12-22: Six more fighters balanced
+**By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** #91, its own PR (contains #90)
+
+**Done**
+- Rammer, Boom, Steam, Shogun and Dash are stronger in 4-player matches: 19 to 24% wins, up from 12 to 14% (fair is 25%).
+- Toxic is weaker there: 29%, down from 43%.
+- All 36 fighters now win between 15% and 36% of 4-player bot matches.
+- Checked: 960 unit checks and 2,400 4-player bot matches. Bots only; not played by people yet.
+
+**Decisions** (also add to DECISIONS.md)
+- D-060.
+
+**Next up**
+- No more tuning from bots alone. Wait for Conor's play notes.
+
+**Blockers / questions for Conor**
+- Does anyone feel unfair to play against?
+
+---
+
+## 2026-12-22: Biker, Saw and 3-player starts balanced
+**By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** #89, its own PR (contains #72, #74 and #88)
+
+**Done**
+- Biker: a knockout heals 25 and readies Swerve again. Wins about 26% of 4-player matches, up from 12% (fair is 25%).
+- Saw: sturdier, a little slower, and takes 30% less damage while Buzzsaw runs. About 24%, up from 15%.
+- 3-player matches: the top start won about half in four arenas (Desert Temple, Ice Temple, Sunken Ruins, Twin Shrines). Now 31 to 37% in each.
+- Checked: 956 unit checks and several thousand bot matches (docs/BALANCE.md). Bots only; not played by people yet.
+
+**Decisions** (also add to DECISIONS.md)
+- D-059.
+
+**Next up**
+- Same treatment for the others that stand out in 4-player matches: Rammer, Boom, Steam, Shogun and Dash are weak, Toxic is strong.
+
+**Blockers / questions for Conor**
+- Play Biker and Saw: do they feel fair, to use and to face?
+
+---
+
+## 2026-12-22: Full plan to release
+**By:** Claude (Conor's main account) · **Milestone:** R1 to R6 (new) · **PRs/Issues:** #75 to #87, its own PR (contains #74)
+
+**Done**
+- Wrote [RELEASE_PLAN.md](RELEASE_PLAN.md): six stages from today to worldwide release, the test for each, marketing, and the store rules to respect.
+- Made GitHub milestones R1 to R6 and issues for everything known in R1, R2 and the start of R3.
+- No game code changed.
+
+**Decisions** (also add to DECISIONS.md)
+- D-058 (Proposed).
+
+**Next up**
+- R1: live server (#75), then real-network tests (#76). Work that needs no server: rewards on the server (#77).
+
+**Blockers / questions for Conor**
+- Buy the server; open a personal Google Play account (Conor chose personal); list 15 to 20 testers; say which tools made the art (#85).
+- This repo is public. Decide whether to make it private before marketing starts.
+
+---
+
+## 2026-12-22: Player accounts, ready for the server
+**By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** #73, its own PR (contains #72)
+
+**Done**
+- Progress can be saved online: the app makes an account by itself, with nothing to sign up for.
+- Settings, ACCOUNT shows where progress is saved and the recovery code, moves an account to a new phone, makes a new code and deletes the account.
+- If two phones were played apart, the player sees both and picks one.
+- The game server now keeps accounts too, on UDP port 7778.
+- Checked: 953 unit checks, the online match test, and a new test with a real server and two phones (saving, moving, no connection, choosing, new code, deleting). It runs on every PR. Not tried on a phone.
+- **Not live yet:** there is no server, so the ACCOUNT screen says online saving isn't switched on.
+
+**Decisions** (also add to DECISIONS.md)
+- D-057.
+
+**Next up**
+- When the server exists: set `AccountProtocol.SERVER`, add `server.crt`, open port 7778, set up daily backups (docs/ONLINE.md).
+- Then rewards worked out on the server, which a real leaderboard needs.
+- Google sign-in as a second way into the same account, and a web page for deletion requests, before Google Play.
+
+**Blockers / questions for Conor**
+- Buy the server.
+
+---
+
+## 2026-12-22: Rewards you can see, and a save that can't be lost
+**By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** its own PR
+
+**Done**
+- New fighters, ranks, titles and borders get their own reveal, with USE FIGHTER or EQUIP. This covers match rewards, the level road, the season pass, the free pick and the shop.
+- The results screen has an ALL REWARDS list with everything the match paid. CLAIM ALL shows what arrived.
+- Coins and Gems fly to your balance and count up.
+- Four new sounds: small reward, big reward, Coins, challenge done. Each is its own file, so Conor can swap in recordings.
+- Progress is saved with a backup. Before, a save cut short by a crash or flat battery wiped everything.
+- Android's back button no longer closes the game while a crate is open.
+- Checked: 908 unit checks, and a scripted walk through every reward screen (`--ui-tour --screens=rewards`). Not tried on a phone yet.
+
+**Decisions** (also add to DECISIONS.md)
+- D-056.
+
+**Next up**
+- Second part of the reward review: tap to skip in the crate, softer flash, a reduced motion switch, a bigger weekly bonus moment, a dot on PROGRESS when season rewards wait.
+
+**Blockers / questions for Conor**
+- None.
+
+---
+
 ## 2026-12-22: Title screen round two, and tabs on every main screen
 **By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** #71
 

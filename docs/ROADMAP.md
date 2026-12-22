@@ -2,6 +2,8 @@
 
 Each milestone below matches a GitHub milestone. Issues are the unit of work. A milestone is done when its **exit criteria** are met, not just when its issues are closed.
 
+**Getting to release:** M0 to M5 below are the building blocks. The path from here to the stores, with dates, tests and marketing, is stages R1 to R6 in [RELEASE_PLAN.md](RELEASE_PLAN.md) (D-058, Proposed). **Next stage: R1, Switch it on.**
+
 Status key: ✅ done · 🔄 in progress · ⏳ not started
 
 ## M0: Project setup ✅
@@ -74,7 +76,8 @@ Started early at Conor's request (premium feel): SFX, music, haptics, screen tra
 
 ## M5: Competitive features ⏳
 
-- Player accounts and statistics
+- Player accounts: built and tested (D-057), switched on when the server exists. Then rewards worked out on the server; Google sign-in
+- Player statistics online
 - Ranks (Trophies) and a free season pass: first version done on the device (D-042). Needs accounts: rank matchmaking, worldwide leaderboard. Needs Play billing: the paid track
 - Further candidates from the long-term vision (characters, cosmetics, hazards, power-ups, teams, seasons), prioritised later
 - Economy and progression (draft plan in `docs/ECONOMY.md`, D-020 Proposed): server wallet with M2, Play billing with M3, seasons and Pass here

@@ -400,3 +400,79 @@ The Android export loaded `default_tuning.tres` with `abilities = null` (the edi
 **Decision:** Replaces the bending in D-054, which looked wrong on a phone. The whole picture grows and shrinks by about 1% from the soles, so the feet stay locked and the head rises and falls slightly. No sway, weight shift or flex.
 **Alternatives considered:** Smaller bends (still bends armour and weapons).
 **Consequences:** The size, lower position and broader chest from D-054 stay.
+
+## D-056: One reward reveal, and progress saved with a backup
+**Date:** 2026-12-22 · **Status:** Proposed (Conor approves with the PR) · **Decided by:** Claude, after a reviewer's reward brief that Conor asked to compare with the game
+**Decision:**
+- `RewardReveal` shows every new fighter, rank, title and border on a page of its own, then the rest as tiles. SKIP goes to the tiles, so nothing is missed.
+- A reward is always paid and saved before it is shown. Big ones wait in `PlayerProgress.unseen` until shown, so leaving early or closing the app can't hide them.
+- One season tier that pays only Coins or Gems skips the reveal: they fly straight to the balance (`Purse`).
+- The crate plays the big sound only for prizes with odds under 15%, matching the odds on screen.
+- `SafeFile` writes a new save beside the old one, reads it back, swaps it in and keeps the previous one as a backup.
+- No reward amounts or odds changed.
+**Alternatives considered:** A CLAIM button on daily challenges (they pay by themselves, a button only adds a chore); rarity labels on crate prizes (they have no rarity); a full-screen moment for every season tier (there are 50).
+**Consequences:** Rewards that need a page are listed in `PlayerProgress.BIG_REWARDS`. Every popup joins the "popup" group and has `handle_back()` for Android's back button. Server-checked rewards still wait for accounts.
+
+## D-057: Accounts made by themselves, moved with a code
+**Date:** 2026-12-22 · **Status:** Proposed (Conor approves with the PR) · **Decided by:** Conor (build accounts so progress is saved online), Claude (how)
+**Decision:**
+- The app makes an account by itself: a random id and a secret key kept on the phone. A 16-character recovery code brings it to a new phone. No name, email or password is asked for or stored.
+- Our own server keeps the accounts, one file each, in the same program as the matches but on its own port (7778). It stores keys and codes only as hashes.
+- The phone's save stays the working copy, so playing never waits for the server. A save is only taken from a phone that has seen the latest one; otherwise the player picks between the two.
+- DELETE ACCOUNT is in the game, as Google Play requires.
+- Accounts are off until `AccountProtocol.SERVER` is set. Until then nothing is created or sent.
+**Alternatives considered:** Google sign-in now (needs Conor's Google Play or Cloud account; can be added as a second way into the same account); email and password (more personal data, resets to run); Firebase or similar (a second service and bill); merging two saves (can duplicate spent Coins).
+**Consequences:** A player who loses both the phone and the code loses the account until Google sign-in exists. The server's accounts folder needs daily backups. Rewards are still worked out on the phone, so a leaderboard and purchases need server-side rewards first (D-020).
+
+## D-058: Release in six stages, each with a test
+**Date:** 2026-12-22 · **Status:** Proposed (awaiting Conor) · **Decided by:** Claude, after Conor asked for a full roadmap to release that makes money
+**Decision:**
+- Stages R1 to R6 in [RELEASE_PLAN.md](RELEASE_PLAN.md), each with its own GitHub milestone. A stage opens when the test before it is passed.
+- A small release in two or three countries, for at least two monthly seasons, before Android worldwide. Android first, iPhone after.
+- No paid adverts at scale until a new player earns back more than they cost.
+**Alternatives considered:** Launching worldwide as soon as the shop works (quicker, but a first impression can't be repeated); both stores at once (twice the store work before we know if players stay).
+**Consequences:** Server-side rewards, safety tools and store requirements now come before new content. The dates assume no fixed launch date or budget, because none has been set.
+
+## D-059: Biker, Saw and the 3-player starts evened out
+**Date:** 2026-12-22 · **Status:** Accepted · **Decided by:** Conor (fix these), Claude (how and numbers)
+**Context:** Biker and Saw won 12 to 15% of 4-player matches (fair is 25%). With 3 players the north start won about half in Desert Temple, and also in Ice Temple, Sunken Ruins and Twin Shrines.
+**Decision:**
+- **Biker:** each knockout heals 25 and readies Swerve again. A duel ends with the knockout, so duels stay as they were.
+- **Saw:** one point moves from Speed to Toughness (4/2/3/3), and Buzzsaw also means 30% less damage taken.
+- **3-player starts:** in those four arenas the two southern starts move up, so all three rivals find each other equally soon. Still mirrored. Brassworks moved a little too, with no clear change.
+**Alternatives considered:** Shorter cooldowns and stronger abilities (no effect in tests); more Toughness for Biker (would have cost its speed).
+**Consequences:** Network protocol version 8. Saw now wins 61% of duels, on the high side. Rammer, Boom, Steam, Shogun and Dash are still weak in 4-player matches and Toxic is strong (about 43%); not touched here. Results in [BALANCE.md](BALANCE.md).
+
+## D-060: Balance, round two
+**Date:** 2026-12-22 · **Status:** Accepted · **Decided by:** Claude (easy to undo; follows Conor's yes to D-059)
+**Context:** Rammer, Boom, Steam, Shogun and Dash won 12 to 14% of 4-player matches, Toxic 43% (fair is 25%). Tests showed that weak fighters were knocked out early, not hitting too softly.
+**Decision:** (stats are Power/Speed/Weight/Toughness, still 12 points)
+- **Rammer:** a knockout heals 15 and readies Stampede again, like Biker.
+- **Boom:** 4/3/2/3. Detonate reaches wider (280, was 210) for less damage (8, was 11), and every rival caught after the first gives 10 health back.
+- **Steam:** 3/4/2/3, and 15% less damage taken during an Overpressure flight.
+- **Shogun:** 4/3/2/3.
+- **Dash:** 2/4/2/4, and a Nitro flight hits 40% harder.
+- **Toxic:** 2/3/3/4.
+**Alternatives considered:** Weaker acid for Toxic (hardly changed 4-player wins, lost duels); Stampede through every rival and less damage taken (too strong in duels).
+**Consequences:** Network protocol version 9. Dash still loses most duels. Frost and Shadow are now the weakest in 4-player matches, Target and Gravity the strongest; differences that small should be judged by people playing. Results in [BALANCE.md](BALANCE.md).
+
+## D-061: Choose the match before every battle, and a player profile
+**Date:** 2026-12-22 · **Status:** Accepted · **Decided by:** Conor (what), Claude (how)
+**Context:** BATTLE! started at once with the last settings (D-052), so Conor couldn't see how to pick a hero, arena or mode, or find paint. The top left showed the selected fighter as if it were the player.
+**Decision:**
+- BATTLE! opens `MatchSetup`, now one page instead of three steps (replaces D-029's steps): mode with its live window, arena, hero, and one start button. It serves solo, quick match and private room. REMATCH still starts straight away.
+- Capture is shown as PAINT CAPTURE.
+- A quick match takes an arena vote from each player and draws one. Players are only split by mode, so queues stay full.
+- The player has a name, avatar, border and title of their own, on a PROFILE screen. Any owned fighter's portrait can be the avatar; free-week fighters can't. Name and avatar are in `PlayerProgress`, so they move with the account. Existing players keep their name and start with their current fighter as avatar; new players are named PLAYER and four digits.
+**Alternatives considered:** Starting at once with a mode button beside BATTLE! (one tap fewer, but it is what Conor missed); one queue per arena (would spread few players too thin).
+**Consequences:** Network protocol version 10. Other players don't see avatars, borders or titles yet.
+
+## D-062: Other players see your avatar, border and title
+**Date:** 2026-12-22 · **Status:** Accepted · **Decided by:** Conor (what), Claude (how)
+**Context:** D-061 gave each player an avatar, border and title, but only they could see them. Conor asked for them in the lobbies and on the results.
+**Decision:**
+- Phones send ids (`PlayerLook`: avatar, border, title) with the hello, and again (`C_PROFILE`) if the profile changes while connected. The server passes them on in the lobby and in the match start message, so a phone that reconnects has them too.
+- The server only passes on ids the game knows; anything else becomes the plain look. Nobody can put their own text or pictures on other screens this way.
+- Lobby seats and the podium show avatar, border, name and title on one plate (`NamePlate`), with the fighter above. The scoreboard shows them too, plus the fighter played. Bots have no plate, so people and bots are easy to tell apart.
+**Alternatives considered:** Showing them during the match (the arena is busy enough); a server check that the player owns each item (needs rewards worked out on the server, which is planned).
+**Consequences:** Network protocol version 11. Until rewards are worked out on the server, a changed app could show an item its player hasn't earned. That gives no advantage in a match.

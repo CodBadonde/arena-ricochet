@@ -22,10 +22,14 @@ extends Resource
 @export var stampede_keep: float = 0.9
 ## Extra damage on that hit.
 @export var stampede_bonus: float = 0.3
+## Health for each knockout, which also readies Stampede again.
+@export var stampede_ko_heal: float = 15.0
 
 @export_group("Dash: Nitro")
 ## Speed after Nitro, as a share of Dash's full-power launch speed.
 @export var nitro_speed: float = 0.7
+## Damage multiplier for the rest of that flight.
+@export var nitro_power: float = 1.4
 
 @export_group("Spike: Spike Shell")
 @export var spike_time: float = 3.0
@@ -80,10 +84,12 @@ extends Resource
 @export var well_dps: float = 5.0
 
 @export_group("Boom: Detonate")
-@export var boom_radius: float = 210.0
-@export var boom_damage: float = 11.0
+@export var boom_radius: float = 280.0
+@export var boom_damage: float = 8.0
 @export var boom_push: float = 1100.0
 @export var boom_self_damage: float = 6.0
+## Health back for each rival caught after the first.
+@export var boom_crowd_heal: float = 10.0
 
 @export_group("Shadow: Vanish")
 @export var vanish_time: float = 3.0
@@ -107,6 +113,8 @@ extends Resource
 @export_group("Saw: Buzzsaw")
 @export var buzz_time: float = 3.0
 @export var grind_dps: float = 18.0
+## Share of damage taken while the saw spins.
+@export var buzz_mult: float = 0.7
 
 @export_group("Quake: Shockwave")
 @export var quake_radius: float = 260.0
@@ -141,6 +149,8 @@ extends Resource
 @export_group("Steam: Overpressure")
 ## Launch speed multiplier for the armed launch.
 @export var overpressure_boost: float = 1.3
+## Share of damage taken during that flight.
+@export var overpressure_mult: float = 0.85
 
 @export_group("Pharaoh: Curse")
 @export var curse_time: float = 5.0
@@ -216,6 +226,8 @@ extends Resource
 @export var swerve_range: float = 900.0
 ## Damage multiplier for the rest of that flight.
 @export var swerve_power: float = 1.4
+## Health for each knockout, which also readies Swerve again.
+@export var swerve_ko_heal: float = 25.0
 
 @export_group("Target: Airstrike")
 @export var strike_range: float = 1000.0

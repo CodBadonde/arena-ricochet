@@ -1,8 +1,9 @@
 class_name WalletBar
 extends HBoxContainer
-## Level badge with XP bar, Coins and Gems. Updates itself when progress changes.
+## Level badge with XP bar, and the Purse. Updates itself when progress changes.
 
 var _compact: bool = false
+var _level: HBoxContainer
 
 
 func _init(compact: bool = false) -> void:
@@ -14,11 +15,16 @@ func _ready() -> void:
 	alignment = BoxContainer.ALIGNMENT_END
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	PlayerProfile.changed.connect(_rebuild)
+	_level = HBoxContainer.new()
+	_level.add_theme_constant_override("separation", 18)
+	_level.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_level)
+	add_child(Purse.new(34, not _compact))
 	_rebuild()
 
 
 func _rebuild() -> void:
-	for c: Node in get_children():
+	for c: Node in _level.get_children():
 		c.queue_free()
 	var p: PlayerProgress = PlayerProfile.data
 	var level_box := VBoxContainer.new()
@@ -30,8 +36,5 @@ func _rebuild() -> void:
 	level_box.add_child(lv)
 	level_box.add_child(UiKit.progress_bar(float(p.xp) / float(p.xp_needed()), UiKit.ACCENT_2, 12))
 	var star: TextureRect = GameArt.rect(GameArt.ui("star"), Vector2(52, 52))
-	add_child(star)
-	add_child(level_box)
-	add_child(UiKit.currency(p.coins, false, 34))
-	if not _compact:
-		add_child(UiKit.currency(p.gems, true, 30))
+	_level.add_child(star)
+	_level.add_child(level_box)

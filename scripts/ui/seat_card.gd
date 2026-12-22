@@ -1,9 +1,10 @@
 class_name SeatCard
 extends Control
 ## One seat in the online lobby (D-040): empty seats pulse while the game looks
-## for someone, and a player pops in with their portrait, name and tags.
+## for someone, and a player pops in with their fighter, and under it their own
+## avatar, border, name and title (D-062).
 
-var who: Dictionary = {}  # {"name", "character", "you", "host", "bot"}; empty = free seat
+var who: Dictionary = {}  # {"name", "character", "look", "you", "host", "bot"}; empty = free seat
 var empty_text: String = "SEARCHING"
 
 var _t: float = 0.0
@@ -50,21 +51,28 @@ func _draw() -> void:
 	var accent: Color = UiKit.TEXT_DIM if bot else CharacterRoster.accent(id)
 	draw_style_box(UiKit.framed_box(accent, 0.55, 0.5), r)
 	var art: Texture2D = GameArt.ui("coach") if bot else GameArt.portrait(id)
-	var side: float = minf(size.x - 40.0, size.y - 78.0)
+	var look: Dictionary = who.get("look", {})
+	var foot: float = 78.0 if look.is_empty() else clampf(size.y * 0.24, 84.0, 124.0) + 14.0
+	var side: float = minf(size.x - 40.0, size.y - foot)
 	var scale_f: float = side / maxf(art.get_width(), art.get_height())
 	var s: Vector2 = art.get_size() * scale_f
 	draw_circle(Vector2(size.x / 2.0, 16.0 + side / 2.0), side * 0.48, Color(accent, 0.22))
 	draw_texture_rect(art, Rect2(Vector2((size.x - s.x) / 2.0, 16.0 + side - s.y), s), false)
 	var title: String = str(who.get("name", ""))
 	var you: bool = who.get("you", false)
-	var fs: int = 30
-	while fs > 16 and font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > size.x - 30.0:
-		fs -= 1
-	var y: float = size.y - 36.0
-	draw_string_outline(font, Vector2(0, y), title, HORIZONTAL_ALIGNMENT_CENTER, size.x, fs, 8, Color(0, 0, 0, 0.85))
-	draw_string(font, Vector2(0, y), title, HORIZONTAL_ALIGNMENT_CENTER, size.x, fs, UiKit.ACCENT if you else UiKit.TEXT)
-	var sub: String = "FILLS THE SEAT" if bot else CharacterRoster.display_name(id)
-	draw_string(font, Vector2(0, size.y - 14.0), sub, HORIZONTAL_ALIGNMENT_CENTER, size.x, 18, accent.lightened(0.4))
+	if look.is_empty():
+		var fs: int = UiKit.fit_size(title, 30, size.x - 30.0)
+		var y: float = size.y - 36.0
+		draw_string_outline(font, Vector2(0, y), title, HORIZONTAL_ALIGNMENT_CENTER, size.x, fs, 8, Color(0, 0, 0, 0.85))
+		draw_string(font, Vector2(0, y), title, HORIZONTAL_ALIGNMENT_CENTER, size.x, fs, UiKit.ACCENT if you else UiKit.TEXT)
+		var sub: String = "FILLS THE SEAT" if bot else CharacterRoster.display_name(id)
+		draw_string(font, Vector2(0, size.y - 14.0), sub, HORIZONTAL_ALIGNMENT_CENTER, size.x, 18, accent.lightened(0.4))
+	else:
+		# Which fighter they brought, in the corner away from the HOST and YOU tags
+		var fighter: String = CharacterRoster.display_name(id)
+		draw_string_outline(font, Vector2(100, 34), fighter, HORIZONTAL_ALIGNMENT_RIGHT, size.x - 116.0, 20, 6, Color(0, 0, 0, 0.8))
+		draw_string(font, Vector2(100, 34), fighter, HORIZONTAL_ALIGNMENT_RIGHT, size.x - 116.0, 20, accent.lightened(0.4))
+		NamePlate.paint(self, Rect2(8, size.y - foot + 2.0, size.x - 16.0, foot - 10.0), look, title, UiKit.ACCENT if you else UiKit.TEXT)
 	var tag: String = "HOST" if who.get("host", false) else ("YOU" if you else "")
 	if tag != "":
 		var tr := Rect2(12, 12, 82, 32)

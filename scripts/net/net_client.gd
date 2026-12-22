@@ -24,6 +24,8 @@ var peer_id: int = 0
 var is_welcomed: bool = false
 var player_name: String = "PLAYER"
 var character: String = "rammer"
+## Avatar, border and title for other players to see (PlayerLook).
+var look: Dictionary = {}
 ## Ticket from the server: shows it who we are after a lost connection (D-043).
 var session_token: String = ""
 ## The last welcome put us back into a match that is still running.
@@ -85,7 +87,7 @@ func _physics_process(delta: float) -> void:
 		_was_connected = true
 		_enet.get_peer(MultiplayerPeer.TARGET_PEER_SERVER).set_timeout(32, NetProtocol.DROP_MIN_MS, NetProtocol.DROP_MAX_MS)
 		connected.emit()
-		_put([NetProtocol.C_HELLO, NetProtocol.VERSION, player_name, character, session_token])
+		_put([NetProtocol.C_HELLO, NetProtocol.VERSION, player_name, character, session_token, look])
 	elif status == MultiplayerPeer.CONNECTION_DISCONNECTED:
 		var was: bool = _was_connected
 		close()
@@ -185,6 +187,16 @@ func set_character(cid: String) -> void:
 	character = cid
 	if is_welcomed:
 		_put([NetProtocol.C_CHARACTER, cid])
+
+
+## Tells a server we are already on about a new name or look.
+func set_profile(p_name: String, p_look: Dictionary) -> void:
+	if p_name == player_name and p_look == look:
+		return
+	player_name = p_name
+	look = p_look
+	if is_welcomed:
+		_put([NetProtocol.C_PROFILE, player_name, look])
 
 
 func send_launch(dir: Vector2, power: float, seq: int = 0) -> void:

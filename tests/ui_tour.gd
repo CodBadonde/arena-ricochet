@@ -7,8 +7,12 @@ extends Node
 ##   rules (countdown beacon, steady ring, idle warning; D-046, D-047),
 ##   arenas (every arena right after GO with 8 fighters), starts (one arena with 2 to 8 fighters),
 ##   home (title screen with wide and thin fighters, and rewards waiting), taps (every title screen button),
+##   setup (BATTLE! for solo, private and online), profile (avatar, border and title),
+##   heroes (the roster, and that every card fits above the tabs),
 ##   tabs (walks the bottom tab bar and shoots each screen), fighters (all 36 on the title screen),
 ##   idle (the title screen's movement, then a tap on the crate),
+##   rewards (every reward screen: after a match, on the title screen, season, shop, crate, back button),
+##   account (the account screen; needs `--account --account-server=127.0.0.1:7778` and a server running),
 ##   faces (token expressions, once there is art for them)
 
 var _dir: String = "user://shots"
@@ -102,7 +106,7 @@ func _do_taps() -> void:
 	PlayerProfile.data.drops_pending = 1
 	PlayerProfile.data.pass_claimed = {}
 	PlayerProfile.data.pass_xp = 0
-	for steps: String in ["Count", "Home", "Drop", "Fighter", "Heroes", "Missions", "ViewAll", "Shop", "Progress", "Rank", "Season", "ModeNote", "Gear",
+	for steps: String in ["Count", "Home", "Drop", "Fighter", "Heroes", "Missions", "ViewAll", "Shop", "Progress", "Rank", "Season", "Profile", "ModeNote", "Gear",
 			"Solo>Battle", "Private>Battle", "Online>Battle"]:
 		_main.show_menu()
 		await _wait(1.8)
@@ -118,10 +122,88 @@ func _do_taps() -> void:
 			text += " settings %s, popup %s, list open %s" % [_main._settings_layer != null,
 				not menu._root.find_children("*", "DropPopup", false, false).is_empty(), menu._show_missions]
 		print("tap ", steps, " -> ", text)
-		if steps == "Online>Battle":
-			await _shot("taps_online")
+		if now is MatchSetup:
+			text = ((now as MatchSetup)._title as Label).text
+			print("    ", text)
+
+
+## The match setup for each kind of battle: real taps on the mode, an arena and
+## the hero, then the start button, and what match that gives.
+func _do_setup() -> void:
+	for kind: String in ["solo", "private", "online"]:
+		GameSettings.play_mode = kind
+		GameSettings.paint_mode = GameSettings.PAINT_OFF
+		GameSettings.arena_id = "random"
+		GameSettings.player_character = "rammer"
+		_main.show_setup()
+		await _wait(2.0)
+		var setup: MatchSetup = _main.current_screen()
+		await _tap(setup, "Mode1")
+		await _tap(setup, "Arena_ice_temple")
+		await _wait(1.0)
+		await _shot("setup_" + kind)
+		await _tap(setup, "ChangeHero")
+		await _wait(1.0)
+		setup.fighter._select("dash", false)
+		if kind == "solo":
+			await _shot("setup_hero")
+		setup.fighter._on_start()
+		await _wait(1.0)
+		await _tap(setup, "Start")
+		await _wait(2.5)
+		var now: Node = _main.current_screen()
+		if now is OnlineScreen:
+			await _shot("setup_%s_lobby" % kind)
+			print("setup ", kind, " -> ", Online.lobby)
+			if kind == "private":
+				Online.leave()
+				continue
 			await _wait(NetProtocol.QUICK_WAIT + 3.0)
-			print("then -> ", (_main.current_screen().get_script() as Script).get_global_name())
+			now = _main.current_screen()
+		if not now is Match:
+			print("setup ", kind, " STUCK on ", (now.get_script() as Script).get_global_name())
+			continue
+		var game: Match = now as Match
+		print("setup ", kind, " -> match in ", game.layout.id, ", paint ", game.world.paint != null, ", as ", game.player.character_id)
+	GameSettings.play_mode = ""
+	GameSettings.paint_mode = GameSettings.PAINT_OFF
+
+
+## The profile: real taps on an avatar, a border, a title and a locked one.
+func _do_profile() -> void:
+	var p: PlayerProgress = PlayerProfile.data
+	for id: String in ["border_gold", "border_lava", "title_unstoppable", "border_season_1"]:
+		p.items[id] = true
+	_main.show_menu()
+	await _wait(1.8)
+	await _tap(_main.current_screen(), "Profile")
+	await _wait(1.8)
+	var screen: ProfileScreen = _main.current_screen()
+	await _tap(screen, "Pick_robo")
+	await _wait(0.4)
+	await _shot("profile_avatar")
+	screen.show_tab(1)
+	await _wait(0.4)
+	await _tap(screen, "Pick_border_gold")
+	await _wait(0.4)
+	await _shot("profile_border")
+	screen.show_tab(2)
+	await _wait(0.4)
+	await _tap(screen, "Pick_title_unstoppable")
+	await _tap(screen, "Pick_title_bank_shot")
+	await _wait(0.4)
+	await _shot("profile_title")
+	PlayerProfile.rename("CONOR")
+	print("profile: ", [p.avatar, p.border, p.title, p.player_name], " while playing ", GameSettings.player_character)
+	await _tap(screen, "Account")
+	await _wait(0.6)
+	await _shot("profile_account")
+	_main._handle_back()
+	await _wait(0.2)
+	print("back -> ", (_main.current_screen().get_script() as Script).get_global_name(), ", popups ", get_tree().get_nodes_in_group("popup").size())
+	_main._handle_back()
+	await _wait(2.0)
+	await _shot("profile_home")
 
 
 ## Walks the bottom tabs from screen to screen and prints where each one leads.
@@ -141,6 +223,23 @@ func _do_tabs() -> void:
 	await _tap(_main.current_screen(), "Progress")
 	await _wait(1.6)
 	print("tab Progress from season -> ", (_main.current_screen().get_script() as Script).get_global_name())
+
+
+## HEROES has the least height: every fighter's card must end above the tabs.
+func _do_heroes() -> void:
+	_main.show_heroes()
+	await _wait(1.8)
+	var screen: OnlineFighterScreen = _main.current_screen()
+	var bar: float = (screen.find_child("Home", true, false) as Control).get_global_rect().position.y
+	for id: String in CharacterRoster.ids():
+		screen.fighter._select(id, false)
+		await _wait(0.1)
+		var low: float = screen.fighter._start.get_global_rect().end.y
+		if low > bar:
+			print("tab bar covers the button for ", id, " by ", low - bar)
+	screen.fighter._select("rammer", false)
+	await _wait(0.5)
+	await _shot("heroes")
 
 
 func _do_idle() -> void:
@@ -199,6 +298,115 @@ func _do_drop() -> void:
 	await _wait(1.6)
 	await _shot("drop_4_prize")
 	popup._close()
+
+
+func _reveal() -> RewardReveal:
+	for n: Node in get_tree().get_nodes_in_group("popup"):
+		if n is RewardReveal and not n.is_queued_for_deletion():
+			return n
+	return null
+
+
+## A packed match, then every place that hands out rewards.
+func _do_rewards() -> void:
+	var p: PlayerProgress = PlayerProfile.data
+	p.level = 2
+	p.xp = 300
+	p.trophies = 115
+	p.best_trophies = 115
+	p.pass_xp = SeasonCatalog.total_xp(4) + 340
+	p.counters = {"kos": 48, "wins": 9, "damage": 9900, "bank_kos": 999}
+	for i: int in p.weekly.size():
+		p.weekly[i]["done"] = i != 0
+	p.weekly[0]["progress"] = 4
+	_main.show_menu()
+	await _wait(1.5)
+	var game: Match = await _start(7, "dash")
+	game.player.damage_dealt = 320
+	game.player.eliminations = 4
+	game.player.bank_kos = 1
+	for b: SimBody in game.world.bodies:
+		if b != game.player:
+			b.health = 0.0
+	while _reveal() == null:
+		await get_tree().process_frame
+	await _wait(1.0)
+	print("rewards: waiting pages ", _reveal()._pages.size(), ", saved as unseen ", p.unseen.size())
+	for i: int in _reveal()._pages.size():
+		await _shot("rewards_page_%d" % i)
+		if i < _reveal()._pages.size() - 1:
+			_reveal()._next()
+			await _wait(1.0)
+	_reveal()._skip()
+	await _wait(0.6)
+	await _shot("rewards_skipped")
+	_reveal()._next()
+	await _wait(0.5)
+	await _shot("rewards_results")
+	for b: Node in _main.current_screen().find_children("*", "Button", true, false):
+		if (b as Button).text.begins_with("ALL "):
+			(b as Button).pressed.emit()
+	await _wait(0.6)
+	await _shot("rewards_list")
+	_main.notification(NOTIFICATION_WM_GO_BACK_REQUEST)
+	await _wait(0.4)
+	print("rewards: list closed by back ", _reveal() == null, ", still in the match screen ", _main.current_screen() is Match)
+	_main.show_menu()
+	await _wait(1.5)
+	await _shot("rewards_home_counting")
+	# The crate: back button before and after it opens
+	p.drops_pending = 2
+	for opened: bool in [false, true]:
+		_main.current_screen()._open_drops()
+		await _wait(0.8)
+		var drop: DropPopup = get_tree().get_nodes_in_group("popup")[0]
+		if opened:
+			drop._open()
+			await _wait(1.0)
+		_main.notification(NOTIFICATION_WM_GO_BACK_REQUEST)
+		await _wait(0.45)
+		await _shot("rewards_crate_back_%s" % opened)
+		await _wait(1.0)
+		print("rewards: back on the crate, opened ", opened, " -> popups ", get_tree().get_nodes_in_group("popup").size(), ", Drops left ", p.drops_pending)
+		if _reveal() != null:
+			_reveal()._close("")
+			await _wait(0.3)
+	p.pass_xp = SeasonCatalog.total_xp(50)
+	_main.show_season()
+	await _wait(1.8)
+	(_main.current_screen() as SeasonScreen)._claim([1])
+	await _wait(0.5)
+	await _shot("rewards_one_tier")
+	await _wait(0.8)
+	(_main.current_screen() as SeasonScreen)._claim(p.unclaimed_tiers())
+	await _wait(1.0)
+	await _shot("rewards_season_title")
+	_reveal()._next()
+	await _wait(1.0)
+	await _shot("rewards_season_border")
+	_reveal()._next()
+	await _wait(1.0)
+	await _shot("rewards_season_tiles")
+	_reveal()._next()
+	await _wait(0.5)
+	var pick: FighterPickPopup = get_tree().get_nodes_in_group("popup")[0]
+	pick._pick("alien")
+	pick._confirm()
+	await _wait(1.0)
+	await _shot("rewards_picked")
+	print("rewards: picked fighter shown ", _reveal() != null and _reveal()._all[0]["id"] == "alien")
+	_reveal()._close("")
+	PlayerProfile.debug_add_coins(9000)
+	_main.show_shop()
+	await _wait(1.8)
+	PlayerProfile.unlock("volt")
+	(_main.current_screen() as ShopScreen)._bought({"kind": "fighter", "id": "volt"})
+	await _wait(1.0)
+	await _shot("rewards_shop")
+	_reveal()._close("")
+	await _wait(1.0)
+	await _shot("rewards_shop_after")
+	print("rewards: Coins shown ", Purse._shown["coins"], " of ", p.coins, ", covers ", Purse.covers)
 
 
 func _do_shop() -> void:
@@ -377,6 +585,61 @@ func _do_results() -> void:
 		await _wait(1.5)
 		await _shot("results_%s_board" % ("win" if won else "capture"))
 	GameSettings.paint_mode = GameSettings.PAINT_OFF
+
+
+## Other players' avatars, borders and titles in the lobby and on the results.
+func _do_looks() -> void:
+	var people: Array = [
+		["PLAYER8077", "rammer", {"avatar": "toxic", "border": "border_gold", "title": "m5_toxic"}],
+		["MIDNIGHT MOOSE", "volt", {"avatar": "dash", "border": "border_season_1", "title": "title_rank_1_champion"}],
+		["BEN", "boom", {"avatar": "boom", "border": "m8_boom", "title": "m10_boom"}],
+		["CAL", "tide", {"avatar": "frost", "border": "border_none", "title": ""}],
+	]
+	_main.show_online()
+	await _wait(1.5)
+	var screen: OnlineScreen = _main.current_screen()
+	var players: Array = []
+	for i: int in people.size():
+		players.append({"peer": i + 1, "name": people[i][0], "character": people[i][1], "look": people[i][2], "host": i == 0})
+	Online.client.peer_id = 1
+	screen._show_lobby({"code": "K4XZS", "mode": 0, "players": players, "you_host": true})
+	await _wait(1.0)
+	await _shot("looks_room")
+	screen._show_lobby({"queue": true, "mode": 0, "players": players.slice(0, 2), "wait": 5.0})
+	await _wait(1.0)
+	await _shot("looks_queue")
+	Online.client.peer_id = 0
+	var layer := CanvasLayer.new()
+	layer.layer = 50
+	add_child(layer)
+	for bots: int in [1, 4]:
+		var world := SimWorld.new(ArenaLayout.arena_03(), SimTuning.new())
+		var looks: Dictionary = {}
+		for i: int in people.size() + bots:
+			var bot: bool = i >= people.size()
+			var cid: String = CharacterRoster.ids()[20 + i] if bot else people[i][1]
+			var b: SimBody = world.add_body(cid, bot, CharacterRoster.display_name(cid) if bot else people[i][0], i)
+			b.placement = [2, 1, 3, 4, 5, 6, 7, 8][i]
+			b.damage_dealt = 300.0 - 30.0 * b.placement
+			if not bot:
+				looks[b.id] = people[i][2]
+		world.winner = world.bodies[1]
+		if bots == 4:
+			world.start_capture()  # one more column
+		PlayerProfile.last_report = {}
+		_main.show_menu()
+		var results := ResultsScreen.new(world, world.bodies[0], looks)
+		layer.add_child(results)
+		await _wait(2.6)
+		await _shot("looks_results_%d" % bots)
+		for t: Node in results.find_children("*", "Button", true, false):
+			if (t as Button).text == "SCOREBOARD":
+				(t as Button).button_pressed = true
+				(t as Button).pressed.emit()
+		await _wait(1.5)
+		await _shot("looks_board_%d" % bots)
+		results.queue_free()
+	layer.queue_free()
 
 
 ## Every fighter on the podium, three at a time (12 shots).
@@ -598,10 +861,70 @@ func _do_traps() -> void:
 		await _wait(0.16)
 		await _shot("trap_%s_go" % id)
 	await _do_breakables()
-	GameSettings.arena_id = "sunken_ruins"
-	for on: bool in [true, false]:
-		GameSettings.traps_on = on
-		_main.show_setup(MatchSetup.Step.ARENA)
-		await _wait(1.2)
-		await _shot("trap_picker_" + ("on" if on else "off"))
-	GameSettings.traps_on = true
+
+
+## Walks the account screen with real taps, against a real server.
+func _do_account() -> void:
+	_main.show_menu()
+	await _wait(3.0)
+	_main.open_settings()
+	await _wait(0.6)
+	var settings: Node = _main._settings_layer.get_child(0)
+	await _shot("account_0_settings")
+	await _tap(settings, "Account")
+	await _wait(1.0)
+	await _shot("account_1_main")
+	var popup: AccountPopup = settings.find_children("*", "AccountPopup", true, false)[0]
+	await _tap(popup, "Show")
+	await _wait(0.3)
+	await _shot("account_2_code")
+	var code: String = Account.code()
+	await _tap(popup, "NewCode")
+	await _wait(0.3)
+	await _shot("account_3_new_code")
+	await _tap(popup, "Confirm")
+	await _wait(2.0)
+	print("code changed ", Account.code() not in ["", code])
+	await _tap(popup, "Enter")
+	await _wait(0.3)
+	popup._typed = "AAAA-BBBB-CCCC-DDDD"
+	await _tap(popup, "Find")
+	await _wait(2.0)
+	await _shot("account_4_wrong_code")
+	popup._typed = AccountProtocol.pretty_code(Account.code()).to_lower()
+	await _tap(popup, "Find")
+	await _wait(2.0)
+	await _shot("account_5_found")
+	await _tap(popup, "UseAccount")
+	await _wait(2.5)
+	print("after using it -> settings open ", _main._settings_layer != null, ", ", (_main.current_screen().get_script() as Script).get_global_name())
+	_main.open_settings()
+	await _wait(0.6)
+	settings = _main._settings_layer.get_child(0)
+	await _tap(settings, "Account")
+	await _wait(0.5)
+	popup = settings.find_children("*", "AccountPopup", true, false)[0]
+	await _tap(popup, "Delete")
+	await _wait(0.3)
+	await _shot("account_6_delete")
+	_main._handle_back()
+	print("back from delete: page ", popup._page)
+	await _wait(0.2)
+	await _tap(popup, "Delete")
+	await _wait(0.3)
+	await _tap(popup, "Confirm")
+	await _wait(2.0)
+	await _shot("account_7_deleted")
+	_main._handle_back()
+	await _wait(0.2)
+	print("back: popup open ", is_instance_valid(popup), ", settings open ", _main._settings_layer != null)
+	_main.close_settings()
+	var other: Dictionary = Account.local_save()
+	other["progress"]["coins"] = 12400
+	other["progress"]["level"] = 14
+	Account.choice = {"rev": 2, "save": other, "saved_at": int(Time.get_unix_time_from_system()) - 9000}
+	Account._set_state(Account.State.CHOICE)
+	await _wait(0.5)
+	await _shot("account_8_choice")
+	Account.choice = {}
+	_main._handle_back()

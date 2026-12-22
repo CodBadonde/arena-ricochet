@@ -17,6 +17,9 @@ ffmpeg with libvorbis). Godot re-imports the .ogg files on the next editor open.
 | wall, bumper | Wall and obstacle hits; the bouncy centre bumper |
 | ko | Knockout |
 | count, go | Countdown beeps and GO |
+| reward, reward_big | A small prize; a new fighter, rank, title or border, and the rarer crate prizes |
+| coins | Coins landing in your balance |
+| challenge_done | A challenge finished in the last match |
 | victory, defeat | Results screen stings |
 | music_menu (100 bpm, 8 bars) | Menu, character select |
 | music_battle (128 bpm, 16 bars) | Matches |

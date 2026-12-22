@@ -242,6 +242,13 @@ func _setup_online_bodies() -> void:
 		_paint_view.setup(world.paint, paint_colors)
 
 
+## Body id -> avatar, border and title of the people playing (PlayerLook).
+func looks() -> Dictionary:
+	if net != null:
+		return net.looks
+	return {player.id: PlayerLook.of(PlayerProfile.data)} if player != null else {}
+
+
 func _setup_local_bodies() -> void:
 	# Spawn order is shuffled so positions vary between matches
 	if not tutorial:

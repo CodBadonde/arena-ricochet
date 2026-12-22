@@ -150,7 +150,7 @@ The same fighter in every start zone, Normal bots, all six arenas with power-ups
 
 With 3 players the north start does best where a big block sits in the middle
 (Desert Temple about half), because the two southern starts see each other first.
-That is the least even count; the shuffle spreads it over matches.
+That is the least even count; the shuffle spreads it over matches. (Fixed in D-059, below.)
 
 Average match length is 51 to 54 s for 2 to 8 players, about the same as with sweeping.
 
@@ -173,3 +173,48 @@ Normal bots, all Rammer, 16 matches per cell, so differences of a few seconds ar
 | Twin Shrines | 39 / 40 | 40 / 42 | 42 / 44 | 1.6 to 2.0 |
 
 1v1 gets a little longer where a crate gives cover. The bots only break what is in their way; people will also go for the ability charge.
+
+## Biker, Saw and 3-player starts (D-059)
+
+Normal bots, power-ups and breakables on, all seven arenas unless named.
+
+| | 4-player wins before | after | Duel wins before | after |
+|---|---|---|---|---|
+| Fair | 25% | 25% | 50% | 50% |
+| Biker | 12% | 26 to 28% | 59% | 59% |
+| Saw | 15% | 23 to 24% | 38% | 61% |
+
+240 to 400 matches per number for these two, give or take 5 points. Shorter cooldowns, a longer
+Buzzsaw and a stronger Swerve changed nothing: both were being knocked out before it mattered.
+
+Wins of each start in a 3-player match, same fighter in all three (fair is 33%). 240 matches
+before, 200 to 400 after, so give or take 6 points:
+
+| Arena | Before: north / south-east / south-west | After |
+|---|---|---|
+| Stone Ruins | 33 / 31 / 36 | not changed |
+| Ice Temple | 50 / 21 / 29 | 31 / 37 / 31 |
+| Lava Forge | 28 / 36 / 36 | not changed |
+| Desert Temple | 53 / 22 / 25 | 36 / 33 / 31 |
+| Sunken Ruins | 48 / 25 / 27 | 34 / 31 / 34 |
+| Twin Shrines | 46 / 27 / 27 | 37 / 32 / 32 |
+| Brassworks | 27 / 35 / 38 | 28 / 37 / 35 |
+
+Twin Shrines is touchy: moving the two southern starts by 10 px of art swings the north start from 29% to 37%.
+
+## Balance, round two (D-060)
+
+Normal bots, all seven arenas, power-ups and breakables on. About 270 4-player matches and 210 duels
+per fighter after, so give or take 5 and 7 points. The duels before are the D-047 numbers.
+
+| | 4-player before | after | Duels before | after |
+|---|---|---|---|---|
+| Fair | 25% | 25% | 50% | 50% |
+| Rammer | 12% | 20% | 51% | 57% |
+| Boom | 12% | 24% | 63% | 54% |
+| Steam | 14% | 22% | 53% | 61% |
+| Shogun | 14% | 19% | 56% | 55% |
+| Dash | 14% | 21% | 36% | 36% |
+| Toxic | 43% | 29% | 51% | 53% |
+
+Across all 36, 4-player wins now run from 15% (Frost) to 36% (Target). Before it was 12% to 43%.

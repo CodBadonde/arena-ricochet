@@ -9,8 +9,8 @@ After=network-online.target
 
 [Service]
 User=game
-ExecStart=/usr/local/bin/godot --headless --main-pack /opt/arena-ricochet/arena-ricochet-server.pck -- --server --port=7777 --max-players=100 --stats=60 --tls-dir=/var/lib/arena-ricochet/tls
-# Holds the server's private key: back it up, never put it in the repo
+ExecStart=/usr/local/bin/godot --headless --main-pack /opt/arena-ricochet/arena-ricochet-server.pck -- --server --port=7777 --max-players=100 --stats=60 --tls-dir=/var/lib/arena-ricochet/tls --accounts-dir=/var/lib/arena-ricochet/accounts
+# Holds the server's private key and every player's saved progress: back it up daily, never put it in the repo
 StateDirectory=arena-ricochet
 Restart=always
 RestartSec=3

@@ -17,7 +17,7 @@ const TIPS: Array[String] = [
 	"The aim line shows your first bounce. Use the walls!",
 	"Dealing damage charges your ability faster.",
 	"You can use your ability while you are still aiming.",
-	"In Capture, the most floor wins. Keep moving!",
+	"In Paint Capture, the most floor wins. Keep moving!",
 	"Your 1st, 3rd and 6th wins each day earn a free Drop.",
 	"Heavy fighters shove. Light fighters fly.",
 	"Tap the face button in a match to send an emote.",

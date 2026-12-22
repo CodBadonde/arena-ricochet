@@ -8,6 +8,7 @@ extends Control
 signal closed
 
 const TAPS: int = 3
+const COMMON_ODDS: int = 15
 const PRIZE_COLORS: Dictionary = {"coins": UiKit.COIN, "gems": Color("ff4fb0"), "xp": UiKit.ACCENT_2, "item": UiKit.GOOD}
 
 var _t: float = 0.0
@@ -58,6 +59,20 @@ func _ready() -> void:
 	UiKit.place(_bottom, Vector2(0.5, 1.0), Vector2(-600, -170), Vector2(1200, 116))
 	add_child(_bottom)
 	_show_closed_drop()
+
+
+func _enter_tree() -> void:
+	add_to_group("popup")
+	Purse.cover(1, get_tree())
+
+
+func _exit_tree() -> void:
+	Purse.cover(-1, get_tree())
+
+
+## Android's back button: LATER before the chest is open, COLLECT after.
+func handle_back() -> void:
+	_close()
 
 
 func _layer(painter: Callable) -> Control:
@@ -166,7 +181,8 @@ func _open() -> void:
 	_title.text = "YOU GOT"
 	_burst(90, reward.get("kind", "") == "coins")
 	Sound.play("ab_boom", 0.7, 1.3)
-	Sound.play("victory", 0.8)
+	# The show follows the odds that were on screen: a common prize stays modest
+	Sound.play("reward" if int(reward["odds"]) >= COMMON_ODDS else "reward_big", 0.9)
 	Haptics.pulse(140, 1.0)
 	_show_prize(reward)
 	if PlayerProfile.data.drops_pending > 0:
@@ -218,8 +234,11 @@ func _show_prize(reward: Dictionary) -> void:
 
 
 func _close() -> void:
-	closed.emit()
+	if is_queued_for_deletion():
+		return
+	Purse.from = _chest_rect().get_center() if _opened else Vector2.INF
 	queue_free()
+	closed.emit()
 
 
 # --- Drawing ------------------------------------------------------------------------

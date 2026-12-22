@@ -305,7 +305,7 @@ func show_results() -> void:
 	_ability.body = null
 	for c: CanvasItem in [_status, _feed, _timer, _hint, _pause, _center_label, _ability, _emote]:
 		c.hide()
-	var results := ResultsScreen.new(game.world, game.player)
+	var results := ResultsScreen.new(game.world, game.player, game.looks())
 	results.choice_made.connect(func(target: String) -> void: game.exit_requested.emit(target))
 	_overlay = results
 	_root.add_child(results)

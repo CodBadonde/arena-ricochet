@@ -3,6 +3,8 @@ extends Control
 ## Shown once on the title screen after a season ends: the rank you finished
 ## with, what it paid, and where you start the new season.
 
+signal closed
+
 var _report: Dictionary
 
 
@@ -38,10 +40,24 @@ func _ready() -> void:
 		_line(box, "%d unclaimed pass reward%s added for you" % [n, "" if n == 1 else "s"], 26, UiKit.TEXT)
 	_line(box, "You start season %d in %s with %s Trophies" % [
 		PlayerProfile.data.season, SeasonCatalog.rank_name(int(_report["trophies"])), UiKit.thousands(int(_report["trophies"]))], 26, UiKit.TEXT)
-	var ok: Button = UiKit.primary_button("LET'S GO", queue_free, 420, UiKit.GOOD)
+	var ok: Button = UiKit.primary_button("LET'S GO", handle_back, 420, UiKit.GOOD)
 	ok.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	box.add_child(ok)
 	Sound.play("victory", 0.7)
+
+
+func _enter_tree() -> void:
+	add_to_group("popup")
+	Purse.cover(1, get_tree())
+
+
+func _exit_tree() -> void:
+	Purse.cover(-1, get_tree())
+
+
+func handle_back() -> void:
+	queue_free()
+	tree_exited.connect(func() -> void: closed.emit())
 
 
 func _line(box: VBoxContainer, text: String, size_px: int, color: Color) -> void:

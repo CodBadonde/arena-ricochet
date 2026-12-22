@@ -5,12 +5,10 @@ extends Node
 ## picker and the free Drop on the left, your fighter in the middle, today's
 ## challenges and the season on the right; the tab bar along the bottom.
 
-## Solo battle with the last used mode, arena and bots.
-signal battle_pressed
-## Change what a solo battle is.
+## BATTLE!, or the line that says what it starts: mode, arena and hero first.
 signal setup_pressed
-## Online: true goes straight into the quick match queue, false opens the rooms.
-signal online_pressed(quick: bool)
+## Your avatar and name.
+signal profile_pressed
 signal settings_pressed
 ## A tab along the bottom (LobbyTabs.TABS).
 signal tab_picked(id: String)
@@ -85,9 +83,36 @@ func _ready() -> void:
 	UiKit.animate_in(_left, 0.2, Vector2(-160, 0), 0.5)
 	UiKit.animate_in(_right, 0.3, Vector2(160, 0), 0.5)
 	UiKit.animate_in(_nav, 0.25, Vector2(0, 160), 0.5)
+	Account.changed.connect(_ask_which_save)
 	var ended: Dictionary = PlayerProfile.take_season_report()
 	if not ended.is_empty():
-		_root.add_child(SeasonEndPopup.new(ended))
+		var popup := SeasonEndPopup.new(ended)
+		popup.closed.connect(_show_waiting)
+		_root.add_child(popup)
+	else:
+		get_tree().create_timer(0.9).timeout.connect(_show_waiting)
+
+
+## New fighters, ranks, titles and borders the player hasn't been shown yet.
+func _show_waiting() -> void:
+	if not is_queued_for_deletion() and not _ask_which_save():
+		var reveal: RewardReveal = RewardReveal.open_waiting(self)
+		if reveal != null:
+			reveal.closed.connect(func(_action: String) -> void: _after_reveal())
+
+
+## This phone and the account were both played apart: the player picks one.
+func _ask_which_save() -> bool:
+	if Account.state != Account.State.CHOICE or Account.choice_put_off or not get_tree().get_nodes_in_group("popup").is_empty():
+		return false
+	_root.add_child(AccountChoice.new(Account.choice))
+	return true
+
+
+## The fighter, title or border may have been switched in the reveal.
+func _after_reveal() -> void:
+	_stage.set_character(GameSettings.player_character)
+	_refresh()
 
 
 ## What BATTLE! starts: ONLINE until the player picks something else (Conor).
@@ -238,10 +263,8 @@ func _top_bar() -> Control:
 	purse.add_theme_stylebox_override("panel", LobbyBox.panel(Vector2(20, 6)))
 	purse.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	purse.custom_minimum_size.y = 76
-	var money := HBoxContainer.new()
+	var money := Purse.new(32)
 	money.add_theme_constant_override("separation", 26)
-	money.add_child(UiKit.currency(p.coins, false, 32))
-	money.add_child(UiKit.currency(p.gems, true, 32))
 	purse.add_child(money)
 	bar.add_child(purse)
 	var gear: Button = _box_button("", LobbyBox.panel(), 20, UiKit.TEXT, func() -> void: settings_pressed.emit())
@@ -259,6 +282,38 @@ func _top_bar() -> Control:
 	return bar
 
 
+## Your avatar, name and title. The whole part opens PROFILE, where all three
+## can be changed.
+func _me() -> Control:
+	var p: PlayerProgress = PlayerProfile.data
+	var part := MarginContainer.new()  # lays the button over the row
+	part.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var row := HBoxContainer.new()
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_theme_constant_override("separation", 14)
+	part.add_child(row)
+	var picture: Control = GameArt.avatar(p.avatar_id(), p.border, TOP_H)
+	var edit := UiKit.label("EDIT", 15, UiKit.TEXT)
+	var pill: StyleBoxFlat = UiKit.box(Color(UiKit.BG, 0.92), 9, UiKit.ACCENT_2, 2)
+	pill.set_content_margin_all(1)
+	edit.add_theme_stylebox_override("normal", pill)
+	edit.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	edit.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	UiKit.place(edit, Vector2(0.5, 1.0), Vector2(-28, -26), Vector2(56, 22))
+	picture.add_child(edit)
+	row.add_child(picture)
+	row.add_child(_text_stack([UiKit.label(Online.player_name(), 32, UiKit.TEXT, 6),
+		UiKit.label(PlayerProgress.title_text(p.title), 22, UiKit.ACCENT, 5)], -2))
+	var b := Button.new()
+	b.name = "Profile"
+	b.focus_mode = Control.FOCUS_NONE
+	for key: String in ["normal", "hover", "pressed", "hover_pressed"]:
+		b.add_theme_stylebox_override(key, StyleBoxEmpty.new())
+	b.pressed.connect(func() -> void: profile_pressed.emit())
+	part.add_child(b)
+	return part
+
+
 ## One plate for who you are: avatar, name and title, then your rank and
 ## Trophies, which open the RANK tab.
 func _profile_panel() -> Control:
@@ -274,9 +329,7 @@ func _profile_panel() -> Control:
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_theme_constant_override("separation", 14)
 	plate.add_child(row)
-	row.add_child(GameArt.avatar(GameSettings.player_character, p.border, TOP_H))
-	row.add_child(_text_stack([UiKit.label(Online.player_name(), 32, UiKit.TEXT, 6),
-		UiKit.label(PlayerProgress.title_text(p.title), 22, UiKit.ACCENT, 5)], -2))
+	row.add_child(_me())
 	var line := ColorRect.new()
 	line.color = Color(rank_col, 0.45)
 	line.custom_minimum_size = Vector2(3, 64)
@@ -310,22 +363,13 @@ func _build_left() -> void:
 	_left.add_child(_logo)
 	_left.add_child(_battle_button())
 	_left.add_child(_mode_picker())
-	_mode_note = Button.new()
-	_mode_note.flat = true
+	_mode_note = _box_button("", LobbyBox.panel(Vector2(16, 4)), 25, UiKit.TEXT, func() -> void: setup_pressed.emit())
 	_mode_note.name = "ModeNote"
-	_mode_note.focus_mode = Control.FOCUS_NONE
 	_mode_note.clip_text = true  # never widens the column
-	_mode_note.custom_minimum_size.y = 48
-	_mode_note.add_theme_font_size_override("font_size", 20)
+	_mode_note.custom_minimum_size = Vector2(LEFT_W - 60.0, 56)
+	_mode_note.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_mode_note.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
 	_mode_note.add_theme_constant_override("outline_size", 7)
-	for key: String in ["normal", "hover", "pressed"]:
-		_mode_note.add_theme_stylebox_override(key, StyleBoxEmpty.new())
-	_mode_note.pressed.connect(func() -> void:
-		if play_mode() == "solo":
-			setup_pressed.emit()
-		else:
-			online_pressed.emit(false))
 	_left.add_child(_mode_note)
 	_drop_holder = VBoxContainer.new()
 	_drop_holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -336,7 +380,7 @@ func _build_left() -> void:
 func _battle_button() -> Button:
 	var b := Button.new()
 	b.focus_mode = Control.FOCUS_NONE
-	b.pressed.connect(_battle)
+	b.pressed.connect(func() -> void: setup_pressed.emit())
 	for key: String in ["normal", "hover", "pressed", "hover_pressed"]:
 		var plate := StyleBoxTexture.new()  # Conor's painted plate
 		plate.texture = GameArt.ui("button_battle")
@@ -370,21 +414,6 @@ func _battle_button() -> Button:
 	UiKit.full_rect(gleam)
 	b.add_child(gleam)
 	return b
-
-
-## Starts whatever the mode picker says. A fighter whose free week has ended
-## can't fight, so that opens HEROES instead.
-func _battle() -> void:
-	if not PlayerProfile.data.can_play(GameSettings.player_character):
-		fighter_pressed.emit()
-		return
-	match play_mode():
-		"solo":
-			battle_pressed.emit()
-		"online":
-			online_pressed.emit(true)
-		_:
-			online_pressed.emit(false)
 
 
 func _mode_picker() -> Control:
@@ -423,23 +452,7 @@ func _show_mode() -> void:
 			var plain := StyleBoxEmpty.new()
 			for key: String in ["normal", "hover", "pressed", "hover_pressed"]:
 				b.add_theme_stylebox_override(key, plain)
-	match now:
-		"solo":
-			_mode_note.text = "%s   ›  CHANGE" % _solo_text()
-		"online":
-			_mode_note.text = "WORLDWIDE SERVERS OPEN SOON. BOTS FILL IN FOR NOW" if Online.uses_own_phone() else "QUICK MATCH, UP TO %d PLAYERS   ›  MORE" % NetProtocol.QUICK_SEATS
-		_:
-			_mode_note.text = "FRIENDS ON YOUR WI-FI, WITH A ROOM CODE" if Online.uses_own_phone() else "PLAY WITH FRIENDS, WITH A ROOM CODE"
-
-
-## "ELIMINATION  •  LAVA FORGE  •  3 BOTS": what a solo battle will be.
-static func _solo_text() -> String:
-	var mode_name: String = "CAPTURE" if GameSettings.paint_mode == GameSettings.PAINT_CAPTURE else "ELIMINATION"
-	var arena: String = "RANDOM ARENA"
-	for a: Dictionary in ArenaLayout.ARENAS:
-		if a["id"] == GameSettings.arena_id:
-			arena = String(a["name"]).to_upper()
-	return "%s  •  %s  •  %d BOT%s" % [mode_name, arena, GameSettings.opponent_count, "" if GameSettings.opponent_count == 1 else "S"]
+	_mode_note.text = "%s   •   %s   ›" % [MatchSetup.mode_name(GameSettings.paint_mode), MatchSetup.arena_name(GameSettings.arena_id)]
 
 
 ## The Drops you can open now, or how to get the next one.
@@ -498,7 +511,9 @@ func _drop_pips(wins: int) -> Control:
 
 func _open_drops() -> void:
 	var popup := DropPopup.new()
-	popup.closed.connect(_refresh)
+	popup.closed.connect(func() -> void:
+		_refresh()
+		get_tree().create_timer(0.1).timeout.connect(_show_waiting))
 	_root.add_child(popup)
 
 

@@ -17,7 +17,7 @@ var mode: int = NetProtocol.MODE_ELIMINATION
 var arena_id: String = "random"
 var host_peer: int = 0
 var state: State = State.LOBBY
-## In join order: {"peer": int, "name": String, "character": String, "body": int,
+## In join order: {"peer": int, "name": String, "character": String, "look": Dictionary, "body": int,
 ## "away": bool}. Away members lost their connection mid-match: a bot plays for
 ## them until they come back (D-043).
 var members: Array[Dictionary] = []
@@ -62,10 +62,10 @@ func is_full() -> bool:
 	return members.size() >= NetProtocol.MAX_PLAYERS
 
 
-func add_member(peer: int, player_name: String, character: String) -> bool:
+func add_member(peer: int, player_name: String, character: String, look: Dictionary = {}) -> bool:
 	if state != State.LOBBY or is_full() or has_peer(peer):
 		return false
-	members.append({"peer": peer, "name": player_name, "character": character, "body": -1, "away": false})
+	members.append({"peer": peer, "name": player_name, "character": character, "look": look, "body": -1, "away": false})
 	if host_peer == 0 and not quick:
 		host_peer = peer
 	send_lobby()
@@ -152,7 +152,7 @@ func set_character(peer: int, character: String) -> void:
 func lobby_info(extra: Dictionary = {}) -> Dictionary:
 	var players: Array = []
 	for m: Dictionary in members:
-		players.append({"peer": m["peer"], "name": m["name"], "character": m["character"], "host": int(m["peer"]) == host_peer})
+		players.append({"peer": m["peer"], "name": m["name"], "character": m["character"], "look": m["look"], "host": int(m["peer"]) == host_peer})
 	var info: Dictionary = {"code": code, "quick": quick, "mode": mode, "arena": arena_id,
 		"players": players, "max": NetProtocol.MAX_PLAYERS}
 	info.merge(extra, true)
@@ -189,7 +189,7 @@ func start(bots: int) -> bool:
 	for m: Dictionary in members:
 		var cid: String = String(m["character"])
 		var body: SimBody = world.add_body(cid, false, String(m["name"]), spawn_order[next_spawn % spawn_order.size()])
-		setup_bodies.append({"id": body.id, "character": cid, "name": body.display_name, "bot": false,
+		setup_bodies.append({"id": body.id, "character": cid, "name": body.display_name, "bot": false, "look": m["look"],
 			"spawn": spawn_order[next_spawn % spawn_order.size()]})
 		next_spawn += 1
 		m["body"] = body.id

@@ -17,6 +17,17 @@ func _ready() -> void:
 	_load()
 
 
+## Every character's record, for saving online.
+func all() -> Dictionary:
+	return _per_character
+
+
+## Swaps in the record from an online save (Account).
+func replace(per_character: Dictionary) -> void:
+	_per_character = per_character
+	_save()
+
+
 func for_character(id: String) -> Dictionary:
 	var out: Dictionary = {}
 	var saved: Dictionary = _per_character.get(id, {})

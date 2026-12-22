@@ -133,7 +133,7 @@ func _close_room(code: String) -> void:
 # --- Connections ---------------------------------------------------------------------
 
 func _on_peer_connected(peer: int) -> void:
-	peers[peer] = {"name": "PLAYER", "character": "rammer", "hello": false, "room": "", "queue": -1,
+	peers[peer] = {"name": "PLAYER", "character": "rammer", "look": {}, "hello": false, "room": "", "queue": -1,
 		"queued_at": 0.0, "budget": float(NetProtocol.MAX_COMMANDS_PER_SEC),
 		"packets": float(NetProtocol.MAX_PACKETS_PER_SEC), "since": _clock, "token": ""}
 	_enet.get_peer(peer).set_timeout(32, NetProtocol.DROP_MIN_MS, NetProtocol.DROP_MAX_MS)
@@ -225,14 +225,14 @@ func _handle(peer: int, bytes: PackedByteArray) -> void:
 		NetProtocol.C_QUICK:
 			_leave_room(peer)
 			info["queue"] = NetProtocol.valid_mode(msg[1] if msg.size() > 1 else 0)
+			info["arena"] = _arena_from(msg)
 			info["queued_at"] = _clock
 			_send_queue_state()
 		NetProtocol.C_CREATE:
 			_leave_room(peer)
 			var room := NetRoom.new(_new_code(), _rng.randi())
 			room.mode = NetProtocol.valid_mode(msg[1] if msg.size() > 1 else 0)
-			var arena: String = str(msg[2]) if msg.size() > 2 else "random"
-			room.arena_id = arena if _arena_ok(arena) else "random"
+			room.arena_id = _arena_from(msg)
 			rooms[room.code] = room
 			_join(peer, room)
 			_log("room %s created by %s" % [room.code, info["name"]])
@@ -256,6 +256,9 @@ func _handle(peer: int, bytes: PackedByteArray) -> void:
 					_log("room %s started: %d players" % [room.code, room.world.bodies.size()])
 		NetProtocol.C_LEAVE:
 			_leave_room(peer)
+		NetProtocol.C_PROFILE:
+			info["name"] = NetProtocol.clean_name(msg[1] if msg.size() > 1 else "")
+			info["look"] = PlayerLook.clean(msg[2] if msg.size() > 2 else {})
 		NetProtocol.C_CHARACTER:
 			var cid: String = str(msg[1]) if msg.size() > 1 else ""
 			if CharacterRoster.ids().has(cid):
@@ -286,6 +289,7 @@ func _hello(peer: int, info: Dictionary, msg: Array) -> void:
 	info["name"] = NetProtocol.clean_name(msg[2] if msg.size() > 2 else "")
 	var cid: String = str(msg[3]) if msg.size() > 3 else ""
 	info["character"] = cid if CharacterRoster.ids().has(cid) else "rammer"
+	info["look"] = PlayerLook.clean(msg[5] if msg.size() > 5 else {})
 	_send(peer, NetProtocol.CHANNEL_RELIABLE, [NetProtocol.S_WELCOME, peer, info["token"], false])
 
 
@@ -303,6 +307,7 @@ func _resume(peer: int, info: Dictionary, token: String) -> bool:
 	if peers.has(old):
 		var before: Dictionary = peers[old]
 		info["name"] = before["name"]
+		info["look"] = before["look"]
 		before["room"] = ""
 		before["token"] = ""
 		_kick.append(old)
@@ -324,6 +329,12 @@ func _welcomed_players() -> int:
 	return n
 
 
+## The arena asked for in a quick match or new room; "random" if it isn't one.
+func _arena_from(msg: Array) -> String:
+	var arena: String = str(msg[2]) if msg.size() > 2 else "random"
+	return arena if _arena_ok(arena) else "random"
+
+
 func _arena_ok(arena: String) -> bool:
 	if arena == "random":
 		return true
@@ -342,7 +353,7 @@ func _new_code() -> String:
 
 func _join(peer: int, room: NetRoom) -> void:
 	var info: Dictionary = peers[peer]
-	if room.add_member(peer, info["name"], info["character"]):
+	if room.add_member(peer, info["name"], info["character"], info["look"]):
 		info["room"] = room.code
 		info["queue"] = -1
 	_send_outbox(room)
@@ -386,8 +397,11 @@ func _update_queues(delta: float) -> void:
 			room.quick = true
 			room.mode = mode
 			rooms[room.code] = room
+			var votes: Array[String] = []
 			for peer: int in waiting.slice(0, NetProtocol.MAX_PLAYERS):
+				votes.append(str(peers[peer].get("arena", "random")))
 				_join(peer, room)
+			room.arena_id = votes[_rng.randi_range(0, votes.size() - 1)]
 			room.start(NetProtocol.QUICK_SEATS - room.members.size())
 			_send_outbox(room)
 			_log("quick match %s: %d players + bots" % [room.code, room.members.size()])
@@ -404,7 +418,8 @@ func _send_queue_state() -> void:
 		var left: float = maxf(0.0, NetProtocol.QUICK_WAIT - (_clock - float(peers[waiting[0]]["queued_at"])))
 		var players: Array = []
 		for peer: int in waiting:
-			players.append({"peer": peer, "name": peers[peer]["name"], "character": peers[peer]["character"], "host": false})
+			players.append({"peer": peer, "name": peers[peer]["name"], "character": peers[peer]["character"],
+				"look": peers[peer]["look"], "host": false})
 		var info: Dictionary = {"code": "", "quick": true, "queue": true, "mode": mode, "players": players,
 			"wait": left, "max": NetProtocol.MAX_PLAYERS}
 		for peer: int in waiting:
