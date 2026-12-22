@@ -19,6 +19,23 @@ Template:
 
 ---
 
+## 2026-12-22: Online play made ready for real servers
+**By:** Claude (Conor's main account) · **Milestone:** M2 · **PRs/Issues:** #55
+
+**Done**
+- Your own launches show the moment you let go, even on a slow connection. The server still decides everything.
+- Losing signal mid-match no longer costs you the match: a bot plays on, the phone says RECONNECTING and puts you back in. Works after closing the app too.
+- All online traffic is encrypted, and the app refuses internet servers that can't prove they are ours.
+- Load test: 100 players on 1 core and 160 on 2 cores ran at full speed, close to the limit. A server now accepts 100 by default (was 64).
+- Hosting compared, with prices, in docs/ONLINE.md.
+**Decisions**
+- D-043. Protocol version 3: everyone needs the new build to play together.
+**Next up**
+- With a server account: install the server, ship its certificate and address in the app, load test the real box.
+- Later: instant ability presses, accounts, regions.
+**Blockers / questions for Conor**
+- Buy the server? Recommended: OVHcloud VPS-1 in the UK, £3.97 a month with VAT.
+
 ## 2026-12-22: Ranks, victory screen, tokens and trap plan in one build
 **By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** #67 replaces #61, #62, #63 and #65
 

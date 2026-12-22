@@ -76,7 +76,8 @@ func _ready() -> void:
 	UiKit.place(_hint, Vector2(0.5, 1.0), Vector2(-700, -150), Vector2(1400, 50))
 	_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(_hint)
-	_hint.visible = not game.tutorial  # the tutorial coach explains instead
+	# The tutorial coach explains instead; coming back to a running match needs no reminder
+	_hint.visible = not game.tutorial and not (game.is_online() and game.world.running)
 
 	_feed = VBoxContainer.new()
 	_feed.alignment = BoxContainer.ALIGNMENT_BEGIN

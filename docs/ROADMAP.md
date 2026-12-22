@@ -40,11 +40,12 @@ Groundwork started early at Conor's request (#55, D-037, docs/ONLINE.md): headle
 
 - Choose networking architecture and hosting (decision record required): architecture done (D-037); hosting provider to pick with Conor
 - Headless authoritative server running the simulation ✅
-- Client input sending, state sync, interpolation ✅, own-character prediction
+- Client input sending, state sync, interpolation, own-character prediction ✅ (D-043)
 - Private rooms with join codes ✅
 - Matchmaking (basic queue) ✅
 - Match countdown, elimination, spectator mode, results screen ✅ (spectate your own match after a KO)
-- Encryption, reconnect to a running match, server on the internet
+- Encryption and reconnect to a running match ✅ (D-043)
+- Server on the internet: waiting on Conor's hosting account (recommendation in docs/ONLINE.md)
 
 **Exit criteria:** 2 to 8 players on separate devices finish a match over the internet with consistent results.
 

@@ -30,3 +30,6 @@ Thumbs.db
 *.tmp
 .vscode/
 .idea/
+
+# Game server private keys (docs/ONLINE.md)
+*.key
