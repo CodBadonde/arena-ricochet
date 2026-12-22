@@ -691,6 +691,16 @@ def sfx_ab_wind() -> np.ndarray:
     return normalize(fade_out(rush, 0.06), 0.8)
 
 
+
+def sfx_sweep() -> np.ndarray:
+    """One stroke of a curling broom: a short, bright brush."""
+    d = 0.2
+    t = t_axis(d)
+    k = t / d
+    brush = highpass_fast(ab_noise(d), 1800) * np.sin(np.pi * k) ** 1.4
+    return normalize(fade_out(brush * (0.75 + 0.25 * np.sin(2 * np.pi * 60 * t)), 0.02), 0.5)
+
+
 SFX = {
     "ui_click": sfx_ui_click,
     "ui_back": sfx_ui_back,
@@ -707,6 +717,7 @@ SFX = {
     "go": sfx_go,
     "victory": sfx_victory,
     "defeat": sfx_defeat,
+    "sweep": sfx_sweep,
     "ab_power": sfx_ab_power,
     "ab_charge": sfx_ab_charge,
     "ab_zap": sfx_ab_zap,

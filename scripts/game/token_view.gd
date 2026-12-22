@@ -50,6 +50,7 @@ var _ghost_health: float = 1.0
 var _ghost_hold: float = 0.0
 var _death_t: float = -1.0
 var _launch_pop: float = 0.0
+var _settle_pop: float = 0.0
 var _aim_power: float = 0.0
 var _aim_dir: Vector2 = Vector2.ZERO
 var _tag_below: bool = false  # name and health hang under the token near the top edge
@@ -141,6 +142,11 @@ func on_won() -> void:
 	_face.on_won()
 
 
+## Fully settled: the next launch hits at full strength (D-046).
+func on_settled() -> void:
+	_settle_pop = 1.0
+
+
 func on_ability() -> void:
 	_launch_pop = 1.0
 	_flash = maxf(_flash, 0.7)
@@ -190,6 +196,7 @@ func _process(delta: float) -> void:
 	_wobble += _wobble_vel * delta
 
 	_launch_pop = maxf(0.0, _launch_pop - delta * 4.0)
+	_settle_pop = maxf(0.0, _settle_pop - delta * 2.5)
 	_flash = maxf(0.0, _flash - delta * 5.0)
 	_shake = maxf(0.0, _shake - delta * 2.5)
 
@@ -331,13 +338,38 @@ func _draw() -> void:
 	draw_circle(Vector2(3, 6), r * 1.06, Color(0, 0, 0, 0.18))
 	# Accent rim
 	draw_arc(Vector2.ZERO, r + 3.0, 0.0, TAU, 48, Color(accent, 0.9), 5.0, true)
-	# Ready ring
-	if show_ready and body.alive and body.at_rest:
+	if body.sweeping:
+		_draw_sweep(r)
+	# Ready ring. With steady power it fills as the token settles: full = full damage
+	if show_ready and body.alive and GameSettings.tuning.steady_power and body.steady < 1.0 and (body.at_rest or body.knocked):
+		var w: float = 11.0 if is_player else 5.0
+		draw_arc(Vector2.ZERO, r + 15.0, 0.0, TAU, 56, Color(0, 0, 0, 0.5), w + 3.0, true)
+		draw_arc(Vector2.ZERO, r + 15.0, -PI / 2.0, -PI / 2.0 + TAU * body.steady, 56, UiKit.DANGER.lerp(UiKit.ACCENT, body.steady), w, true)
+	elif show_ready and body.alive and body.at_rest:
 		var pulse: float = 0.5 + 0.5 * sin(_time * 5.0 + _phase)
 		var width: float = 6.0 if is_player else 3.0
 		var col := Color(accent, 0.55 + 0.4 * pulse) if is_player else Color(accent, 0.35)
 		draw_arc(Vector2.ZERO, r + 12.0 + pulse * 5.0, 0.0, TAU, 56, col, width, true)
+	if _settle_pop > 0.0:
+		draw_arc(Vector2.ZERO, r + 15.0 + 50.0 * (1.0 - _settle_pop), 0.0, TAU, 56, Color(UiKit.ACCENT, _settle_pop), 10.0 * _settle_pop + 2.0, true)
 	_draw_status(r)
+
+
+## Curling: two brooms scrub the floor ahead of the token, over streaks of frost.
+func _draw_sweep(r: float) -> void:
+	var dir: Vector2 = body.velocity.normalized()
+	if dir == Vector2.ZERO:
+		return
+	var side: Vector2 = dir.orthogonal()
+	for i: int in 7:
+		var off: float = (i - 3) * r * 0.32
+		var slide: float = fmod(_time * 5.0 + i * 0.37, 1.0)
+		var from: Vector2 = side * off + dir * (r * 1.9 - r * 3.4 * slide)
+		draw_line(from, from - dir * r * 0.8, Color(0.75, 0.96, 1.0, 0.8 * (1.0 - slide)), 5.0, true)
+	draw_arc(Vector2.ZERO, r + 12.0, dir.angle() - 1.1, dir.angle() + 1.1, 24, Color(SweepButton.ICE, 0.9), 9.0, true)
+	for s: float in [-1.0, 1.0]:
+		var at: Vector2 = dir * (r + 40.0) + side * s * (r * 0.55 + 16.0 * sin(_time * 34.0 + s))
+		SweepButton.draw_broom(self, at, r * 1.7, s * 0.45, Color.WHITE)
 
 
 ## Ability states that other players need to read at a glance.

@@ -315,7 +315,9 @@ func check_achievements() -> Array[String]:
 static func summary_from_match(world: SimWorld, player: SimBody, capture: bool) -> Dictionary:
 	var field: int = world.bodies.size()
 	var won: bool = world.winner == player
+	var paint_pct: int = roundi(world.coverage(player) * 100.0) if world.paint != null else 0
 	return {
+		"took_part": SeasonCatalog.took_part(roundi(player.damage_dealt), player.eliminations, paint_pct),
 		"character": player.character_id,
 		"matches": 1,
 		"wins": 1 if won else 0,
@@ -329,7 +331,7 @@ static func summary_from_match(world: SimWorld, player: SimBody, capture: bool) 
 		"bank_kos": player.bank_kos,
 		"multi_ko": 1 if player.best_flight_kos >= 2 else 0,
 		"health_ratio": player.health_ratio() if player.alive else 0.0,
-		"paint_pct": roundi(world.coverage(player) * 100.0) if world.paint != null else 0,
+		"paint_pct": paint_pct,
 		"capture": capture,
 		"difficulty": world.tuning.bot_difficulty,
 	}
@@ -346,7 +348,7 @@ func record_match(s: Dictionary, date: String) -> Dictionary:
 		"level_before": level, "xp_before": xp, "level_rewards": [],
 		"challenges": [], "achievements": [], "drops": 0,
 		"mastery_before": 0, "mastery_after": 0, "character": s.get("character", ""),
-		"trophies_before": trophies, "trophies": 0, "pass_tier_before": pass_tier(),
+		"took_part": bool(s.get("took_part", true)), "trophies_before": trophies, "trophies": 0, "pass_tier_before": pass_tier(),
 	}
 	var coins_before: int = coins
 	report["trophies"] = record_placement(s, date)
@@ -468,7 +470,7 @@ func record_placement(s: Dictionary, date: String) -> int:
 	season_matches += 1
 	if not s.get("ranked", true):
 		return 0
-	var change: int = SeasonCatalog.trophy_change(int(s.get("placement", 0)), int(s.get("field", 0)), int(s.get("difficulty", 1)), trophies)
+	var change: int = SeasonCatalog.trophy_change(int(s.get("placement", 0)), int(s.get("field", 0)), int(s.get("difficulty", 1)), trophies, bool(s.get("took_part", true)))
 	trophies += change
 	season_best = maxi(season_best, trophies)
 	return change

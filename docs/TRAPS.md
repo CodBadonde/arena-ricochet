@@ -2,7 +2,7 @@
 
 **Status: step 1 of the build order is in the game (D-045); steps 2 and 3 wait for the two art sheets.** Issue #19.
 
-Built: vine pads, gear springs, scarab tablets, vortex pads, and ice crystals that bounce but don't shatter. Nothing breaks yet, so the "power decides" and "breaking pays" rules below apply from step 2. Conor's copy with one mock-up per arena: [Arena traps plan](https://claude.ai/artifact/C7AkFHxht759mbBEJWmiC8). If Conor changes something there, update this file.
+Twin Shrines (D-046) reuses the gear springs. Built: vine pads, gear springs, scarab tablets, vortex pads, and ice crystals that bounce but don't shatter. Nothing breaks yet, so the "power decides" and "breaking pays" rules below apply from step 2. Conor's copy with one mock-up per arena: [Arena traps plan](https://claude.ai/artifact/C7AkFHxht759mbBEJWmiC8). If Conor changes something there, update this file.
 
 ![Mock-ups of all five arenas](screenshots/traps/mockups.jpg)
 

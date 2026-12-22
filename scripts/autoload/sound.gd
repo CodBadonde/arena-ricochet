@@ -7,7 +7,7 @@ extends Node
 const AUDIO_DIR: String = "res://assets/audio/"
 const SFX_NAMES: Array[String] = [
 	"ui_click", "ui_back", "ui_select", "ui_confirm", "launch", "aim_tick",
-	"hit_light", "hit_heavy", "wall", "bumper", "ko", "count", "go", "victory", "defeat",
+	"hit_light", "hit_heavy", "wall", "bumper", "ko", "count", "go", "victory", "defeat", "sweep",
 	"ab_power", "ab_charge", "ab_zap", "ab_freeze", "ab_fire", "ab_splat", "ab_boom",
 	"ab_warp", "ab_buzz", "ab_heal", "ab_magic", "ab_shield", "ab_wind",
 ]

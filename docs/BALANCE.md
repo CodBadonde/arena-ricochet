@@ -114,3 +114,21 @@ Median match length in seconds, Normal bots, 40 matches each, all Rammer
 | Lava Forge (gears) | 28 / 30 | 38 / 37 | 44 / 41 |
 | Desert Temple (tablets) | 32 / 35 | 35 / 37 | 41 / not run |
 | Sunken Ruins (vortexes) | 32 / 37 | 38 / 40 | 44 / not run |
+
+## Steady power, recovery and sweeping (D-046)
+
+Bots, all six arenas with traps. "Masher" fires at full power the moment it can,
+with sloppy aim; "careful" aims well and waits.
+
+| | before | after |
+|---|---|---|
+| Masher beats careful, 1v1 | 98% | 20% |
+| Masher wins against three careful (fair 25%) | 60 to 69% | 27% |
+| Knocked until you can launch, 4 players: usual / worst tenth | 1.6 s / 3.0 s | 0.9 s / 1.5 s |
+| Knocked until you can launch, 8 players: usual / worst tenth | 1.5 s / 2.9 s | 0.8 s / 1.4 s |
+| Knocked until a strong launch (75% settled), 8 players: usual / worst tenth | 1.5 s / 2.9 s | 1.0 s / 1.6 s |
+| Never launching finishes in the top half, 4 players | 23% | 0% |
+| Normal 4-player match, average | 48 s | 50 s |
+
+Capture was checked again with `ko_pace`: at 50% damage a skilled knockout-only
+player finishes inside 45 s 61% of the time in 1v1 and 22% against three (67% and 25% before).

@@ -4,6 +4,7 @@ extends Node
 ##   godot --path . --resolution 2340x1080 -- --ui-tour --screens=menu,shop --shots=/tmp/shots
 ## Screens: menu drop shop progress season leave settings match capture emotes results online
 ##   traps (every arena with its traps, plus the arena picker), podiums (all 36 on the results podium),
+##   rules (countdown beacon, steady ring, sweeping while aiming, idle warning; D-046),
 ##   faces (token expressions, once there is art for them)
 
 var _dir: String = "user://shots"
@@ -326,6 +327,51 @@ func _do_online() -> void:
 
 
 ## Every arena's trap at rest and going off, with the aim line on the way in.
+func _do_rules() -> void:
+	GameSettings.arena_id = "twin_shrines"
+	GameSettings.opponent_count = 7
+	_main.start_match()
+	await _wait(1.3)
+	await _shot("rules_1_countdown")
+	var game: Match = _main.current_screen() as Match
+	while game.countdown_active():
+		await _wait(0.05)
+	await _shot("rules_2_go")
+	game.bots_active = false
+	var p: SimBody = game.player
+	p.position = Vector2(300, 900)
+	p.velocity = Vector2.ZERO
+	await _wait(0.5)
+	var sweep: Vector2 = game._hud.sweep_button_rect().get_center()
+	var stick := Vector2(1750, 760)
+	_touch(sweep, true, 1)
+	_touch(stick, true, 0)
+	await _wait(0.05)
+	_drag(stick + Vector2(-240, 0))
+	await _wait(0.2)
+	_touch(stick + Vector2(-240, 0), false, 0)
+	await _wait(0.12)
+	# The next shot is lined up with one thumb while the other sweeps
+	_touch(stick, true, 0)
+	await _wait(0.05)
+	_drag(stick + Vector2(-140, 160))
+	await _wait(0.2)
+	await _shot("rules_3_sweep_and_aim")
+	print("sweeping ", p.sweeping, "  aiming ", game._aim.active)
+	_touch(sweep, false, 1)
+	while not p.at_rest:
+		await get_tree().process_frame
+	await _wait(0.45)
+	await _shot("rules_4_settling")
+	await _wait(0.65)
+	await _shot("rules_5_settled")
+	_touch(stick, false, 0)
+	await _wait(3.0)
+	p.idle_time = GameSettings.tuning.idle_limit - 1.0
+	await _wait(0.5)
+	await _shot("rules_6_idle_warning")
+
+
 func _do_traps() -> void:
 	for entry: Dictionary in ArenaLayout.ARENAS:
 		var id: String = entry["id"]

@@ -107,6 +107,17 @@ func _load_state(data: PackedFloat32Array, zones: Array[Dictionary]) -> void:
 	_sim.traps.copy_state(_world.traps, me)
 
 
+## The sweep button changed: the flight from here on is worked out again, so
+## the glide shows at once. The server's snapshots settle any difference.
+func set_sweep(held: bool) -> void:
+	_sim.set_sweep(_you, held)
+
+
+## The private copy of your fighter, for what the token shows mid-flight.
+func body() -> SimBody:
+	return _sim.get_body(_you)
+
+
 ## The server accepted the launch at `tick`.
 func confirm(tick: int) -> void:
 	if active and start_tick < 0:

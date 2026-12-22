@@ -24,6 +24,8 @@ var floor_grip: float = 1.0
 ## Multiplies how bouncy walls and solid obstacles are (not bumpers). Kept so the
 ## result stays below 1, so a wall never adds speed.
 var wall_bounce_scale: float = 1.0
+## The middle is open floor instead of one big block (for the picker card).
+var open_middle: bool = false
 
 ## Trap kinds and places per arena, in the art's 1600 x 900 space. Every layout
 ## is the same when turned 180 degrees and stays clear of the spawn pads.
@@ -33,6 +35,7 @@ const TRAPS: Dictionary = {
 	"lava_forge": {"kind": "gear", "art": "gear_pad", "name": "Speed gears", "at": [Vector2(400, 450), Vector2(1200, 450)]},
 	"desert_temple": {"kind": "tablet", "art": "desert_tablet", "name": "Bank-shot tablets", "at": [Vector2(400, 450), Vector2(1200, 450)]},
 	"sunken_ruins": {"kind": "vortex", "art": "vortex_pad", "name": "Linked vortexes", "at": [Vector2(390, 450), Vector2(1210, 450)]},
+	"twin_shrines": {"kind": "gear", "art": "gear_pad", "name": "Speed gears", "at": [Vector2(640, 640), Vector2(960, 260)]},
 }
 ## How close a token's centre must come to a pad's centre to set it off.
 const PAD_RADIUS: Dictionary = {"vine": 78.0, "gear": 60.0, "vortex": 50.0}
@@ -48,6 +51,7 @@ const ARENAS: Array[Dictionary] = [
 	{"id": "lava_forge", "name": "LAVA FORGE", "short": "LAVA"},
 	{"id": "desert_temple", "name": "DESERT TEMPLE", "short": "DESERT"},
 	{"id": "sunken_ruins", "name": "SUNKEN RUINS", "short": "OCEAN"},
+	{"id": "twin_shrines", "name": "TWIN SHRINES", "short": "TWINS"},
 ]
 
 
@@ -88,6 +92,8 @@ func trait_text() -> String:
 		parts.append("Grippy floor")
 	if wall_bounce_scale > 1.05:
 		parts.append("Extra bouncy walls")
+	if open_middle:
+		parts.append("Open middle, two blocks")
 	if parts.is_empty():
 		parts.append("Classic bounce")
 	return "  •  ".join(parts)
@@ -106,6 +112,8 @@ static func by_id(arena_id: String) -> ArenaLayout:
 			return arena_05()
 		"sunken_ruins":
 			return arena_06()
+		"twin_shrines":
+			return arena_07()
 	return by_id(String(ARENAS[randi() % ARENAS.size()]["id"]))
 
 
@@ -261,6 +269,35 @@ static func arena_06() -> ArenaLayout:
 		var a: Vector2 = CENTER + Vector2.from_angle(deg_to_rad(22.5 + 45.0 * i)) * CORNER_RADIUS
 		var b: Vector2 = CENTER + Vector2.from_angle(deg_to_rad(22.5 + 45.0 * (i + 1))) * CORNER_RADIUS
 		segs.append([a, b, 22.0])
+	_add_capsules(layout, segs, ART_SCALE)
+	_add_spawns(layout, ART_SCALE)
+	return layout
+
+
+## Arena 07 ("Twin Shrines"), art built from arena_05.jpg by
+## tools/art/make_twin_shrines.py. Two shrines stand at the sides and the middle
+## is open, so the centre is a crossroads instead of cover (D-046).
+static func arena_07() -> ArenaLayout:
+	const ART_SCALE: float = 1.2
+	var layout := ArenaLayout.new()
+	layout.id = "twin_shrines"
+	layout.display_name = "TWIN SHRINES"
+	layout.background_path = "res://assets/arenas/arena_07.jpg"
+	layout.open_middle = true
+	layout.bounds = Rect2(Vector2(80, 80) * ART_SCALE, Vector2(1440, 740) * ART_SCALE)
+	var segs: Array = [
+		# Chamfered corners
+		[Vector2(80, 160), Vector2(160, 80), 8.0],
+		[Vector2(1440, 80), Vector2(1520, 160), 8.0],
+		[Vector2(80, 740), Vector2(160, 820), 8.0],
+		[Vector2(1440, 820), Vector2(1520, 740), 8.0],
+	]
+	const HALF: float = 107.0
+	for x: float in [400.0, 1200.0]:
+		var c := Vector2(x, 450)
+		var corners: Array[Vector2] = [c + Vector2(-HALF, -HALF), c + Vector2(HALF, -HALF), c + Vector2(HALF, HALF), c + Vector2(-HALF, HALF)]
+		for i: int in 4:
+			segs.append([corners[i], corners[(i + 1) % 4], 15.0])
 	_add_capsules(layout, segs, ART_SCALE)
 	_add_spawns(layout, ART_SCALE)
 	return layout

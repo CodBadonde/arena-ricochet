@@ -208,7 +208,7 @@ func _handle(peer: int, bytes: PackedByteArray) -> void:
 	if not info["hello"]:
 		return
 	match kind:
-		NetProtocol.C_LAUNCH, NetProtocol.C_ABILITY, NetProtocol.C_EMOTE:
+		NetProtocol.C_LAUNCH, NetProtocol.C_ABILITY, NetProtocol.C_EMOTE, NetProtocol.C_SWEEP:
 			if float(info["budget"]) < 1.0:
 				return
 			info["budget"] = float(info["budget"]) - 1.0
@@ -222,6 +222,8 @@ func _handle(peer: int, bytes: PackedByteArray) -> void:
 				room.use_ability(peer)
 			elif kind == NetProtocol.C_EMOTE and msg.size() >= 2:
 				room.emote(peer, msg[1])
+			elif kind == NetProtocol.C_SWEEP and msg.size() >= 2:
+				room.sweep(peer, msg[1])
 		NetProtocol.C_QUICK:
 			_leave_room(peer)
 			info["queue"] = NetProtocol.valid_mode(msg[1] if msg.size() > 1 else 0)

@@ -4,9 +4,9 @@ extends RefCounted
 ## issues the same launch commands a player would (D-004).
 
 const LEVELS: Array[Dictionary] = [
-	{"name": "Easy", "aim_error_deg": 13.0, "react_min": 1.0, "react_max": 2.2, "banks": false},
-	{"name": "Normal", "aim_error_deg": 6.0, "react_min": 0.5, "react_max": 1.4, "banks": true},
-	{"name": "Hard", "aim_error_deg": 2.5, "react_min": 0.2, "react_max": 0.7, "banks": true},
+	{"name": "Easy", "aim_error_deg": 13.0, "react_min": 1.0, "react_max": 2.2, "banks": false, "steady": 0.6, "sweep": 0.2},
+	{"name": "Normal", "aim_error_deg": 6.0, "react_min": 0.5, "react_max": 1.4, "banks": true, "steady": 0.75, "sweep": 0.5},
+	{"name": "Hard", "aim_error_deg": 2.5, "react_min": 0.2, "react_max": 0.7, "banks": true, "steady": 0.9, "sweep": 0.85},
 ]
 
 var body_id: int
@@ -36,6 +36,8 @@ func update(dt: float) -> void:
 		if world.can_use_ability(body) and rng.randf() < ABILITY_EAGERNESS[clampi(world.tuning.bot_difficulty, 0, 2)]:
 			if _ability_makes_sense(body):
 				world.use_ability(body_id)
+		# Sweep to reach (and hit harder) someone further down the lane
+		world.set_sweep(body_id, body.own_flight and rng.randf() < float(level()["sweep"]) and _enemy_ahead(body, 200.0, 1400.0))
 	if not world.can_launch(body):
 		_wait = -1.0
 		return
@@ -44,6 +46,9 @@ func update(dt: float) -> void:
 		return
 	_wait -= dt
 	if _wait > 0.0:
+		return
+	# Settle for a stronger hit, unless someone is about to ram us (D-046)
+	if world.tuning.steady_power and body.steady < float(level()["steady"]) and not _incoming(body, 450.0):
 		return
 	_wait = -1.0
 	var shot: Dictionary = choose_shot(body)
@@ -297,5 +302,5 @@ func _arm_makes_sense(me: SimBody, shot: Dictionary) -> bool:
 	if me.character_id == "gravity":
 		return target != null and _enemies_within(me, target.position, 450.0) >= 2
 	if me.character_id == "volt":
-		return target != null and _enemies_within(me, target.position, world.tuning.abilities.chain_range) >= 2
+		return target != null and (world.alive_bodies().size() == 2 or _enemies_within(me, target.position, world.tuning.abilities.chain_range) >= 2)
 	return true

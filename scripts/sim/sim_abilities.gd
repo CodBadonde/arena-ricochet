@@ -78,7 +78,7 @@ func use(body: SimBody) -> bool:
 			world.ability_effect.emit("boom", body, null, body.position)
 		"magnet":
 			if body.at_rest:
-				_blast(body, t.repel_radius, t.repel_push, 0.0, 0.0)
+				_blast(body, t.repel_radius, t.repel_push, t.repel_damage, 0.0)
 				world.ability_effect.emit("repel", body, null, body.position)
 			else:
 				var target: SimBody = _nearest_enemy(body, body.position, t.attract_range, null)
@@ -89,7 +89,7 @@ func use(body: SimBody) -> bool:
 		"saw":
 			body.buzz_time = t.buzz_time
 		"quake":
-			_blast(body, t.quake_radius, t.quake_push, 0.0, t.quake_stun)
+			_blast(body, t.quake_radius, t.quake_push, t.quake_damage, t.quake_stun)
 			world.ability_effect.emit("quake", body, null, body.position)
 		"spore":
 			_add_zone("cloud", body.position, t.cloud_radius, t.cloud_time, body)
@@ -107,6 +107,8 @@ func use(body: SimBody) -> bool:
 				var here: Vector2 = body.position
 				body.position = other.position
 				other.position = here
+				body.steady = 1.0  # lands ready to hit (D-046)
+				other.stun_time = maxf(other.stun_time, t.swap_stun)
 				world.ability_effect.emit("swap", body, other, here)
 		"candy":
 			body.gum_time = t.gum_time
@@ -115,6 +117,7 @@ func use(body: SimBody) -> bool:
 			if held != null:
 				held.velocity = Vector2.ZERO
 				held.stun_time = maxf(held.stun_time, t.beam_time)
+				world.deal_ability_damage(held, body, t.beam_damage)
 			world.ability_effect.emit("beam", body, held, body.position)
 		"knight":
 			if body.bulwark_time <= 0.0:
@@ -133,6 +136,8 @@ func use(body: SimBody) -> bool:
 				body.position = body.trail[0]
 			body.velocity = Vector2.ZERO
 			body.at_rest = true
+			body.steady = 1.0  # back in time, back in balance (D-046)
+			body.health = minf(body.max_health, body.health + t.rewind_heal)
 			body.flight_effect = false
 			body.trail.clear()
 			world.ability_effect.emit("rewind", body, null, from2)
@@ -177,6 +182,7 @@ func _start_flight_effect(body: SimBody) -> void:
 ## Nitro, Blink and Swerve: act on the current flight.
 func _fire_flight(body: SimBody) -> void:
 	var t: AbilityTuning = _t()
+	body.flight_power = 1.0  # a rushed launch still hits at full strength (D-046)
 	match body.character_id:
 		"dash":
 			var top: float = world.tuning.max_launch_speed * body.launch_mult * t.nitro_speed
@@ -187,11 +193,13 @@ func _fire_flight(body: SimBody) -> void:
 			var from: Vector2 = body.position
 			var cast: Dictionary = world.cast_circle(from, body.velocity, t.blink_distance, body.radius, body, false, false)
 			body.position = cast["point"]
+			body.flight_power = t.blink_power
 			world.ability_effect.emit("blink", body, null, from)
 		"biker":
 			var mark: SimBody = _nearest_enemy(body, body.position, t.swerve_range, null, true)
 			if mark != null:
 				body.velocity = (mark.position - body.position).normalized() * body.velocity.length()
+				body.flight_power = t.swerve_power
 			world.ability_effect.emit("swerve", body, mark, body.position)
 
 
@@ -239,10 +247,12 @@ func on_contact(x: SimBody, y: SimBody, vx: Vector2, vy: Vector2, n: Vector2) ->
 			x.velocity = vx * t.stampede_keep
 			world.ability_effect.emit("stampede", x, y, x.position + n * x.radius)
 		"volt":
+			# Nobody else in range (always so in a duel): the bolt stays in the one it hit
 			var target: SimBody = _nearest_enemy(x, y.position, t.chain_range, y)
-			if target != null:
-				world.deal_ability_damage(target, x, t.chain_damage)
-				target.stun_time = maxf(target.stun_time, t.chain_stun)
+			var struck: SimBody = target if target != null else y
+			var share: float = 1.0 if target != null else t.chain_solo
+			world.deal_ability_damage(struck, x, t.chain_damage * share)
+			struck.stun_time = maxf(struck.stun_time, t.chain_stun * share)
 			world.ability_effect.emit("chain", y, target, y.position)
 		"frost":
 			y.freeze_time = t.freeze_time
@@ -286,6 +296,10 @@ func hit_bonus(attacker: SimBody, victim: SimBody) -> float:
 			m *= 1.0 + t.vanish_bonus
 		elif attacker.character_id == "shogun":
 			m *= 1.0 + t.iaido_bonus
+		elif attacker.character_id == "rammer":
+			m *= 1.0 + t.stampede_bonus
+	if attacker.glide_time > 0.0:
+		m *= 1.0 + t.tailwind_bonus
 	if attacker.frenzy_time > 0.0 and victim.health_ratio() < t.frenzy_threshold:
 		m *= 1.0 + t.frenzy_bonus
 	if attacker.curse_time > 0.0:
@@ -311,6 +325,11 @@ func bounce_bonus(body: SimBody) -> float:
 ## Stop threshold multiplier (Hot Feet stops sooner).
 func stop_mult(body: SimBody) -> float:
 	return _t().hot_stop if body.hot_time > 0.0 else 1.0
+
+
+## How fast a token settles for steady power (Hot Feet settles faster).
+func steady_rate(body: SimBody) -> float:
+	return _t().hot_steady if body.hot_time > 0.0 else 1.0
 
 
 ## Disco's Groove bends launches made near a grooving Disco.
@@ -443,6 +462,10 @@ func step(dt: float) -> void:
 		if body.buzz_time > 0.0:
 			body.buzz_time = maxf(0.0, body.buzz_time - dt)
 			_grind(body, t.grind_dps * dt * body.power_mult)
+		if body.groove_time > 0.0:
+			for near: SimBody in world.bodies:
+				if near != body and near.alive and near.position.distance_to(body.position) < t.groove_radius:
+					world.deal_ability_damage(near, body, t.groove_dps * dt)
 		if body.attract_time > 0.0:
 			body.attract_time = maxf(0.0, body.attract_time - dt)
 			var magnet: SimBody = world.get_body(body.attract_by)
@@ -454,6 +477,7 @@ func step(dt: float) -> void:
 func _step_zones(dt: float) -> void:
 	var t: AbilityTuning = _t()
 	var leaked: Dictionary = {}  # body id -> true once a leak puddle hurt it this step
+	var washed: Dictionary = {}  # the same for currents
 	for i: int in range(zones.size() - 1, -1, -1):
 		var z: Dictionary = zones[i]
 		z["time"] = float(z["time"]) - dt
@@ -491,9 +515,13 @@ func _step_zones(dt: float) -> void:
 				"well":
 					if not mine:
 						_pull(body, z["pos"], t.well_pull, t.well_drift, dt)
+						world.deal_ability_damage(body, owner, t.well_dps * dt)
 				"current":
 					if not mine:
 						_push_along(body, z["dir"], t.current_push, t.current_drift, dt)
+						if not washed.has(body.id):  # overlapping currents don't stack
+							washed[body.id] = true
+							world.deal_ability_damage(body, owner, t.current_dps * dt)
 				"bramble":
 					if not mine:
 						world.deal_ability_damage(body, owner, t.bramble_dps * dt)
@@ -565,6 +593,7 @@ func _blast_at(center: Vector2, source: SimBody, radius: float, push: float, dam
 		var falloff: float = lerpf(1.0, 0.5, dist / reach)
 		other.velocity += away * push * falloff / other.mass
 		other.at_rest = false
+		world.knock(other)
 		if damage > 0.0:
 			world.deal_ability_damage(other, source, damage)
 		if stun > 0.0:

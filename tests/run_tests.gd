@@ -65,6 +65,13 @@ func _initialize() -> void:
 	_test_solid_traps()
 	_test_bots_use_vortex()
 	_test_net_traps()
+	_test_steady_power()
+	_test_knock_recovery()
+	_test_sweeping()
+	_test_idling()
+	_test_trophies_need_a_fight()
+	_test_volt_duel()
+	_test_twin_shrines()
 	_online_tests()
 	_finish()
 
@@ -80,6 +87,7 @@ func _online_tests() -> void:
 	_test_net_rejoin(NetProtocol.MODE_ELIMINATION)
 	_test_net_rejoin(NetProtocol.MODE_CAPTURE)
 	_test_net_abandoned_room()
+	_test_net_sweep()
 	_test_predicted_wall_flight()
 	_test_predicted_hit_waits()
 	_test_predicted_launch_refused()
@@ -354,7 +362,7 @@ func _test_paint_mask(layout: ArenaLayout) -> void:
 	_check(floor_share > 0.5 and floor_share < 0.98, "%s: %.0f%% of cells are paintable floor" % [layout.display_name, floor_share * 100.0])
 	var hub: Vector2 = layout.size / 2.0
 	var hub_cell: int = int(hub.y / 16.0) * paint.columns + int(hub.x / 16.0)
-	_check(paint.owners[hub_cell] == SimPaint.BLOCKED, "%s: centre obstacle is not paintable" % layout.display_name)
+	_check((paint.owners[hub_cell] == SimPaint.BLOCKED) != layout.open_middle, "%s: the centre is paintable only where it is open floor" % layout.display_name)
 
 
 ## Every spawn point is open floor, clear of walls and obstacles by a token's width.
@@ -379,7 +387,7 @@ func _test_arena_ids_round_trip() -> void:
 	for a: Dictionary in ArenaLayout.ARENAS:
 		var layout: ArenaLayout = ArenaLayout.by_id(String(a["id"]))
 		ok = ok and layout.id == a["id"] and layout.display_name == a["name"] and ResourceLoader.exists(layout.background_path)
-	_check(ok and ArenaLayout.ARENAS.size() == 5, "all 5 arenas load by id with their art")
+	_check(ok and ArenaLayout.ARENAS.size() == 6, "all 6 arenas load by id with their art")
 
 
 ## The arena step of the match setup describes what makes each arena different.
@@ -1091,7 +1099,7 @@ func _test_second_wave_abilities() -> void:
 	_run(w, 1.0)
 	_check(w.bodies[1].damage_taken < 0.1, "Airstrike waits for its fuse")
 	_run(w, 0.7)
-	_check(w.bodies[1].damage_taken >= 15.0, "Airstrike explodes on the marked spot")
+	_check(w.bodies[1].damage_taken >= w.tuning.abilities.strike_damage * 0.9, "Airstrike explodes on the marked spot")
 	# Shark finishes weakened enemies
 	w = _cast(["shark", "robo"], [Vector2(250, 550), Vector2(450, 550)])
 	w.bodies[1].health = 40.0
@@ -1189,23 +1197,26 @@ func _test_character_art_complete() -> void:
 ## D-038: the tutorial's steps finish on the right events, in order.
 func _test_tutorial_steps() -> void:
 	var t := TutorialSteps.new(true)
-	_check(t.total() == 5 and t.number() == 1 and t.current_id() == "aim", "tutorial starts on aiming, 5 steps")
+	_check(t.total() == 6 and t.number() == 1 and t.current_id() == "aim", "tutorial starts on aiming, 6 steps")
 	_check(not t.notify("wall", 900.0) and not t.notify("damage", 50.0), "aim step ignores walls and hits")
 	_check(t.notify("launch") and t.current_id() == "bounce", "a launch finishes the aim step")
 	_check(not t.notify("wall", 900.0), "bounce step needs a launch made during it")
 	t.notify("launch")
 	_check(not t.notify("wall", TutorialSteps.MIN_BOUNCE_SPEED - 1.0), "a gentle wall nudge is not a bounce")
-	_check(t.notify("wall", 900.0) and t.current_id() == "hit", "a real wall bounce finishes the bounce step")
+	_check(t.notify("wall", 900.0) and t.current_id() == "sweep", "a real wall bounce finishes the bounce step")
+	_check(not t.notify("sweep", 0.1) and not t.notify("launch"), "a quick dab at the button doesn't finish the sweep step")
+	_check(t.notify("sweep", TutorialSteps.SWEEP_SECONDS) and t.current_id() == "hit", "holding sweep moves on to the hit step")
 	_check(not t.notify("damage", 1.0), "a tiny bump doesn't finish the hit step")
 	_check(t.notify("damage", TutorialSteps.HIT_DAMAGE) and t.current_id() == "ability", "enough damage finishes the hit step")
-	_check(t.notify("ability") and t.current_id() == "win" and t.number() == 5, "using the ability moves on to the final fight")
+	_check(t.notify("ability") and t.current_id() == "win" and t.number() == 6, "using the ability moves on to the final fight")
 	_check(not t.notify("launch") and t.notify("won") and t.done(), "winning the match completes the tutorial")
 	var off := TutorialSteps.new(false)
 	off.notify("launch")
 	off.notify("launch")
 	off.notify("wall", 900.0)
+	off.notify("sweep", 1.0)
 	off.notify("damage", 10.0)
-	_check(off.total() == 4 and off.current_id() == "win" and off.number() == 4, "with abilities off the ability step is skipped")
+	_check(off.total() == 5 and off.current_id() == "win" and off.number() == 5, "with abilities off the ability step is skipped")
 	for cid: String in CharacterRoster.ids():
 		if TutorialSteps.dummy_for(cid) == cid:
 			_check(false, "tutorial dummy differs from player %s" % cid)
@@ -1359,7 +1370,7 @@ func _test_round2_art_complete() -> void:
 			"ability_ring", "healthbar_frame"]:
 		_check(ResourceLoader.exists("res://assets/ui/%s.png" % name), "UI art %s exists" % name)
 	var pads: Dictionary = {"stone_ruins": "stone_pad", "ice_temple": "ice_pad", "lava_forge": "lava_rune",
-		"desert_temple": "desert_pad", "sunken_ruins": "sunken_pad"}
+		"desert_temple": "desert_pad", "sunken_ruins": "sunken_pad", "twin_shrines": "desert_pad"}
 	for layout: ArenaLayout in ArenaLayout.all():
 		_check(pads.has(layout.id) and ResourceLoader.exists("res://assets/props/%s.png" % pads[layout.id]),
 			"arena %s has a spawn pad" % layout.id)
@@ -1713,6 +1724,7 @@ func _test_net_abandoned_room() -> void:
 	room.add_member(1, "ANA", "rammer")
 	room.start(1)
 	room._bots.clear()  # so the match can't end by itself
+	room.world.tuning.idle_limit = 0.0
 	room.drop_member(1)
 	room._bots.clear()
 	for _i: int in int(NetProtocol.ABANDONED_AFTER * 60.0) - 60:
@@ -1721,3 +1733,159 @@ func _test_net_abandoned_room() -> void:
 	for _i: int in 120:
 		room.step(1.0 / 60.0)
 	_check(room.state == NetRoom.State.CLOSED, "net rejoin: then it closes")
+
+
+# --- Steady power, sweeping and idling (D-046) ---------------------------------------
+
+func _lone_world() -> SimWorld:
+	var w := SimWorld.new(ArenaLayout.arena_07(), SimTuning.new())
+	w.add_body("rammer", false, "A", 0)
+	w.add_body("rammer", false, "B", 1)
+	w.running = true
+	w.bodies[0].position = Vector2(300, 860)
+	w.bodies[1].position = Vector2(1500, 860)
+	return w
+
+
+func _run_until_rest(w: SimWorld, body: SimBody) -> float:
+	var t: float = 0.0
+	while not body.at_rest and t < 10.0:
+		w.step(1.0 / 60.0)
+		t += 1.0 / 60.0
+	return t
+
+
+func _test_steady_power() -> void:
+	var w: SimWorld = _lone_world()
+	var a: SimBody = w.bodies[0]
+	_check(is_equal_approx(w.steady_damage(a), 1.0), "steady: the first launch hits at full strength")
+	w.launch(a.id, Vector2.LEFT, 0.2)
+	_check(a.steady == 0.0, "steady: launching spends it")
+	_run_until_rest(w, a)
+	_check(w.steady_damage(a) < 0.3, "steady: launching the moment you stop hits weakly")
+	for _i: int in 70:
+		w.step(1.0 / 60.0)
+	_check(a.steady == 1.0, "steady: a second at rest brings it back")
+	var dealt: Array[float] = []
+	for settled: float in [0.0, 1.0]:
+		var w2: SimWorld = _lone_world()
+		w2.bodies[0].steady = settled
+		w2.launch(0, Vector2.RIGHT, 1.0)
+		for _i: int in 180:
+			w2.step(1.0 / 60.0)
+		dealt.append(w2.bodies[0].damage_dealt)
+	_check(dealt[0] > 0.0 and dealt[0] < dealt[1] * 0.5, "steady: a rushed launch does far less damage (%.1f vs %.1f)" % dealt)
+	w = _lone_world()
+	w.tuning.steady_power = false
+	w.bodies[0].steady = 0.0
+	_check(is_equal_approx(w.steady_damage(w.bodies[0]), 1.0), "steady: can be switched off")
+
+
+func _test_knock_recovery() -> void:
+	var times: Array[float] = []
+	for grip: float in [1.0, 2.0]:
+		var w: SimWorld = _lone_world()
+		w.tuning.knock_grip = grip
+		var b: SimBody = w.bodies[1]
+		b.steady = 0.0
+		b.position.x = 700.0
+		w.launch(0, Vector2.RIGHT, 0.7)
+		var knocked: bool = false
+		for _i: int in 90:
+			w.step(1.0 / 60.0)
+			if b.knocked:
+				knocked = true
+				break
+		_check(knocked and not w.bodies[0].knocked, "knock: only the one who was hit is knocked")
+		times.append(_run_until_rest(w, b))
+		_check(b.steady > 0.0 and not b.knocked, "knock: you settle while sliding, and it ends when you stop")
+	_check(times[1] < times[0] * 0.75, "knock: you stop sooner and can answer (%.2f s vs %.2f s)" % [times[1], times[0]])
+
+
+func _test_sweeping() -> void:
+	var reach: Array[float] = []
+	for held: bool in [false, true]:
+		var w: SimWorld = _lone_world()
+		w.bodies[1].position = Vector2(1500, 200)
+		w.set_sweep(0, held)
+		_check(not w.bodies[0].sweeping, "sweep: nothing happens at rest")
+		w.launch(0, Vector2.RIGHT, 0.45)
+		w.step(1.0 / 60.0)
+		_check(w.bodies[0].sweeping == held, "sweep: holding before the launch starts it")
+		_run_until_rest(w, w.bodies[0])
+		reach.append(w.bodies[0].position.x - 300.0)
+		_check(not w.bodies[0].sweeping, "sweep: stops with the token")
+	_check(reach[1] > reach[0] * 1.2, "sweep: goes further (%d vs %d)" % [reach[1], reach[0]])
+	var w3: SimWorld = _lone_world()
+	w3.launch(0, Vector2.RIGHT, 0.4)
+	w3.set_sweep(0, true)
+	w3.knock(w3.bodies[0])
+	w3.step(1.0 / 60.0)
+	_check(not w3.bodies[0].sweeping, "sweep: not while you're being knocked about")
+
+
+func _test_idling() -> void:
+	var w: SimWorld = _lone_world()
+	var a: SimBody = w.bodies[0]
+	for _i: int in int(w.tuning.idle_limit * 60.0) - 30:
+		w.step(1.0 / 60.0)
+	_check(a.health == a.max_health and not w.is_idling(a), "idle: taking your time is free")
+	w.launch(1, Vector2.LEFT, 0.1)
+	for _i: int in 90:
+		w.step(1.0 / 60.0)
+	_check(w.is_idling(a) and a.health < a.max_health, "idle: sitting still too long costs health")
+	_check(w.bodies[1].health == w.bodies[1].max_health, "idle: launching starts the clock again")
+
+
+func _test_trophies_need_a_fight() -> void:
+	_check(not SeasonCatalog.took_part(24, 0, 0) and SeasonCatalog.took_part(25, 0, 0) and SeasonCatalog.took_part(0, 1, 0)
+		and SeasonCatalog.took_part(0, 0, 10), "Trophies: damage, a knockout or painted floor count as fighting")
+	_check(SeasonCatalog.trophy_change(1, 4, 1, 200, false) == 0, "Trophies: no gain for hiding")
+	_check(SeasonCatalog.trophy_change(4, 4, 1, 500, false) == SeasonCatalog.trophy_change(4, 4, 1, 500), "Trophies: hiding doesn't soften a loss")
+
+
+func _test_volt_duel() -> void:
+	var w := SimWorld.new(ArenaLayout.arena_07(), SimTuning.new())
+	w.add_body("volt", false, "V", 0)
+	w.add_body("rammer", false, "R", 1)
+	w.running = true
+	w.bodies[0].position = Vector2(700, 860)
+	w.bodies[1].position = Vector2(1100, 860)
+	w.bodies[0].ability_wait = 0.0
+	w.use_ability(0)
+	w.launch(0, Vector2.RIGHT, 0.6)
+	var stunned: bool = false
+	for _i: int in 60:
+		w.step(1.0 / 60.0)
+		stunned = stunned or w.bodies[1].stun_time > 0.0
+	_check(stunned, "Volt: in a duel the bolt stuns the one it hit")
+
+
+func _test_twin_shrines() -> void:
+	var l: ArenaLayout = ArenaLayout.by_id("twin_shrines")
+	l.enable_traps()
+	var w := SimWorld.new(l, SimTuning.new())
+	w.add_body("rammer", false, "A", 0)
+	w.add_body("rammer", false, "B", 1)
+	w.running = true
+	w.launch(0, Vector2.DOWN, 1.0)
+	for _i: int in 60:
+		w.step(1.0 / 60.0)
+	_check(w.bodies[0].damage_dealt > 0.0, "Twin Shrines: the middle is open, top to bottom")
+
+
+func _test_net_sweep() -> void:
+	var room := NetRoom.new("SWEEP", 8)
+	room.add_member(1, "ANA", "rammer")
+	room.start(1)
+	_check(not room.sweep(1, "yes") and not room.sweep(9, true), "net sweep: junk and strangers are refused")
+	_check(room.sweep(1, true), "net sweep: a held button is accepted")
+	var held: int = 0
+	for b: SimBody in room.world.bodies:
+		held += 1 if b.sweep_held else 0
+	_check(held == 1, "net sweep: it holds only that player's sweep")
+	room.drop_member(1)
+	held = 0
+	for b: SimBody in room.world.bodies:
+		held += 1 if b.sweep_held else 0
+	_check(held == 0, "net sweep: a dropped player lets go")

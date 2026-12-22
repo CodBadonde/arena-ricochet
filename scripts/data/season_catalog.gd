@@ -137,15 +137,26 @@ static func step_range(trophies: int) -> Array[int]:
 	return [from + ceili(float(span * d) / DIVISIONS), from + ceili(float(span * (d + 1)) / DIVISIONS)]
 
 
+## What counts as taking part in a match (any one of these).
+const PART_DAMAGE: int = 25
+const PART_PAINT_PCT: int = 10
+
+
+static func took_part(damage: int, kos: int, paint_pct: int) -> bool:
+	return damage >= PART_DAMAGE or kos > 0 or paint_pct >= PART_PAINT_PCT
+
+
 ## Trophies won (+) or lost (-) for finishing `placement` of `field`. The top
 ## half gains, the bottom half loses, and you never drop out of a rank you have
-## reached this season.
-static func trophy_change(placement: int, field: int, difficulty: int, trophies: int) -> int:
+## reached this season. Outlasting everyone without fighting gains nothing (D-046).
+static func trophy_change(placement: int, field: int, difficulty: int, trophies: int, took_part: bool = true) -> int:
 	if field < 2 or placement < 1:
 		return 0
 	var top: int = ceili(field / 2.0)
 	var i: int = rank_index(trophies)
 	if placement <= top:
+		if not took_part:
+			return 0
 		var gain: float = WIN_BASE + WIN_PER_EXTRA_RIVAL * (field - 2)
 		if placement > 1:
 			gain *= 0.5 * float(top - placement + 1) / float(top)

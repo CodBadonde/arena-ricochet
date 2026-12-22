@@ -14,6 +14,8 @@ const DUMMY_SPAWN: int = 1
 const DUMMY_NAME: String = "DUMMY"
 ## Damage the player must deal in the "hit" step (a gentle tap does ~1).
 const HIT_DAMAGE: float = 3.0
+## Seconds of sweeping that finish the "sweep" step.
+const SWEEP_SECONDS: float = 0.4
 ## A wall hit slower than this is a nudge, not a bounce.
 const MIN_BOUNCE_SPEED: float = 250.0
 ## At the last step the dummy starts with at most this share of its health,
@@ -34,9 +36,14 @@ const STEPS: Array[Dictionary] = [
 		"text": "Walls and stone bounce you around. Once you stop, launch into a wall: the aim line shows the bounce.",
 	},
 	{
+		"id": "sweep",
+		"title": "SWEEP LIKE CURLING",
+		"text": "Hold the SWEEP button with your other thumb, then launch. While you hold it your token keeps its speed, so it goes further and hits harder.",
+	},
+	{
 		"id": "hit",
 		"title": "SMASH THE DUMMY",
-		"text": "Ram the dummy. Fast, head-on hits do big damage. Glancing bumps barely scratch.",
+		"text": "Ram the dummy. Wait for the ring around you to fill: a settled launch hits much harder than a rushed one.",
 	},
 	{
 		"id": "ability",
@@ -54,6 +61,7 @@ var index: int = 0
 var skip_ability: bool = false
 var _launched: bool = false
 var _damage: float = 0.0
+var _swept: float = 0.0
 
 
 func _init(abilities_on: bool = true) -> void:
@@ -91,7 +99,7 @@ func number() -> int:
 
 
 ## Feed a game event: "launch", "wall" (value = speed), "damage" (value =
-## damage the player dealt), "ability" or "won". Returns true when it
+## damage the player dealt), "ability", "sweep" (value = seconds swept) or "won". Returns true when it
 ## finished the current step.
 func notify(event: String, value: float = 0.0) -> bool:
 	var ok: bool = false
@@ -102,6 +110,10 @@ func notify(event: String, value: float = 0.0) -> bool:
 			if event == "launch":
 				_launched = true
 			ok = event == "wall" and _launched and value >= MIN_BOUNCE_SPEED
+		"sweep":
+			if event == "sweep":
+				_swept += value
+			ok = _swept >= SWEEP_SECONDS
 		"hit":
 			if event == "damage":
 				_damage += value
@@ -119,6 +131,7 @@ func _advance() -> void:
 	index += 1
 	_launched = false
 	_damage = 0.0
+	_swept = 0.0
 	if skip_ability and current_id() == "ability":
 		index += 1
 

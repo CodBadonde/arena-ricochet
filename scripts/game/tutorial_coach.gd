@@ -26,6 +26,7 @@ var _skip: Button
 var _waiting: float = 0.0
 var _time: float = 0.0
 var _complete_shown: bool = false
+var _card_low: bool = false
 
 
 func _ready() -> void:
@@ -95,6 +96,9 @@ func _process(delta: float) -> void:
 	_robot.rotation = sin(_time * 1.7) * 0.025 + sin(_cheer * 18.0) * 0.09 * _cheer
 	_robot.scale = Vector2.ONE * (1.0 + 0.012 * sin(_time * 2.4) + 0.10 * _cheer)
 	_keep_player_alive()
+	_keep_card_off_player()
+	if game.player != null and game.player.sweeping and not game.paused:
+		_feed("sweep", delta)
 	if _waiting > 0.0:
 		_waiting -= delta
 		if _waiting <= 0.0:
@@ -156,6 +160,21 @@ func _show_step() -> void:
 		_pips.add_child(pip)
 	_card.modulate.a = 1.0
 	UiKit.animate_in(_card, 0.0, Vector2(0, -40), 0.35)
+
+
+## The card sits at the top, and moves to the bottom while the player is resting under it.
+func _keep_card_off_player() -> void:
+	if game.player == null or not game.player.at_rest or _waiting > 0.0:
+		return
+	var at: Vector2 = _to_screen(game.player.position)
+	var top_area := Rect2(_robot.position.x, 0.0, ROBOT + CARD_W + 60.0, ROBOT + 40.0)
+	var low: bool = top_area.has_point(at)
+	if low == _card_low:
+		return
+	_card_low = low
+	var y: float = _root.size.y - ROBOT - 10.0 if low else 34.0
+	_card.position.y = y
+	_robot.position.y = y - 20.0
 
 
 ## The tutorial can't be lost: the player is topped up if the dummy gets the upper hand.
@@ -236,12 +255,19 @@ func _draw_guide() -> void:
 				var r: float = dummy.radius * game.get_viewport().get_canvas_transform().get_scale().x
 				_guide.draw_arc(at, r + 18.0 + 10.0 * pulse, 0.0, TAU, 48, Color(UiKit.DANGER, 0.9), 6.0, true)
 				_draw_label(at + Vector2(0, -r - 70.0), "TARGET", UiKit.DANGER)
+		"sweep":
+			_draw_button_hint(game._hud.sweep_button_rect(), "HOLD!", pulse)
+			if player.at_rest and not game._aim.active:
+				_draw_finger(player, Vector2(game.layout.bounds.end.x, player.position.y))
 		"ability":
-			var rect: Rect2 = game._hud.ability_button_rect()
-			var c: Vector2 = rect.get_center()
-			var rr: float = maxf(rect.size.x, rect.size.y) * 0.5
-			_guide.draw_arc(c, rr + 10.0 + 14.0 * pulse, 0.0, TAU, 48, Color(UiKit.ACCENT, 0.95), 8.0, true)
-			_draw_label(c + Vector2(rr + 40.0, -rr * 0.2), "TAP!", UiKit.ACCENT, false)
+			_draw_button_hint(game._hud.ability_button_rect(), "TAP!", pulse)
+
+
+func _draw_button_hint(rect: Rect2, text: String, pulse: float) -> void:
+	var c: Vector2 = rect.get_center()
+	var rr: float = maxf(rect.size.x, rect.size.y) * 0.5
+	_guide.draw_arc(c, rr + 10.0 + 14.0 * pulse, 0.0, TAU, 48, Color(UiKit.ACCENT, 0.95), 8.0, true)
+	_draw_label(c + Vector2(rr + 40.0, -rr * 0.2), text, UiKit.ACCENT, false)
 
 
 ## The nearer side wall, straight across from the player (a long, easy-to-see bounce).

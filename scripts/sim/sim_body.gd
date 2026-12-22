@@ -40,6 +40,24 @@ var flight_kos: int = 0
 var best_flight_kos: int = 0
 var placement: int = 0
 
+# Steady power, knocks and sweeping (D-046)
+## How settled this token is, 0 to 1. Launching spends it; it fills while the
+## token is at rest or sliding from someone else's hit. Decides launch damage.
+var steady: float = 1.0
+## Damage multiplier until this token next stops, set from `steady` at launch.
+var flight_power: float = 1.0
+## Moving under its own launch (not stopped, and not knocked off course since).
+var own_flight: bool = false
+## Sliding because of someone else's hit: grips harder so it stops sooner.
+var knocked: bool = false
+## The sweep button is held (input). Sweeping only happens in the token's own flight.
+var sweep_held: bool = false
+var sweeping: bool = false
+## Seconds of sweeping left for this launch.
+var sweep_left: float = 0.0
+## Seconds this token could have launched but didn't, since its last launch.
+var idle_time: float = 0.0
+
 # Signature ability (D-022). Effects run in SimWorld.
 ## Seconds until the ability is ready (0 = ready).
 var ability_wait: float = 0.0

@@ -161,6 +161,12 @@ func launch(body_id: int, direction: Vector2, power: float) -> bool:
 		return false
 	body.velocity = abilities.bend_launch(body, direction.normalized()) * speed
 	body.at_rest = false
+	body.flight_power = steady_damage(body)
+	body.steady = 0.0
+	body.own_flight = true
+	body.knocked = false
+	body.sweep_left = tuning.sweep_time
+	body.idle_time = 0.0
 	body.launches += 1
 	body.flight_bounces = 0
 	body.flight_kos = 0
@@ -170,6 +176,49 @@ func launch(body_id: int, direction: Vector2, power: float) -> bool:
 	return true
 
 
+## Damage share a launch fired right now would hit with (D-046).
+func steady_damage(body: SimBody) -> float:
+	return lerpf(tuning.steady_min, 1.0, body.steady) if tuning.steady_power else 1.0
+
+
+## Someone else's hit or blast took over this token's movement.
+func knock(body: SimBody) -> void:
+	body.knocked = true
+	body.own_flight = false
+	body.sweeping = false
+
+
+## Holds or releases the sweep button. Holding it before launching is fine: the
+## sweep starts with the launch.
+func set_sweep(body_id: int, held: bool) -> void:
+	var body: SimBody = get_body(body_id)
+	if body != null:
+		body.sweep_held = held
+
+
+## True once a token is losing health for not launching.
+func is_idling(body: SimBody) -> bool:
+	return tuning.idle_limit > 0.0 and body.idle_time > tuning.idle_limit
+
+
+## Settling, sweeping and idling, once per step (D-046).
+func _update_stance(dt: float) -> void:
+	for body: SimBody in bodies:
+		if not body.alive:
+			continue
+		if body.at_rest or body.knocked:
+			var rate: float = abilities.steady_rate(body) * (1.0 if body.at_rest else tuning.knock_settle)
+			body.steady = minf(1.0, body.steady + dt * rate / maxf(0.01, tuning.steady_time))
+		body.sweeping = body.sweep_held and body.own_flight and body.sweep_left > 0.0
+		if body.sweeping:
+			body.sweep_left = maxf(0.0, body.sweep_left - dt)
+		if can_launch(body):
+			body.idle_time += dt
+			if is_idling(body):
+				body.health -= tuning.idle_drain * dt
+				body.damage_taken += tuning.idle_drain * dt
+
+
 func step(dt: float) -> void:
 	time += dt
 	if running:
@@ -177,6 +226,7 @@ func step(dt: float) -> void:
 	var h: float = dt / SUBSTEPS
 	if running and not finished:
 		abilities.step(dt)
+		_update_stance(dt)
 	for _i: int in SUBSTEPS:
 		_integrate(h)
 		_collide_bodies()
@@ -199,13 +249,22 @@ func _integrate(h: float) -> void:
 		if speed <= 0.0:
 			continue
 		speed = minf(speed, tuning.max_speed)
-		var new_speed: float = tuning.apply_slowdown(speed, h, layout.floor_grip * abilities.grip_mult(body) * traps.grip_mult(body))
+		var new_speed: float = tuning.apply_slowdown(speed, h, layout.floor_grip * abilities.grip_mult(body) * traps.grip_mult(body) * _stance_grip(body))
 		body.velocity = body.velocity / speed * new_speed
 		body.position += body.velocity * h
 		abilities.on_moved(body)
 		traps.on_moved(body)
 		if paint != null:
 			_paint_at(body)
+
+
+## Sweeping keeps speed; a knocked token digs in. Freezing and gliding still slide.
+func _stance_grip(body: SimBody) -> float:
+	if body.sweeping:
+		return tuning.sweep_grip
+	if body.knocked and body.freeze_time <= 0.0 and body.glide_time <= 0.0:
+		return tuning.knock_grip
+	return 1.0
 
 
 func _paint_at(body: SimBody) -> void:
@@ -227,6 +286,10 @@ func _update_rest() -> void:
 		elif speed <= stop:
 			body.velocity = Vector2.ZERO
 			body.at_rest = true
+			body.own_flight = false
+			body.knocked = false
+			body.sweeping = false
+			body.flight_power = 1.0
 			abilities.on_stopped(body)
 			stopped.emit(body)
 
@@ -276,6 +339,12 @@ func _collide_bodies() -> void:
 			a.velocity -= n * (impulse / a.mass)
 			b.velocity += n * (impulse / b.mass)
 			_apply_impact_damage(a, b, s_a, s_b, damage_speed, a.position + n * a.radius)
+			# The slower side of a real hit is the one that got knocked
+			if approach > tuning.knock_speed:
+				if s_a >= s_b:
+					knock(b)
+				else:
+					knock(a)
 			abilities.on_contact(a, b, va, vb, n)
 			abilities.on_contact(b, a, vb, va, -n)
 
@@ -384,8 +453,8 @@ func _apply_impact_damage(a: SimBody, b: SimBody, s_a: float, s_b: float, approa
 		var frac_a: float = 0.5 if attack_total < 1.0 else s_a / attack_total
 		var adv: float = tuning.attacker_advantage
 		var total_mass: float = a.mass + b.mass
-		dmg_b = base * lerpf(0.5, frac_a, adv) * (2.0 * a.mass / total_mass) * a.power_mult * abilities.hit_bonus(a, b)
-		dmg_a = base * lerpf(0.5, 1.0 - frac_a, adv) * (2.0 * b.mass / total_mass) * b.power_mult * abilities.hit_bonus(b, a)
+		dmg_b = base * lerpf(0.5, frac_a, adv) * (2.0 * a.mass / total_mass) * a.power_mult * a.flight_power * abilities.hit_bonus(a, b)
+		dmg_a = base * lerpf(0.5, 1.0 - frac_a, adv) * (2.0 * b.mass / total_mass) * b.power_mult * b.flight_power * abilities.hit_bonus(b, a)
 		_deal(b, a, dmg_b)
 		_deal(a, b, dmg_a)
 		abilities.on_damage_exchanged(a, b, dmg_a, dmg_b, point)

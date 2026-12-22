@@ -1,5 +1,7 @@
 # Gameplay review, build 0.1.79 (2026-12-22)
 
+> Conor chose fixes 1 to 4 on 2026-12-22 and they are built: see D-046 in [DECISIONS.md](DECISIONS.md).
+
 Arena Ricochet has a good core and close finishes, but it is not yet a fair competitive game: **launching fast beats launching well**. One rule change fixed most of that in my tests, and I would do it before adding more content.
 
 This covers build 0.1.79 (PR 63). I ran about 19,000 bot matches in a throwaway copy; the game itself is unchanged. Bots are not people, so I say below what only you can judge on your phone. Most win rates are good to about 10 points either way.

@@ -12,7 +12,7 @@ P = Power, S = Speed, W = Weight, T = Toughness (1 to 5). Every character has 12
 
 | | Name | Role | P | S | W | T | Ability |
 |:-:|---|---|:-:|:-:|:-:|:-:|---|
-| <img src="../assets/characters/rammer.png" width="48" alt="Rammer"> | **Rammer** | Bruiser | 4 | 2 | 4 | 2 | Stampede (16 s) |
+| <img src="../assets/characters/rammer.png" width="48" alt="Rammer"> | **Rammer** | Bruiser | 4 | 2 | 4 | 2 | Stampede (13 s) |
 | <img src="../assets/characters/dash.png" width="48" alt="Dash"> | **Dash** | Speedster | 2 | 5 | 2 | 3 | Nitro (8 s) |
 | <img src="../assets/characters/spike.png" width="48" alt="Spike"> | **Spike** | Counter | 3 | 2 | 3 | 4 | Spike Shell (14 s) |
 | <img src="../assets/characters/volt.png" width="48" alt="Volt"> | **Volt** | Striker | 3 | 4 | 2 | 3 | Chain Lightning (15 s) |
@@ -28,8 +28,8 @@ P = Power, S = Speed, W = Weight, T = Toughness (1 to 5). Every character has 12
 | <img src="../assets/characters/saw.png" width="48" alt="Saw"> | **Saw** | Striker | 4 | 3 | 3 | 2 | Buzzsaw (14 s) |
 | <img src="../assets/characters/quake.png" width="48" alt="Quake"> | **Quake** | Fortress | 3 | 1 | 5 | 3 | Shockwave (15 s) |
 | <img src="../assets/characters/spore.png" width="48" alt="Spore"> | **Spore** | Support tank | 1 | 3 | 3 | 5 | Spore Cloud (16 s) |
-| <img src="../assets/characters/tide.png" width="48" alt="Tide"> | **Tide** | Mover | 3 | 4 | 3 | 2 | Riptide (12 s) |
-| <img src="../assets/characters/void.png" width="48" alt="Void"> | **Void** | Trickster | 3 | 4 | 1 | 4 | Blink (8 s) |
+| <img src="../assets/characters/tide.png" width="48" alt="Tide"> | **Tide** | Mover | 3 | 4 | 3 | 2 | Riptide (10 s) |
+| <img src="../assets/characters/void.png" width="48" alt="Void"> | **Void** | Trickster | 3 | 4 | 1 | 4 | Blink (6 s) |
 | <img src="../assets/characters/fang.png" width="48" alt="Fang"> | **Fang** | Duelist | 4 | 3 | 2 | 3 | Bloodbite (15 s) |
 | <img src="../assets/characters/steam.png" width="48" alt="Steam"> | **Steam** | Rocket | 3 | 5 | 2 | 2 | Overpressure (14 s) |
 | <img src="../assets/characters/pharaoh.png" width="48" alt="Pharaoh"> | **Pharaoh** | Hexer | 2 | 3 | 3 | 4 | Curse (15 s) |
@@ -37,15 +37,15 @@ P = Power, S = Speed, W = Weight, T = Toughness (1 to 5). Every character has 12
 | <img src="../assets/characters/thorn.png" width="48" alt="Thorn"> | **Thorn** | Trapper | 3 | 2 | 3 | 4 | Brambles (15 s) |
 | <img src="../assets/characters/disco.png" width="48" alt="Disco"> | **Disco** | Disruptor | 2 | 4 | 2 | 4 | Groove (16 s) |
 | <img src="../assets/characters/draco.png" width="48" alt="Draco"> | **Draco** | Juggernaut | 4 | 2 | 4 | 2 | Dragon Scales (18 s) |
-| <img src="../assets/characters/jester.png" width="48" alt="Jester"> | **Jester** | Trickster | 3 | 3 | 2 | 4 | Switcheroo (16 s) |
+| <img src="../assets/characters/jester.png" width="48" alt="Jester"> | **Jester** | Trickster | 3 | 3 | 2 | 4 | Switcheroo (12 s) |
 | <img src="../assets/characters/candy.png" width="48" alt="Candy"> | **Candy** | Bouncer | 2 | 4 | 3 | 3 | Bubblegum (14 s) |
 | <img src="../assets/characters/shogun.png" width="48" alt="Shogun"> | **Shogun** | Blade | 5 | 3 | 2 | 2 | Iaido (15 s) |
 | <img src="../assets/characters/alien.png" width="48" alt="Alien"> | **Alien** | Abductor | 2 | 3 | 2 | 5 | Tractor Beam (15 s) |
 | <img src="../assets/characters/knight.png" width="48" alt="Knight"> | **Knight** | Defender | 3 | 2 | 4 | 3 | Bulwark (17 s) |
 | <img src="../assets/characters/hive.png" width="48" alt="Hive"> | **Hive** | Harasser | 1 | 5 | 2 | 4 | Swarm (16 s) |
 | <img src="../assets/characters/chilli.png" width="48" alt="Chilli"> | **Chilli** | Tempo | 3 | 4 | 2 | 3 | Hot Feet (15 s) |
-| <img src="../assets/characters/wizard.png" width="48" alt="Wizard"> | **Wizard** | Escape artist | 3 | 3 | 1 | 5 | Rewind (16 s) |
-| <img src="../assets/characters/biker.png" width="48" alt="Biker"> | **Biker** | Hunter | 3 | 5 | 3 | 1 | Swerve (10 s) |
+| <img src="../assets/characters/wizard.png" width="48" alt="Wizard"> | **Wizard** | Escape artist | 3 | 3 | 1 | 5 | Rewind (12 s) |
+| <img src="../assets/characters/biker.png" width="48" alt="Biker"> | **Biker** | Hunter | 3 | 5 | 3 | 1 | Swerve (9 s) |
 | <img src="../assets/characters/target.png" width="48" alt="Target"> | **Target** | Artillery | 2 | 2 | 4 | 4 | Airstrike (15 s) |
 | <img src="../assets/characters/shark.png" width="48" alt="Shark"> | **Shark** | Finisher | 4 | 4 | 2 | 2 | Frenzy (17 s) |
 
@@ -83,7 +83,7 @@ Weight uses the existing damage rule: the lighter body takes the bigger share of
 
 Power ●●●●○ · Speed ●●○○○ · Weight ●●●●○ · Toughness ●●○○○
 
-**Stampede** (Armed launch, 16 s cooldown): Your next launch plows through the first character it hits instead of bouncing off: you keep 70% of your speed and carry on to the next target.
+**Stampede** (Armed launch, 13 s cooldown): Your next launch plows through the first character it hits instead of bouncing off: you keep 90% of your speed, hit 30% harder and carry on to the next target.
 
 - **Play it:** Line two enemies up and hit both in one shot.
 - **Beat it:** Stay off his line. The glowing horns show it is armed.
@@ -94,7 +94,7 @@ Power ●●●●○ · Speed ●●○○○ · Weight ●●●●○ · Toug
 
 Power ●●○○○ · Speed ●●●●● · Weight ●●○○○ · Toughness ●●●○○
 
-**Nitro** (Mid-flight, 8 s cooldown): Tap while moving to boost back up to 70% of full launch speed in the direction you are already travelling.
+**Nitro** (Mid-flight, 8 s cooldown): Tap while moving to boost back up to 70% of full launch speed in the direction you are already travelling. The rest of that flight hits at full strength.
 
 - **Play it:** Fake a short shot, then Nitro into the player who relaxed. Also an escape.
 - **Beat it:** Light hits. Bait the Nitro, then punish him when he stops.
@@ -105,7 +105,7 @@ Power ●●○○○ · Speed ●●●●● · Weight ●●○○○ · Toug
 
 Power ●●●○○ · Speed ●●○○○ · Weight ●●●○○ · Toughness ●●●●○
 
-**Spike Shell** (Instant, 14 s cooldown): Spikes pop out for 3 s. Anyone who hits you takes 50% of the damage they deal straight back, and gets knocked back harder.
+**Spike Shell** (Instant, 14 s cooldown): Spikes pop out for 3 s. Anyone who hits you takes 40% of the damage they deal straight back, and gets knocked back harder.
 
 - **Play it:** Use it when you have stopped and someone is lining you up.
 - **Beat it:** Wait 3 s. Spikes are clearly visible.
@@ -116,7 +116,7 @@ Power ●●●○○ · Speed ●●○○○ · Weight ●●●○○ · Toug
 
 Power ●●●○○ · Speed ●●●●○ · Weight ●●○○○ · Toughness ●●●○○
 
-**Chain Lightning** (Armed launch, 15 s cooldown): The first hit of your next launch arcs to the nearest other enemy within range: 10 damage and they cannot launch for 1 s.
+**Chain Lightning** (Armed launch, 15 s cooldown): The first hit of your next launch arcs to the nearest other enemy within range: 8 damage and they cannot launch for 1 s. With nobody else in range (a duel), the one you hit takes 40% of the bolt.
 
 - **Play it:** Best in crowded 6 to 8 player fights.
 - **Beat it:** Spread out. Low weight means he gets pushed around.
@@ -127,7 +127,7 @@ Power ●●●○○ · Speed ●●●●○ · Weight ●●○○○ · Toug
 
 Power ●●●●○ · Speed ●●●○○ · Weight ●●○○○ · Toughness ●●●○○
 
-**Fire Trail** (Armed launch, 15 s cooldown): Your next launch leaves a flame trail for 4 s. Enemies who touch it burn for 3 damage per second for 2 s.
+**Fire Trail** (Armed launch, 15 s cooldown): Your next launch leaves a flame trail for 4 s. Enemies who touch it burn for 2.2 damage per second for 2 s.
 
 - **Play it:** Cut the arena in half, or circle an enemy who has stopped.
 - **Beat it:** Wait it out before crossing. Trail is fixed once drawn.
@@ -149,7 +149,7 @@ Power ●●○○○ · Speed ●●●○○ · Weight ●●●○○ · Toug
 
 Power ●●○○○ · Speed ●●○○○ · Weight ●●●○○ · Toughness ●●●●●
 
-**Toxic Leak** (Instant, 14 s cooldown): Drop a pool of acid where you are for 5 s, then leak toxic waste for 4 s: every launch leaves a trail of puddles (2.5 s each). Enemies in the pool take 3.5 damage per second, in a puddle 1.5 per second (puddles don't stack), and both slow them hard.
+**Toxic Leak** (Instant, 14 s cooldown): Drop a pool of acid where you are for 5 s, then leak toxic waste for 4 s: every launch leaves a trail of puddles (2.5 s each). Enemies in the pool take 2.6 damage per second, in a puddle 1.2 per second (puddles don't stack), and both slow them hard.
 
 - **Play it:** Drop it, then launch through the crowd so your waste trail cuts them off.
 - **Beat it:** Hit him from a distance with enough speed to pass through.
@@ -171,7 +171,7 @@ Power ●●●○○ · Speed ●●●○○ · Weight ●●●○○ · Toug
 
 Power ●●○○○ · Speed ●●●○○ · Weight ●●●●○ · Toughness ●●●○○
 
-**Singularity** (Armed launch, 17 s cooldown): When your next launch comes to rest, a gravity well opens there for 3 s and pulls nearby characters in, even ones that have stopped.
+**Singularity** (Armed launch, 17 s cooldown): When your next launch comes to rest, a gravity well opens there for 3 s and pulls nearby characters in, even ones that have stopped. Inside it they take 5 damage per second.
 
 - **Play it:** Land in the middle of a group, drag them together, then pick one off.
 - **Beat it:** Stay outside the swirl, or launch out of it straight away.
@@ -182,7 +182,7 @@ Power ●●○○○ · Speed ●●●○○ · Weight ●●●●○ · Toug
 
 Power ●●●●● · Speed ●●●○○ · Weight ●●○○○ · Toughness ●●○○○
 
-**Detonate** (Instant, 18 s cooldown): Explode: 14 damage and a big knockback to everyone close by. Costs you 8 health.
+**Detonate** (Instant, 18 s cooldown): Explode: 14 damage and a big knockback to everyone close by. Costs you 6 health.
 
 - **Play it:** Fly into a crowd and blow up mid-flight.
 - **Beat it:** Keep your distance. Fragile, so trade hits with him.
@@ -204,7 +204,7 @@ Power ●●●●○ · Speed ●●●●○ · Weight ●○○○○ · Toug
 
 Power ●●●○○ · Speed ●●●○○ · Weight ●●●●○ · Toughness ●●○○○
 
-**Polarity** (Context, 15 s cooldown): Tap while stopped: repel pulse that pushes everyone nearby away. Tap while moving: attract, pulling the nearest enemy toward your path for 1 s.
+**Polarity** (Context, 15 s cooldown): Tap while stopped: repel pulse that pushes everyone nearby away for 5 damage. Tap while moving: attract, pulling the nearest enemy toward your path for 1 s.
 
 - **Play it:** Defend when still, hunt when moving. One ability, two uses.
 - **Beat it:** Low toughness. Hit him after he spends it.
@@ -215,7 +215,7 @@ Power ●●●○○ · Speed ●●●○○ · Weight ●●●●○ · Toug
 
 Power ●●●○○ · Speed ●●○○○ · Weight ●●●●● · Toughness ●●○○○
 
-**Body Slam** (Armed launch, 18 s cooldown): The first enemy your next launch hits is thrown 1.5 times as far. If they hit a wall within 1 s they take 8 bonus damage.
+**Body Slam** (Armed launch, 18 s cooldown): The first enemy your next launch hits is thrown 1.5 times as far. If they hit a wall within 1 s they take 6 bonus damage.
 
 - **Play it:** Pin enemies near walls and slam them into it.
 - **Beat it:** Low health. Chip him down.
@@ -237,7 +237,7 @@ Power ●●●●○ · Speed ●●●○○ · Weight ●●●○○ · Toug
 
 Power ●●●○○ · Speed ●○○○○ · Weight ●●●●● · Toughness ●●●○○
 
-**Shockwave** (Instant, 15 s cooldown): Slam the ground: everyone nearby is pushed away and cannot launch for 0.8 s.
+**Shockwave** (Instant, 15 s cooldown): Slam the ground: everyone nearby takes 3 damage, is pushed away and cannot launch for 0.8 s.
 
 - **Play it:** Slowest launch, but hard to bully. Answer to being ganged up on.
 - **Beat it:** Out-range him. His shots are short.
@@ -248,7 +248,7 @@ Power ●●●○○ · Speed ●○○○○ · Weight ●●●●● · Toug
 
 Power ●○○○○ · Speed ●●●○○ · Weight ●●●○○ · Toughness ●●●●●
 
-**Spore Cloud** (Instant, 16 s cooldown): Release a cloud for 5 s. Enemies inside lose their aim line and launch at 75% power. You heal 2 per second inside it.
+**Spore Cloud** (Instant, 16 s cooldown): Release a cloud for 5 s. Enemies inside lose their aim line and launch at 75% power. You heal 1.6 per second inside it.
 
 - **Play it:** Outlast. Make enemies fight blind near you.
 - **Beat it:** Lowest power: he needs many hits. Fight him outside the cloud.
@@ -259,7 +259,7 @@ Power ●○○○○ · Speed ●●●○○ · Weight ●●●○○ · Toug
 
 Power ●●●○○ · Speed ●●●●○ · Weight ●●●○○ · Toughness ●●○○○
 
-**Riptide** (Armed launch, 12 s cooldown): Your next launch leaves a water current along its path for 4 s. Anything in it is pushed along your direction of travel.
+**Riptide** (Armed launch, 10 s cooldown): Your next launch leaves a water current along its path for 4 s. Anything in it is pushed along your direction of travel and takes 7 damage per second.
 
 - **Play it:** Wash enemies into hazards or into each other.
 - **Beat it:** Don't stop on his lane.
@@ -270,7 +270,7 @@ Power ●●●○○ · Speed ●●●●○ · Weight ●●●○○ · Toug
 
 Power ●●●○○ · Speed ●●●●○ · Weight ●○○○○ · Toughness ●●●●○
 
-**Blink** (Mid-flight, 8 s cooldown): Tap while moving to teleport 250 px ahead along your path, keeping your speed. Cannot pass through walls.
+**Blink** (Mid-flight, 6 s cooldown): Tap while moving to teleport 250 px ahead along your path, keeping your speed; the rest of that flight hits 50% harder. Cannot pass through walls.
 
 - **Play it:** Dodge an incoming hit, or blink past a blocker into your real target.
 - **Beat it:** Very light. Track where the blink will land.
@@ -281,7 +281,7 @@ Power ●●●○○ · Speed ●●●●○ · Weight ●○○○○ · Toug
 
 Power ●●●●○ · Speed ●●●○○ · Weight ●●○○○ · Toughness ●●●○○
 
-**Bloodbite** (Armed launch, 15 s cooldown): The first hit of your next launch heals you for 60% of the damage it deals.
+**Bloodbite** (Armed launch, 15 s cooldown): The first hit of your next launch heals you for 50% of the damage it deals.
 
 - **Play it:** Trade hits you would normally lose.
 - **Beat it:** Make him miss: he only heals on a hit.
@@ -314,7 +314,7 @@ Power ●●○○○ · Speed ●●●○○ · Weight ●●●○○ · Toug
 
 Power ●●●○○ · Speed ●●●●○ · Weight ●●○○○ · Toughness ●●●○○
 
-**Tailwind** (Instant, 10 s cooldown): For 5 s you have almost no friction, so every launch and bounce carries much further.
+**Tailwind** (Instant, 10 s cooldown): For 5 s you have almost no friction, so every launch and bounce carries much further and hits 25% harder.
 
 - **Play it:** Chain long bank shots around the arena.
 - **Beat it:** He can't stop either: wait for him to drift into you.
@@ -325,7 +325,7 @@ Power ●●●○○ · Speed ●●●●○ · Weight ●●○○○ · Toug
 
 Power ●●●○○ · Speed ●●○○○ · Weight ●●●○○ · Toughness ●●●●○
 
-**Brambles** (Instant, 15 s cooldown): Drop a thorn patch for 6 s. Enemies who roll into it are stopped hard and take 2 damage per second.
+**Brambles** (Instant, 15 s cooldown): Drop a thorn patch for 6 s. Enemies who roll into it are stopped hard and take 1.5 damage per second.
 
 - **Play it:** Drop it where enemies will land, or around yourself.
 - **Beat it:** Don't launch through the patch.
@@ -336,7 +336,7 @@ Power ●●●○○ · Speed ●●○○○ · Weight ●●●○○ · Toug
 
 Power ●●○○○ · Speed ●●●●○ · Weight ●●○○○ · Toughness ●●●●○
 
-**Groove** (Instant, 16 s cooldown): For 4 s, enemies within 300 px of you launch up to 25 degrees off where they aimed.
+**Groove** (Instant, 16 s cooldown): For 4 s, enemies within 300 px of you launch up to 25 degrees off where they aimed and lose 2.5 health per second.
 
 - **Play it:** Dance into a crowd so their shots miss.
 - **Beat it:** Move away before launching.
@@ -358,7 +358,7 @@ Power ●●●●○ · Speed ●●○○○ · Weight ●●●●○ · Toug
 
 Power ●●●○○ · Speed ●●●○○ · Weight ●●○○○ · Toughness ●●●●○
 
-**Switcheroo** (Instant, 16 s cooldown): Swap places with the nearest enemy, keeping each other's speed.
+**Switcheroo** (Instant, 12 s cooldown): Swap places with the nearest enemy, keeping each other's speed. They cannot launch for 0.8 s; you are fully settled.
 
 - **Play it:** Swap an attacker into the path of a hit, or out of a trap.
 - **Beat it:** Stay far from him when you are in danger.
@@ -380,7 +380,7 @@ Power ●●○○○ · Speed ●●●●○ · Weight ●●●○○ · Toug
 
 Power ●●●●● · Speed ●●●○○ · Weight ●●○○○ · Toughness ●●○○○
 
-**Iaido** (Armed launch, 15 s cooldown): The first hit of your next launch deals 70% more damage.
+**Iaido** (Armed launch, 15 s cooldown): The first hit of your next launch deals 40% more damage.
 
 - **Play it:** Line up one perfect head-on strike.
 - **Beat it:** Fragile and light: hit him first.
@@ -391,7 +391,7 @@ Power ●●●●● · Speed ●●●○○ · Weight ●●○○○ · Toug
 
 Power ●●○○○ · Speed ●●●○○ · Weight ●●○○○ · Toughness ●●●●●
 
-**Tractor Beam** (Instant, 15 s cooldown): Hold someone still, then line up your own shot.
+**Tractor Beam** (Instant, 15 s cooldown): The nearest enemy takes 3 damage and is held for 1.5 s. Hold someone still, then line up your own shot.
 
 - **Play it:** Hold someone in place for a teammate of chaos or your own shot.
 - **Beat it:** Keep your distance; range is limited.
@@ -402,7 +402,7 @@ Power ●●○○○ · Speed ●●●○○ · Weight ●●○○○ · Toug
 
 Power ●●●○○ · Speed ●●○○○ · Weight ●●●●○ · Toughness ●●●○○
 
-**Bulwark** (Instant, 17 s cooldown): For 2.5 s you are three times heavier: hits barely move you and you take a smaller share of the damage.
+**Bulwark** (Instant, 17 s cooldown): For 2.2 s you are three times heavier: hits barely move you and you take a smaller share of the damage.
 
 - **Play it:** Stand your ground when someone launches at you.
 - **Beat it:** Don't ram him while it is up.
@@ -413,7 +413,7 @@ Power ●●●○○ · Speed ●●○○○ · Weight ●●●●○ · Toug
 
 Power ●○○○○ · Speed ●●●●● · Weight ●●○○○ · Toughness ●●●●○
 
-**Swarm** (Instant, 16 s cooldown): A swarm chases the nearest enemy for 4 s and stings them for 2.5 damage per second while it is on them.
+**Swarm** (Instant, 16 s cooldown): A swarm chases the nearest enemy for 4 s and stings them for 2.2 damage per second while it is on them.
 
 - **Play it:** Chip at a runner while you reposition.
 - **Beat it:** Outrun it: the swarm is slower than a launch.
@@ -424,7 +424,7 @@ Power ●○○○○ · Speed ●●●●● · Weight ●●○○○ · Toug
 
 Power ●●●○○ · Speed ●●●●○ · Weight ●●○○○ · Toughness ●●●○○
 
-**Hot Feet** (Instant, 15 s cooldown): For 5 s you launch 15% faster and come to a stop much sooner, so you can launch again quickly.
+**Hot Feet** (Instant, 15 s cooldown): For 4 s you launch 15% faster, come to a stop much sooner and settle twice as fast, so you can launch again quickly.
 
 - **Play it:** Fire off several quick shots in a row.
 - **Beat it:** Wait for it to end; average stats otherwise.
@@ -435,7 +435,7 @@ Power ●●●○○ · Speed ●●●●○ · Weight ●●○○○ · Toug
 
 Power ●●●○○ · Speed ●●●○○ · Weight ●○○○○ · Toughness ●●●●●
 
-**Rewind** (Instant, 16 s cooldown): Jump back to where you were 3 s ago, stopped and ready to launch.
+**Rewind** (Instant, 12 s cooldown): Jump back to where you were 3 s ago, stopped, fully settled and 3 health better off.
 
 - **Play it:** Launch in deep, then rewind to safety.
 - **Beat it:** Lightest character: punish him before he rewinds.
@@ -446,7 +446,7 @@ Power ●●●○○ · Speed ●●●○○ · Weight ●○○○○ · Toug
 
 Power ●●●○○ · Speed ●●●●● · Weight ●●●○○ · Toughness ●○○○○
 
-**Swerve** (Mid-flight, 10 s cooldown): Tap while moving to turn straight toward the nearest enemy, keeping your speed.
+**Swerve** (Mid-flight, 9 s cooldown): Tap while moving to turn straight toward the nearest enemy, keeping your speed and hitting 25% harder.
 
 - **Play it:** Launch fast anywhere, then swerve into a target.
 - **Beat it:** Lowest health: one good hit hurts.
@@ -457,7 +457,7 @@ Power ●●●○○ · Speed ●●●●● · Weight ●●●○○ · Toug
 
 Power ●●○○○ · Speed ●●○○○ · Weight ●●●●○ · Toughness ●●●●○
 
-**Airstrike** (Instant, 15 s cooldown): Mark where the nearest enemy is. 1.5 s later the spot explodes for 16 damage and a knockback.
+**Airstrike** (Instant, 15 s cooldown): Mark where the nearest enemy is. 1.5 s later the spot explodes for 10 damage and a knockback.
 
 - **Play it:** Strike enemies who have stopped or are aiming.
 - **Beat it:** Move off the red marker.
@@ -468,7 +468,7 @@ Power ●●○○○ · Speed ●●○○○ · Weight ●●●●○ · Toug
 
 Power ●●●●○ · Speed ●●●●○ · Weight ●●○○○ · Toughness ●●○○○
 
-**Frenzy** (Instant, 17 s cooldown): For 5 s you launch 10% faster and deal 30% more damage to anyone under half health.
+**Frenzy** (Instant, 17 s cooldown): For 5 s you launch 10% faster and deal 30% more damage to anyone under 60% health.
 
 - **Play it:** Finish off weakened enemies.
 - **Beat it:** Stay healthy around him.
@@ -478,7 +478,7 @@ Power ●●●●○ · Speed ●●●●○ · Weight ●●○○○ · Toug
 - Every character has exactly 12 stat points (four stats from 1 to 5). Robo is the 3/3/3/3 baseline.
 - Nobody is best at everything: high POWER or SPEED is paid for with low WEIGHT or TOUGHNESS.
 - Strong abilities have longer cooldowns (Robo 22 s, Boom and Champ 18 s); small ones are shorter (Dash and Void 8 s).
-- Every ability is visible to opponents (glow, spikes, cloud, trail) and has a clear counter. No hidden one-shot kills: the biggest single burst is Boom at 16 damage.
+- Every ability is visible to opponents (glow, spikes, cloud, trail) and has a clear counter. No hidden one-shot kills: the biggest single burst is Boom at 14 damage.
 - No ability lets you launch again before you stop. The core rule stays: being stopped is the vulnerable moment, and several abilities (Spike, Toxic, Quake, Magnet repel) are about defending it.
 - All effects are plain simulation (forces, damage, timers), so the server can run them later for online play (D-004). Shadow's Vanish is the one that needs care online: the server hides him from other clients.
 - First wave (18): 4 control (Frost, Gravity, Magnet, Tide), 4 hitters (Rammer, Volt, Saw, Shadow), 3 tanks (Toxic, Quake, Spore), 3 zone/burst (Blaze, Boom, Champ), 4 mobility/utility (Dash, Void, Spike, Robo).
@@ -487,48 +487,55 @@ Power ●●●●○ · Speed ●●●●○ · Weight ●●○○○ · Toug
 
 ### Balance sims
 
-Run `godot --headless --path . -s res://tests/balance_sim.gd -- 30 characters:1` (about 8 minutes). All bots. Fair is 50% in duels and 25% in four-player. Bots don't play like people (they under-use speed and mobility), so treat this as a floor check that nobody runs away with it, not the final word.
+After D-046 (steady power, sweeping, lower damage) all 36 were run again: Normal bots, all six arenas with traps, 140 duels and about 130 four-player matches each. Fair is 50% and 25%; give or take 8 points on every number. Before the changes below, duels ran from 24% (Void) to 85% (Volt, once his duel bolt worked at full strength) and four-player from 9% to 41%.
+
+`balance_sim.gd -- 30 characters:1` gives a quicker version. Bots don't play like people (they under-use speed and mobility), so treat this as a check that nobody runs away with it.
 
 | Character | Duel win | 4-player win |
 |---|:-:|:-:|
-| Rammer | 49% | 29% |
-| Dash | 42% | 11% |
-| Spike | 59% | 36% |
-| Volt | 38% | 27% |
-| Blaze | 56% | 16% |
-| Frost | 39% | 23% |
-| Toxic | 40% | 29% |
-| Robo | 64% | 35% |
-| Gravity | 47% | 30% |
-| Boom | 59% | 18% |
-| Shadow | 43% | 29% |
-| Magnet | 41% | 15% |
-| Champ | 59% | 25% |
-| Saw | 56% | 17% |
-| Quake | 35% | 25% |
-| Spore | 42% | 24% |
-| Tide | 39% | 17% |
-| Void | 38% | 15% |
-| Fang | 58% | 23% |
-| Steam | 59% | 14% |
-| Pharaoh | 51% | 17% |
-| Storm | 29% | 32% |
+| Alien | 62% | 28% |
+| Biker | 55% | 8% |
+| Blaze | 64% | 27% |
+| Boom | 66% | 19% |
+| Candy | 49% | 29% |
+| Champ | 53% | 21% |
+| Chilli | 56% | 18% |
+| Dash | 42% | 21% |
+| Disco | 54% | 31% |
+| Draco | 58% | 22% |
+| Epic | 53.5 | 22.9 |
+| Fang | 54% | 29% |
+| Frost | 39% | 24% |
+| Gravity | 32% | 39% |
+| Hive | 49% | 27% |
+| Jester | 34% | 18% |
+| Knight | 52% | 33% |
+| Legend | 50.7 | 22.5 |
+| Magnet | 51% | 19% |
+| Pharaoh | 39% | 29% |
+| Quake | 52% | 26% |
+| Rammer | 61% | 17% |
+| Rare | 47.3 | 27.8 |
+| Road | 48.3 | 25.8 |
+| Robo | 50% | 29% |
+| Saw | 51% | 18% |
+| Shadow | 44% | 24% |
+| Shark | 59% | 14% |
+| Shogun | 71% | 14% |
+| Spike | 56% | 31% |
+| Spore | 29% | 38% |
+| Starter | 52.5 | 24.6 |
+| Steam | 54% | 17% |
+| Storm | 36% | 29% |
+| Target | 61% | 31% |
 | Thorn | 51% | 31% |
-| Disco | 37% | 27% |
-| Draco | 53% | 32% |
-| Jester | 45% | 37% |
-| Candy | 56% | 17% |
-| Shogun | 66% | 9% |
-| Alien | 64% | 31% |
-| Knight | 67% | 43% |
-| Hive | 58% | 22% |
-| Chilli | 55% | 30% |
-| Wizard | 40% | 26% |
-| Biker | 59% | 10% |
-| Target | 52% | 39% |
-| Shark | 53% | 39% |
+| Tide | 46% | 17% |
+| Toxic | 50% | 41% |
+| Void | 34% | 22% |
+| Volt | 48% | 20% |
+| Wizard | 39% | 38% |
 
-All 36 together, Normal bots: 3 duels per pair (105 per character) and 270 four-player matches (about 30 per character, so the four-player column is rough, give or take 8 points). Knight's Bulwark was shortened after this run. Watch list for playtests: Knight, Robo and Shogun in duels; Dash, Void and Magnet are the weakest with bots.
+Watch in playtests: Shogun, Boom and Blaze in duels; Toxic, Gravity, Spore and Wizard in crowds. Biker (8% in crowds), Shark and Shogun die fast in crowds; Spore, Gravity, Void and Jester lose most duels.
 
 
 ## Decisions (Conor approved the recommendations)

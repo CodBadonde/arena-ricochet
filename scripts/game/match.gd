@@ -58,6 +58,11 @@ var _aim_step: int = 0
 var _last_count: int = -1
 var _countdown: float = 0.0
 var _aim_touch: int = -1
+var _sweep_touch: int = -1  # finger holding the sweep button (D-046)
+var _sweep_swish: float = 0.0
+var _was_settled: bool = true
+var _idle_warned: float = 0.0
+var _beacon: StartBeacon
 var _end_timer: float = -1.0
 var _rng := RandomNumberGenerator.new()
 ## When the player's ability last fired (Time.get_ticks_msec), to drop duplicate taps.
@@ -191,6 +196,13 @@ func _build() -> void:
 		_joystick.accent = _aim.accent
 		_joystick_layer.add_child(_joystick)
 		_countdown = COUNTDOWN_TIME if net == null else (0.0 if world.running else net.countdown)
+		if _countdown > 0.0:
+			_beacon = StartBeacon.new()
+			_beacon.body = player
+			_beacon.accent = _aim.accent
+			_beacon.area = layout.size
+			_content.add_child(_beacon)
+			_beacon.z_index = 6  # over the other fighters' name tags
 		_hud = MatchHud.new()
 		_hud.game = self
 		add_child(_hud)
@@ -211,6 +223,7 @@ func _build() -> void:
 const SPAWN_PADS: Dictionary = {
 	"stone_ruins": "stone_pad", "ice_temple": "ice_pad", "lava_forge": "lava_rune",
 	"desert_temple": "desert_pad", "sunken_ruins": "sunken_pad",
+	"twin_shrines": "desert_pad",
 }
 const SPAWN_PAD_SIZE: float = 150.0
 
@@ -235,6 +248,8 @@ func _tutorial_tuning() -> SimTuning:
 	var t: SimTuning = GameSettings.tuning.duplicate(true) as SimTuning
 	t.bot_difficulty = 0
 	t.abilities_enabled = true
+	t.idle_limit = 0.0  # reading the lessons is not hiding
+	t.sweep_time = maxf(t.sweep_time, 0.8)
 	return t
 
 
@@ -308,6 +323,10 @@ func _teardown() -> void:
 	_last_count = -1
 	paused = false
 	_aim_touch = -1
+	_sweep_touch = -1
+	_beacon = null  # freed with _content
+	_was_settled = true
+	_idle_warned = 0.0
 
 
 ## Back in the match after a lost connection: rebuilt from the server's state.
@@ -342,6 +361,7 @@ func _physics_process(delta: float) -> void:
 		_countdown -= delta
 		if _countdown <= 0.0:
 			world.running = true
+			_end_beacon()
 			if _hud:
 				_hud.flash_message("GO!", UiKit.ACCENT)
 				Sound.play("go")
@@ -369,8 +389,47 @@ func _physics_process(delta: float) -> void:
 				_hud.show_results()
 
 
+func _end_beacon() -> void:
+	if _beacon != null:
+		_beacon.finish()
+		_beacon = null
+
+
+## Sweep swishes, the "settled" cue and the warning for sitting still (D-046).
+func _update_stance_cues(delta: float) -> void:
+	if attract or player == null or not player.alive or not world.running or world.finished:
+		return
+	_sweep_swish -= delta
+	if player.sweeping and _sweep_swish <= 0.0:
+		_sweep_swish = 0.17
+		Sound.play_varied("sweep", 0.8)
+		Haptics.tick()
+	var settled: bool = player.steady >= 1.0
+	if settled and not _was_settled and player.at_rest and world.tuning.steady_power:
+		(views[player.id] as TokenView).on_settled()
+		Sound.play("aim_tick", 0.7, 1.7)
+		Haptics.tick()
+	_was_settled = settled
+	# Online the mirror's idle clock runs on the server and arrives with the state
+	var limit: float = world.tuning.idle_limit
+	if limit > 0.0 and world.can_launch(player) and player.idle_time > limit - world.tuning.idle_warning:
+		_idle_warned -= delta
+		if _idle_warned <= 0.0 and _hud:
+			_idle_warned = 1.4
+			var draining: bool = world.is_idling(player)
+			_hud.flash_message("LAUNCH!  LOSING HEALTH" if draining else "LAUNCH SOON OR LOSE HEALTH", UiKit.DANGER if draining else UiKit.ACCENT, 0.7, 0.42)
+			Haptics.pulse(30, 0.5)
+	else:
+		_idle_warned = 0.0
+
+
 func _process(delta: float) -> void:
 	_fit_camera()
+	if not paused:
+		_update_stance_cues(delta)
+	# A shot lined up while rolling turns ready by itself, without moving the finger
+	if _aim_touch != -1 and _aim.active and player != null and player.alive:
+		_update_aim()
 	_trauma = maxf(0.0, _trauma - delta * 1.8)
 	var feel: float = GameSettings.tuning.screen_shake
 	var shake: float = _trauma * _trauma * 30.0 * feel
@@ -397,6 +456,8 @@ func _online_physics(delta: float) -> void:
 	net.update(dt)
 	var before: float = _countdown
 	_countdown = net.countdown if not world.running else 0.0
+	if _countdown <= 0.0:
+		_end_beacon()
 	if _hud and before > 0.0:
 		if _countdown <= 0.0 and world.running:
 			_hud.flash_message("GO!", UiKit.ACCENT)
@@ -448,9 +509,18 @@ func countdown_active() -> bool:
 
 # --- Player input -----------------------------------------------------------------
 
-## The ability button is checked before anything else so a second finger can
-## press it while the first holds the aim joystick.
+## Buttons are checked before anything else so a second finger can press them
+## while the first holds the aim joystick.
 func _input(event: InputEvent) -> void:
+	# Letting go of the sweep button always counts, even when knocked out
+	if event is InputEventScreenTouch and not (event as InputEventScreenTouch).pressed and (event as InputEventScreenTouch).index == _sweep_touch:
+		hold_sweep(false)
+		_sweep_touch = -1
+		get_viewport().set_input_as_handled()
+		return
+	if event is InputEventScreenDrag and (event as InputEventScreenDrag).index == _sweep_touch:
+		get_viewport().set_input_as_handled()
+		return
 	if attract or (paused and net == null) or player == null or not player.alive or world.finished or _hud == null:
 		return
 	if event is InputEventScreenTouch and (event as InputEventScreenTouch).pressed:
@@ -465,6 +535,25 @@ func _input(event: InputEvent) -> void:
 		if touch.index != _aim_touch and _hud.ability_hit(touch.position):
 			use_player_ability()
 			get_viewport().set_input_as_handled()
+			return
+		if touch.index != _aim_touch and _sweep_touch == -1 and _hud.sweep_hit(touch.position):
+			_sweep_touch = touch.index
+			hold_sweep(true)
+			get_viewport().set_input_as_handled()
+
+
+## Holds or lets go of the sweep button. It can be held before launching.
+func hold_sweep(held: bool) -> void:
+	if world == null or player == null:
+		return
+	if _hud != null:
+		_hud.sweep_held(held)
+	if held:
+		Haptics.tick()
+	if net != null:
+		Online.send_sweep(held)
+	else:
+		world.set_sweep(player.id, held)
 
 
 func send_emote(index: int) -> void:
@@ -587,6 +676,9 @@ func set_paused(value: bool) -> void:
 	Sound.duck(paused)
 	if paused:
 		_cancel_aim()
+		if _sweep_touch != -1:
+			hold_sweep(false)
+			_sweep_touch = -1
 
 
 func is_online() -> bool:
@@ -853,7 +945,8 @@ func leave_change() -> int:
 	if attract or tutorial or player == null or _recorded or not is_ranked() or countdown_active():
 		return 0
 	var place: int = player.placement if player.placement > 0 else world.bodies.size()
-	return SeasonCatalog.trophy_change(place, world.bodies.size(), world.tuning.bot_difficulty, PlayerProfile.data.trophies)
+	var fought: bool = bool(PlayerProgress.summary_from_match(world, player, world.time_limit > 0.0)["took_part"])
+	return SeasonCatalog.trophy_change(place, world.bodies.size(), world.tuning.bot_difficulty, PlayerProfile.data.trophies, fought)
 
 
 ## Leaving early counts, or quitting would be the way to never lose Trophies.

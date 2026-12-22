@@ -12,7 +12,7 @@ ffmpeg with libvorbis). Godot re-imports the .ogg files on the next editor open.
 | File | Used for |
 |---|---|
 | ui_click, ui_back, ui_select, ui_confirm | Buttons, back, picking an option, START/PLAY |
-| launch, aim_tick | Launching; power ticks while aiming |
+| launch, aim_tick, sweep | Launching; power ticks while aiming; broom strokes while sweeping |
 | hit_light, hit_heavy | Token-to-token impacts |
 | wall, bumper | Wall and obstacle hits; the bouncy centre bumper |
 | ko | Knockout |

@@ -132,6 +132,12 @@ func predict_launch(dir: Vector2, power: float, round_trip: float) -> int:
 	return _predictor.seq
 
 
+func predict_sweep(held: bool) -> void:
+	world.set_sweep(you, held)
+	if _predictor != null:
+		_predictor.set_sweep(held)
+
+
 func on_refused(msg: Array) -> void:
 	if msg.size() >= 2 and _predictor != null:
 		_predictor.refuse(int(msg[1]), _server_position)
@@ -163,6 +169,13 @@ func _apply_prediction(dt: float) -> void:
 	if _predictor.active:
 		me.velocity = _predictor.velocity
 		me.at_rest = false
+		var flying: SimBody = _predictor.body()
+		me.own_flight = flying.own_flight
+		me.knocked = flying.knocked
+		me.sweeping = flying.sweeping
+		me.sweep_left = flying.sweep_left
+		me.steady = flying.steady
+		me.idle_time = 0.0
 
 
 func on_over(msg: Array) -> void:

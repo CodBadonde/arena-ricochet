@@ -114,6 +114,14 @@ func _run() -> void:
 				await _launch_at(dummy.position, 1.0, shot)
 			"bounce":
 				await _launch_at(game.player.position + Vector2(-500, 0), 0.8, shot)
+			"sweep":
+				var sweep: Vector2 = game._hud.sweep_button_rect().get_center()
+				_touch(sweep, true, 1)
+				await _launch_at(Vector2(1700, game.player.position.y), 1.0, shot)
+				await _wait(0.3)
+				await _shot("t2b_sweeping")
+				await _wait(0.6)
+				_touch(sweep, false, 1)
 			"ability":
 				var rect: Rect2 = game._hud.ability_button_rect()
 				_touch(rect.get_center(), true, 1)

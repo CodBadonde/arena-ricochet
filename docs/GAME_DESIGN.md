@@ -43,6 +43,14 @@ The objective is to collide with opponents, inflict damage through physical impa
 - Complete stop: speed below the stop threshold snaps to zero immediately.
 - Aiming is allowed while moving (shown as "WAIT"), but a launch only fires once stopped.
 
+**Steady power, recovery and sweeping (D-046)**
+
+- **Steady power:** a launch fired the moment you stop does 20% damage, growing to 100% after one second at rest. The ring around your token shows it filling; gold and a click mean full. The first launch of a match is always full.
+- **Recovery:** a token knocked by someone else grips the floor twice as hard, so it stops sooner, and it already settles (at half speed) while it slides.
+- **Sweeping:** hold the SWEEP button with the other thumb while your own launch is sliding, and the token keeps its speed for up to 0.8 s per launch: further, faster, harder. It can be held before launching, and works while lining up the next shot. It does nothing while you are being knocked about.
+- **Sitting still:** after 8 s of not launching when you could, you lose 6 health a second (with a warning 3 s before).
+- **Finding yourself:** at the countdown the arena dims around a pool of light on your token, with a beam, rings and an arrow.
+
 Still open for the prototype review: preview length and bounce preview (skill ceiling), power curve.
 
 ## 3. Core gameplay
@@ -77,7 +85,7 @@ damage_b   = base * (1 - share_a) * defense_mult_b
 ```
 
 - `DAMAGE_EXPONENT > 1` rewards fast, direct hits disproportionately.
-- **Attacker vs victim:** each side's share is weighted by how fast the *other* side was moving into the hit (`attacker_advantage`, default 0.7), so the character doing the ramming takes much less damage. A full-power head-on hit on a still target does about 20 damage (of 100 health), so a knockout takes about five good hits (D-021, `damage_scale` 0.25; see [BALANCE.md](BALANCE.md)).
+- **Attacker vs victim:** each side's share is weighted by how fast the *other* side was moving into the hit (`attacker_advantage`, default 0.7), so the character doing the ramming takes much less damage. A full-power head-on hit on a still target does about 16 damage (of 100 health), so a knockout takes about six good hits (D-021, `damage_scale` 0.2 since D-046; see [BALANCE.md](BALANCE.md)).
 - **Wall impacts:** no self-damage by default (`wall_damage` = 0, tunable).
 - All constants live in a single tuning resource so they can be adjusted without code changes.
 
@@ -133,6 +141,8 @@ Chosen on the MODE step of the match setup as **ELIMINATION / PAINT BRAWL / CAPT
 |---|---|
 | Stone Ruins | Open floor with chamfered corners and one large solid stone ring in the centre |
 | Ice Temple | Slippery floor (70% grip), chamfered corners, a solid diamond of ice blocks in the centre that deflects shots at 45 degrees |
+| Lava Forge, Desert Temple, Sunken Ruins | One big block in the middle each: diamond, square, octagon (D-025) |
+| Twin Shrines | Open middle between two square shrines, so the centre is a crossroads instead of cover (D-046). Art adapted from Desert Temple |
 
 Neon Foundry was removed at Conor's request (D-013). The camera zooms to fill the screen (D-014).
 

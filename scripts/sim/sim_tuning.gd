@@ -37,13 +37,44 @@ extends Resource
 ## Impacts slower than this (head-on component) deal no damage.
 @export var min_damage_speed: float = 250.0
 ## Overall damage multiplier.
-@export var damage_scale: float = 0.25
+@export var damage_scale: float = 0.2
 ## Above 1 makes fast, direct hits disproportionately stronger.
 @export var damage_exponent: float = 1.5
 ## 0 = both sides take equal damage. 1 = the one moving into the hit takes almost none.
 @export var attacker_advantage: float = 0.7
 ## Damage from hitting walls, as a fraction of a same-speed character hit. 0 = off.
 @export var wall_damage: float = 0.0
+
+@export_group("Steady power")
+## Hits from a launch fired the moment you stop are weak and build to full
+## strength as you settle (D-046). Off = every launch hits at full strength.
+@export var steady_power: bool = true
+## Damage share of a launch fired with no settling at all.
+@export var steady_min: float = 0.2
+## Seconds from no settling to full strength.
+@export var steady_time: float = 1.0
+## Floor grip multiplier while sliding from someone else's hit, so a knocked
+## token stops sooner and its player gets to answer. 1 = off.
+@export var knock_grip: float = 2.0
+## How fast settling carries on during that slide (1 = as fast as at rest).
+@export var knock_settle: float = 0.5
+## Hits slower than this (head-on speed) don't count as a knock.
+@export var knock_speed: float = 250.0
+
+@export_group("Sweeping")
+## Seconds of sweeping per launch. 0 = no sweeping.
+@export var sweep_time: float = 0.8
+## Floor grip multiplier while sweeping (lower keeps more speed).
+@export var sweep_grip: float = 0.1
+
+@export_group("Idling")
+## Seconds a token may sit still when it could launch before it starts losing
+## health. 0 = never.
+@export var idle_limit: float = 8.0
+## Health lost per second after that.
+@export var idle_drain: float = 6.0
+## Seconds of warning on screen before that.
+@export var idle_warning: float = 3.0
 
 @export_group("Traps")
 ## Slowdown multiplier while rolling over a vine pad.

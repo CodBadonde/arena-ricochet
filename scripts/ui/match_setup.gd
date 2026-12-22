@@ -399,7 +399,7 @@ func _arena_page() -> Control:
 	var page := VBoxContainer.new()
 	page.add_theme_constant_override("separation", 22)
 	var grid := GridContainer.new()
-	grid.columns = 3
+	grid.columns = 4
 	grid.add_theme_constant_override("h_separation", 26)
 	grid.add_theme_constant_override("v_separation", 22)
 	grid.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
@@ -413,7 +413,7 @@ func _arena_page() -> Control:
 		var id: String = entries[i]["id"]
 		var layout: ArenaLayout = null if id == "random" else ArenaLayout.by_id(id)
 		var col: Color = UiKit.ACCENT_2 if layout == null else UiKit.ACCENT
-		var card: Button = _card_button(group, col, Vector2(560, 0))
+		var card: Button = _card_button(group, col, Vector2(490, 0))
 		card.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		card.button_pressed = GameSettings.arena_id == id
 		card.pressed.connect(func() -> void: GameSettings.arena_id = id)

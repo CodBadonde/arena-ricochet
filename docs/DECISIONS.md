@@ -288,3 +288,17 @@ The Android export loaded `default_tuning.tres` with `abilities = null` (the edi
 **Decision:** Vine pads, gear springs, scarab tablets, vortex pads and bouncing crystals are in, one type per arena, two of each. Traps are on by default, with a TRAPS button on the arena step; online matches always have them and the tutorial never does. Pads react only when a moving token rolls onto them. Gear and crystal boosts stop at a full-power launch. Vines multiply grip by 4, gears rest 3 s, vortexes close for 2 s.
 **Alternatives considered:** Waiting for the breakable art (nothing to play yet); letting people switch traps off online (splits quick match).
 **Consequences:** Network protocol version 4. Bots aim through open vortexes, hit harder across vines and see solid traps, but don't seek out gears. Match length moved by a few seconds in most setups; Ice Temple 1v1 grew most, from 36 s to 46 s (docs/BALANCE.md).
+
+## D-046: Steady power, sweeping, no hiding, Twin Shrines
+**Date:** 2026-12-22 · **Status:** Accepted · **Decided by:** Conor ("1 to 4 should be built in. Make sweeping easy to understand and use", plus a big effect round your own token at the countdown), numbers by Claude
+**Context:** [GAMEPLAY_REVIEW.md](GAMEPLAY_REVIEW.md) found that launching fast beat aiming well. Conor loses mainly when knocked around and unable to answer, so the fix must not make that worse.
+**Decision:**
+- **Steady power:** a launch does 20% damage straight after stopping, 100% after 1 s at rest. Only your own launch spends it.
+- **Recovery:** a knocked token grips twice as hard and settles at half speed while sliding, so being hit costs less time than before.
+- **Sweeping:** one hold button for the other thumb; up to 0.8 s per launch at a tenth of the floor grip. It never needs the aiming thumb.
+- **Hiding:** after 8 s without launching, 6 health a second. Trophies only go up if you dealt 25 damage, knocked someone out or painted 10% of the floor.
+- **Damage scale** 0.25 to 0.2, to keep match length. Flat ability damage was trimmed to match, weak abilities got damage or arrive settled. Volt's bolt works in duels.
+- **Arena:** Twin Shrines, open in the middle.
+- **Countdown:** the arena dims around a light on your own token.
+**Alternatives considered:** A minimum wait before launching (feels like lag); steady power without recovery (a full-strength answer after a knock took about 2.6 s instead of 1); swiping to sweep (fights the aiming thumb).
+**Consequences:** Network protocol version 5. Every number is in `SimTuning` and `AbilityTuning`; the hidden test tools can switch each rule off. Results in [BALANCE.md](BALANCE.md).

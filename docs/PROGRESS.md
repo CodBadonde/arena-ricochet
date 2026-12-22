@@ -19,6 +19,26 @@ Template:
 
 ---
 
+## 2026-12-22: Steady power, sweeping, fighter balance and Twin Shrines
+**By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** PR #69 (contains #63)
+
+**Done**
+- Settled launches hit hardest (ring round your token), and knocked tokens stop and recover sooner.
+- SWEEP: hold it with the other thumb to slide further and hit harder. New tutorial lesson.
+- Sitting still costs health, and Trophies need some fighting.
+- Your token gets a light, rings and a YOU arrow at the countdown.
+- New arena, Twin Shrines. Fighters rebalanced over about 13,000 bot matches; Volt works in 1v1.
+- A shot lined up while rolling now turns ready by itself when you stop.
+
+**Decisions** (also add to DECISIONS.md)
+- D-046. Network protocol version 5: everyone needs this build to play together.
+
+**Next up**
+- Conor plays it: does the one-second settle feel good, and is SWEEP in the right place?
+
+**Blockers / questions for Conor**
+- None.
+
 ## 2026-12-22: Gameplay review of build 0.1.79
 **By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** reviews PR #63
 
