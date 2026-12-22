@@ -476,3 +476,16 @@ The Android export loaded `default_tuning.tres` with `abilities = null` (the edi
 - Lobby seats and the podium show avatar, border, name and title on one plate (`NamePlate`), with the fighter above. The scoreboard shows them too, plus the fighter played. Bots have no plate, so people and bots are easy to tell apart.
 **Alternatives considered:** Showing them during the match (the arena is busy enough); a server check that the player owns each item (needs rewards worked out on the server, which is planned).
 **Consequences:** Network protocol version 11. Until rewards are worked out on the server, a changed app could show an item its player hasn't earned. That gives no advantage in a match.
+
+## D-063: Token Tumble, a daily side game
+**Date:** 2026-12-22 · **Status:** Accepted · **Decided by:** Conor (what), Claude (name, rules and numbers; easy to change)
+**Context:** Conor wanted a side game with our tokens for a daily reward, to mix things up. That kind of game is usually upright, and ours is landscape.
+**Decision:**
+- A match-three shooter on its side. `TumbleBoard` holds the rules with no nodes or input (as D-004), `TumbleField` draws, `TumbleScreen` has the touch, HUD and results, `TumbleCatalog` has every number.
+- Two ways to aim, told apart by where the finger lands: point at the wall, as in other games of this kind, or pull back on the launcher, as in battle.
+- The wall and the shots come from the date, so everyone gets the same ones. One fighter from each of six colour groups, so no two look alike.
+- Half of new tokens are one that already has a pair waiting, so bad luck rarely decides a go.
+- The player's selected fighter is a charged shot. It works the same for every fighter, so owning more gives no advantage.
+- Pays once a day: 50 Coins, plus 25 a star. That is about two to three matches' worth, and can't be farmed. No XP, Trophies or challenge progress. Ending a go early after firing counts as finished.
+**Alternatives considered:** Turning the phone upright (every other screen is landscape); paying for every go (farming); a countdown clock (the wall already gives the pressure).
+**Consequences:** A daily player can earn up to 875 more Coins a week, on top of the roughly 4,800 of a regular player. Nothing online changed.

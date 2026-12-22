@@ -40,6 +40,11 @@ func _initialize() -> void:
 	_test_economy_achievements_and_save()
 	_test_unseen_rewards()
 	_test_safe_save()
+	_test_tumble_wall()
+	_test_tumble_shots()
+	_test_tumble_hero_and_end()
+	_test_tumble_every_day()
+	_test_tumble_pay()
 	_test_season_dates_and_ranks()
 	_test_trophies_from_matches()
 	_test_season_pass_rewards()
@@ -2297,3 +2302,149 @@ func _test_account_save_data() -> void:
 	_check(back.coins == PlayerProgress.create().coins and back.level == EconomyCatalog.MAX_LEVEL and back.trophies == 0 and not back.owned.has("nobody") and back.owned.has("boom") and back.daily.size() == EconomyCatalog.DAILY_COUNT and good["fighter"] == "", "account: anything this app can't use is left out")
 	_check(SaveData.clean({}).is_empty() and SaveData.clean({"format": 1, "progress": 4}).is_empty() and SaveData.is_newer_format({"format": SaveData.FORMAT + 1}), "account: a damaged or newer save is recognised")
 	_check(AccountProtocol.encode([1, "sync", {"save": save}]).size() < AccountProtocol.MAX_REQUEST / 2, "account: a save fits in one message")
+
+
+# --- Daily side game (D-063) --------------------------------------------------------
+
+## A board with an empty wall and nothing still to come, to set up by hand.
+func _bare_tumble() -> TumbleBoard:
+	var b := TumbleBoard.create(1)
+	b.cells = {}
+	b.reserve = 0
+	return b
+
+
+func _test_tumble_wall() -> void:
+	var a := TumbleBoard.create(TumbleCatalog.seed_of("2027-01-01"))
+	var b := TumbleBoard.create(TumbleCatalog.seed_of("2027-01-01"))
+	_check(a.cells == b.cells and a.current == b.current and a.kinds == b.kinds, "tumble: everyone gets the same wall on the same day")
+	_check(a.cells != TumbleBoard.create(TumbleCatalog.seed_of("2027-01-02")).cells, "tumble: the next day has another wall")
+	_check(a.cells.size() == TumbleCatalog.START_COLUMNS * TumbleBoard.ROWS and a.hanging().is_empty(), "tumble: the wall starts full")
+	var even: bool = true
+	for parity: int in 2:
+		a.parity = parity
+		for c: Vector2i in a.cells:
+			for n: Vector2i in a.neighbours(c):
+				even = even and is_equal_approx(a.at(c).distance_to(a.at(n)), TumbleBoard.SIZE) and a.neighbours(n).has(c)
+			var p: Vector2 = a.at(c)
+			even = even and p.y >= TumbleBoard.R - 0.01 and p.y <= TumbleBoard.FIELD.y - TumbleBoard.R + 0.01
+	_check(even, "tumble: neighbours touch, whichever columns are lower")
+	_check(a.at(Vector2i(TumbleCatalog.LIMIT - 1, 4)).x - TumbleBoard.R > TumbleBoard.line_x(), "tumble: the last safe column is behind the line")
+
+
+func _test_tumble_shots() -> void:
+	var b: TumbleBoard = _bare_tumble()
+	b.cells = {Vector2i(0, 4): 0, Vector2i(1, 4): 0, Vector2i(0, 8): 1}
+	b.current = 0
+	b.next = 1
+	var trail: Dictionary = b.trace(Vector2.RIGHT)
+	var r: Dictionary = b.shoot(Vector2.RIGHT)
+	_check(trail["cell"] == r["cell"] and trail["points"] == r["points"], "tumble: a shot goes exactly where the aim line shows")
+	_check(r["smashed"].size() == 3 and r["score"] == 30 and b.cells == {Vector2i(0, 8): 1}, "tumble: three of a kind smash")
+	_check(b.current == 1 and b.next == 1, "tumble: only fighters still in the wall are dealt")
+
+	b = _bare_tumble()
+	b.cells = {Vector2i(0, 4): 0, Vector2i(1, 4): 0, Vector2i(2, 4): 2, Vector2i(3, 4): 2, Vector2i(0, 0): 1}
+	b.cells[Vector2i(1, 3)] = 2
+	var hanging_before: int = b.hanging().size()
+	b.cells.erase(Vector2i(0, 4))
+	_check(hanging_before == 0 and b.hanging().size() == 4, "tumble: tokens cut off from the wall are left hanging")
+
+	b = _bare_tumble()
+	b.cells = {Vector2i(0, 4): 0}
+	b.current = 1
+	b.next = 2
+	_check(b.swap() and b.current == 2 and b.next == 1, "tumble: the next token can be swapped in")
+	var misses: int = b.misses_left
+	r = b.shoot(Vector2.RIGHT)
+	_check(r["smashed"].is_empty() and b.misses_left == misses - 1 and b.streak == 0, "tumble: a shot without a match is a miss")
+	b.misses_left = 1
+	var spots: Dictionary = {}
+	for c: Vector2i in b.cells:
+		spots[c] = b.at(c)
+	r = b.shoot(Vector2.from_angle(-0.5))
+	var straight: bool = r["moved"] == 1 and r["missed"]
+	for c: Vector2i in spots:
+		straight = straight and b.cells.has(c + Vector2i(1, 0)) and b.at(c + Vector2i(1, 0)).is_equal_approx(spots[c] - Vector2(TumbleBoard.COLUMN, 0))
+	_check(straight, "tumble: too many misses move the wall one column in, straight ahead")
+
+	# Bounces: the angle out is the angle in, and it stays on the field
+	b = _bare_tumble()
+	b.cells = {Vector2i(0, 0): 0}
+	var path: PackedVector2Array = b.trace(Vector2.from_angle(1.1))["points"]
+	var fair: bool = path.size() >= 3
+	for i: int in range(1, path.size() - 1):
+		var into: Vector2 = (path[i] - path[i - 1]).normalized()
+		var out: Vector2 = (path[i + 1] - path[i]).normalized()
+		fair = fair and absf(into.x - out.x) < 0.001 and absf(into.y + out.y) < 0.001
+		fair = fair and (is_equal_approx(path[i].y, TumbleBoard.R) or is_equal_approx(path[i].y, TumbleBoard.FIELD.y - TumbleBoard.R))
+	_check(fair, "tumble: shots bounce off the top and bottom like a mirror")
+
+
+func _test_tumble_hero_and_end() -> void:
+	var b: TumbleBoard = _bare_tumble()
+	for c: int in 5:
+		b.cells[Vector2i(c, 4)] = c % 3
+	b.cells[Vector2i(0, 0)] = 1
+	_check(not b.toggle_hero(), "tumble: your fighter needs charging first")
+	b.charge = TumbleCatalog.HERO_CHARGE
+	_check(b.toggle_hero() and b.hero_loaded and not b.swap(), "tumble: a charged fighter can be loaded")
+	var waiting: int = b.current
+	var r: Dictionary = b.shoot(Vector2.RIGHT)
+	_check(r["smashed"].size() == 5 and b.cells.size() == 1 and b.charge == 0 and not b.hero_loaded, "tumble: your fighter goes through everything in the way")
+	_check(b.current == waiting or not b.kinds_left().has(waiting), "tumble: and doesn't cost the waiting token")
+
+	b = _bare_tumble()
+	b.cells = {Vector2i(0, 4): 3, Vector2i(1, 4): 3}
+	b.current = 3
+	b.shoot(Vector2.RIGHT)
+	_check(b.over and b.won and b.score == 30 + b.clear_points and b.clear_points >= TumbleCatalog.POINTS_CLEAR, "tumble: clearing the wall wins with a bonus")
+	_check(b.shoot(Vector2.RIGHT).is_empty(), "tumble: no shots after the end")
+
+	b = _bare_tumble()
+	for c: int in TumbleCatalog.LIMIT:
+		b.cells[Vector2i(c, 4)] = c % 2
+	b.current = 5
+	b.shoot(Vector2.RIGHT)
+	_check(b.over and not b.won, "tumble: a token over the line ends the go")
+
+
+## Four months of walls, played to the end with scattered shots.
+func _test_tumble_every_day() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	var sound: bool = true
+	var ended: int = 0
+	for d: int in 120:
+		var b := TumbleBoard.create(TumbleCatalog.seed_of(Time.get_date_string_from_unix_time(1798761600 + d * 86400)))
+		while not b.over and b.shots < 400:
+			var before: int = b.cells.size() + b.reserve * TumbleBoard.ROWS
+			var r: Dictionary = b.shoot(Vector2.from_angle(rng.randf_range(-1.6, 1.6)))
+			sound = sound and b.hanging().is_empty() and (r["cell"] as Vector2i).x >= 0
+			sound = sound and (b.over or (b.kinds_left().has(b.current) and b.kinds_left().has(b.next)))
+			if b.reserve > 0 or not r["missed"]:
+				sound = sound and b.cells.size() + b.reserve * TumbleBoard.ROWS == before + 1 - r["smashed"].size() - r["tumbled"].size()
+		ended += 1 if b.over else 0
+	_check(sound, "tumble: no token is ever lost, doubled or left floating")
+	_check(ended == 120, "tumble: every wall can be played to an end (%d of 120)" % ended)
+
+
+func _test_tumble_pay() -> void:
+	var p := PlayerProgress.create()
+	var r: Dictionary = p.record_tumble(TumbleCatalog.STARS[1], "2027-01-01")
+	_check(r["stars"] == 2 and r["coins"] == TumbleCatalog.COINS_PLAY + 2 * TumbleCatalog.COINS_PER_STAR and p.coins == r["coins"], "tumble: the first go of the day pays by stars")
+	r = p.record_tumble(TumbleCatalog.STARS[2] + 5, "2027-01-01")
+	_check(r["coins"] == 0 and r["new_best"] and p.tumble_today == TumbleCatalog.STARS[2] + 5, "tumble: later goes only beat your best")
+	var back := PlayerProgress.from_dict(SaveData.clean(SaveData.make(p, {}, "A", "robo"))["progress"])
+	_check(back.tumble_paid and back.tumble_best == p.tumble_best, "tumble: it is saved with the account")
+	r = p.record_tumble(0, "2027-01-02")
+	_check(r["coins"] == TumbleCatalog.COINS_PLAY and p.tumble_today == 0 and p.tumble_best > 0, "tumble: the next day pays again")
+	_check(TumbleCatalog.max_coins() == 125, "tumble: at most 125 Coins a day")
+	var art: bool = true
+	for group: Array in TumbleCatalog.KINDS:
+		for id: String in group:
+			art = art and ResourceLoader.exists("res://assets/token_faces/%s.webp" % id)
+	for t: Dictionary in TumbleCatalog.THEMES:
+		for path: String in ["arenas/%s.jpg" % t["arena"], "props/%s.png" % t["block"], "props/%s.png" % t["pad"]]:
+			art = art and ResourceLoader.exists("res://assets/" + path)
+	_check(art, "tumble: every fighter and arena it uses has its art")

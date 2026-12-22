@@ -76,6 +76,13 @@ func record_leave(summary: Dictionary) -> void:
 	_save()
 
 
+## A finished go of the daily side game.
+func record_tumble(score: int) -> Dictionary:
+	var report: Dictionary = data.record_tumble(score, today())
+	_save()
+	return report
+
+
 func claim_tier(tier: int) -> Dictionary:
 	var reward: Dictionary = data.claim_tier(tier)
 	_saved(not reward.is_empty())

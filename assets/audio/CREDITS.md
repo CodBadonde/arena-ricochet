@@ -23,3 +23,5 @@ ffmpeg with libvorbis). Godot re-imports the .ogg files on the next editor open.
 | victory, defeat | Results screen stings |
 | music_menu (100 bpm, 8 bars) | Menu, character select |
 | music_battle (128 bpm, 16 bars) | Matches |
+| tt_land, tt_pop, tt_tumble, tt_push | Daily side game: a token landing, smashing, a pile falling, the wall moving in |
+| music_tumble (122 bpm, 12 bars) | Daily side game |

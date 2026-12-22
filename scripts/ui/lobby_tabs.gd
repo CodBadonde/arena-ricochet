@@ -106,8 +106,10 @@ func _make_tab(id: String, text: String) -> Button:
 	return b
 
 
-## The red number on MISSIONS: Drops waiting to be opened.
+## The red number on MISSIONS: Drops waiting to be opened, and today's side game
+## while it still pays.
 func refresh() -> void:
 	var drops: int = PlayerProfile.data.drops_pending
-	_badge.visible = drops > 0
-	_badge_text.text = str(drops)
+	var waiting: int = drops + (0 if PlayerProfile.data.tumble_paid else 1)
+	_badge.visible = waiting > 0
+	_badge_text.text = str(waiting)

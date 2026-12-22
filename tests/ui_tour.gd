@@ -13,6 +13,7 @@ extends Node
 ##   idle (the title screen's movement, then a tap on the crate),
 ##   rewards (every reward screen: after a match, on the title screen, season, shop, crate, back button),
 ##   account (the account screen; needs `--account --account-server=127.0.0.1:7778` and a server running),
+##   tumble (the daily side game, played with real touches: intro, aiming, smashes, results),
 ##   faces (token expressions, once there is art for them)
 
 var _dir: String = "user://shots"
@@ -279,6 +280,93 @@ func _tap(menu: Node, button: String) -> void:
 		e.pressed = down
 		Input.parse_input_event(e)
 		await _wait(0.1)
+
+
+## The daily side game from its card in MISSIONS: every shot is a real touch at the
+## best target a quick search finds. `--day=N` picks another day's wall and
+## `--lose` aims as badly as it can.
+func _do_tumble() -> void:
+	PlayerProfile.data.tumble_paid = false
+	_main.show_progress()
+	await _wait(1.6)
+	await _shot("tumble_missions")
+	await _tap(_main.current_screen(), "Tumble")
+	await _wait(2.0)
+	var game: TumbleScreen = _main.current_screen()
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--day="):
+			game._seed = int(arg.trim_prefix("--day="))
+			game._theme = TumbleCatalog.theme(game._seed)
+			game._start()
+			await _wait(1.0)
+	await _shot("tumble_intro")
+	await _tap(game, "Play")
+	await _wait(1.2)
+	var coins: int = PlayerProfile.data.coins
+	var seen: Dictionary = {}
+	while not game.board.over and game.board.shots < 90:
+		while not game.field.can_fire():
+			await get_tree().process_frame
+		if game.board.hero_ready() and not game.board.hero_loaded:
+			await _shot("tumble_ready")
+			await _tap(game, "Hero")
+		var best := Vector2.RIGHT
+		var most: float = -INF
+		for i: int in 41:
+			var dir := Vector2.from_angle(lerpf(-1.3, 1.3, i / 40.0))
+			var trial: TumbleBoard = game.board.copy()
+			var r: Dictionary = trial.shoot(dir)
+			var value: float = r["smashed"].size() + 1.5 * r["tumbled"].size() - 0.02 * r["cell"].x + (0.5 if r["points"].size() > 2 else 0.0)
+			if "--lose" in OS.get_cmdline_user_args():
+				value = -absf(value - 1.0) - r["smashed"].size() * 9.0
+			if value > most:
+				most = value
+				best = dir
+		var to_screen: Transform2D = get_viewport().get_screen_transform() * game.field.get_global_transform()
+		var sling: bool = game.board.shots % 3 == 1
+		var start: Vector2 = TumbleBoard.LAUNCHER if sling else TumbleBoard.LAUNCHER + best * 500.0 + Vector2(0, 30)
+		var end: Vector2 = TumbleBoard.LAUNCHER - best * 150.0 if sling else TumbleBoard.LAUNCHER + best * 500.0
+		_touch(to_screen * start, true)
+		await _wait(0.05)
+		_drag(to_screen * end)
+		await _wait(0.12)
+		var kind: String = "hero" if game.board.hero_loaded else ("sling" if sling else ("bank" if absf(best.y) > 0.6 else "aim"))
+		if not seen.has(kind):
+			seen[kind] = true
+			await _shot("tumble_aim_" + kind)
+		var before: int = game.board.shots
+		_touch(to_screen * end, false)
+		await _wait(0.05)
+		if game.board.shots == before:
+			print("SHOT NOT FIRED ", kind)
+			break
+		if kind == "hero":
+			await _wait(0.12)
+			await _shot("tumble_hero")
+		while not game.field._flight.is_empty():
+			await get_tree().process_frame
+		if most >= 8.0 and seen.get("big", 0) < 3:
+			seen["big"] = seen.get("big", 0) + 1
+			await _wait(0.28)
+			await _shot("tumble_big_%d" % seen["big"])
+			await _wait(0.3)
+			await _shot("tumble_big_%db" % seen["big"])
+	print("tumble: won ", game.board.won, ", ", game.board.score, " points in ", game.board.shots, " shots")
+	await _wait(1.0)
+	await _shot("tumble_end")
+	await _wait(3.6)
+	await _shot("tumble_results")
+	print("tumble paid ", PlayerProfile.data.coins - coins)
+	await _tap(game, "Again")
+	await _wait(1.5)
+	await _shot("tumble_again")
+	_main._handle_back()
+	await _wait(0.6)
+	await _shot("tumble_pause")
+	await _tap(game, "FinishNow")
+	await _wait(1.6)
+	await _shot("tumble_missions_paid")
+	print("after leaving -> ", (_main.current_screen().get_script() as Script).get_global_name())
 
 
 func _do_drop() -> void:

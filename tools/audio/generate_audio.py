@@ -739,6 +739,69 @@ def sfx_challenge_done() -> np.ndarray:
     return normalize(fade_out(simple_reverb(out, 0.15, 0.5), 0.08), 0.65)
 
 
+# --- Daily side game (D-063) -------------------------------------------------------
+# Own random generator, for the same reason as the ability sounds.
+tt_rng = np.random.default_rng(63)
+
+
+def tt_noise(dur: float) -> np.ndarray:
+    return tt_rng.uniform(-1, 1, int(dur * SR))
+
+
+def sfx_tt_land() -> np.ndarray:
+    """A heavy token clacking onto the others."""
+    out = np.zeros(int(0.3 * SR))
+    place(out, np.sin(exp_sweep_phase(260, 110, 0.2)) * env_exp(0.2, 0.035), 0.0, 1.0)
+    place(out, bell(1250.0, 0.2, 0.025), 0.0, 0.35)
+    place(out, lp2(tt_noise(0.06), 3500) * env_exp(0.06, 0.01), 0.0, 0.7)
+    return normalize(fade_out(out, 0.04), 0.75)
+
+
+def sfx_tt_pop() -> np.ndarray:
+    """One token smashing: a bright knock with a little debris. Pitched up along a chain."""
+    out = np.zeros(int(0.4 * SR))
+    place(out, np.sin(exp_sweep_phase(420, 190, 0.25)) * env_exp(0.25, 0.05), 0.0, 0.9)
+    place(out, bell(880.0, 0.35, 0.09), 0.0, 0.5)
+    place(out, highpass_fast(tt_noise(0.12), 2200) * env_exp(0.12, 0.022), 0.0, 0.6)
+    for i in range(3):
+        place(out, highpass_fast(tt_noise(0.03), 3000) * env_exp(0.03, 0.006), 0.07 + i * 0.045, 0.22)
+    return normalize(fade_out(soft_clip(out, 1.5), 0.05), 0.8)
+
+
+def sfx_tt_tumble() -> np.ndarray:
+    """A pile coming loose: a low rumble with knocks that slow down."""
+    d = 1.1
+    out = lp2(tt_noise(d), 260) * adsr(int(d * SR), 0.03, 0.3, 0.5, 0.5) * 3.0
+    at = 0.03
+    for i in range(10):
+        f = float(tt_rng.uniform(150, 330))
+        place(out, np.sin(exp_sweep_phase(f * 1.5, f * 0.7, 0.14)) * env_exp(0.14, 0.03), at, 0.8 - i * 0.05)
+        place(out, bell(f * 5, 0.12, 0.02), at, 0.14)
+        at += 0.05 + i * 0.011
+    return normalize(fade_out(soft_clip(out, 1.6), 0.15), 0.8)
+
+
+def sfx_tt_push() -> np.ndarray:
+    """The stone wall grinding one step in and stopping with a thud."""
+    d = 0.95
+    t = t_axis(d)
+    grind = lp2(tt_noise(d), 700) * (0.6 + 0.4 * np.sin(2 * np.pi * 19 * t)) * adsr(int(d * SR), 0.05, 0.1, 0.9, 0.3) * 2.2
+    grind[int(0.5 * SR):] *= np.exp(-(t[int(0.5 * SR):] - 0.5) / 0.06)
+    place(grind, np.sin(exp_sweep_phase(95, 38, 0.45)) * env_exp(0.45, 0.11), 0.47, 1.6)
+    return normalize(fade_out(soft_clip(grind, 1.8), 0.1), 0.85)
+
+
+def music_tumble() -> np.ndarray:
+    # Quick and playful: Dm Bb F C, 122 bpm, 12 bars
+    chords = [[62, 65, 69], [58, 62, 65], [53, 57, 60], [60, 64, 67]]
+    phrase = [(0, 0.5, 81), (0.75, 0.5, 81), (1.5, 0.5, 77), (2, 1, 79), (3, 1, 81),
+              (4, 0.5, 77), (4.75, 0.5, 77), (5.5, 0.5, 74), (6, 2, 77),
+              (8, 0.5, 72), (8.75, 0.5, 74), (9.5, 0.5, 77), (10, 1, 76), (11, 1, 72),
+              (12, 1.5, 79), (13.5, 0.5, 77), (14, 2, 76)]
+    lead_line = [(bar_ * 4 + s, d, n_) for bar_ in (4, 8) for s, d, n_ in phrase]
+    return music(122, 12, chords, lead_line, 0.9, [0, 2, 4, 2, 1, 2, 3, 2], True)
+
+
 SFX = {
     "ui_click": sfx_ui_click,
     "ui_back": sfx_ui_back,
@@ -772,11 +835,16 @@ SFX = {
     "ab_magic": sfx_ab_magic,
     "ab_shield": sfx_ab_shield,
     "ab_wind": sfx_ab_wind,
+    "tt_land": sfx_tt_land,
+    "tt_pop": sfx_tt_pop,
+    "tt_tumble": sfx_tt_tumble,
+    "tt_push": sfx_tt_push,
 }
 
 MUSIC = {
     "music_menu": music_menu,
     "music_battle": music_battle,
+    "music_tumble": music_tumble,
 }
 
 

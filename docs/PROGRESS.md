@@ -19,6 +19,27 @@ Template:
 
 ---
 
+## 2026-12-22: Token Tumble, the daily side game
+**By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** #96, its own PR
+
+**Done**
+- New daily side game on MISSIONS: a wall of fighter tokens comes in from the right, you fire from the left and bounce shots off the top and bottom. Three of the same fighter smash; whatever is left hanging tumbles for extra points.
+- Aim line with bounces, next token and swap, misses that move the wall in, points that grow with smashes in a row, and your own fighter as a charged shot that goes straight through.
+- The same wall for everyone each day, in one of five arenas. Tokens pull faces as things happen. Own music and four new sounds.
+- The first finished go of the day pays 50 Coins plus 25 for each star (at most 125). Later goes are for fun. MISSIONS shows a red number until today's go is played.
+- Checked: 1,035 unit checks, a script that plays whole goes with real touches at three screen shapes, and 160 computer-played goes to set the difficulty. Not on a phone yet.
+
+**Decisions** (also add to DECISIONS.md)
+- D-063.
+
+**Next up**
+- Tune the length, difficulty and Coins from Conor's play notes.
+
+**Blockers / questions for Conor**
+- Is it fun, and is a go the right length?
+
+---
+
 ## 2026-12-22: Other players see your avatar, border and title
 **By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** #94, its own PR (contains #93)
 

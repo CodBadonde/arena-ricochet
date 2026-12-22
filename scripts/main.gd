@@ -118,7 +118,7 @@ func _set_screen_now(node: Node) -> void:
 	_screen = node
 	add_child(node)
 	Sound.duck(false)
-	Sound.music("battle" if node is Match else "menu")
+	Sound.music("battle" if node is Match else ("tumble" if node is TumbleScreen else "menu"))
 
 
 func current_screen() -> Node:
@@ -208,8 +208,18 @@ func show_progress(tab: int = 0) -> void:
 	_set_screen(func() -> Node:
 		var screen := ProgressScreen.new()
 		screen.first_tab = tab
+		screen.tumble_requested.connect(show_tumble)
 		screen.back_requested.connect(show_menu)
 		screen.tab_picked.connect(go_tab)
+		return screen)
+
+
+## The daily side game (D-063).
+func show_tumble() -> void:
+	_set_screen(func() -> Node:
+		var screen := TumbleScreen.new()
+		screen.exit_requested.connect(show_progress)
+		screen.settings_requested.connect(open_settings)
 		return screen)
 
 
@@ -353,6 +363,8 @@ func _handle_back() -> void:
 		popups[-1].call("handle_back")
 	elif _screen is Match:
 		(_screen as Match).handle_back()
+	elif _screen is TumbleScreen:
+		(_screen as TumbleScreen).handle_back()
 	elif _screen is MatchSetup:
 		(_screen as MatchSetup).go_back()
 	elif _screen is OnlineFighterScreen:
