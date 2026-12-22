@@ -151,8 +151,8 @@ Pricing follows the Brawl Stars ladder ($3.48 Pass / $5.23 Plus in mid-2025) set
 ## 6. Daily and weekly challenges
 
 - **3 daily challenges**, new each day at local midnight. 50 Coins + 150 Pass XP each. One free reroll a day (more for 20 Gems).
-- **5 weekly challenges**, harder, new each Monday. 600 Coins + 1,000 Pass XP for the set.
-- **Ricochet Drops:** your 1st, 3rd and 6th win each day give a free Drop. Tap to open: a random reward (mostly Coins and Pass XP, sometimes a cosmetic or a few Gems). The odds are shown on the Drop before you open it. Drops are **never sold** and can't be bought with Gems, so this is a free reward, not a loot box. (Brawl Stars' Starr Drops, Clash Royale's Lucky Drops and Stumble Guys' Stumble Drops all work this way.) Check Brazil's under-18 rules before launch there.
+- **5 weekly challenges**, harder, new each Monday. 600 Coins + 1,000 Pass XP for the set. Finishing all five gets its own celebration page (D-072).
+- **Ricochet Drops:** your 1st, 3rd and 6th win each day give a free Drop. Tap to open, SKIP, or OPEN ALL when several wait (D-072): a random reward (mostly Coins and Pass XP, sometimes a cosmetic or a few Gems). The odds are shown on the Drop before you open it. Drops are **never sold** and can't be bought with Gems, so this is a free reward, not a loot box. (Brawl Stars' Starr Drops, Clash Royale's Lucky Drops and Stumble Guys' Stumble Drops all work this way.) Check Brazil's under-18 rules before launch there.
 - **Login calendar:** 7-day loop of small rewards. Missing a day pauses it; it never resets to day 1 (no punishment for a day off).
 
 Example challenge pool, built from what the simulation already tracks:

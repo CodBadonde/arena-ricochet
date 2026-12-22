@@ -127,7 +127,7 @@ func _ready() -> void:
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	right.add_child(buttons)
 
-	if won:
+	if won and not GameSettings.reduced_motion:
 		var confetti := Confetti.new()
 		confetti.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		UiKit.full_rect(confetti)

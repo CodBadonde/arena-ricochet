@@ -71,7 +71,7 @@ func sync() -> void:
 		var time: float = 0.3
 		if goal > start:
 			time = 0.6
-			if from.is_finite():
+			if from.is_finite() and not GameSettings.reduced_motion:
 				_fly(kind, goal - start)
 				wait = FLY_TIME
 			else:

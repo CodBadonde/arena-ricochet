@@ -218,3 +218,16 @@ per fighter after, so give or take 5 and 7 points. The duels before are the D-04
 | Toxic | 43% | 29% | 51% | 53% |
 
 Across all 36, 4-player wins now run from 15% (Frost) to 36% (Target). Before it was 12% to 43%.
+
+## Dash in 1v1s (D-072)
+
+Same test as above, only Dash changed. 280 to 840 matches per number, give or take 4 to 5 points.
+
+| Dash | 1v1 wins | 4-player wins |
+|---|---|---|
+| Before: 2/4/2/4, Nitro to 70% | 38% | 23% |
+| Nitro ready in 6 s instead of 8 | 35% | 25% |
+| Nitro hits 70% harder instead of 40% | 39% | 24% |
+| Stats 3/4/2/3 | 45% | 23% |
+| Stats 3/4/2/3, Nitro to 90% | 56% | 26% |
+| **Now: 3/4/2/3, Nitro to 80%** | **50%** | **24%** |

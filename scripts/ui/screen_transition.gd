@@ -2,6 +2,7 @@ class_name ScreenTransition
 extends CanvasLayer
 ## Diamond-wipe transition between screens: diamonds grow across the screen
 ## from left to right, the screen swaps underneath, then they shrink away.
+## With reduced motion it is a plain fade.
 
 const COVER_TIME: float = 0.3
 const REVEAL_TIME: float = 0.38
@@ -10,6 +11,7 @@ const SHADER: String = """
 shader_type canvas_item;
 uniform float progress : hint_range(0.0, 1.0) = 0.0;
 uniform float reveal = 0.0;
+uniform float fade = 0.0;
 uniform float aspect = 1.78;
 uniform float cells = 9.0;
 uniform vec4 fill_color : source_color = vec4(0.07, 0.09, 0.13, 1.0);
@@ -30,6 +32,9 @@ void fragment() {
 	float inside = 1.0 - smoothstep(r - aa, r, d);
 	float edge = smoothstep(r - 0.12, r - 0.06, d) * inside * step(r, 1.0);
 	COLOR = vec4(mix(fill_color.rgb, edge_color.rgb, edge), inside);
+	if (fade > 0.5) {
+		COLOR = vec4(fill_color.rgb, reveal > 0.5 ? 1.0 - progress : progress);
+	}
 }
 """
 
@@ -71,6 +76,7 @@ func run(swap: Callable) -> void:
 	_pending = swap
 	var vp: Vector2 = _rect.get_viewport_rect().size
 	_mat.set_shader_parameter("aspect", vp.x / maxf(vp.y, 1.0))
+	_mat.set_shader_parameter("fade", 1.0 if GameSettings.reduced_motion else 0.0)
 	_mat.set_shader_parameter("reveal", 0.0)
 	_mat.set_shader_parameter("progress", 0.0)
 	_rect.visible = true

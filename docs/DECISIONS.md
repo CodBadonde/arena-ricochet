@@ -552,3 +552,14 @@ The Android export loaded `default_tuning.tres` with `abilities = null` (the edi
 - Everything on screen says "hero", never "fighter" or "character".
 **Alternatives considered:** Closing the card by itself after some seconds (people read at different speeds); two opponents (just as winnable, but not what a match looks like); setting all early matches to Easy (hidden, and wrong when real players join).
 **Consequences:** An Easy bot in the player's seat wins about 85% of first battles, a Normal one nearly all. A win gives the day's first Drop and usually level 2 with its new hero, so the first rewards come within minutes.
+
+## D-072: Finishing touches: crates, the finished week, Dash, less motion
+**Date:** 2026-12-22 · **Status:** Accepted · **Decided by:** Claude (on the list Conor was offered; easy to undo)
+**Context:** Every crate took three taps and a wait. The bonus for all five weekly challenges was one line in a list. Dash, a starter, won 38% of simulated 1v1s. Opening a crate flashed the whole screen almost white.
+**Decision:**
+- Crates: SKIP goes straight to the prize, OPEN ALL opens every waiting Drop and adds up the prizes, and a tap lands a prize that is still arriving. The odds are still on screen before any of them. For 0.45 s after opening nothing closes the prize, so a double tap can't lose it.
+- The finished week gets its own page (kind "weekly" in RewardReveal). The amount is unchanged.
+- Dash is 3/4/2/3 (was 2/4/2/4) and Nitro boosts to 80% of full launch speed (was 70%).
+- Full-screen flashes are weaker and tinted. Settings has "Reduce motion and flashes": no shake, camera moves, full-screen flashes, flying Coins or confetti, and screens fade. Slow motion stays.
+**Alternatives considered:** For Dash, a shorter cooldown (no gain) or a harder Nitro hit (hardly any); 90% Nitro speed (56% of 1v1s, too strong). Following the phone's own animation setting: battery savers switch that too, so the game would lose its effects without the player asking.
+**Consequences:** Network protocol version 12. New full-screen flashes, shakes and slides must check `GameSettings.reduced_motion`; `UiKit.animate_in` already does. Results in [BALANCE.md](BALANCE.md).

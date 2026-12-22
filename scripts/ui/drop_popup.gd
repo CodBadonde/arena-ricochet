@@ -4,11 +4,16 @@ extends Control
 ## in, three taps crack it open (each one shakes and glows harder), it bursts,
 ## and the prize flies out and counts up. The odds are on screen before every
 ## opening (fairness rule: never sold, odds always visible; docs/ECONOMY.md).
+## SKIP goes straight to the prize, OPEN ALL does every Drop at once (D-072), and
+## a tap while a prize is still arriving lands it.
 
 signal closed
 
 const TAPS: int = 3
 const COMMON_ODDS: int = 15
+## Seconds after opening before COLLECT works, so a double tap on SKIP can't
+## close the prize unseen.
+const GUARD: float = 0.45
 const PRIZE_COLORS: Dictionary = {"coins": UiKit.COIN, "gems": Color("ff4fb0"), "xp": UiKit.ACCENT_2, "item": UiKit.GOOD}
 
 var _t: float = 0.0
@@ -16,6 +21,8 @@ var _tapped: int = 0
 var _opened: bool = false
 var _hit: float = 0.0  # 1 -> 0 after each tap
 var _flash: float = 0.0
+var _opened_at: float = -1.0
+var _arriving: Array[Tween] = []  # the prize on its way in
 var _glow: Color = Color("b06bff")
 var _bits: Array[Dictionary] = []  # flying coins and sparks
 var _rng := RandomNumberGenerator.new()
@@ -85,6 +92,7 @@ func _layer(painter: Callable) -> Control:
 
 func _clear_bottom() -> void:
 	for c: Node in _bottom.get_children():
+		_bottom.remove_child(c)
 		c.queue_free()
 
 
@@ -107,8 +115,15 @@ func _show_closed_drop() -> void:
 	add_child(_odds)
 	UiKit.animate_in(_odds, 0.35, Vector2(120, 0), 0.4)
 	_bottom.add_child(UiKit.with_sound(UiKit.button("LATER", _close, 240), "ui_back"))
+	var skip: Button = UiKit.button("SKIP", _open.bind(true), 240)
+	skip.name = "Skip"
+	_bottom.add_child(skip)
+	if n > 1:
+		_bottom.add_child(_open_all_button(n))
 	# The chest falls in and lands with a thud
-	_chest.set_meta("drop", 1.0)
+	_chest.set_meta("drop", 0.0 if GameSettings.reduced_motion else 1.0)
+	if GameSettings.reduced_motion:
+		return
 	var tw: Tween = _chest.create_tween()
 	tw.tween_method(func(v: float) -> void: _chest.set_meta("drop", v), 1.0, 0.0, 0.42).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	tw.tween_callback(func() -> void:
@@ -140,9 +155,11 @@ func _odds_card() -> Control:
 
 
 func _gui_input(event: InputEvent) -> void:
-	if event is InputEventMouseButton and (event as InputEventMouseButton).pressed and not _opened:
+	if event is InputEventMouseButton and (event as InputEventMouseButton).pressed:
 		accept_event()
-		if _chest_rect().grow(90.0).has_point((event as InputEventMouseButton).position):
+		if _opened:
+			_finish_arriving()
+		elif _chest_rect().grow(90.0).has_point((event as InputEventMouseButton).position):
 			_tap()
 
 
@@ -161,51 +178,133 @@ func _tap() -> void:
 	Haptics.pulse(30 + 25 * _tapped, 0.5 + 0.2 * _tapped)
 
 
-func _open() -> void:
-	if _opened:
+func _open_all_button(n: int) -> Button:
+	var b: Button = UiKit.primary_button("OPEN ALL (%d)" % n, _open.bind(true, true), 440, UiKit.GOOD)
+	b.name = "OpenAll"
+	return b
+
+
+## `quick` leaves out the prize's flight, `all` opens every Drop there is.
+func _open(quick: bool = false, all: bool = false) -> void:
+	if _just_opened() or (_opened and not all):
 		return
-	var reward: Dictionary = PlayerProfile.open_drop()
-	if reward.is_empty():
+	var rewards: Array[Dictionary] = []
+	while rewards.is_empty() or all:
+		var one: Dictionary = PlayerProfile.open_drop()
+		if one.is_empty():
+			break
+		rewards.append(one)
+	if rewards.is_empty():
 		_close()
 		return
+	rewards = PlayerProgress.merge_drops(rewards)
+	var best: Dictionary = rewards[-1]
 	_opened = true
+	_opened_at = Time.get_ticks_msec() / 1000.0
+	_arriving.clear()
+	if _prize != null:
+		_prize.queue_free()
+		_prize = null
 	_clear_bottom()
 	_hint.hide()
 	if _odds != null:
 		_odds.queue_free()
 		_odds = null
-	_glow = PRIZE_COLORS.get(reward.get("kind", "coins"), UiKit.COIN)
-	_flash = 1.0
+	_glow = PRIZE_COLORS.get(best.get("kind", "coins"), UiKit.COIN)
+	_flash = 0.0 if GameSettings.reduced_motion else 1.0
 	_hit = 1.0
 	_chest.texture = GameArt.ui("drop_open")
 	_title.text = "YOU GOT"
-	_burst(90, reward.get("kind", "") == "coins")
+	_burst(90, best.get("kind", "") == "coins")
 	Sound.play("ab_boom", 0.7, 1.3)
 	# The show follows the odds that were on screen: a common prize stays modest
-	Sound.play("reward" if int(reward["odds"]) >= COMMON_ODDS else "reward_big", 0.9)
+	Sound.play("reward" if int(best["odds"]) >= COMMON_ODDS else "reward_big", 0.9)
 	Haptics.pulse(140, 1.0)
-	_show_prize(reward)
-	if PlayerProfile.data.drops_pending > 0:
-		_bottom.add_child(UiKit.primary_button("NEXT DROP (%d)" % PlayerProfile.data.drops_pending, _show_closed_drop, 440, UiKit.GOOD))
+	if rewards.size() == 1:
+		_show_prize(best)
+	else:
+		_show_prizes(rewards)
+	_show_extras(rewards)
+	var left: int = PlayerProfile.data.drops_pending
+	if left > 0:
+		_bottom.add_child(UiKit.primary_button("NEXT DROP (%d)" % left, _next_drop, 440, UiKit.GOOD))
+		if left > 1:
+			_bottom.add_child(_open_all_button(left))
 		_bottom.add_child(UiKit.button("DONE", _close, 260))
 	else:
 		_bottom.add_child(UiKit.primary_button("COLLECT", _close, 420, UiKit.GOOD))
-	UiKit.animate_in(_bottom, 0.9, Vector2(0, 60), 0.4)
+	_arriving.append(UiKit.animate_in(_bottom, 0.9, Vector2(0, 60), 0.4))
+	if quick:
+		_finish_arriving()
 
 
-## The prize rises out of the chest: big art, then the amount counting up.
-func _show_prize(reward: Dictionary) -> void:
+func _just_opened() -> bool:
+	return _opened and Time.get_ticks_msec() / 1000.0 - _opened_at < GUARD
+
+
+func _next_drop() -> void:
+	if not _just_opened():
+		_show_closed_drop()
+
+
+## Lands whatever is still flying in or counting up.
+func _finish_arriving() -> void:
+	for tw: Tween in _arriving:
+		if tw.is_valid():
+			tw.custom_step(5.0)
+	_arriving.clear()
+
+
+func _new_prize() -> void:
 	_prize = UiKit.full_rect(Control.new())
 	_prize.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_prize)
 	move_child(_prize, _bottom.get_index())
+
+
+static func _prize_art(kind: String) -> Texture2D:
+	return GameArt.ui({"coins": "coin", "gems": "gem", "xp": "star"}.get(kind, "trophy"))
+
+
+## Several Drops at once: one tile for each kind of prize, over the open chest.
+func _show_prizes(rewards: Array[Dictionary]) -> void:
+	_new_prize()
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_theme_constant_override("separation", 24)
+	UiKit.place(row, Vector2(0.5, 0.5), Vector2(-900, -190), Vector2(1800, 330))
+	_prize.add_child(row)
+	for i: int in rewards.size():
+		var r: Dictionary = rewards[i]
+		var card: PanelContainer = UiKit.framed_card(PRIZE_COLORS.get(r["kind"], UiKit.COIN))
+		card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		card.custom_minimum_size = Vector2(380, 330)
+		var box := VBoxContainer.new()
+		box.alignment = BoxContainer.ALIGNMENT_CENTER
+		box.add_theme_constant_override("separation", 14)
+		card.add_child(box)
+		var art: TextureRect = GameArt.rect(_prize_art(r["kind"]), Vector2(170, 170))
+		art.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		box.add_child(art)
+		var text: String = r["label"] if int(r["amount"]) == 0 else "+" + String(r["label"])
+		var l := UiKit.label(text, UiKit.fit_size(text, 46, 320.0), Color(PRIZE_COLORS.get(r["kind"], UiKit.COIN)).lightened(0.35), 10)
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		box.add_child(l)
+		row.add_child(card)
+
+
+## The prize rises out of the chest: big art, then the amount counting up.
+func _show_prize(reward: Dictionary) -> void:
+	_new_prize()
 	var kind: String = reward.get("kind", "coins")
-	var art: TextureRect = GameArt.rect(GameArt.ui({"coins": "coin", "gems": "gem", "xp": "star"}.get(kind, "trophy")), Vector2(270, 270))
+	var art: TextureRect = GameArt.rect(_prize_art(kind), Vector2(270, 270))
 	UiKit.place(art, Vector2(0.5, 0.5), Vector2(-135, -390), Vector2(270, 270))
 	_prize.add_child(art)
 	art.pivot_offset = Vector2(135, 135)
 	art.scale = Vector2(0.1, 0.1)
 	var rise: Tween = art.create_tween()
+	_arriving.append(rise)
 	art.position.y += 260.0
 	rise.tween_property(art, "position:y", -260.0, 0.55).as_relative().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	rise.parallel().tween_property(art, "scale", Vector2.ONE, 0.55).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
@@ -213,28 +312,34 @@ func _show_prize(reward: Dictionary) -> void:
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	UiKit.place(label, Vector2(0.5, 1.0), Vector2(-900, -338), Vector2(1800, 130))
 	_prize.add_child(label)
-	UiKit.animate_in(label, 0.35, Vector2(0, 50), 0.4)
+	_arriving.append(UiKit.animate_in(label, 0.35, Vector2(0, 50), 0.4))
 	var amount: int = int(reward.get("amount", 0))
 	if amount > 0:
 		var unit: String = String(reward["label"]).get_slice(" ", 1)
 		label.text = "+0 %s" % unit
 		var count: Tween = label.create_tween()
+		_arriving.append(count)
 		count.tween_interval(0.45)
 		count.tween_method(func(v: float) -> void: label.text = "+%d %s" % [roundi(v), unit], 0.0, float(amount), 0.8).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+
+
+## Levels and achievements that came with the prizes.
+func _show_extras(rewards: Array[Dictionary]) -> void:
 	var extra: Array[String] = []
-	for key: String in ["levels", "achievements"]:
-		for line: String in reward.get(key, []):
-			extra.append(line)
+	for reward: Dictionary in rewards:
+		for key: String in ["levels", "achievements"]:
+			for line: String in reward.get(key, []):
+				extra.append(line)
 	if not extra.is_empty():
 		var more := UiKit.label("  •  ".join(extra), 28, UiKit.GOOD, 8)
 		more.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		UiKit.place(more, Vector2(0.5, 1.0), Vector2(-900, -218), Vector2(1800, 40))
 		_prize.add_child(more)
-		UiKit.animate_in(more, 1.0)
+		_arriving.append(UiKit.animate_in(more, 1.0))
 
 
 func _close() -> void:
-	if is_queued_for_deletion():
+	if is_queued_for_deletion() or _just_opened():
 		return
 	Purse.from = _chest_rect().get_center() if _opened else Vector2.INF
 	queue_free()
@@ -255,7 +360,10 @@ func _process(delta: float) -> void:
 	_flash = maxf(0.0, _flash - delta * 2.2)
 	var r: Rect2 = _chest_rect()
 	var charge: float = float(_tapped) / TAPS
-	var rattle: float = maxf(0.0, sin(_t * 2.2)) ** 6 * 0.5 + charge * 0.7 if not _opened else 0.0
+	var still: bool = GameSettings.reduced_motion
+	if still:
+		_hit = 0.0
+	var rattle: float = 0.0 if still else maxf(0.0, sin(_t * 2.2)) ** 6 * 0.5 + charge * 0.7 if not _opened else 0.0
 	_chest.size = r.size
 	_chest.pivot_offset = r.size * Vector2(0.5, 0.9)
 	_chest.position = r.position + Vector2(0, -float(_chest.get_meta("drop", 0.0)) * size.y * 0.8)
@@ -274,6 +382,8 @@ func _process(delta: float) -> void:
 
 
 func _burst(count: int, coins: bool) -> void:
+	if GameSettings.reduced_motion:
+		return
 	var c: Vector2 = _chest_rect().get_center()
 	for i: int in count:
 		var dir := Vector2.from_angle(_rng.randf_range(-PI * 0.95, -PI * 0.05))
@@ -286,7 +396,7 @@ func _draw_backdrop() -> void:
 	var power: float = 1.0 if _opened else 0.25 + 0.25 * _tapped
 	var reach: float = size.length() * (0.6 if _opened else 0.28 + 0.07 * _tapped)
 	for i: int in 18:
-		var a: float = _t * (0.35 if _opened else 0.15) + TAU * i / 18.0
+		var a: float = (0.0 if GameSettings.reduced_motion else _t * (0.35 if _opened else 0.15)) + TAU * i / 18.0
 		_backdrop.draw_polygon(PackedVector2Array([c, c + Vector2.from_angle(a) * reach, c + Vector2.from_angle(a + 0.17) * reach]),
 			PackedColorArray([Color(_glow.lightened(0.3), 0.42 * power), Color(_glow, 0.0), Color(_glow, 0.0)]))
 	for i: int in 6:
@@ -308,4 +418,4 @@ func _draw_front() -> void:
 		else:
 			_front.draw_circle(p, s, Color(_glow.lightened(0.45), a))
 	if _flash > 0.0:
-		_front.draw_rect(Rect2(Vector2.ZERO, size), Color(1, 1, 1, _flash * 0.85))
+		_front.draw_rect(Rect2(Vector2.ZERO, size), Color(_glow.lightened(0.5), _flash * 0.4))

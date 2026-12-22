@@ -477,7 +477,7 @@ func _process(delta: float) -> void:
 	if _aim_touch != -1 and _aim.active and player != null and player.alive:
 		_update_aim()
 	_trauma = maxf(0.0, _trauma - delta * 1.8)
-	var feel: float = GameSettings.tuning.screen_shake
+	var feel: float = 0.0 if GameSettings.reduced_motion else GameSettings.tuning.screen_shake
 	var shake: float = _trauma * _trauma * 30.0 * feel
 	_kick = _kick.lerp(Vector2.ZERO, minf(1.0, delta * 14.0))
 	_zoom_punch = lerpf(_zoom_punch, 0.0, minf(1.0, delta * 9.0))
@@ -489,6 +489,11 @@ func _process(delta: float) -> void:
 		_slow_views()
 	if _flash != null and _flash.color.a > 0.0:
 		_flash.color.a = maxf(0.0, _flash.color.a - delta * 2.5)
+
+
+func _flash_screen(color: Color) -> void:
+	if _flash != null and not GameSettings.reduced_motion:
+		_flash.color = color
 
 
 ## Tokens and effects keep the same time as the floor.
@@ -503,6 +508,8 @@ func _slow_views() -> void:
 ## Moves in on the knockout and then the winner, never past the edge of the
 ## normal view, where the painted arena ends.
 func _follow_finale() -> void:
+	if GameSettings.reduced_motion:
+		return
 	var z: float = _finale.zoom()
 	var half: Vector2 = get_viewport_rect().size / _fit_zoom() / 2.0
 	var room: Vector2 = half * (1.0 - 1.0 / z)
@@ -807,8 +814,7 @@ func _on_ability_used(body: SimBody) -> void:
 		# Your own ability: a beat of freeze-frame and a flash of its colour
 		_hitstop = maxf(_hitstop, 0.07)
 		var col: Color = AbilityFx.style(body.character_id)["a"]
-		if _flash != null:
-			_flash.color = Color(col, 0.32)
+		_flash_screen(Color(col, 0.32))
 		# Big centre-screen banner so it can't be missed under a thumb
 		if _hud:
 			var ability_name: String = CharacterAbility.display_name(body.character_id)
@@ -1006,8 +1012,7 @@ func _on_eliminated(body: SimBody, by: SimBody) -> void:
 		_streak = _streak + 1 if world.match_time - _streak_at < BattleFeel.STREAK_GAP else 1
 		_streak_at = world.match_time
 		_ability_fx.callout(body.position + Vector2(0, -85.0), BattleFeel.streak_text(_streak), UiKit.ACCENT, _streak > 1)
-	if _flash != null:
-		_flash.color = Color(CharacterRoster.accent(body.character_id).lightened(0.6), 0.35 if by == player or body == player else 0.18)
+	_flash_screen(Color(CharacterRoster.accent(body.character_id).lightened(0.3), 0.28 if by == player or body == player else 0.14))
 	if body == player or by == player:
 		Haptics.knockout()
 
@@ -1085,7 +1090,8 @@ func _start_finale(champion: TokenView) -> void:
 func _on_winner_shown() -> void:
 	var champion: TokenView = _finale.winner
 	champion.celebrate()
-	_fx.confetti(champion.position, champion.accent)
+	if not GameSettings.reduced_motion:
+		_fx.confetti(champion.position, champion.accent)
 	_fx.ring(champion.position, champion.accent.lightened(0.3), 60.0, 420.0, 0.6, 18.0)
 	var text: String = "%s WINS" % champion.body.display_name
 	if _finale.yours:

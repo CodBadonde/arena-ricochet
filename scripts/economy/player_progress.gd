@@ -69,7 +69,7 @@ const SAVE_KEYS: Array[String] = [
 
 
 ## Rewards that get a page of their own (RewardReveal).
-const BIG_REWARDS: Array[String] = ["fighter", "rank", "title", "border"]
+const BIG_REWARDS: Array[String] = ["weekly", "fighter", "rank", "title", "border"]
 
 
 static func create() -> PlayerProgress:
@@ -455,6 +455,7 @@ func record_match(s: Dictionary, date: String) -> Dictionary:
 	if not weekly_bonus_claimed and not weekly.is_empty() and weekly.all(func(c: Dictionary) -> bool: return c["done"]):
 		weekly_bonus_claimed = true
 		coins += EconomyCatalog.WEEKLY_SET_BONUS
+		unseen.append({"kind": "weekly", "amount": EconomyCatalog.WEEKLY_SET_BONUS})
 		report["challenges"].append("ALL WEEKLY CHALLENGES  +%d" % EconomyCatalog.WEEKLY_SET_BONUS)
 
 	# Mastery
@@ -639,7 +640,7 @@ static func merge_rewards(rewards: Array[Dictionary]) -> Array[Dictionary]:
 	for r: Dictionary in rewards:
 		if r["kind"] in BIG_REWARDS:
 			out.append(r)
-		if r["kind"] == "rank":
+		if r["kind"] in ["rank", "weekly"]:
 			sums["coins"] += int(r["amount"])
 		elif sums.has(r["kind"]):
 			sums[r["kind"]] += int(r.get("amount", 1))
@@ -719,3 +720,21 @@ func open_drop(rng: RandomNumberGenerator) -> Dictionary:
 				reward["label"] = "TITLE: %s" % EconomyCatalog.item(pick["item"])["name"]
 	reward["achievements"] = check_achievements()
 	return reward
+
+
+## Several opened Drops as one prize of each kind, best odds last. Titles stay apart.
+static func merge_drops(rewards: Array[Dictionary]) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for r: Dictionary in rewards:
+		var same: Array[Dictionary] = out.filter(func(o: Dictionary) -> bool: return o["kind"] == r["kind"] and r["kind"] != "item")
+		if same.is_empty():
+			out.append(r.duplicate(true))
+			continue
+		var into: Dictionary = same[0]
+		into["amount"] = int(into["amount"]) + int(r["amount"])
+		into["label"] = "%d %s" % [into["amount"], String(into["label"]).get_slice(" ", 1)]
+		into["odds"] = mini(int(into["odds"]), int(r["odds"]))
+		for key: String in ["levels", "achievements"]:
+			into[key] = into.get(key, []) + r.get(key, [])
+	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a["odds"]) > int(b["odds"]))
+	return out

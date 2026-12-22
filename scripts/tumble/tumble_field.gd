@@ -186,7 +186,7 @@ func _process(delta: float) -> void:
 	_wall_kick = move_toward(_wall_kick, 0.0, delta * 60.0)
 	for i: int in 2:
 		_rail_glow[i] = move_toward(_rail_glow[i], 0.0, delta * 2.6)
-	_shake = move_toward(_shake, 0.0, delta * 40.0)
+	_shake = 0.0 if GameSettings.reduced_motion else move_toward(_shake, 0.0, delta * 40.0)
 	for n: Node2D in [_glow, _art, _front, _fx]:
 		n.position = Vector2(sin(_t * 71.0), cos(_t * 57.0)) * _shake
 	_fly(delta)
