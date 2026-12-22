@@ -11,7 +11,7 @@ signal tab_picked(id: String)
 const TABS: Array[String] = ["AVATAR", "BORDER", "TITLE"]
 const CARD_W: float = 560.0
 const TAP_SLOP: float = 12.0
-const PICK_HINTS: Array[String] = ["Pick any fighter you own.", "Pick the frame around your avatar.", "Pick the line under your name."]
+const PICK_HINTS: Array[String] = ["Pick any hero you own.", "Pick the frame around your avatar.", "Pick the line under your name."]
 
 var _card: VBoxContainer
 var _look: Control  # the avatar and title, rebuilt after each pick

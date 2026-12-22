@@ -19,6 +19,26 @@ Template:
 
 ---
 
+## 2026-12-22: A better first 10 minutes
+**By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** #103, one PR (contains #98, #100, #101 and #102)
+
+**Done**
+- The tutorial card closes on a tap (Conor's idea) or when you start aiming, and leaves a slim goal line on the top wall. The dummy only starts fighting once the last card is closed.
+- SKIP is a small button under pause. It used to cover a corner of the arena where the dummy ended up.
+- The tutorial leads straight into an easy first battle instead of the full match setup page. Winning gives a Drop, and usually level 2 with a new hero.
+- The notification question now comes after that first battle, not before the game has been seen.
+- Every screen says "hero"; before it was hero, fighter and character.
+- Checked: unit checks, and the whole first session played by script with real taps at two screen shapes. Not on a phone yet.
+
+**Decisions** (also add to DECISIONS.md)
+- D-069.
+
+**Next up**
+- Conor's phone check. To see it as a new player: clear the app's data, or Settings, developer tools, reset progress and then PLAY TUTORIAL.
+
+**Blockers / questions for Conor**
+- None.
+
 ## 2026-12-22: Token Tumble in its own painted hall
 **By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** #96, PR #98 (contains #100 and #101)
 

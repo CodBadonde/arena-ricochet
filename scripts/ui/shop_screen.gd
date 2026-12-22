@@ -6,7 +6,7 @@ extends Control
 signal back_requested
 signal tab_picked(id: String)
 
-const TABS: Array[String] = ["CHARACTERS", "TITLES", "BORDERS", "GEMS"]
+const TABS: Array[String] = ["HEROES", "TITLES", "BORDERS", "GEMS"]
 ## Planned packs (docs/ECONOMY.md); not purchasable in Phase A.
 const GEM_PACKS: Array = [["$0.99", 80], ["$4.99", 450], ["$9.99", 950], ["$19.99", 2000], ["$49.99", 5200], ["$99.99", 11000]]
 
@@ -110,7 +110,7 @@ func _build_characters() -> void:
 	var star_id: String = EconomyCatalog.featured(PlayerProfile.today(), p.is_owned)
 	if star_id != "":
 		_content.add_child(_featured(star_id))
-	_note("Every fighter can be earned with Coins. Price sets how rare a fighter is, not how strong.")
+	_note("Every hero can be earned with Coins. Price sets how rare a hero is, not how strong.")
 	var grid := _grid(6)
 	var ids: Array[String] = CharacterRoster.ids()
 	# What you can buy comes first, then the level road, then what you own
@@ -147,7 +147,7 @@ func _featured(id: String) -> Control:
 	text.alignment = BoxContainer.ALIGNMENT_CENTER
 	text.add_theme_constant_override("separation", 6)
 	row.add_child(text)
-	text.add_child(UiKit.label("FIGHTER OF THE DAY", 26, UiKit.ACCENT_2, 6))
+	text.add_child(UiKit.label("HERO OF THE DAY", 26, UiKit.ACCENT_2, 6))
 	text.add_child(UiKit.label(CharacterRoster.display_name(id), 84, accent.lightened(0.5), 16))
 	text.add_child(UiKit.label("%s  •  %s" % [rarity, CharacterRoster.role(id).to_upper()], 26, EconomyCatalog.RARITY_COLORS[rarity], 5))
 	var ability := HBoxContainer.new()

@@ -20,7 +20,7 @@ func _ready() -> void:
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 18)
 	margin.add_child(box)
-	_name = UiKit.label("PICK A FIGHTER TO KEEP", 50, UiKit.ACCENT, 12)
+	_name = UiKit.label("PICK A HERO TO KEEP", 50, UiKit.ACCENT, 12)
 	_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(_name)
 	var scroll := ScrollContainer.new()

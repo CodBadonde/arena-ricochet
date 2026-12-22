@@ -1499,6 +1499,13 @@ func _test_tutorial_steps() -> void:
 	_check(t.notify("damage", TutorialSteps.HIT_DAMAGE) and t.current_id() == "ability", "enough damage finishes the hit step")
 	_check(t.notify("ability") and t.current_id() == "win" and t.number() == 5, "using the ability moves on to the final fight")
 	_check(not t.notify("launch") and t.notify("won") and t.done(), "winning the match completes the tutorial")
+	for cid: String in CharacterRoster.ids():
+		var lesson := TutorialSteps.new(true)
+		lesson.index = 3
+		if "%" in lesson.text(cid).replace("%.", "").replace("% ", "") or not CharacterAbility.display_name(cid) in lesson.text(cid):
+			_check(false, "the ability lesson names the ability of %s" % cid)
+		if TutorialSteps.first_opponents(cid).size() != 3 or cid in TutorialSteps.first_opponents(cid):
+			_check(false, "the first battle has three other heroes for %s" % cid)
 	var off := TutorialSteps.new(false)
 	off.notify("launch")
 	off.notify("launch")

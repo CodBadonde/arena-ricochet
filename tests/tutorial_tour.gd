@@ -1,6 +1,8 @@
 extends Node
 ## Debug-only: plays the first-launch tutorial with fake touches, saving a
-## screenshot at every step, and quits with code 1 if any step stalls.
+## screenshot at every step, and quits with code 1 if any step stalls. Then it
+## goes on as a new player would: the first battle (a bot plays for you), the
+## results, the title screen and the notification question.
 ## Run (needs a display, e.g. xvfb-run):
 ##   godot --path . --resolution 2340x1080 -- --tutorial --tutorial-tour --shots=/tmp/shots
 ## Never active in normal play (main.gd only loads it with --tutorial-tour).
@@ -101,6 +103,7 @@ func _run() -> void:
 			elapsed = 0.0
 			await _wait(1.3)  # let the next card land
 			await _shot("step_" + id)
+			await _check_card(game, id)
 		if elapsed > STEP_TIMEOUT:
 			_fail("tutorial stalled on step " + id)
 			return
@@ -125,8 +128,80 @@ func _run() -> void:
 		elapsed += 1.0
 	await _wait(3.0)
 	await _shot("t6_complete")
+	Reminders.demo = true
+	GameSettings.reminder_asks = 0
+	await _press("Play")
+	await _wait(2.0)
+	game = _game()
+	if game == null or not game.first_battle or game.world.bodies.size() != 4:
+		_fail("the first battle did not open")
+		return
+	await _shot("f1_countdown")
+	game.bots.append(BotBrain.new(game.world, game.player.id, 5))
+	var t: float = 0.0
+	while not game.world.finished and t < 150.0:
+		if t == 6.0:
+			await _shot("f2_battle")
+		await _wait(0.5)
+		t += 0.5
+	await _wait(3.6)
+	await _shot("f3_results")
+	print("first battle: won %s in %d s" % [game.player_won(), roundi(game.world.match_time)])
+	game.exit_requested.emit("menu")
+	await _wait(3.5)
+	for i: int in 6:  # heroes, ranks and so on to collect first
+		var popups: Array[Node] = get_tree().get_nodes_in_group("popup")
+		await _shot("f4_menu_%d" % i)
+		if popups.is_empty() or popups[-1] is ReminderAsk:
+			break
+		popups[-1].call("handle_back")
+		await _wait(1.5)
+	if get_tree().get_nodes_in_group("popup").filter(func(n: Node) -> bool: return n is ReminderAsk).is_empty():
+		_fail("no notification question after the first battle")
+		return
 	print("TUTORIAL TOUR OK")
 	get_tree().quit(0)
+
+
+## The card closes on a tap without aiming, and the slim line opens it again.
+## With it closed, nothing of the coach is over the floor.
+func _check_card(game: Match, id: String) -> void:
+	var coach: TutorialCoach = game._coach
+	var dummy_waits: bool = not game.bots_active
+	await _tap(coach._card.get_global_rect().get_center())
+	await _wait(0.5)
+	await _shot("closed_" + id)
+	var floor_rect: Rect2 = game.floor_screen_rect()
+	if coach._open or game._aim.active:
+		printerr("SCRIPT ERROR: the card did not close on a tap")
+	if id == "win" and not (dummy_waits and game.bots_active):
+		printerr("SCRIPT ERROR: the dummy should wait for the card to close")
+	for c: Control in [coach._goal, coach._skip]:
+		var over: Rect2 = c.get_global_rect().intersection(floor_rect)
+		print(id, " over the floor: ", over.size)
+	if id == "bounce":
+		await _tap(coach._goal.get_global_rect().get_center())
+		await _wait(0.4)
+		if not coach._open:
+			printerr("SCRIPT ERROR: the goal line did not open the card")
+
+
+func _tap(at: Vector2) -> void:
+	_touch(at, true, 2)
+	await get_tree().process_frame
+	_touch(at, false, 2)
+
+
+func _press(button: String) -> void:
+	var b: Control = _main.find_child(button, true, false) as Control
+	for down: bool in [true, false]:
+		var e := InputEventMouseButton.new()
+		e.button_index = MOUSE_BUTTON_LEFT
+		e.position = b.get_global_rect().get_center()
+		e.global_position = e.position
+		e.pressed = down
+		Input.parse_input_event(e)
+		await _wait(0.1)
 
 
 func _fail(why: String) -> void:

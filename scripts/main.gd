@@ -64,13 +64,7 @@ func _show_loading(first: Callable) -> void:
 	var go_on: Callable = func() -> void:
 		_set_screen(first)
 		Online.resume_saved_match()
-	loading.finished.connect(func() -> void:
-		if Reminders.should_ask():
-			var ask := ReminderAsk.new()
-			ask.closed.connect(go_on)
-			loading.add_child(ask)
-		else:
-			go_on.call())
+	loading.finished.connect(go_on)
 	_set_screen_now(loading)
 
 
@@ -303,6 +297,16 @@ func start_match() -> void:
 		return game)
 
 
+## Straight from the tutorial into an easy battle, no choices first (D-069).
+func start_first_battle() -> void:
+	_set_screen(func() -> Node:
+		var game := Match.new()
+		game.first_battle = true
+		game.exit_requested.connect(_on_match_exit)
+		game.settings_requested.connect(open_settings)
+		return game)
+
+
 ## The guided first match (also replayable from Settings).
 func start_tutorial() -> void:
 	_set_screen(_make_tutorial)
@@ -322,10 +326,16 @@ func _on_match_exit(target: String) -> void:
 	if was_tutorial and not GameSettings.tutorial_done:
 		GameSettings.tutorial_done = true
 		GameSettings.save_settings()
+	# Easy again until it is won; after that, whatever the match setup says
+	var first_again: bool = _screen is Match and (_screen as Match).first_battle and not (_screen as Match).player_won()
 	match target:
+		"first_battle":
+			start_first_battle()
 		"rematch":
 			if was_tutorial:
 				start_tutorial()
+			elif first_again:
+				start_first_battle()
 			else:
 				start_match()
 		"select":

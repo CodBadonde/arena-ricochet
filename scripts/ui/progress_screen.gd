@@ -365,7 +365,7 @@ func _build_achievements() -> void:
 # --- Mastery -----------------------------------------------------------------------
 
 func _build_mastery() -> void:
-	_content.add_child(UiKit.label("Play a character to master it  •  +%d Coins a level  •  level 5 title, level 8 border, level 10 master title" % EconomyCatalog.MASTERY_LEVEL_COINS, 26, UiKit.ACCENT_2))
+	_content.add_child(UiKit.label("Play a hero to master them  •  +%d Coins a level  •  level 5 title, level 8 border, level 10 master title" % EconomyCatalog.MASTERY_LEVEL_COINS, 26, UiKit.ACCENT_2))
 	var p: PlayerProgress = PlayerProfile.data
 	var grid := GridContainer.new()
 	grid.columns = 6

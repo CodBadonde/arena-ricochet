@@ -1,7 +1,7 @@
 class_name ReminderAsk
 extends Control
-## Asks to turn notifications on, before the first screen on first launch
-## (D-065). TURN ON brings up Android's own question, which can only be shown
+## Asks to turn notifications on, on the title screen after the first battle
+## (D-065, D-069). TURN ON brings up Android's own question, which can only be shown
 ## twice, so NOT NOW here keeps it for later.
 
 signal closed

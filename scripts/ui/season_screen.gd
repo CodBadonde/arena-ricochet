@@ -106,7 +106,7 @@ func _build_pass() -> Control:
 		UiKit.thousands(into), UiKit.thousands(need), goal, ends_text()], 24, UiKit.TEXT))
 	mid.add_child(UiKit.progress_bar(float(into) / float(need), UiKit.ACCENT, 22))
 	if Attention.picks(p) > 0:
-		var pick: Button = _action("PICK A FIGHTER", _open_picker)
+		var pick: Button = _action("PICK A HERO", _open_picker)
 		RedDot.put(pick)
 		row.add_child(pick)
 	var waiting: Array[int] = p.unclaimed_tiers()
@@ -277,7 +277,7 @@ static func _reward_text(reward: Dictionary) -> String:
 		"drop":
 			return "FREE DROP"
 		"pick":
-			return "RARE OR EPIC\nFIGHTER"
+			return "RARE OR EPIC\nHERO"
 		"title":
 			return "TITLE\n%s" % SeasonCatalog.item_name(SeasonCatalog.pass_title(PlayerProfile.data.season))
 		"border":

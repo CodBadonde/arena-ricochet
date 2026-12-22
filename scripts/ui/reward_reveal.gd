@@ -173,7 +173,7 @@ func _fighter_page(r: Dictionary) -> Control:
 	text.alignment = BoxContainer.ALIGNMENT_CENTER
 	text.add_theme_constant_override("separation", 14)
 	row.add_child(text)
-	text.add_child(UiKit.label("NEW FIGHTER", 40, UiKit.ACCENT_2, 10))
+	text.add_child(UiKit.label("NEW HERO", 40, UiKit.ACCENT_2, 10))
 	text.add_child(UiKit.label(CharacterRoster.display_name(id), 120, accent.lightened(0.5), 22))
 	var rarity: String = EconomyCatalog.rarity(id)
 	var what: String = CharacterRoster.role(id).to_upper()
@@ -200,7 +200,7 @@ func _fighter_page(r: Dictionary) -> Control:
 	text.add_child(gap)
 	var use: Button = null
 	if GameSettings.player_character != id:
-		use = UiKit.with_sound(UiKit.button("USE FIGHTER", func() -> void:
+		use = UiKit.with_sound(UiKit.button("USE HERO", func() -> void:
 			if not _ready_for_tap():
 				return
 			GameSettings.player_character = id

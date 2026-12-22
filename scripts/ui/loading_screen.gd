@@ -19,7 +19,7 @@ const TIPS: Array[String] = [
 	"You can use your ability while you are still aiming.",
 	"In Paint Capture, the most floor wins. Keep moving!",
 	"Your 1st, 3rd and 6th wins each day earn a free Drop.",
-	"Heavy fighters shove. Light fighters fly.",
+	"Heavy heroes shove. Light heroes fly.",
 	"Tap the face button in a match to send an emote.",
 ]
 

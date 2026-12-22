@@ -208,7 +208,8 @@ What is in the build now, on top of the table above:
 - **Rewards (D-056):** a new fighter, rank, title or border gets a full page with USE FIGHTER or EQUIP; everything else is shown as tiles. Coins and Gems fly to the balance at the top, which counts up.
 - **Results:** headline (light rays on a win), podium for the top three, standings with numbers that count up (damage, hits, KOs, biggest hit, floor %), awards (heaviest hit, most damage, most KOs, floor boss) an ALL REWARDS list, and REMATCH / CHARACTERS / MENU.
 - Lifetime stats are stored on the device (`user://stats.cfg`), per character.
-- **Tutorial (D-038):** the first launch opens a guided match against a practice dummy instead of the menu: aim and launch, bounce off a wall, smash the dummy, use your ability, knock it out. The robot coach explains each step. Skippable; replay from Settings → HOW TO PLAY.
+- **Tutorial (D-038):** the first launch opens a guided match against a practice dummy instead of the menu: aim and launch, bounce off a wall, smash the dummy, use your ability, knock it out. The robot coach explains each step on a card that closes on a tap; a slim goal line stays on the top wall. Skippable; replay from Settings → HOW TO PLAY.
+- **First battle (D-069):** new players go from the tutorial straight into an easy battle against the other three starter heroes, with no choices first. The notification question follows on the title screen.
 
 ## 9. Technology
 

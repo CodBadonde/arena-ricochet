@@ -11,7 +11,7 @@ const JAVA_CLASS: String = "com.codbadonde.reminders.Reminders"
 const PERMISSION: String = "android.permission.POST_NOTIFICATIONS"
 ## Android asks for permission from version 13; older phones allow it already.
 const SDK_WITH_PERMISSION: int = 33
-## Asked on first launch, then once more if the answer was no.
+## Asked after the first battle, then once more if the answer was no.
 const MAX_ASKS: int = 2
 const DAYS_BETWEEN_ASKS: int = 3
 ## Android answers faster than this when it refuses without showing its question.
@@ -53,7 +53,7 @@ func allowed() -> bool:
 	return _java != null and bool(_java.allowed(_context()))
 
 
-## True when the game should bring it up itself: on the first launch, and once
+## True when the game should bring it up itself: after the first battle, and once
 ## more a few days later if the player said no.
 func should_ask() -> bool:
 	if not demo and (_java == null or allowed() or int(_java.sdk()) < SDK_WITH_PERMISSION):

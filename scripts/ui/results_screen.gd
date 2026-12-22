@@ -117,7 +117,7 @@ func _ready() -> void:
 	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
 	buttons.add_theme_constant_override("separation", 16)
 	buttons.add_child(UiKit.primary_button("REMATCH", func() -> void: choice_made.emit("rematch"), 330))
-	buttons.add_child(UiKit.button("CHARACTERS", func() -> void: choice_made.emit("select"), 300))
+	buttons.add_child(UiKit.button("HEROES", func() -> void: choice_made.emit("select"), 300))
 	buttons.add_child(UiKit.with_sound(UiKit.button("MENU", func() -> void: choice_made.emit("menu"), 170), "ui_back"))
 	for b: Button in buttons.get_children():
 		b.custom_minimum_size.y = 104

@@ -99,6 +99,8 @@ func _show_waiting() -> void:
 		var reveal: RewardReveal = RewardReveal.open_waiting(self)
 		if reveal != null:
 			reveal.closed.connect(func(_action: String) -> void: _after_reveal())
+		else:
+			_ask_reminders()
 
 
 ## This phone and the account were both played apart: the player picks one.
@@ -113,6 +115,15 @@ func _ask_which_save() -> bool:
 func _after_reveal() -> void:
 	_stage.set_character(GameSettings.player_character)
 	_refresh()
+	_ask_reminders()
+
+
+## Asks about notifications once there is something to come back for: after the
+## first battle, never before the game has been seen (D-069).
+func _ask_reminders() -> void:
+	if int(PlayerProfile.data.counters.get("matches", 0)) > 0 and Reminders.should_ask() \
+			and get_tree().get_nodes_in_group("popup").all(func(n: Node) -> bool: return n.is_queued_for_deletion()):
+		_root.add_child(ReminderAsk.new())
 
 
 ## What BATTLE! starts: ONLINE until the player picks something else (Conor).

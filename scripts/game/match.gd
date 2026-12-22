@@ -25,6 +25,9 @@ var attract_bots: int = 6
 ## First-launch tutorial (D-038): fixed arena, one practice dummy and a coach
 ## overlay that walks the player through the basics.
 var tutorial: bool = false
+## The battle right after the tutorial (D-069): Easy opponents in the arena the
+## tutorial used, whatever the match setup says. Counts and pays like any other.
+var first_battle: bool = false
 ## Bots only think while this is on (the tutorial dummy waits for the last step).
 var bots_active: bool = true
 ## Online match (D-037): the phone's copy of the server's match. When set, the
@@ -87,16 +90,16 @@ func _build() -> void:
 	var arena: String = GameSettings.arena_id
 	if attract:
 		arena = attract_arena if attract_arena != "" else "random"
-	elif tutorial:
+	elif tutorial or first_battle:
 		arena = TutorialSteps.ARENA
 	if net != null:
 		layout = net.layout
 		world = net.world
 	else:
 		layout = ArenaLayout.by_id(arena)
-		if GameSettings.traps_on and not tutorial:
+		if (GameSettings.traps_on or first_battle) and not tutorial:
 			layout.enable_traps()
-		world = SimWorld.new(layout, _tutorial_tuning() if tutorial else GameSettings.tuning)
+		world = SimWorld.new(layout, _beginner_tuning() if tutorial or first_battle else GameSettings.tuning)
 	_camera.position = Vector2(layout.size.x / 2.0, layout.bounds.get_center().y)
 	_camera.make_current()
 
@@ -222,13 +225,14 @@ func _build() -> void:
 			add_child(_coach)
 
 
-## The tutorial plays on a copy of the player's tuning with an Easy dummy and
-## abilities on, so the lessons work whatever the settings say.
-func _tutorial_tuning() -> SimTuning:
+## The tutorial and first battle play on a copy of the player's tuning with Easy
+## bots and abilities on, so the lessons work whatever the settings say.
+func _beginner_tuning() -> SimTuning:
 	var t: SimTuning = GameSettings.tuning.duplicate(true) as SimTuning
 	t.bot_difficulty = 0
 	t.abilities_enabled = true
-	t.idle_limit = 0.0  # reading the lessons is not hiding
+	if tutorial:
+		t.idle_limit = 0.0  # reading the lessons is not hiding
 	return t
 
 
@@ -251,8 +255,11 @@ func looks() -> Dictionary:
 
 func _setup_local_bodies() -> void:
 	# Spawn order is shuffled so positions vary between matches
+	var opponents: int = attract_bots if attract else clampi(GameSettings.opponent_count, 1, 7)
+	if first_battle:
+		opponents = TutorialSteps.first_opponents(GameSettings.player_character).size()
 	if not tutorial:
-		layout.use_starts(attract_bots if attract else clampi(GameSettings.opponent_count, 1, 7) + 1)
+		layout.use_starts(opponents if attract else opponents + 1)
 	var spawn_order: Array = range(layout.spawns.size())
 	spawn_order.shuffle()
 	if tutorial:
@@ -264,19 +271,23 @@ func _setup_local_bodies() -> void:
 		pool.erase(GameSettings.player_character)
 		player = world.add_body(GameSettings.player_character, false, "YOU", spawn_order[next_spawn])
 		next_spawn += 1
-	var opponents: int = attract_bots if attract else clampi(GameSettings.opponent_count, 1, 7)
 	if tutorial:
 		opponents = 1
 		pool = [TutorialSteps.dummy_for(GameSettings.player_character)]
+	if first_battle:
+		pool = TutorialSteps.first_opponents(GameSettings.player_character)
 	for i: int in opponents:
 		var cid: String = pool[i % pool.size()]
 		var shown: String = TutorialSteps.DUMMY_NAME if tutorial else CharacterRoster.display_name(cid)
 		var b: SimBody = world.add_body(cid, true, shown, spawn_order[next_spawn])
+		if first_battle:
+			b.max_health *= TutorialSteps.FIRST_BATTLE_HEALTH
+			b.health = b.max_health
 		next_spawn += 1
 		bots.append(BotBrain.new(world, b.id, _rng.randi()))
 
 	var mode: int = attract_mode if attract else GameSettings.paint_mode
-	if tutorial:
+	if tutorial or first_battle:
 		mode = GameSettings.PAINT_OFF
 	if mode != GameSettings.PAINT_OFF:
 		if mode == GameSettings.PAINT_CAPTURE:
@@ -903,6 +914,10 @@ func _on_match_over(winner: SimBody) -> void:
 		PlayerStats.record_match(player, winner == player)
 		_recorded = true
 		PlayerProfile.record_match(_match_summary())
+
+
+func player_won() -> bool:
+	return world != null and player != null and world.finished and world.winner == player
 
 
 func _match_summary() -> Dictionary:

@@ -753,7 +753,7 @@ func _do_results() -> void:
 		await _wait(5.0)
 		await _shot("results_" + ("win" if won else "capture"))
 		for b: Node in get_tree().root.find_children("*", "Button", true, false):
-			if (b as Button).text in ["REMATCH", "CHARACTERS", "MENU"] and (b as Button).is_visible_in_tree():
+			if (b as Button).text in ["REMATCH", "HEROES", "MENU"] and (b as Button).is_visible_in_tree():
 				var r: Rect2 = (b as Button).get_global_rect()
 				print((b as Button).text, " y ", roundi(r.position.y), "-", roundi(r.end.y), " of ", get_viewport().get_visible_rect().size.y)
 				if r.end.y > get_viewport().get_visible_rect().size.y:

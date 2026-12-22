@@ -339,8 +339,8 @@ func _show_intro() -> void:
 		inside.add_child(HowTo.new(i, board.kinds, _hero))
 		inside.add_child(_centered(["AIM", "SMASH", "UNLEASH"][i], 34, UiKit.ACCENT))
 		var l: Label = _centered(["Point at the wall, or pull back like in battle. Let go to fire. Bounce it off the sides.",
-			"Three of the same fighter smash. Anything left hanging tumbles for double points.",
-			"Every smash charges your own fighter. Send them straight through the wall."][i], 24, UiKit.TEXT)
+			"Three of the same hero smash. Anything left hanging tumbles for double points.",
+			"Every smash charges your own hero. Send them straight through the wall."][i], 24, UiKit.TEXT)
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		l.custom_minimum_size.x = 386
 		inside.add_child(l)

@@ -71,7 +71,8 @@ func _ready() -> void:
 	_center_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(_center_label)
 
-	_hint = UiKit.label("Touch anywhere, pull back to aim, release to launch. Round button = your ability", 30, UiKit.TEXT, 10)
+	_hint = UiKit.label("Break crates to charge your ability. Cross a glowing spring to heal." if game.first_battle
+		else "Touch anywhere, pull back to aim, release to launch. Round button = your ability", 30, UiKit.TEXT, 10)
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	# Over the bottom wall, below whoever starts at the south
 	UiKit.place(_hint, Vector2(0.5, 1.0), Vector2(-700, -62), Vector2(1400, 50))
@@ -131,6 +132,10 @@ func ability_hit(screen_pos: Vector2) -> bool:
 ## Where the ability button is on screen (the tutorial points at it).
 func ability_button_rect() -> Rect2:
 	return _ability.get_global_rect()
+
+
+func pause_button_rect() -> Rect2:
+	return _pause.get_global_rect()
 
 
 func ability_pressed() -> void:
