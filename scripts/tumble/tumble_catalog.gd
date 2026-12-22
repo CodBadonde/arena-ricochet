@@ -37,16 +37,8 @@ const KINDS: Array[Array] = [
 ## The light behind each group's tokens.
 const GLOW: Array[Color] = [Color("ff4a2e"), Color("ffcb2e"), Color("5df06a"), Color("38a8ff"), Color("a55bff"), Color("ffd9f2")]
 
-## Arena the day is played in: floor art, the blocks that push the wall, the pad
-## the shots leave from, where the middle of its stone is in the picture (the
-## painted shadow pushes it off centre) and the light.
-const THEMES: Array[Dictionary] = [
-	{"arena": "arena_02", "name": "STONE RUINS", "block": "stone_block", "pad": "stone_pad", "mid": Vector2(0.473, 0.467), "color": Color("9be15d")},
-	{"arena": "arena_03", "name": "ICE TEMPLE", "block": "ice_crate", "pad": "ice_pad", "mid": Vector2(0.488, 0.475), "color": Color("6fdcff")},
-	{"arena": "arena_04", "name": "LAVA FORGE", "block": "lava_crate", "pad": "lava_pad", "mid": Vector2(0.473, 0.461), "color": Color("ff7a2e")},
-	{"arena": "arena_05", "name": "DESERT TEMPLE", "block": "desert_tablet", "pad": "desert_pad", "mid": Vector2(0.477, 0.471), "color": Color("ffc65c")},
-	{"arena": "arena_06", "name": "SUNKEN RUINS", "block": "sunken_block", "pad": "sunken_pad", "mid": Vector2(0.498, 0.479), "color": Color("3fe0c8")},
-]
+## The day's light: the launcher, the rails and the embers.
+const LIGHTS: Array[Color] = [Color("9be15d"), Color("6fdcff"), Color("ff7a2e"), Color("ffc65c"), Color("3fe0c8")]
 
 # --- Points -------------------------------------------------------------------
 
@@ -105,5 +97,5 @@ static func kinds(day_seed: int) -> Array[String]:
 	return out
 
 
-static func theme(day_seed: int) -> Dictionary:
-	return THEMES[absi(day_seed) % THEMES.size()]
+static func light(day_seed: int) -> Color:
+	return LIGHTS[absi(day_seed) % LIGHTS.size()]

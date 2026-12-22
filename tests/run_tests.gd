@@ -2511,7 +2511,6 @@ func _test_tumble_pay() -> void:
 	for group: Array in TumbleCatalog.KINDS:
 		for id: String in group:
 			art = art and ResourceLoader.exists("res://assets/token_faces/%s.webp" % id)
-	for t: Dictionary in TumbleCatalog.THEMES:
-		for path: String in ["arenas/%s.jpg" % t["arena"], "props/%s.png" % t["block"], "props/%s.png" % t["pad"]]:
-			art = art and ResourceLoader.exists("res://assets/" + path)
-	_check(art, "tumble: every fighter and arena it uses has its art")
+	for path: String in ["hall.jpg", "pad.png", "press.jpg"]:
+		art = art and ResourceLoader.exists("res://assets/tumble/" + path)
+	_check(art, "tumble: every fighter and the hall have their art")

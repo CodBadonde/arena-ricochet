@@ -388,7 +388,7 @@ func _do_tumble() -> void:
 	for arg: String in OS.get_cmdline_user_args():
 		if arg.begins_with("--day="):
 			game._seed = int(arg.trim_prefix("--day="))
-			game._theme = TumbleCatalog.theme(game._seed)
+			game._light = TumbleCatalog.light(game._seed)
 			game._start()
 			await _wait(1.0)
 	await _shot("tumble_intro")

@@ -7,6 +7,7 @@ extends Control
 signal exit_requested
 signal settings_requested
 
+const NIGHT := Color("0b0c12")
 const PANEL_W: float = 250.0
 const GAP: float = 24.0
 ## Pull this far back for a slingshot shot to count, and this far for full stretch.
@@ -17,7 +18,7 @@ var board: TumbleBoard
 var field: TumbleField
 
 var _seed: int
-var _theme: Dictionary
+var _light: Color
 var _hero: String
 var _stage: Control  # everything that belongs to one go
 var _score: Label
@@ -45,45 +46,20 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	PlayerProfile.refresh()
 	_seed = TumbleCatalog.seed_of(PlayerProfile.today())
-	_theme = TumbleCatalog.theme(_seed)
+	_light = TumbleCatalog.light(_seed)
 	_hero = GameSettings.player_character
 	_build_backdrop()
 	_start()
 	_show_intro()
 
 
+## The field paints the hall; this is the dark around it.
 func _build_backdrop() -> void:
-	var sky: TextureRect = GameArt.rect(GameArt.ui("matchmaking"))
-	sky.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	sky.modulate = Color(0.62, 0.62, 0.72)
-	UiKit.full_rect(sky)
-	add_child(sky)
-	var col: Color = _theme["color"]
-	var wash := TextureRect.new()
-	wash.texture = UiKit.gradient_texture([Color(0.03, 0.04, 0.09, 0.75), Color(0.03, 0.04, 0.09, 0.25), Color(0.03, 0.04, 0.09, 0.8)], [0.0, 0.5, 1.0])
-	wash.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	wash.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	UiKit.full_rect(wash)
-	add_child(wash)
-	var embers := CPUParticles2D.new()
-	embers.texture = HeroStage._radial_texture()
-	var add := CanvasItemMaterial.new()
-	add.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
-	embers.material = add
-	embers.amount = 36
-	embers.lifetime = 8.0
-	embers.preprocess = 8.0
-	embers.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
-	embers.emission_rect_extents = Vector2(1250, 500)
-	embers.position = Vector2(1100, 700)
-	embers.direction = Vector2(-0.3, -1)
-	embers.gravity = Vector2.ZERO
-	embers.initial_velocity_min = 20.0
-	embers.initial_velocity_max = 80.0
-	embers.scale_amount_min = 0.03
-	embers.scale_amount_max = 0.08
-	embers.color_ramp = LobbyScene._ramp([Color(col, 0), Color(col.lightened(0.3), 0.9), Color(col, 0.6), Color(col, 0)])
-	add_child(embers)
+	var night := ColorRect.new()
+	night.color = NIGHT
+	night.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	UiKit.full_rect(night)
+	add_child(night)
 
 
 ## A fresh go at today's wall.
@@ -97,7 +73,7 @@ func _start() -> void:
 	_stage = UiKit.full_rect(Control.new())
 	_stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_stage)
-	field = TumbleField.new(board, _theme, _hero)
+	field = TumbleField.new(board, _light, _hero)
 	field.landed.connect(_on_landed)
 	field.finished.connect(_on_finished)
 	_stage.add_child(field)
@@ -123,7 +99,6 @@ func _place() -> void:
 	var side: float = maxf(68.0, (view.x - width - 110.0) / 2.0)
 	var y: float = 134.0 + (view.y - 1080.0) / 2.0
 	field.position = Vector2(side + PANEL_W + GAP, y)
-	field.right_room = view.x - field.position.x - TumbleBoard.FIELD.x
 	_top.position = Vector2(side, y - 118.0)
 	_top.size = Vector2(width, 84.0)
 	_panel.position = Vector2(side, y)
@@ -149,7 +124,7 @@ func _build_top() -> void:
 	name_box.add_theme_constant_override("separation", -4)
 	name_box.position = Vector2(118, 6)
 	name_box.add_child(UiKit.label(TumbleCatalog.NAME, 34, UiKit.ACCENT, 10))
-	name_box.add_child(UiKit.label(_theme["name"], 22, (_theme["color"] as Color).lightened(0.3), 6))
+	name_box.add_child(UiKit.label("TODAY'S WALL", 22, _light.lightened(0.3), 6))
 	_top.add_child(name_box)
 	_stars = StarBar.new()
 	UiKit.place(_stars, Vector2(0.5, 0.0), Vector2(-330, 54), Vector2(660, 34))
@@ -179,7 +154,7 @@ func _build_panel() -> void:
 	_panel.add_theme_constant_override("separation", 18)
 	_stage.add_child(_panel)
 	var wall: VBoxContainer = _panel_card("WALL LEFT")
-	_wall_bar = UiKit.progress_bar(1.0, _theme["color"], 20) as ProgressBar
+	_wall_bar = UiKit.progress_bar(1.0, _light, 20) as ProgressBar
 	wall.add_child(_wall_bar)
 	_wall_note = _centered("", 20, UiKit.TEXT_DIM)
 	wall.add_child(_wall_note)
@@ -345,7 +320,7 @@ func _close_overlay() -> void:
 
 func _show_intro() -> void:
 	var box: VBoxContainer = _open_overlay(0.72)
-	box.add_child(_centered("TODAY'S WALL  •  %s" % _theme["name"], 30, (_theme["color"] as Color).lightened(0.3)))
+	box.add_child(_centered("A NEW WALL EVERY DAY", 30, _light.lightened(0.3)))
 	var title: Label = _centered(TumbleCatalog.NAME, 124, UiKit.ACCENT)
 	title.add_theme_constant_override("outline_size", 30)
 	title.add_theme_color_override("font_outline_color", Color("3a1700"))

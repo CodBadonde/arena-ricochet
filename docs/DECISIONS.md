@@ -519,3 +519,13 @@ The Android export loaded `default_tuning.tres` with `abilities = null` (the edi
 **Decision:** Clearing the wall gives all three stars, and their Coins, whatever the score (adds to D-063). The points for one, two and three stars now only matter when the wall isn't cleared. Points still count for the best score.
 **Alternatives considered:** Lower points for three stars (a slow clear could still miss out); a bigger clear bonus (the same).
 **Consequences:** More players get the full 125 Coins a day. The most anyone can earn is unchanged.
+
+## D-067: One painted hall for Token Tumble
+**Date:** 2026-12-22 · **Status:** Accepted · **Decided by:** Conor (new art), Claude (how it is used)
+**Context:** The side game borrowed an arena floor, arena blocks and the matchmaking picture, and Conor saw the joins.
+**Decision:**
+- One painted scene (his art) fills the screen every day. It replaces the five daily arena looks of D-063; only the colour of the light still changes with the day.
+- `assets/tumble/`: `hall.jpg`, `pad.png` (launcher and NEXT) and `press.jpg`, cut by `tools/art/import_tumble.py`. `TumbleField` holds the hall's floor corner, scale, torches and furnace.
+- Only the iron face of the wall picture is used, because the hall already shows the machine behind it.
+**Alternatives considered:** The whole wall picture (its gears would show twice); a hall for each arena (five times the art).
+**Consequences:** On squarish screens the hall fades to dark above and below.

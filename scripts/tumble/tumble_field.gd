@@ -17,12 +17,17 @@ const POP_GAP: float = 0.055
 ## Drawn size of a token strip's cell, so its round body fills a wall cell.
 const CELL: float = TumbleBoard.SIZE * 0.98 / TokenFace.BODY_FILL
 const GRAVITY: float = 3000.0
+## The painted hall. HALL_ZERO is the point of it that sits on the field's corner,
+## and HALL_SCALE makes its walls meet the top and bottom of the field.
+const HALL_ZERO := Vector2(768.8, 212.0)
+const HALL_SCALE: float = 0.9743
+const TORCHES: Array[Vector2] = [Vector2(300, 205), Vector2(300, 1105)]
+const FURNACE: Array[Vector2] = [Vector2(2350, 335), Vector2(2362, 660), Vector2(2350, 985), Vector2(2520, 660), Vector2(2500, 420), Vector2(2500, 920)]
+const PRESS_W: float = 88.0
 
 var board: TumbleBoard
-var theme: Dictionary
+var light: Color
 var hero_id: String = "robo"
-## Room right of the field up to the screen edge, filled with blocks.
-var right_room: float = 120.0
 
 var aiming: bool = false
 var aim_dir := Vector2.RIGHT
@@ -47,21 +52,24 @@ var _preview: Dictionary = {}
 var _marked: Array[Vector2i] = []
 var _fx: FxLayer
 var _glow: Node2D
+var _fire: Node2D
 var _art: Node2D
 var _front: Node2D
 var _words: Node2D
 var _soft: Texture2D
 var _strips: Array[Texture2D] = []
 # Held here: a texture only drawn once is gone again if nothing keeps it
-var _floor: Texture2D
+var _hall: Texture2D
+var _pad: Texture2D
+var _press: Texture2D
 var _coil: Texture2D
 var _party: int = 0  # bursts left to celebrate a cleared wall
 var _party_t: float = 0.0
 
 
-func _init(p_board: TumbleBoard, p_theme: Dictionary, p_hero: String) -> void:
+func _init(p_board: TumbleBoard, p_light: Color, p_hero: String) -> void:
 	board = p_board
-	theme = p_theme
+	light = p_light
 	hero_id = p_hero
 
 
@@ -70,7 +78,9 @@ func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	for id: String in board.kinds:
 		_strips.append(GameArt.token_faces(id))
-	_floor = load("res://assets/arenas/%s.jpg" % theme["arena"])
+	_hall = load("res://assets/tumble/hall.jpg")
+	_pad = load("res://assets/tumble/pad.png")
+	_press = load("res://assets/tumble/press.jpg")
 	_coil = load("res://assets/traps/tesla_coil.png")
 	var add := CanvasItemMaterial.new()
 	add.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
@@ -80,6 +90,12 @@ func _ready() -> void:
 	_glow = _layer(_draw_glow)
 	_glow.material = add
 	_art = _layer(_draw_tokens)
+	var machine := Node2D.new()  # drawn once, over the columns waiting their turn
+	machine.draw.connect(_draw_machine.bind(machine))
+	add_child(machine)
+	_fire = _layer(_draw_fire)
+	_fire.material = add
+	add_child(_embers(add))
 	_front = _layer(_draw_front)
 	_fx = FxLayer.new()
 	add_child(_fx)
@@ -182,7 +198,7 @@ func _process(delta: float) -> void:
 	if board.over and not _ended and _flight.is_empty() and _busy <= 0.0 and _pops.is_empty() and _falls.is_empty():
 		_ended = true
 		finished.emit()
-	for n: Node2D in [_glow, _art, _front]:
+	for n: Node2D in [_glow, _art, _fire, _front]:
 		n.queue_redraw()
 
 
@@ -464,18 +480,62 @@ func _update_preview() -> void:
 
 # --- Drawing ----------------------------------------------------------------------------
 
+## A spot of the painted hall, in field coordinates.
+static func _in_hall(at: Vector2) -> Vector2:
+	return (at - HALL_ZERO) * HALL_SCALE
+
+
 func _draw_floor(on: Node2D) -> void:
 	var f: Vector2 = TumbleBoard.FIELD
-	# The left half of the arena's floor, turned on its side: no centre block in it
-	on.draw_set_transform(Vector2(0, f.y), -PI / 2.0)
-	on.draw_texture_rect_region(_floor, Rect2(0, 0, f.y, f.x), Rect2(235, 165, 690, 1105), Color(0.52, 0.54, 0.62))
-	on.draw_set_transform(Vector2.ZERO)
-	var col: Color = theme["color"]
-	# The launcher's end glows, the wall's end is in shadow
-	_shade(on, Rect2(0, 0, 420, f.y), Color(col, 0.16), Color(col, 0.0), true)
-	_shade(on, Rect2(f.x - 620, 0, 620, f.y), Color(0.02, 0.02, 0.06, 0.0), Color(0.02, 0.02, 0.06, 0.62), true)
-	_shade(on, Rect2(0, 0, f.x, 130), Color(0, 0, 0, 0.6), Color(0, 0, 0, 0), false)
-	_shade(on, Rect2(0, f.y - 110, f.x, 110), Color(0, 0, 0, 0), Color(0, 0, 0, 0.5), false)
+	var hall := Rect2(_in_hall(Vector2.ZERO), _hall.get_size() * HALL_SCALE)
+	on.draw_texture_rect(_hall, hall, false, Color(0.86, 0.86, 0.9))
+	# On squarish screens the hall ends before the screen does, so it fades out
+	var night := Color(TumbleScreen.NIGHT, 0.0)
+	_shade(on, Rect2(hall.position, Vector2(hall.size.x, 70)), TumbleScreen.NIGHT, night, false)
+	_shade(on, Rect2(hall.position.x, hall.end.y - 70, hall.size.x, 70), night, TumbleScreen.NIGHT, false)
+	# The floor steps back behind the tokens
+	on.draw_rect(Rect2(Vector2.ZERO, f), Color(0.02, 0.02, 0.06, 0.14))
+	_shade(on, Rect2(f.x - 620, 0, 620, f.y), Color(0.02, 0.02, 0.06, 0.0), Color(0.02, 0.02, 0.06, 0.45), true)
+	_shade(on, Rect2(0, 0, f.x, 90), Color(0, 0, 0, 0.5), Color(0, 0, 0, 0), false)
+
+
+## The machine behind the press, so new columns come out from under it.
+func _draw_machine(on: Node2D) -> void:
+	var from := Vector2(TumbleBoard.FIELD.x + PRESS_W / 2.0, 0.0)
+	var wide: float = _hall.get_size().x - HALL_ZERO.x - from.x / HALL_SCALE
+	var part := Rect2(HALL_ZERO + from / HALL_SCALE, Vector2(wide, TumbleBoard.FIELD.y / HALL_SCALE))
+	on.draw_texture_rect_region(_hall, Rect2(from, part.size * HALL_SCALE), part)
+
+
+## Torches and furnace flicker, and the furnace roars when the press moves.
+func _draw_fire() -> void:
+	for i: int in TORCHES.size():
+		var lick: float = 0.75 + 0.15 * sin(_t * 9.0 + i * 2.0) + 0.1 * sin(_t * 23.0 + i)
+		_blob(_in_hall(TORCHES[i]), 210.0 * lick, Color(1.0, 0.5, 0.15, 0.5 * lick), _fire)
+	var roar: float = clampf(_wall_kick / 34.0, 0.0, 1.0)
+	for i: int in FURNACE.size():
+		var beat: float = 0.5 + 0.5 * sin(_t * (2.2 + 0.3 * i) + i * 1.7)
+		_blob(_in_hall(FURNACE[i]), 150.0 + 70.0 * roar, Color(1.0, 0.36, 0.08, 0.16 + 0.16 * beat + 0.5 * roar), _fire)
+
+
+func _embers(add: CanvasItemMaterial) -> CPUParticles2D:
+	var embers := CPUParticles2D.new()
+	embers.texture = _soft
+	embers.material = add
+	embers.amount = 30
+	embers.lifetime = 8.0
+	embers.preprocess = 8.0
+	embers.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+	embers.emission_rect_extents = Vector2(1200, 480)
+	embers.position = Vector2(560, 560)
+	embers.direction = Vector2(-0.3, -1)
+	embers.gravity = Vector2.ZERO
+	embers.initial_velocity_min = 20.0
+	embers.initial_velocity_max = 80.0
+	embers.scale_amount_min = 0.03
+	embers.scale_amount_max = 0.07
+	embers.color_ramp = LobbyScene._ramp([Color(light, 0), Color(light.lightened(0.3), 0.8), Color(light, 0.5), Color(light, 0)])
+	return embers
 
 
 static func _shade(on: Node2D, r: Rect2, from: Color, to: Color, across: bool) -> void:
@@ -483,8 +543,8 @@ static func _shade(on: Node2D, r: Rect2, from: Color, to: Color, across: bool) -
 	on.draw_polygon(pts, PackedColorArray([from, to, to, from] if across else [from, from, to, to]))
 
 
-func _blob(at: Vector2, radius: float, col: Color) -> void:
-	_glow.draw_texture_rect(_soft, Rect2(at - Vector2(radius, radius), Vector2(radius, radius) * 2.0), false, col)
+func _blob(at: Vector2, radius: float, col: Color, on: Node2D = _glow) -> void:
+	on.draw_texture_rect(_soft, Rect2(at - Vector2(radius, radius), Vector2(radius, radius) * 2.0), false, col)
 
 
 func _draw_glow() -> void:
@@ -499,9 +559,9 @@ func _draw_glow() -> void:
 	for f: Dictionary in _falls:
 		_blob(f["p"], 76.0, Color(_color(f["k"]), 0.5))
 	# The launcher
-	var col: Color = CharacterRoster.accent(hero_id) if board.hero_loaded else theme["color"]
+	var col: Color = CharacterRoster.accent(hero_id) if board.hero_loaded else light
 	_blob(TumbleBoard.LAUNCHER, 190.0 + 12.0 * sin(_t * 3.0), Color(col, 0.75))
-	_blob(NEXT, 100.0, Color(theme["color"], 0.35))
+	_blob(NEXT, 100.0, Color(light, 0.35))
 	# The flying token's tail
 	if not _flight.is_empty():
 		var c: Color = _shot_color(_flight["r"])
@@ -565,45 +625,39 @@ func _draw_front() -> void:
 			_draw_strip(_front, GameArt.token_faces(hero_id), _flight["p"], TokenFace.LAUNCH, 1.3, _flight["spin"])
 		else:
 			_draw_token(_front, _flight["r"]["kind"], _flight["p"], TokenFace.LAUNCH, 1.0, _flight["spin"])
-	_draw_blocks()
+	_draw_press()
 	_draw_rails()
 
 
-## A row of blocks that pushes the wall, up to the edge of the screen.
-func _draw_blocks() -> void:
-	var tex: Texture2D = GameArt.prop(theme["block"])
-	var n: int = 9
-	var side: float = TumbleBoard.FIELD.y / n
-	var columns: int = ceili(right_room / side) + 1
-	# Nothing shows through the gaps, like columns waiting their turn
-	_front.draw_rect(Rect2(TumbleBoard.FIELD.x - _wall_kick, 0, right_room + 60.0, TumbleBoard.FIELD.y), Color("090c14"))
-	for c: int in columns:
-		var dark: float = maxf(0.25, 0.95 - c * 0.26)
-		var x: float = TumbleBoard.FIELD.x + c * side * 0.97 - (_wall_kick if c == 0 else 0.0)
-		for r: int in n:
-			_front.draw_texture_rect(tex, Rect2(x - 5.0, r * side - 5.0, side + 10.0, side + 10.0), false, Color(dark, dark, dark * 1.05))
-	_shade(_front, Rect2(TumbleBoard.FIELD.x - 26.0 - _wall_kick, 0, 26.0, TumbleBoard.FIELD.y), Color(0, 0, 0, 0), Color(0, 0, 0, 0.6), true)
+## The iron face that shoves the wall along.
+func _draw_press() -> void:
+	var f: Vector2 = TumbleBoard.FIELD
+	var x: float = f.x - _wall_kick
+	_shade(_front, Rect2(x - 30.0, 0, 30.0, f.y), Color(0, 0, 0, 0), Color(0, 0, 0, 0.65), true)
+	_front.draw_texture_rect(_press, Rect2(x, -RAIL / 2.0, PRESS_W, f.y + RAIL), false)
+	_shade(_front, Rect2(x + PRESS_W, 0, 36.0, f.y), Color(0, 0, 0, 0.7), Color(0, 0, 0, 0), true)
 
 
-## Metal rails above and below, with a strip of light that flares when hit.
+## Iron rails where the hall's walls meet the floor, with a strip of light that
+## flares when hit. Shots bounce exactly here.
 func _draw_rails() -> void:
 	var f: Vector2 = TumbleBoard.FIELD
-	var col: Color = theme["color"]
-	var wide: float = f.x + right_room + 40.0
+	var wide: float = f.x + PRESS_W + 28.0
 	for i: int in 2:
 		var top: bool = i == 0
 		var y: float = -RAIL if top else f.y
 		var hot: float = _rail_glow[i]
-		_front.draw_rect(Rect2(-14, y - 3, wide, RAIL + 6), Color(0.02, 0.03, 0.05))
-		_shade(_front, Rect2(-11, y, wide, RAIL), Color("6d7a96"), Color("2a3348"), false)
-		_front.draw_rect(Rect2(-11, y + 2, wide, 2), Color(1, 1, 1, 0.3))
-		for k: int in int(wide / 116.0) + 1:
-			var bolt := Vector2(30.0 + k * 116.0, y + RAIL / 2.0)
-			_front.draw_circle(bolt, 7.0, Color("161c2a"))
-			_front.draw_circle(bolt - Vector2(1, 1), 4.5, Color("a7b4cf"))
+		_front.draw_rect(Rect2(-14, y - 3, wide, RAIL + 6), Color("0c0d13"))
+		_shade(_front, Rect2(-11, y, wide - 6.0, RAIL), Color("6b6a70"), Color("2b2a31"), false)
+		_front.draw_rect(Rect2(-11, y + 1, wide - 6.0, 3), Color("b98d4a"))
+		_front.draw_rect(Rect2(-11, y + RAIL - 4, wide - 6.0, 3), Color("7a5a2c"))
+		for k: int in int((wide - 40.0) / 116.0) + 1:
+			var bolt := Vector2(18.0 + k * 116.0, y + RAIL / 2.0)
+			_front.draw_circle(bolt, 6.5, Color("15141a"))
+			_front.draw_circle(bolt - Vector2(1, 1), 4.5, Color("a39d98"))
 		var edge: float = 0.0 if top else f.y
-		_front.draw_line(Vector2(0, edge), Vector2(f.x, edge), Color(col, 0.25 + 0.4 * hot), 12.0 + 12.0 * hot)
-		_front.draw_line(Vector2(0, edge), Vector2(f.x, edge), col.lightened(0.45 + 0.5 * hot), 4.0 + 3.0 * hot)
+		_front.draw_line(Vector2(0, edge), Vector2(f.x, edge), Color(light, 0.2 + 0.45 * hot), 10.0 + 14.0 * hot)
+		_front.draw_line(Vector2(0, edge), Vector2(f.x, edge), light.lightened(0.45 + 0.5 * hot), 3.0 + 4.0 * hot)
 
 
 ## The line the wall must not reach: a crackling beam that wakes up as it gets near.
@@ -628,18 +682,12 @@ func _draw_line_of_no_return() -> void:
 		_front.draw_texture_rect(_coil, Rect2(x - 36.0, end - 36.0, 72, 72), false, Color(1.0, 0.75, 0.72))
 
 
-## Where to draw the pad so that the middle of its stone is at (0, 0).
-func _pad_rect(px: float) -> Rect2:
-	return Rect2(-(theme["mid"] as Vector2) * px, Vector2(px, px))
-
-
 func _draw_launcher() -> void:
 	var at: Vector2 = TumbleBoard.LAUNCHER
-	var pad: Texture2D = GameArt.prop(theme["pad"])
 	_front.draw_set_transform(at, _t * 0.25)
-	_front.draw_texture_rect(pad, _pad_rect(196.0), false)
+	_front.draw_texture_rect(_pad, Rect2(-105, -105, 210, 210), false)
 	_front.draw_set_transform(NEXT, -_t * 0.2)
-	_front.draw_texture_rect(pad, _pad_rect(124.0), false, Color(0.75, 0.75, 0.8))
+	_front.draw_texture_rect(_pad, Rect2(-68, -68, 136, 136), false, Color(0.75, 0.75, 0.8))
 	_front.draw_set_transform(Vector2.ZERO)
 	var font: Font = UiKit.font()
 	_front.draw_string_outline(font, NEXT + Vector2(-60, 92), "NEXT", HORIZONTAL_ALIGNMENT_CENTER, 120, 26, 8, Color.BLACK)
@@ -659,7 +707,7 @@ func _draw_launcher() -> void:
 		for side: float in [-1.0, 1.0]:  # the two bands of the sling
 			var post: Vector2 = at + aim_dir.orthogonal() * 84.0 * side
 			_front.draw_line(post, spot, Color(0, 0, 0, 0.6), 15.0, true)
-			_front.draw_line(post, spot, (theme["color"] as Color).lightened(0.2), 8.0, true)
+			_front.draw_line(post, spot, light.lightened(0.2), 8.0, true)
 	var ready_face: int = TokenFace.LAUNCH if aiming else TokenFace.NORMAL
 	if board.hero_loaded:
 		_draw_strip(_front, GameArt.token_faces(hero_id), at if pull <= 0.0 else spot, TokenFace.LAUNCH, 1.3 * (0.6 + 0.4 * k), 0.0)

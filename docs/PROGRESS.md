@@ -19,6 +19,23 @@ Template:
 
 ---
 
+## 2026-12-22: Token Tumble in its own painted hall
+**By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** #96, PR #98 (contains #100 and #101)
+
+**Done**
+- Conor's three pictures are in: one hall instead of the borrowed arena floor, blocks and matchmaking picture, a new launch circle, and an iron press that shoves the wall.
+- The torches and furnace flicker, and the furnace flares when the press moves. The rails sit where the hall's walls meet the floor, so shots bounce where the walls appear to be.
+- Checked: unit checks, and whole goes played by script at four screen shapes. Not on a phone yet.
+
+**Decisions** (also add to DECISIONS.md)
+- D-067.
+
+**Next up**
+- Conor's phone check, then merge PR 98.
+
+**Blockers / questions for Conor**
+- None.
+
 ## 2026-12-22: Token Tumble, after Conor's first play
 **By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** #96, one PR (contains #98, #100 and #101)
 
