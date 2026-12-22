@@ -91,21 +91,6 @@ jobs:
           done
           cat ~/.config/godot/editor_settings-4.8.tres
 
-      - name: Import project
-        run: ~/godot/godot --headless --path . --import
-
-      - name: Run simulation tests
-        run: ~/godot/godot --headless --path . -s res://tests/run_tests.gd
-
-      # A headless game server and two headless app copies play a real match
-      # over UDP on the runner (D-037).
-      - name: Online smoke test
-        run: tools/net/smoke_test.sh ~/godot/godot
-
-      # A real account server and two phones of one player (D-057)
-      - name: Account test
-        run: tools/net/account_test.sh ~/godot/godot
-
       # Phone notifications (D-065): the Java library is tested on real Android
       # code, then built into addons/ for the Gradle export to pick up.
       - name: Cache Gradle downloads
@@ -121,6 +106,21 @@ jobs:
         run: |
           gradle -p tools/android/reminders test --console=plain
           tools/android/build_reminders.sh
+
+      - name: Import project
+        run: ~/godot/godot --headless --path . --import
+
+      - name: Run simulation tests
+        run: ~/godot/godot --headless --path . -s res://tests/run_tests.gd
+
+      # A headless game server and two headless app copies play a real match
+      # over UDP on the runner (D-037).
+      - name: Online smoke test
+        run: tools/net/smoke_test.sh ~/godot/godot
+
+      # A real account server and two phones of one player (D-057)
+      - name: Account test
+        run: tools/net/account_test.sh ~/godot/godot
 
       - name: Set version
         run: |
