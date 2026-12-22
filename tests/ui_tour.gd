@@ -105,6 +105,7 @@ func _do_home() -> void:
 func _do_reminders() -> void:
 	Reminders.demo = true
 	GameSettings.reminder_asks = 0
+	PlayerProfile.data.counters["matches"] = 1  # it comes after the first battle
 	_main._show_loading(_main._make_menu)
 	var ask: ReminderAsk = null
 	while ask == null:
