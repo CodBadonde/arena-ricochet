@@ -247,6 +247,7 @@ func _do_dots() -> void:
 	p.drops_pending = 1
 	p.tumble_paid = false
 	p.pass_claimed = {}
+	p.fighter_picks = 0  # left over from an earlier run
 	p.pass_xp = SeasonCatalog.total_xp(25)
 	Account.state = Account.State.CHOICE
 	Account.choice_put_off = true
