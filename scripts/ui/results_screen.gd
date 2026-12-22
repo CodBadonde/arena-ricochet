@@ -13,16 +13,19 @@ var world: SimWorld
 var player: SimBody
 ## Body id -> avatar, border and title of the people in the match (PlayerLook).
 var looks: Dictionary
+## The arena already played the winner's fanfare.
+var fanfare_played: bool = false
 
 var _t: float = 0.0
 var _drop_button: Button
 var _mvp: SimBody
 
 
-func _init(p_world: SimWorld, p_player: SimBody, p_looks: Dictionary = {}) -> void:
+func _init(p_world: SimWorld, p_player: SimBody, p_looks: Dictionary = {}, p_fanfare_played: bool = false) -> void:
 	world = p_world
 	player = p_player
 	looks = p_looks
+	fanfare_played = p_fanfare_played
 
 
 func _ready() -> void:
@@ -140,7 +143,8 @@ func _ready() -> void:
 	if rewards != null:  # after the banner and podium have landed
 		get_tree().create_timer(2.2).timeout.connect(_show_waiting)
 	Sound.duck(true, -14.0)
-	Sound.play("victory" if won else "defeat")
+	if not fanfare_played:
+		Sound.play("victory" if won else "defeat")
 	if won:
 		Haptics.pulse(120, 0.8)
 

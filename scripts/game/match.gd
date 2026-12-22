@@ -10,6 +10,8 @@ signal settings_requested
 const COUNTDOWN_TIME: float = 3.2
 ## Each number shows this long before its whole second, so GO lands on time.
 const COUNT_EARLY: float = 0.2
+## Speed of the floor for a moment after each knockout.
+const KO_SLOW: float = 0.3
 ## Splinters of each arena's breakables.
 const BREAK_COLOURS: Dictionary = {
 	"stone_ruins": Color(0.62, 0.44, 0.27), "ice_temple": Color(0.65, 0.88, 1.0), "lava_forge": Color(1.0, 0.45, 0.15),
@@ -71,7 +73,14 @@ var _aim_touch: int = -1
 var _was_settled: bool = true
 var _idle_warned: float = 0.0
 var _beacon: StartBeacon
-var _end_timer: float = -1.0
+var _end_timer: float = -1.0  # menu backdrop only; real matches end with the finale
+var _finale: Finale
+var _marks: ImpactMarks
+## Body id -> speed and direction of the last hit it took from another fighter.
+var _last_knock: Dictionary = {}
+var _last_out: SimBody
+var _streak: int = 0  # your knockouts in quick succession
+var _streak_at: float = -100.0
 var _rng := RandomNumberGenerator.new()
 ## When the player's ability last fired (Time.get_ticks_msec), to drop duplicate taps.
 var _last_ability_ms: int = -100000
@@ -147,6 +156,8 @@ func _build() -> void:
 	_ability_fx.feedback = not attract
 	_ability_fx.punch.connect(_on_ability_punch)
 	_content.add_child(_ability_fx)
+	_marks = ImpactMarks.new()
+	_content.add_child(_marks)
 	_tokens = Node2D.new()
 	_content.add_child(_tokens)
 	_aim = AimView.new()
@@ -315,6 +326,11 @@ func _teardown() -> void:
 	player = null
 	_recorded = false
 	_end_timer = -1.0
+	_finale = null  # freed with _content
+	_last_knock.clear()
+	_last_out = null
+	_streak = 0
+	_streak_at = -100.0
 	_hitstop = 0.0
 	_slowmo = 0.0
 	_kick = Vector2.ZERO
@@ -348,13 +364,15 @@ func _physics_process(delta: float) -> void:
 		return
 	for v: TokenView in views.values():
 		v.prev_position = v.body.position
+	if _finale != null:
+		_finale_physics(delta)
+		return
 	if _hitstop > 0.0:
 		_hitstop -= delta
 		return
-	var dt: float = delta
+	var dt: float = delta * _floor_speed()
 	if _slowmo > 0.0:
 		_slowmo -= delta
-		dt *= 0.3
 	if _countdown > 0.0:
 		_countdown -= delta
 		if _countdown <= 0.0:
@@ -378,12 +396,43 @@ func _physics_process(delta: float) -> void:
 	if _end_timer > 0.0:
 		_end_timer -= delta
 		if _end_timer <= 0.0:
-			if attract:
-				restart()
-			elif _coach != null:
-				_coach.show_complete()
-			elif _hud:
-				_hud.show_results()
+			restart()
+
+
+## Everything on the floor slows down together after a knockout.
+func _floor_speed() -> float:
+	if _finale != null:
+		return _finale.speed()
+	return KO_SLOW if _slowmo > 0.0 else 1.0
+
+
+## The match is decided and nothing here can change that: the winner rolls out in
+## slow motion, on this phone only.
+func _finale_physics(delta: float) -> void:
+	_finale.advance(delta)
+	var dt: float = delta * _finale.speed()
+	if dt > 0.0 and (net == null or world.time_limit <= 0.0):
+		world.step(dt)
+	if _finale.is_done():
+		_end_finale()
+
+
+func _end_finale() -> void:
+	if _finale.ended:
+		return
+	_finale.ended = true
+	_hud.end_finale()
+	if _coach != null:
+		_coach.visible = true
+		_coach.show_complete()
+	elif _hud:
+		_hud.show_results()
+
+
+## Skips to the results if the winner is already on screen.
+func skip_finale() -> void:
+	if _finale != null and _finale.can_skip():
+		_end_finale()
 
 
 ## The light on your own token fades steadily until the count shows 1.
@@ -434,8 +483,32 @@ func _process(delta: float) -> void:
 	_zoom_punch = lerpf(_zoom_punch, 0.0, minf(1.0, delta * 9.0))
 	_camera.offset = Vector2(_rng.randf_range(-1, 1), _rng.randf_range(-1, 1)) * shake + _kick * feel
 	_camera.zoom *= 1.0 + _zoom_punch * feel
+	if _finale != null:
+		_follow_finale()
+	if not paused:
+		_slow_views()
 	if _flash != null and _flash.color.a > 0.0:
 		_flash.color.a = maxf(0.0, _flash.color.a - delta * 2.5)
+
+
+## Tokens and effects keep the same time as the floor.
+func _slow_views() -> void:
+	var speed: float = _floor_speed()
+	for v: TokenView in views.values():
+		v.speed_scale = speed
+	_fx.speed = speed
+	_ability_fx.speed = speed
+
+
+## Moves in on the knockout and then the winner, never past the edge of the
+## normal view, where the painted arena ends.
+func _follow_finale() -> void:
+	var z: float = _finale.zoom()
+	var half: Vector2 = get_viewport_rect().size / _fit_zoom() / 2.0
+	var room: Vector2 = half * (1.0 - 1.0 / z)
+	room.y += half.y * 2.0 * FinaleBanner.BAR / z  # what the film bars hide anyway
+	_camera.zoom *= z
+	_camera.offset += (_finale.focus() - _camera.position).clamp(-room, room)
 
 
 ## Online: the match runs on the server. Pausing never stops it; hit-stop and
@@ -443,13 +516,16 @@ func _process(delta: float) -> void:
 func _online_physics(delta: float) -> void:
 	for v: TokenView in views.values():
 		v.prev_position = v.body.position
+	if _finale != null:
+		_finale_physics(delta)
+		return
 	var dt: float = delta
 	if _hitstop > 0.0:
 		_hitstop -= delta
 		dt = 0.0
+	dt *= _floor_speed()
 	if _slowmo > 0.0:
 		_slowmo -= delta
-		dt *= 0.3
 	net.update(dt)
 	var before: float = _countdown
 	_countdown = net.countdown if not world.running else 0.0
@@ -464,10 +540,6 @@ func _online_physics(delta: float) -> void:
 				_last_count = count
 				Sound.play("count", 0.9, 1.0 + (3 - count) * 0.06)
 			_hud.set_countdown(count)
-	if _end_timer > 0.0:
-		_end_timer -= delta
-		if _end_timer <= 0.0 and _hud:
-			_hud.show_results()
 
 
 ## Where the playable floor is on screen, ignoring shake (the HUD keeps off it).
@@ -507,6 +579,9 @@ func countdown_active() -> bool:
 ## Buttons are checked before anything else so a second finger can press them
 ## while the first holds the aim joystick.
 func _input(event: InputEvent) -> void:
+	if _finale != null and not _finale.ended and event is InputEventScreenTouch and (event as InputEventScreenTouch).pressed:
+		skip_finale()
+		return
 	if attract or (paused and net == null) or player == null or not player.alive or world.finished or _hud == null:
 		return
 	if event is InputEventScreenTouch and (event as InputEventScreenTouch).pressed:
@@ -678,32 +753,52 @@ func _on_impact(a: SimBody, b: SimBody, point: Vector2, speed: float, dmg_a: flo
 	var t: SimTuning = world.tuning
 	var strength: float = speed / maxf(1.0, t.max_launch_speed)
 	var n: Vector2 = (b.position - a.position).normalized()
+	_last_knock[a.id] = -n * speed
+	_last_knock[b.id] = n * speed
 	(views[a.id] as TokenView).on_impact(-n, strength, dmg_a > 0.5)
 	(views[b.id] as TokenView).on_impact(n, strength, dmg_b > 0.5)
 	(views[a.id] as TokenView).on_hit(dmg_b, dmg_a)
 	(views[b.id] as TokenView).on_hit(dmg_a, dmg_b)
+	var col_a: Color = CharacterRoster.accent(a.character_id)
+	var col_b: Color = CharacterRoster.accent(b.character_id)
 	if speed > 150.0:
-		_fx.sparks(point, CharacterRoster.accent(a.character_id), CharacterRoster.accent(b.character_id), strength)
+		_fx.sparks(point, col_a, col_b, strength)
 	_damage_popup(a, dmg_a)
 	_damage_popup(b, dmg_b)
 	var total: float = dmg_a + dmg_b
 	var involves_player: bool = a == player or b == player
+	var size: BattleFeel.Hit = BattleFeel.hit_size(t, maxf(dmg_a, dmg_b))
+	var crushing: bool = size == BattleFeel.Hit.CRUSH
 	if total > 0.5:
-		_hitstop = maxf(_hitstop, minf(t.hit_stop * total / 10.0, 0.14))
+		_hitstop = maxf(_hitstop, BattleFeel.freeze(t, total, size, involves_player))
 		_trauma = minf(1.0, _trauma + strength * (0.7 if involves_player else 0.35))
 		if involves_player:
 			var away: Vector2 = -n if a == player else n
 			_kick += away * 26.0 * strength
 			_zoom_punch = maxf(_zoom_punch, 0.04 * clampf(strength * 1.5, 0.0, 1.0))
+	if size != BattleFeel.Hit.NORMAL:
+		_fx.smash(point, n, col_a, col_b, crushing)
+		_marks.crack(point, 150.0 if crushing else 105.0)
+		if involves_player:
+			_trauma = maxf(_trauma, 0.9 if crushing else 0.7)
+			_zoom_punch = maxf(_zoom_punch, 0.1 if crushing else 0.07)
+			var you_won: bool = (dmg_b if a == player else dmg_a) > (dmg_a if a == player else dmg_b)
+			if you_won and _feedback_on():
+				_ability_fx.callout(point, "CRUSHED!" if crushing else "SMASH!", UiKit.ACCENT, crushing)
 	if not _feedback_on() or speed < 60.0:
 		return
 	var vol: float = clampf(0.25 + strength * 0.9, 0.2, 1.0) * (1.0 if involves_player else 0.7)
+	if size != BattleFeel.Hit.NORMAL:
+		Sound.play_varied("smash", 1.0 if involves_player else 0.45, 0.88 if crushing else 1.0, 0.04)
 	if strength > 0.45 or total > 18.0:
 		Sound.play_varied("hit_heavy", vol, 1.0 - strength * 0.1, 0.06)
 	else:
 		Sound.play_varied("hit_light", vol, 1.05, 0.1)
 	if involves_player:
-		Haptics.hit(strength)
+		if size != BattleFeel.Hit.NORMAL:
+			Haptics.smash(crushing)
+		else:
+			Haptics.hit(strength)
 
 
 func _on_ability_used(body: SimBody) -> void:
@@ -809,7 +904,10 @@ func _damage_popup(body: SimBody, amount: float) -> void:
 	if amount < 0.5:
 		return
 	var col: Color = UiKit.DANGER if body == player else Color(1, 1, 1)
-	_fx.damage_number(body.position + Vector2(0, -body.radius - 40.0), amount, col)
+	var big: bool = BattleFeel.hit_size(world.tuning, amount) != BattleFeel.Hit.NORMAL
+	if big and body != player:
+		col = UiKit.ACCENT
+	_fx.damage_number(body.position + Vector2(0, -body.radius - 40.0), amount, col, big)
 
 
 func _on_wall_hit(body: SimBody, point: Vector2, _normal: Vector2, speed: float, bumper: bool) -> void:
@@ -886,8 +984,12 @@ func _on_smashed(prop: Dictionary, body: SimBody, point: Vector2) -> void:
 
 
 func _on_eliminated(body: SimBody, by: SimBody) -> void:
-	(views[body.id] as TokenView).on_eliminated()
-	_fx.elimination(body.position, CharacterRoster.accent(body.character_id))
+	_last_out = body
+	(views[body.id] as TokenView).on_eliminated(_fling(body, false))
+	# The last knockout gets the finale instead: the burst comes when the token is gone
+	var last: bool = not attract and world.alive_bodies().size() <= 1
+	if not last:
+		_fx.elimination(body.position, CharacterRoster.accent(body.character_id))
 	_slowmo = 0.45
 	_trauma = minf(1.0, _trauma + 0.6)
 	if _hud:
@@ -896,21 +998,42 @@ func _on_eliminated(body: SimBody, by: SimBody) -> void:
 		_cancel_aim()
 	if not _feedback_on():
 		return
+	if last:
+		return
 	Sound.play("ko", 1.0 if (body == player or by == player) else 0.75)
 	_zoom_punch = maxf(_zoom_punch, 0.06)
+	if by == player and body != player:
+		_streak = _streak + 1 if world.match_time - _streak_at < BattleFeel.STREAK_GAP else 1
+		_streak_at = world.match_time
+		_ability_fx.callout(body.position + Vector2(0, -85.0), BattleFeel.streak_text(_streak), UiKit.ACCENT, _streak > 1)
 	if _flash != null:
 		_flash.color = Color(CharacterRoster.accent(body.character_id).lightened(0.6), 0.35 if by == player or body == player else 0.18)
 	if body == player or by == player:
 		Haptics.knockout()
 
 
+## The path a knocked out token flies along: away from the hit that did it, up to
+## the first wall. Nowhere if nobody hit it (poison, idling).
+func _fling(body: SimBody, last: bool) -> Vector2:
+	var knock: Vector2 = _last_knock.get(body.id, Vector2.ZERO)
+	if knock.length() < 100.0:
+		return Vector2.ZERO
+	var dir: Vector2 = knock.normalized()
+	var hit: Dictionary = world.cast_circle(body.position, dir, BattleFeel.fling(world.tuning, knock.length(), last), body.radius, body, false, false)
+	return dir * float(hit["distance"])
+
+
 func _on_match_over(winner: SimBody) -> void:
-	if winner != null and views.has(winner.id):
-		(views[winner.id] as TokenView).on_won()
-	if _hud and world.time_limit > 0.0 and world.time_left() <= 0.0:
-		_hud.flash_message("TIME!", UiKit.ACCENT, 0.8)
-	_end_timer = 1.6 if not attract else 3.0
-	if not attract and not tutorial and player != null:
+	var champion: TokenView = views.get(winner.id) if winner != null else null
+	if champion != null:
+		champion.on_won()
+	if attract:
+		_end_timer = 3.0
+		return
+	_cancel_aim()
+	paused = false  # online the pause menu may still be open
+	_start_finale(champion)
+	if not tutorial and player != null:
 		PlayerStats.record_match(player, winner == player)
 		_recorded = true
 		PlayerProfile.record_match(_match_summary())
@@ -918,6 +1041,62 @@ func _on_match_over(winner: SimBody) -> void:
 
 func player_won() -> bool:
 	return world != null and player != null and world.finished and world.winner == player
+
+
+func _start_finale(champion: TokenView) -> void:
+	var on_time: bool = world.time_limit > 0.0 and world.time_left() <= 0.0
+	_finale = Finale.new()
+	_finale.tuning = world.tuning
+	_finale.by_ko = not on_time and _last_out != null
+	_finale.winner = champion
+	_finale.yours = champion != null and champion.body == player
+	_finale.spot = _camera.position
+	_finale.winner_shown.connect(_on_winner_shown)
+	if champion != null:
+		_finale.accent = champion.accent
+	_content.add_child(_finale)
+	_content.move_child(_finale, _tokens.get_index())
+	for v: TokenView in views.values():
+		v.show_tag = false
+	if _coach != null:
+		_coach.visible = false  # its card would cover the knockout
+	_hitstop = 0.0
+	_slowmo = 0.0
+	Sound.duck(true, -14.0)
+	if not _finale.by_ko:
+		_hud.start_finale("TIME!", UiKit.ACCENT, 0.5)
+		return
+	var fling: Vector2 = _fling(_last_out, true)
+	var loser: TokenView = views[_last_out.id]
+	loser.on_eliminated(fling, Finale.EXIT_RATE)
+	_ability_fx.clear_callouts()
+	loser.vanished.connect(func(at: Vector2) -> void: _fx.elimination(at, loser.accent), CONNECT_ONE_SHOT)
+	_finale.spot = _last_out.position + fling * 0.5
+	_trauma = 1.0
+	_fx.clear_rings()
+	_fx.smash(_last_out.position, fling.normalized(), loser.accent, Color.WHITE, true)
+	_marks.crack(_last_out.position, 190.0)
+	Sound.play("ko_final")
+	Haptics.knockout()
+	_hud.start_finale("K.O.!", UiKit.DANGER if _last_out == player else UiKit.ACCENT, 0.75)
+
+
+## The slow motion is over: light, confetti and fanfare for the last one standing.
+func _on_winner_shown() -> void:
+	var champion: TokenView = _finale.winner
+	champion.celebrate()
+	_fx.confetti(champion.position, champion.accent)
+	_fx.ring(champion.position, champion.accent.lightened(0.3), 60.0, 420.0, 0.6, 18.0)
+	var text: String = "%s WINS" % champion.body.display_name
+	if _finale.yours:
+		text = "MOST FLOOR!" if not _finale.by_ko else "LAST ONE STANDING!"
+	_hud.show_finale_winner(text, UiKit.ACCENT if _finale.yours else champion.accent.lightened(0.35),
+		champion.position.y > _camera.position.y + 60.0)
+	if _finale.yours:
+		_zoom_punch = 0.05
+		Haptics.triumph()
+		if not tutorial:  # the coach has its own fanfare right after
+			Sound.play("triumph")
 
 
 func _match_summary() -> Dictionary:

@@ -182,8 +182,11 @@ What is in the build now, on top of the table above:
 | Aiming | Rising tick at 25/50/75/100% power | Light tick at each step | Joystick, power arc |
 | Launch | Whoosh, louder and higher with power | 18 to 40 ms by power | Dust puff behind the token, ring, small camera kick |
 | Token hit | Light or heavy impact (random pitch) | 25 to 95 ms by strength, only for your hits | Flash and star burst, sparks, colour shards on hard hits, hit-stop, shake, camera kick and zoom punch when you're involved |
+| Big hit (11 or more damage; crushing from 18) | A deep slam on top | Hard slam with an echo, for your hits | Wide starburst, two shock rings, cracks in the floor that fade, gold damage number, SMASH! or CRUSHED! when it's yours, and a longer freeze |
 | Wall / obstacle | Thud (bumper: "boing") | Short buzz on hard hits | Grit sprayed off the wall |
-| Knockout | Explosion | Long buzz if you KO'd or were KO'd | Burst, slow-mo, coloured screen flash, zoom punch |
+| Knockout | Explosion | Long buzz if you KO'd or were KO'd | The token flies off from the hit, burst, slow-mo, coloured screen flash, zoom punch; KO!, DOUBLE KO! and up for yours |
+| Last knockout (D-068) | Huge slam with a falling rumble, music ducks | Long buzz | Film bars, freeze, slow motion, the camera moves in, K.O.! |
+| Winner's moment | Drums and brass when it's you | Three beats when it's you | The winner grows and hops in a spotlight with confetti; LAST ONE STANDING! or the winner's name. A tap goes on to the results |
 | Countdown / GO | Beeps, chord | Buzz on GO | Big numbers |
 | Results | Victory or defeat sting, music ducks | Buzz on a win | Podium, counting stats |
 

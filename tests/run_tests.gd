@@ -30,6 +30,7 @@ func _initialize() -> void:
 	_test_mutual_ko_has_winner()
 	_test_exact_mutual_ko_tiebreak()
 	_test_audio_assets()
+	_test_battle_feel()
 	_test_featured_character_picks()
 	_test_bank_shot_tracking()
 	_test_economy_new_profile()
@@ -673,6 +674,22 @@ func _test_audio_assets() -> void:
 		if not load(sound.AUDIO_DIR + n + ".ogg") is AudioStream:
 			missing.append(n)
 	_check(missing.is_empty(), "all %d sounds load %s" % [names.size(), str(missing) if missing else ""])
+
+
+## Big hits and the last knockout (D-068): rules only, and never slower than the
+## online clock can catch up with.
+func _test_battle_feel() -> void:
+	var t := SimTuning.new()
+	_check(BattleFeel.hit_size(t, 5.0) == BattleFeel.Hit.NORMAL and BattleFeel.hit_size(t, 14.0) == BattleFeel.Hit.SMASH \
+		and BattleFeel.hit_size(t, 20.0) == BattleFeel.Hit.CRUSH, "hits are sorted by damage")
+	var mine: float = BattleFeel.freeze(t, 14.0, BattleFeel.Hit.SMASH, true)
+	_check(mine > BattleFeel.freeze(t, 14.0, BattleFeel.Hit.SMASH, false), "only your own big hits freeze longer")
+	_check((t.crush_freeze + 0.14) * NetProtocol.TICK_RATE < NetMirror.MAX_LAG_TICKS, "freezes stay within what the online clock catches up")
+	_check(BattleFeel.streak_text(1) == "KO!" and BattleFeel.streak_text(9) == "MEGA KO!", "knockout streak names")
+	_check(BattleFeel.finale_speed(t, 0.05, true) == 0.0 and BattleFeel.finale_speed(t, 0.4, true) < 0.3 \
+		and BattleFeel.finale_speed(t, BattleFeel.winner_at(t, true), true) == 1.0, "last knockout: freeze, slow motion, full speed again")
+	_check(BattleFeel.finale_speed(t, 0.05, false) == 1.0, "no slow motion when the clock ends the match")
+	_check(BattleFeel.finale_length(t, true, true, true) < 4.0, "results come within four seconds")
 
 
 func _test_featured_character_picks() -> void:

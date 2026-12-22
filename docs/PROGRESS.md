@@ -20,7 +20,7 @@ Template:
 ---
 
 ## 2026-12-22: A better first 10 minutes
-**By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** #103, one PR (contains #98, #100, #101 and #102)
+**By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** #103, one PR (contains #98, #100, #101 and #104)
 
 **Done**
 - The tutorial card closes on a tap (Conor's idea) or when you start aiming, and leaves a slim goal line on the top wall. The dummy only starts fighting once the last card is closed.
@@ -35,6 +35,25 @@ Template:
 
 **Next up**
 - Conor's phone check. To see it as a new player: clear the app's data, or Settings, developer tools, reset progress and then PLAY TUTORIAL.
+
+**Blockers / questions for Conor**
+- None.
+
+## 2026-12-22: Battles feel bigger
+**By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** #102, one PR (contains #98, #100 and #101)
+
+**Done**
+- The hardest hits get their own look, sound and vibration: starburst, shock rings, cracks in the floor and SMASH! or CRUSHED!.
+- Knocked out tokens fly off from the hit instead of spinning on the spot, and quick knockouts count up (DOUBLE KO!).
+- The last knockout plays in slow motion with the camera moving in, then turns to the winner: spotlight, confetti, fanfare. A tap skips to the results.
+- Three new sounds, and a limiter so several loud sounds at once can't distort.
+- Checked: unit checks, the online test with two players and a dropped connection, the tutorial played by script, and pictures of winning, losing and running out of time. Not on a phone yet.
+
+**Decisions** (also add to DECISIONS.md)
+- D-068.
+
+**Next up**
+- Conor's phone check: is it smooth, and is the ending too long or too short?
 
 **Blockers / questions for Conor**
 - None.
