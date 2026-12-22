@@ -3,7 +3,7 @@ extends Node
 ## several can run side by side. Run (needs a display, e.g. xvfb-run):
 ##   godot --path . --resolution 2340x1080 -- --ui-tour --screens=menu,shop --shots=/tmp/shots
 ## Screens: menu drop shop progress season leave settings match capture emotes results online
-##   podiums (all 36 on the results podium), faces (every token expression)
+##   podiums (all 36 on the results podium), faces (token expressions, once there is art for them)
 
 var _dir: String = "user://shots"
 var _main: Node

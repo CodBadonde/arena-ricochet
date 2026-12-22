@@ -244,14 +244,14 @@ The Android export loaded `default_tuning.tres` with `abilities = null` (the edi
 - **Developer tools:** physics sliders and test tools need 7 taps on the version number in Settings. They must still be removed for the store release (D-024).
 **Consequences:** Phones on older builds cannot join newer ones (version check). Emote art adds about 6 MB. The tuning resource is unchanged.
 
-## D-041: Tokens stay curling stones and show expressions; podium fighters stand by body, not picture
-**Date:** 2026-12-22 · **Status:** Accepted · **Decided by:** Conor (no full-body fighters in the arena, tokens react to what happens; victory screen notes), Claude (how)
+## D-041: Tokens stay curling stones, expressions wait for new art; podium fighters stand by body, not picture
+**Date:** 2026-12-22 · **Status:** Accepted · **Decided by:** Conor (no full-body fighters in the arena; tokens will react to what happens, but "shouldn't change yet as I'll get new token art"; victory screen notes), Claude (how)
 **Decision:**
-- The arena keeps the round tokens. `TokenFace` (pure, tested) picks an expression: angry when aiming or launching, laugh after winning a hit or the match, shock when hit or knocked out, cry below 30% health, otherwise the painted face. Damage under 1.5 points causes no reaction, so poison does not flicker.
-- Art is reused from the emote sheets: `tools/art/make_token_faces.py` cuts `assets/token_faces/<id>.webp` (4 discs). The disc covers the painted face and handle while it shows and stays upright while the stone spins.
+- The arena keeps the round tokens exactly as painted for now.
+- `TokenFace` (pure, tested) already picks an expression: angry when aiming or launching, laugh after winning a hit or the match, shock when hit or knocked out, cry below 30% health. It shows nothing until `assets/token_faces/<id>.webp` exists. A version cut from the emote sheets was tried in test builds 0.1.75 and 0.1.76 and taken out; `tools/art/make_token_faces.py` can recreate it.
 - It is presentation only (D-004): nothing in the simulation or network protocol changed.
 - `CharacterRoster.POSE_ANCHORS` holds where each pose stands (body centre, soles). The podium and `HeroStage` use it. New pose art needs a new anchor.
-**Consequences:** About 2 MB more art. A dedicated knocked-out face would need new art from Conor.
+**Consequences:** When Conor's token art arrives, the disc layout in `TokenView` may need adapting to it.
 
 ## D-042: Ranks by Trophies and the free season pass, on the device
 **Date:** 2026-12-22 · **Status:** Accepted · **Decided by:** Conor ("Ranks and season pass is great addition. We should add"), Claude (numbers and rules)

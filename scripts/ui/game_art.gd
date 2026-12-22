@@ -14,7 +14,7 @@ extends RefCounted
 ##   assets/ui/cards/            rarity card frames
 ##   assets/ui/results/          podiums, medals, victory/defeat banners, MVP tag
 ##   assets/emotes/<id>.webp     six emote faces per character (D-040)
-##   assets/token_faces/<id>.webp  round expressions for arena tokens (D-041)
+##   assets/token_faces/<id>.webp  token expressions (D-041), none yet
 ##   assets/props/               floor objects (spawn pads, crates, blocks)
 ## tools/art/ has the scripts that cut these from Conor's uploads.
 
