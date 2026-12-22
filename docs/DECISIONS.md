@@ -553,6 +553,19 @@ The Android export loaded `default_tuning.tres` with `abilities = null` (the edi
 **Alternatives considered:** Closing the card by itself after some seconds (people read at different speeds); two opponents (just as winnable, but not what a match looks like); setting all early matches to Easy (hidden, and wrong when real players join).
 **Consequences:** An Easy bot in the player's seat wins about 85% of first battles, a Normal one nearly all. A win gives the day's first Drop and usually level 2 with its new hero, so the first rewards come within minutes.
 
+## D-070: Four hero rarities, and locked heroes shown apart
+**Date:** 2026-12-22 · **Status:** Accepted · **Decided by:** Conor (asked for it, picked it from pictures), Claude (how)
+**Context:** Conor wanted heroes split by rarity and shown locked or unlocked the way games like Raid: Shadow Legends do. Ours used STARTER and ROAD as rarities, which say how a hero is unlocked, gold meant Rare, and locked heroes were mixed in with owned ones.
+**Decision:**
+- Common, Rare, Epic, Legendary in green, blue, purple and gold: 10, 10, 9 and 7 heroes. Coin prices are unchanged.
+- Rarity is looks, price and how hard a hero is to get. It never makes a hero stronger, and there are no paid random draws.
+- The level road climbs through the rarities. Pharaoh and Hive swap places (30 and 27) so it ends on a free Legendary. A save past a level always owns that level's hero.
+- HEROES lists owned heroes first and locked ones below, with rarity filters and counts, and a bar showing how close each locked hero is.
+- The painted Road frame is used for Common and the Starter frame, turned blue, for Rare. The gold star frame is spare.
+- The season's free pick still offers only the Rare and Epic heroes sold for Coins.
+**Alternatives considered:** Grey for Common, as in Raid (looks locked); a fifth, Mythic rarity (thin with 36 heroes); only changing the screen.
+**Consequences:** Skins use the same names and colours from `EconomyCatalog`.
+
 ## D-071: Hero skins
 **Date:** 2026-12-22 · **Status:** Accepted, prices Proposed · **Decided by:** Claude (how it works, prices), Conor (skins are on the list; he makes the drawings)
 **Context:** Skins are meant to be one of the main earners (D-020), but Gems can't be bought until the Play Store release. Players still need something to save for, and the system has to be proven before more art is made.

@@ -192,8 +192,7 @@ static func draw_avatar(on: CanvasItem, look: Dictionary, box: Rect2) -> void:
 	on.draw_texture_rect(frame_for_border(border_id), box, false, border_tint(border_id))
 
 
-## The painted card frame for a character rarity ("STARTER", "ROAD", "RARE",
-## "EPIC", "LEGENDARY"); null if missing.
+## The painted card frame for one of EconomyCatalog.RARITIES.
 static func card_frame(rarity: String) -> Texture2D:
 	return _load("res://assets/ui/cards/card_%s.png" % rarity.to_lower())
 

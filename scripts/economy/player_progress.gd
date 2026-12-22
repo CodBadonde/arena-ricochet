@@ -97,6 +97,10 @@ static func from_dict(d: Dictionary) -> PlayerProgress:
 			p.set(key, d[key])
 	for id: String in EconomyCatalog.STARTERS:
 		p.owned[id] = true
+	# Anyone past a level owns its hero, also when the road's order has changed
+	for road_level: int in EconomyCatalog.ROAD:
+		if p.level >= road_level:
+			p.owned[EconomyCatalog.ROAD[road_level]] = true
 	return p
 
 
