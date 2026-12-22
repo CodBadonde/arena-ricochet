@@ -19,6 +19,24 @@ Template:
 
 ---
 
+## 2026-12-22: Arena traps plan
+**By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** #19
+
+**Done**
+- Planned what each of the 18 painted floor objects does, which arena it goes in and which need damaged or broken art: `docs/TRAPS.md`, with mock-ups of all five arenas. No game code.
+- Art brief: a new "Trap sheets" section with two prompts and two reference pictures covers all 17 missing pieces.
+
+**Decisions** (also add to DECISIONS.md)
+- D-044 (Proposed): arena traps made from the painted floor objects.
+
+**Next up**
+- If Conor agrees: build the five trap types that need no new art. Breakables follow when the two sheets arrive.
+
+**Blockers / questions for Conor**
+- Is the trap plan right, and can the no-art traps be built now?
+
+---
+
 ## 2026-12-22: Victory screen fixed, tokens show expressions
 **By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** #66, builds on PR #62
 

@@ -252,3 +252,10 @@ The Android export loaded `default_tuning.tres` with `abilities = null` (the edi
 - It is presentation only (D-004): nothing in the simulation or network protocol changed.
 - `CharacterRoster.POSE_ANCHORS` holds where each pose stands (body centre, soles). The podium and `HeroStage` use it. New pose art needs a new anchor.
 **Consequences:** About 2 MB more art. A dedicated knocked-out face would need new art from Conor.
+
+## D-044: Arena traps made from the painted floor objects
+**Date:** 2026-12-22 · **Status:** Proposed · **Decided by:** Conor asked for the thinking (traps "need some thought and possibly broken versions"); plan by Claude, waiting for Conor
+**Context:** 13 of the 18 floor objects from round 2 (D-039) are unused. Issue #19 also holds nine older sci-fi traps.
+**Decision:** Two or three trap types per arena, as listed in [TRAPS.md](TRAPS.md): breakable crates, blocks, urns and chests, bouncing crystals, a sliding frozen crate, a bursting ember crate, magma plates, gear springs, scarab tablets, vines and paired vortex pads. Hit speed decides whether things break, breaking gives ability charge, traps never knock anyone out, and nothing is random. The five spawn pads keep their job. The sci-fi traps wait for a future industrial arena.
+**Alternatives considered:** Using the sci-fi traps now (clashes with the temple arenas); health or random power-up drops from crates (luck decides matches); traps that can KO (takes the win away from players).
+**Consequences:** 17 new art pieces on two sheets. Trap state must be synced online. D-040 to D-043 are used by work in other open branches.
