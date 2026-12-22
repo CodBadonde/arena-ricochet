@@ -149,7 +149,9 @@ Neon Foundry was removed at Conor's request (D-013). The camera zooms to fill th
 
 **Traps (planned, art ready, #19):** saw wheel, mine, hazard canister, bounce pad, tesla coil, acid grate, turret, black hole, scrap pile.
 
-**Power-ups (D-044, D-045, D-047):** each arena has solid cover in the middle (Twin Shrines: one shrine each side; Brassworks: one block top and bottom) and one matching pair, mirrored left and right. Healing springs give 10 health if you are hurt, then rest 8 s (Stone Ruins). Crystals bounce you 15% faster (Ice Temple). Gears speed you up 25% (Lava Forge, Twin Shrines). Power blocks make the rest of that flight hit 30% harder (Desert Temple). Paired vortexes carry you across (Sunken Ruins, Brassworks). Nothing else on the floor is an object: no start pads. On by default, POWER-UPS button in match setup, always on online, off in the tutorial. Breakable objects wait for art; see [TRAPS.md](TRAPS.md).
+**Power-ups (D-044, D-045, D-047):** each arena has solid cover in the middle (Twin Shrines: one shrine each side; Brassworks: one block top and bottom) and one matching pair, mirrored left and right. Healing springs give 10 health if you are hurt, then rest 8 s (Stone Ruins). Crystals bounce you 15% faster (Ice Temple). Gears speed you up 25% (Lava Forge, Twin Shrines). Power blocks make the rest of that flight hit 30% harder (Desert Temple). Paired vortexes carry you across (Sunken Ruins, Brassworks). Nothing else on the floor is an object: no start pads. On by default, POWER-UPS & CRATES button in match setup, always on online, off in the tutorial.
+
+**Breakables (D-050):** two per arena on opposite sides (none in Brassworks): crates, chests or urns. A solid hit cracks one, the next breaks it, and a near full-power hit goes straight through. Whoever breaks it keeps going at 70% speed with 25% more ability charge, plus a paint splash in Capture. Ember crates (Lava Forge) also push others away. They stay broken, and the POWER-UPS & CRATES button switches them off too. More in [TRAPS.md](TRAPS.md).
 
 ## 8. Visual direction
 

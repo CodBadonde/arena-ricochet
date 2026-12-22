@@ -86,6 +86,19 @@ extends Resource
 @export var tablet_min_speed: float = 200.0
 ## Restitution off an ice crystal (above 1 adds speed, same limit as the gear).
 @export var crystal_bounce: float = 1.15
+## Head-on speed that cracks a crate (or breaks an urn), and the speed that
+## smashes straight through anything in one go.
+@export var crack_speed: float = 700.0
+@export var smash_speed: float = 1800.0
+## Share of its speed a token keeps when it smashes through.
+@export var smash_keep: float = 0.7
+## Ability charge for the token that smashes one (1 = a full charge).
+@export var smash_charge: float = 0.25
+## Capture: radius of the paint splash where it stood.
+@export var smash_paint: float = 110.0
+## Ember crates push everyone else this close away. No damage.
+@export var ember_radius: float = 230.0
+@export var ember_push: float = 900.0
 
 @export_group("Paint")
 ## Width of the painted path, as a multiple of the token radius.
@@ -129,6 +142,18 @@ extends Resource
 @export_group("Bots")
 ## 0 = easy, 1 = normal, 2 = hard.
 @export var bot_difficulty: int = 1
+
+
+## Speed left after sliding `distance` on this floor, 0 if it stops sooner.
+func speed_after(speed: float, distance: float, grip: float = 1.0) -> float:
+	var v: float = speed
+	var dist: float = 0.0
+	while dist < distance:
+		if v <= stop_speed:
+			return 0.0
+		v = apply_slowdown(v, 1.0 / 60.0, grip)
+		dist += v / 60.0
+	return v
 
 
 ## Distance a launch at `speed` would roll on open floor (ignores collisions).

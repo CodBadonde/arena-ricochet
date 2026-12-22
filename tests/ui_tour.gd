@@ -471,6 +471,32 @@ func _start_still(others: int) -> void:
 	await _wait(3.4)
 
 
+## Each arena's breakable: aiming at a whole one, cracked, and the moment it breaks.
+func _do_breakables() -> void:
+	for entry: Dictionary in ArenaLayout.ARENAS:
+		var id: String = entry["id"]
+		if not ArenaLayout.BREAKABLES.has(id):
+			continue
+		GameSettings.arena_id = id
+		var game: Match = await _start(3, "robo")
+		game.bots_active = false
+		var b: SimBody = game.player
+		var prop: Vector2 = game.layout.traps[2]["c"]
+		b.position = prop + Vector2(0, 260 if id != "twin_shrines" else 240)
+		b.velocity = Vector2.ZERO
+		game.world.traps.mark_used(3, SimTraps.CRACK)
+		await _wait(0.6)
+		var centre := Vector2(1750, 760)
+		_touch(centre, true)
+		await _wait(0.05)
+		_drag(centre + Vector2(0, 170))
+		await _wait(0.3)
+		await _shot("break_%s_aim" % id)
+		_touch(centre + Vector2(0, 170), false)
+		await _wait(0.3)
+		await _shot("break_%s_go" % id)
+
+
 func _do_traps() -> void:
 	for entry: Dictionary in ArenaLayout.ARENAS:
 		var id: String = entry["id"]
@@ -491,6 +517,7 @@ func _do_traps() -> void:
 		_touch(centre + (b.position - trap).normalized() * 170.0, false)
 		await _wait(0.16)
 		await _shot("trap_%s_go" % id)
+	await _do_breakables()
 	GameSettings.arena_id = "sunken_ruins"
 	for on: bool in [true, false]:
 		GameSettings.traps_on = on

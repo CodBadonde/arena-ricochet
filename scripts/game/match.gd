@@ -10,6 +10,11 @@ signal settings_requested
 const COUNTDOWN_TIME: float = 3.2
 ## Each number shows this long before its whole second, so GO lands on time.
 const COUNT_EARLY: float = 0.2
+## Splinters of each arena's breakables.
+const BREAK_COLOURS: Dictionary = {
+	"stone_ruins": Color(0.62, 0.44, 0.27), "ice_temple": Color(0.65, 0.88, 1.0), "lava_forge": Color(1.0, 0.45, 0.15),
+	"desert_temple": Color(0.8, 0.42, 0.25), "sunken_ruins": Color(0.95, 0.75, 0.3), "twin_shrines": Color(0.8, 0.42, 0.25),
+}
 
 var attract: bool = false
 ## Attract only: which mode (GameSettings.PAINT_*) and arena ("" = random) to show,
@@ -835,11 +840,31 @@ func _on_trap_used(kind: String, index: int, body: SimBody, point: Vector2) -> v
 			_fx.ring(layout.traps[index]["c"], Color(0.7, 0.45, 1.0), 110.0, 20.0, 0.35, 10.0)
 			_fx.ring(layout.traps[pair]["c"], Color(0.7, 0.45, 1.0), 20.0, 130.0, 0.4, 10.0)
 			sfx = "ab_warp"
+		SimTraps.CRACK:
+			_fx.sparks(point, BREAK_COLOURS.get(layout.id, Color(0.75, 0.55, 0.35)), Color.WHITE, 0.6)
+			sfx = "hit_light"
+		SimTraps.SMASH:
+			_on_smashed(layout.traps[index], body, point)
+			sfx = "ab_boom" if layout.traps[index]["kind"] == SimTraps.EMBER else "hit_heavy"
 	if not _feedback_on():
 		return
 	Sound.play_varied(sfx, volume, 1.1)
 	if mine:
 		Haptics.pulse(30, 0.5)
+
+
+## A crate, chest or urn broke: pieces fly, and you see what you got for it.
+func _on_smashed(prop: Dictionary, body: SimBody, point: Vector2) -> void:
+	var col: Color = BREAK_COLOURS.get(layout.id, Color(0.75, 0.55, 0.35))
+	_fx.shards(point, col, col.darkened(0.35), 0.8)
+	if prop["kind"] == SimTraps.EMBER:
+		_fx.flash(point, 150.0, Color(1.0, 0.7, 0.3), 0.25)
+		_fx.ring(point, Color(1.0, 0.45, 0.15), 40.0, world.tuning.ember_radius + 46.0, 0.4, 14.0)
+	else:
+		_fx.ring(point, col, 30.0, 130.0, 0.35, 10.0)
+	_trauma = minf(1.0, _trauma + 0.15)
+	if body == player and not attract:
+		_ability_fx.callout(point, "+%d%% ABILITY" % roundi(world.tuning.smash_charge * 100.0), UiKit.ACCENT, false)
 
 
 func _on_eliminated(body: SimBody, by: SimBody) -> void:

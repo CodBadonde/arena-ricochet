@@ -12,9 +12,10 @@ var capsules: Array[Dictionary] = []
 ## Each circle: {"c": Vector2, "r": float, "bumper": bool}
 var circles: Array[Dictionary] = []
 var spawns: Array[Vector2] = []
-## Floor traps (D-044), empty until enable_traps(). Each: {"kind": String,
+## Power-ups and breakables (D-044, D-050), empty until enable_traps(). Each: {"kind": String,
 ## "c": Vector2, "art": prop name}, plus "r" for pads tokens roll over and "pair" (index of the
-## other end) for a vortex. Solid traps are also in capsules / circles.
+## other end) for a vortex, or "hits" (solid hits it takes) for a breakable. Solid
+## traps are also in capsules / circles; a breakable's have "break": its index here.
 var traps: Array[Dictionary] = []
 var background_path: String = ""
 var id: String = ""
@@ -39,6 +40,22 @@ const TRAPS: Dictionary = {
 	# In the hubs of the two big painted gears, which are only floor
 	"brassworks": {"kind": "vortex", "art": "vortex_pad", "name": "Linked vortexes", "at": [Vector2(410, 450), Vector2(1190, 450)]},
 }
+## Things to smash: two per arena on opposite sides, the same turned upside down,
+## so every start spot has a matching one (D-050). Same art space as TRAPS.
+const BREAKABLES: Dictionary = {
+	"stone_ruins": {"kind": "crate", "art": "stone_crate", "name": "crates", "at": [Vector2(490, 280), Vector2(1110, 620)]},
+	"ice_temple": {"kind": "crate", "art": "ice_crate", "name": "frozen crates", "at": [Vector2(490, 280), Vector2(1110, 620)]},
+	"lava_forge": {"kind": "ember", "art": "lava_crate", "name": "ember crates", "at": [Vector2(490, 280), Vector2(1110, 620)]},
+	"desert_temple": {"kind": "urn", "art": "desert_urn", "name": "urns", "at": [Vector2(485, 280), Vector2(1115, 620)]},
+	"sunken_ruins": {"kind": "chest", "art": "sunken_crate", "name": "chests", "at": [Vector2(490, 280), Vector2(1110, 620)]},
+	"twin_shrines": {"kind": "urn", "art": "desert_urn", "name": "urns", "at": [Vector2(800, 300), Vector2(800, 600)]},
+}
+## Solid hits each kind takes before it breaks.
+const BREAK_HITS: Dictionary = {"crate": 2, "ember": 2, "chest": 2, "urn": 1}
+## Half the solid width and height of the square ones, and the round urn's radius.
+const CRATE_HALF := Vector2(58, 58)
+const CHEST_HALF := Vector2(58, 49)
+const URN_RADIUS: float = 56.0
 ## How close a token's centre must come to a pad's centre to set it off.
 const PAD_RADIUS: Dictionary = {"vine": 78.0, "gear": 60.0, "vortex": 50.0}
 const CRYSTAL_RADIUS: float = 52.0
@@ -135,16 +152,34 @@ func enable_traps() -> void:
 		elif kind == "crystal":
 			circles.append({"c": c, "r": CRYSTAL_RADIUS, "bumper": true, "trap": kind})
 		elif kind == "tablet":
-			var h: float = TABLET_HALF - TABLET_CORNER
-			var corners: Array[Vector2] = [Vector2(-h, -h), Vector2(h, -h), Vector2(h, h), Vector2(-h, h)]
-			for i: int in 4:
-				capsules.append({"a": c + corners[i], "b": c + corners[(i + 1) % 4], "r": TABLET_CORNER, "trap": kind, "index": traps.size()})
+			_add_block(c, Vector2(TABLET_HALF, TABLET_HALF), {"trap": kind, "index": traps.size()})
 		traps.append(trap)
+	if not BREAKABLES.has(id):
+		return
+	kind = BREAKABLES[id]["kind"]
+	for p: Vector2 in BREAKABLES[id]["at"]:
+		var c: Vector2 = p * ART_SCALE
+		var tags: Dictionary = {"trap": kind, "break": traps.size()}
+		if kind == "urn":
+			circles.append({"c": c, "r": URN_RADIUS, "bumper": false}.merged(tags))
+		else:
+			_add_block(c, CHEST_HALF if kind == "chest" else CRATE_HALF, tags)
+		traps.append({"kind": kind, "c": c, "art": BREAKABLES[id]["art"], "hits": BREAK_HITS[kind]})
 
 
-## Name of this arena's traps for the arena picker cards.
+## A solid rounded box made of four capsules, each carrying `tags`.
+func _add_block(c: Vector2, half: Vector2, tags: Dictionary) -> void:
+	var h: Vector2 = half - Vector2(TABLET_CORNER, TABLET_CORNER)
+	var corners: Array[Vector2] = [Vector2(-h.x, -h.y), Vector2(h.x, -h.y), h, Vector2(-h.x, h.y)]
+	for i: int in 4:
+		capsules.append({"a": c + corners[i], "b": c + corners[(i + 1) % 4], "r": TABLET_CORNER}.merged(tags))
+
+
+## Name of this arena's power-ups and breakables for the arena picker cards.
 func trap_text() -> String:
-	return String(TRAPS[id]["name"]) if TRAPS.has(id) else ""
+	if not TRAPS.has(id):
+		return ""
+	return String(TRAPS[id]["name"]) + (" + " + String(BREAKABLES[id]["name"]) if BREAKABLES.has(id) else "")
 
 
 ## What makes this arena play differently, for the arena picker cards.

@@ -157,3 +157,19 @@ Average match length is 51 to 54 s for 2 to 8 players, about the same as with sw
 Brassworks (D-049) has its own start zones. Same test, 320 matches each for 3 and 4 players
 (give or take 5 points), 60 for the rest: with 4 players 22 to 28%; with 3 the north start wins 26%
 and the two southern ones 33% and 41%. No start stood out at 2, 5, 6, 7 or 8. Matches last 43 to 53 s.
+
+## Breakables (D-050)
+
+Median match length in seconds with power-ups only / with the two breakables too.
+Normal bots, all Rammer, 16 matches per cell, so differences of a few seconds are noise.
+
+| Arena | 2 players | 4 players | 8 players | Broken per match (of 2) |
+|---|---|---|---|---|
+| Stone Ruins | 35 / 42 | 43 / 42 | 47 / 48 | 1.1 to 1.4 |
+| Ice Temple | 46 / 49 | 40 / 41 | 46 / 46 | 1.4 to 1.9 |
+| Lava Forge | 28 / 37 | 40 / 40 | 42 / 43 | 1.1 to 1.5 |
+| Desert Temple | 41 / 40 | 42 / 41 | 45 / 44 | 1.3 to 1.9 |
+| Sunken Ruins | 33 / 37 | 42 / 42 | 43 / 49 | 1.1 to 1.8 |
+| Twin Shrines | 39 / 40 | 40 / 42 | 42 / 44 | 1.6 to 2.0 |
+
+1v1 gets a little longer where a crate gives cover. The bots only break what is in their way; people will also go for the ability charge.

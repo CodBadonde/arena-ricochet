@@ -345,6 +345,8 @@ func _collide_static(body: SimBody) -> void:
 			continue
 		var cap: Dictionary = layout.capsules[i]
 		var closest: Vector2 = Geometry2D.get_closest_point_to_segment(body.position, cap["a"], cap["b"])
+		if cap.has("break") and traps.smash_through(int(cap["break"]), body, closest, r + float(cap["r"])):
+			continue
 		var before: Vector2 = body.velocity
 		_resolve_against_point(body, closest, r + float(cap["r"]), traps.solid_bounce(cap, wall_bounce), false)
 		if cap.has("trap") and body.velocity != before:
@@ -353,6 +355,8 @@ func _collide_static(body: SimBody) -> void:
 		if not _circle_boxes[i].has_point(body.position):
 			continue
 		var circ: Dictionary = layout.circles[i]
+		if circ.has("break") and traps.smash_through(int(circ["break"]), body, circ["c"], r + float(circ["r"])):
+			continue
 		var bounce: float = tuning.bumper_bounce if circ["bumper"] else wall_bounce
 		_resolve_against_point(body, circ["c"], r + float(circ["r"]), traps.solid_bounce(circ, bounce),
 			bool(circ["bumper"]), circ.has("trap"))
@@ -597,6 +601,16 @@ func cast_circle(from: Vector2, dir: Vector2, max_dist: float, radius: float, ig
 	return miss
 
 
+## What a sweep reports for a solid; empty if it has been smashed. "break" is
+## there for breakables: their index in the traps list.
+func _solid_hit(solid: Dictionary, away: Vector2) -> Dictionary:
+	if not solid.has("break"):
+		return {"normal": away.normalized(), "body": null}
+	if traps.is_broken(int(solid["break"])):
+		return {}
+	return {"normal": away.normalized(), "body": null, "break": int(solid["break"])}
+
+
 func _overlap_at(p: Vector2, radius: float, ignore: SimBody, hit_bodies: bool) -> Dictionary:
 	var rect: Rect2 = layout.bounds
 	if p.x < rect.position.x + radius:
@@ -610,10 +624,14 @@ func _overlap_at(p: Vector2, radius: float, ignore: SimBody, hit_bodies: bool) -
 	for cap: Dictionary in layout.capsules:
 		var c: Vector2 = Geometry2D.get_closest_point_to_segment(p, cap["a"], cap["b"])
 		if p.distance_to(c) < radius + float(cap["r"]):
-			return {"normal": (p - c).normalized(), "body": null}
+			var found: Dictionary = _solid_hit(cap, p - c)
+			if not found.is_empty():
+				return found
 	for circ: Dictionary in layout.circles:
 		if p.distance_to(circ["c"]) < radius + float(circ["r"]):
-			return {"normal": (p - Vector2(circ["c"])).normalized(), "body": null}
+			var found: Dictionary = _solid_hit(circ, p - Vector2(circ["c"]))
+			if not found.is_empty():
+				return found
 	if hit_bodies:
 		for b: SimBody in bodies:
 			if b == ignore or not b.alive:

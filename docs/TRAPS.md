@@ -1,8 +1,21 @@
 # Arena traps plan
 
-**Status: step 1 of the build order is in the game (D-045); steps 2 and 3 wait for the two art sheets.** Issue #19.
+**Status: built, in a simpler form than planned.** Issue #19. Power-ups are in (D-045, D-047) and each arena has two breakables (D-050). The rules and tables further down are the original plan; where they differ, this section wins.
 
-Twin Shrines (D-046) reuses the gear springs. Built: healing springs (the vine pads), gear springs, power blocks (the scarab tablets), vortex pads, and ice crystals that bounce but don't shatter. **Since D-047 each arena has exactly one mirrored pair, all of them good for you, and players see them as "power-ups".** Nothing breaks yet, so the "power decides" and "breaking pays" rules below apply from step 2. Conor's copy with one mock-up per arena: [Arena traps plan](https://claude.ai/artifact/C7AkFHxht759mbBEJWmiC8). If Conor changes something there, update this file.
+| Arena | Power-ups (2) | Breakables (2) |
+|---|---|---|
+| Stone Ruins | Healing springs | Crates |
+| Ice Temple | Bouncy crystals | Frozen crates |
+| Lava Forge | Speed gears | Ember crates: also push others away |
+| Desert Temple | Power blocks | Urns: break on the first solid hit |
+| Sunken Ruins | Linked vortexes | Chests |
+| Twin Shrines | Speed gears | Urns |
+
+A solid hit cracks a breakable, the next breaks it, a near full-power hit goes straight through. The breaker keeps 70% speed and gains 25% ability charge (and a paint splash in Capture). Broken ones stay broken. Not built: solid blocks that crumble, shattering crystals, burning lava pads, sliding crates, fuses and sand patches.
+
+![Aiming at, and breaking, the crates](screenshots/traps/breakables.jpg)
+
+Twin Shrines (D-046) reuses the gear springs. Built: healing springs (the vine pads), gear springs, power blocks (the scarab tablets), vortex pads, and ice crystals that bounce but don't shatter. **Since D-047 each arena has exactly one mirrored pair, all of them good for you, and players see them as "power-ups".** Conor's copy with one mock-up per arena: [Arena traps plan](https://claude.ai/artifact/C7AkFHxht759mbBEJWmiC8). If Conor changes something there, update this file.
 
 ![Mock-ups of all five arenas](screenshots/traps/mockups.jpg)
 
@@ -59,6 +72,7 @@ In the reference pictures each object is 400 px, centred in its cell, so damaged
 
 - Step 1 code: `SimTraps` (rules), `ArenaLayout.TRAPS` / `enable_traps()` (places), the Traps group in `SimTuning` (numbers), `TrapView` (drawing). Solid traps are normal layout obstacles with their own bounce. Pads fire only when a moving token rolls onto them; launching from one does nothing.
 - Screenshots: `-- --ui-tour --screens=traps --shots=DIR`. Balance: `balance_sim.gd -- 40 traps`.
+- Breakables: `ArenaLayout.BREAKABLES` (places), `SimTraps.smash_through` (rules), the Traps group in `SimTuning` (numbers). Their solids carry a "break" tag, so walls, aiming, bots and paint skip them once broken. Damage is two bits each in the snapshot flags.
 - Trap state belongs in `SimWorld` (D-004), so the server owns it. Snapshots need each trap's state, plus position for the frozen crate; bump `NetProtocol.VERSION`.
 - `cast_circle` / `_overlap_at` drive the aim preview and the bots, so solid traps must be added there too.
 - Squares can use capsules, like the arenas' centre blocks.

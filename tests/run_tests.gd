@@ -63,6 +63,11 @@ func _initialize() -> void:
 	_test_gear_and_spring()
 	_test_vortex()
 	_test_solid_traps()
+	_test_breakables()
+	_test_bots_smash()
+	_test_ember_push()
+	_test_break_paint()
+	_test_net_break_state()
 	_test_bots_use_vortex()
 	_test_net_traps()
 	for id: String in ["stone_ruins", "brassworks"]:
@@ -96,6 +101,7 @@ func _online_tests() -> void:
 	_test_predicted_launch_refused()
 	_test_predicted_match_stays_true()
 	_test_predicted_traps()
+	_test_predicted_smash()
 
 
 func _finish() -> void:
@@ -142,17 +148,29 @@ func _test_trap_layout(id: String) -> void:
 	_check(not layout.traps.is_empty() and layout.trap_text() != "", "%s has traps" % id)
 	var fair: bool = true
 	var clear: bool = true
+	var breakables: int = 0
 	for t: Dictionary in layout.traps:
 		var turned: Vector2 = layout.size - Vector2(t["c"])
 		fair = fair and layout.traps.any(func(o: Dictionary) -> bool: return turned.distance_to(o["c"]) < 1.0)
 		for count: int in range(2, 9):
 			for s: Vector2 in ArenaLayout.start_spots(count, id):
 				clear = clear and s.distance_to(t["c"]) > 46.0 + 100.0
+		_check(ResourceLoader.exists("res://assets/props/%s.png" % t["art"]), "%s trap art exists" % id)
+		if t.has("hits"):
+			breakables += 1
+			_check(ResourceLoader.exists("res://assets/props/%s_broken.png" % t["art"])
+				and (int(t["hits"]) < 2 or ResourceLoader.exists("res://assets/props/%s_cracked.png" % t["art"])), "%s broken art exists" % id)
+		if t.has("hits"):
+			continue  # breakables only match across the middle (D-050)
 		var mirrored := Vector2(layout.size.x - Vector2(t["c"]).x, Vector2(t["c"]).y)
 		fair = fair and layout.traps.any(func(o: Dictionary) -> bool: return mirrored.distance_to(o["c"]) < 1.0)
-		_check(ResourceLoader.exists("res://assets/props/%s.png" % t["art"]), "%s trap art exists" % id)
 	_check(fair, "%s traps are the same turned upside down" % id)
 	_check(clear, "%s traps keep clear of spawns" % id)
+	_check(breakables == (2 if ArenaLayout.BREAKABLES.has(id) else 0) and layout.traps.size() == 2 + breakables,
+		"%s has two power-ups and two breakables, if any" % id)
+	for i: int in layout.traps.size():
+		if layout.traps[i].has("hits"):
+			_check(_ways_round(w, i), "%s: a token fits round breakable %d" % [id, i])
 	var bots: Array[BotBrain] = []
 	for b: SimBody in w.bodies:
 		bots.append(BotBrain.new(w, b.id, 40 + b.id))
@@ -207,15 +225,15 @@ func _test_vortex() -> void:
 	var b: SimBody = w.bodies[0]
 	var a: Vector2 = w.layout.traps[0]["c"]
 	var z: Vector2 = w.layout.traps[1]["c"]
-	b.position = a + Vector2(20, -200)
-	var cast: Dictionary = w.cast_circle(b.position, Vector2.DOWN, 500.0, b.radius, b)
-	_check(cast.has("via") and Vector2(cast["point"]).distance_to(z + Vector2(20, 300)) < 10.0, "aim line comes out of the other vortex")
-	b.velocity = Vector2.DOWN * 1500.0
+	b.position = a + Vector2(20, 200)
+	var cast: Dictionary = w.cast_circle(b.position, Vector2.UP, 500.0, b.radius, b)
+	_check(cast.has("via") and Vector2(cast["point"]).distance_to(z + Vector2(20, -300)) < 10.0, "aim line comes out of the other vortex")
+	b.velocity = Vector2.UP * 1500.0
 	b.at_rest = false
-	while b.position.y < a.y + 100.0:
+	while b.position.y > a.y - 100.0:
 		w.step(1.0 / 60.0)
 	_check(absf(b.position.x - z.x - 20.0) < 1.0, "token comes out of the other vortex")
-	_check(b.velocity.normalized().dot(Vector2.DOWN) > 0.999 and b.speed() > 1000.0, "vortex keeps direction and speed")
+	_check(b.velocity.normalized().dot(Vector2.UP) > 0.999 and b.speed() > 1000.0, "vortex keeps direction and speed")
 	_check(w.traps.open_vortex_at(a) < 0 and w.traps.open_vortex_at(z) < 0, "both ends close after a trip")
 	b.position = z
 	b.velocity = Vector2.ZERO
@@ -252,6 +270,115 @@ func _test_solid_traps() -> void:
 			while b.velocity.y > 0.0:
 				w.step(1.0 / 240.0)
 			_check(b.speed() <= w.traps.speed_ceiling(b) + 1.0, "crystal never passes a full-power launch")
+
+
+## No gap between the breakable and a wall or obstacle is too narrow for a token.
+func _ways_round(w: SimWorld, trap: int) -> bool:
+	var sides: Array[Dictionary] = []
+	var others: Array[Dictionary] = []
+	for solid: Dictionary in w.layout.capsules + w.layout.circles:
+		var line: Dictionary = {"a": solid.get("a", solid.get("c")), "b": solid.get("b", solid.get("c")), "r": solid["r"]}
+		if int(solid.get("break", -1)) == trap:
+			sides.append(line)
+		else:
+			others.append(line)
+	for x: Dictionary in sides:
+		if not w.layout.bounds.grow(-94.0).has_point(x["a"]):
+			return false
+		for y: Dictionary in others:
+			var near: PackedVector2Array = Geometry2D.get_closest_points_between_segments(x["a"], x["b"], y["a"], y["b"])
+			if near[0].distance_to(near[1]) - float(x["r"]) - float(y["r"]) < 94.0:
+				return false
+	return not sides.is_empty()
+
+
+## Throws the token down at breakable `trap` and returns how it left: [velocity, events].
+func _throw_at(w: SimWorld, trap: int, speed: float) -> Array:
+	var b: SimBody = w.bodies[0]
+	var c: Vector2 = w.layout.traps[trap]["c"]
+	var seen: Array[String] = []
+	var note: Callable = func(kind: String, index: int, _b: SimBody, _p: Vector2) -> void:
+		if index == trap:
+			seen.append(kind)
+	w.trap_used.connect(note)
+	b.velocity = Vector2.ZERO
+	b.position = w.layout.spawns[0]
+	_run(w, 0.2)  # hits right after each other count as one
+	b.position = c - Vector2(0, 118)
+	b.velocity = Vector2.DOWN * speed
+	b.at_rest = false
+	_run(w, 0.1)
+	w.trap_used.disconnect(note)
+	return [b.velocity, seen]
+
+
+func _test_breakables() -> void:
+	var w := _trap_world("stone_ruins")
+	var b: SimBody = w.bodies[0]
+	b.ability_wait = b.ability_cooldown
+	var soft: Array = _throw_at(w, 2, 500.0)
+	_check(soft[0].y < 0.0 and soft[1].is_empty() and w.traps.damage_state(2) == 0, "a soft bump bounces off a crate and does nothing")
+	var first: Array = _throw_at(w, 2, 1200.0)
+	_check(first[0].y < 0.0 and first[1] == ["crack"] and w.traps.damage_state(2) == 1, "a solid hit cracks a crate once and bounces")
+	var waiting: float = b.ability_wait
+	var second: Array = _throw_at(w, 2, 1200.0)
+	_check(second[0].y > 500.0 and second[1] == ["smash"] and w.traps.is_broken(2), "the next one breaks it and carries on through")
+	_check(waiting - b.ability_wait > b.ability_cooldown * w.tuning.smash_charge - 0.01, "breaking a crate charges the ability")
+	var third: Array = _throw_at(w, 2, 1200.0)
+	_check(third[0].y > second[0].y and third[1].is_empty(), "a broken crate is out of the way")
+	var c: Vector2 = w.layout.traps[2]["c"]
+	_check(w.cast_circle(c - Vector2(0, 150), Vector2.DOWN, 280.0, 46.0, b)["hit"] == false, "the aim line goes through a broken crate")
+	_check(w.cast_circle(Vector2(w.layout.traps[3]["c"]) - Vector2(0, 150), Vector2.DOWN, 280.0, 46.0, b).get("break", -1) == 3, "the aim line stops at a whole one")
+	var full: Array = _throw_at(w, 3, 2400.0)
+	_check(full[0].y > 1200.0 and full[1] == ["smash"], "a full-power hit goes straight through a whole crate")
+	var d := _trap_world("desert_temple")
+	_check(_throw_at(d, 2, 1000.0)[1] == ["smash"], "an urn breaks on the first solid hit")
+
+
+func _test_bots_smash() -> void:
+	var w := _trap_world("stone_ruins", 2)
+	var c: Vector2 = w.layout.traps[2]["c"]
+	w.bodies[0].position = c - Vector2(170, 0)
+	w.bodies[1].position = c + Vector2(170, 0)
+	w.tuning.bot_difficulty = 0
+	var shot: Dictionary = BotBrain.new(w, 0, 5)._plan_to(w.bodies[0], w.bodies[1])
+	_check(not shot.is_empty() and Vector2(shot["dir"]).dot(Vector2.RIGHT) > 0.999 and shot["length"] >= 850.0, "bots shoot hard at a crate in their way")
+
+
+func _test_ember_push() -> void:
+	var w := _trap_world("lava_forge", 2)
+	var other: SimBody = w.bodies[1]
+	other.position = Vector2(w.layout.traps[2]["c"]) + Vector2(150, 0)
+	other.at_rest = true
+	var health: float = other.health
+	_throw_at(w, 2, 2400.0)
+	_check(other.velocity.x > 100.0 and other.health == health, "an ember crate pushes others away and never hurts")
+
+
+func _test_break_paint() -> void:
+	var w := _trap_world("ice_temple")
+	w.start_capture()
+	var c: Vector2 = w.layout.traps[2]["c"]
+	var cell: int = int(c.y / w.paint.cell_size) * w.paint.columns + int(c.x / w.paint.cell_size)
+	_check(w.paint.owners[cell] == SimPaint.NO_OWNER, "floor under a crate counts as floor")
+	w.bodies[0].position = c - Vector2(300, 0)
+	_throw_at(w, 2, 2400.0)
+	_check(w.paint.owners[cell] == 0, "breaking a crate splashes paint where it stood")
+
+
+## Crate state reaches phones by snapshot, also after coming back mid-match.
+func _test_net_break_state() -> void:
+	var w := _trap_world("lava_forge")
+	var phone := _trap_world("lava_forge")
+	_throw_at(w, 2, 1200.0)
+	_throw_at(w, 3, 2400.0)
+	phone.traps.unpack_damage(w.traps.pack_damage())
+	_check(phone.traps.damage_state(2) == 1 and phone.traps.is_broken(3), "crate damage survives the trip to a phone")
+	phone.traps.mark_used(2, SimTraps.SMASH)
+	phone.traps.unpack_damage(w.traps.pack_damage(), true)
+	_check(phone.traps.is_broken(2), "a crate you just broke doesn't pop back")
+	phone.traps.unpack_damage(w.traps.pack_damage())
+	_check(phone.traps.damage_state(2) == 1, "the server has the last word on crates")
 
 
 func _test_bots_use_vortex() -> void:
@@ -1683,6 +1810,32 @@ func _test_predicted_traps() -> void:
 		_check(me.position.distance_to(link.room.world.bodies[0].position) < 1.0, "net traps (%s): you stop where the server says" % arena)
 		if arena == "sunken_ruins":
 			_check(jumps.size() == 1, "net traps: one clean trip through the vortex, no flicker %s" % [jumps])
+
+
+## Your own launch through a crate online: breaks at once, once, and stays broken.
+func _test_predicted_smash() -> void:
+	var crate: Vector2 = ArenaLayout.BREAKABLES["stone_ruins"]["at"][0] * 1.2
+	var link: LagLink = _lag_link([crate - Vector2(0, 170), Vector2(1500, 900)], 5, true, "stone_ruins")
+	for _i: int in 20:
+		link.step()
+	var phone: SimWorld = link.mirror.world
+	var server: SimWorld = link.room.world
+	var used: Array[int] = [0, 0, -1, -1]
+	for side: int in 2:
+		var w: SimWorld = phone if side == 0 else server
+		w.trap_used.connect(func(kind: String, index: int, _b: SimBody, _p: Vector2) -> void:
+			if kind == SimTraps.SMASH and index == 2:
+				used[side] += 1
+				used[side + 2] = link.tick)
+	link.launch(Vector2.DOWN, 1.0)
+	var flicker: bool = false
+	for _i: int in 420:
+		link.step()
+		flicker = flicker or (used[0] > 0 and not phone.traps.is_broken(2))
+	_check(used[0] == 1 and used[1] == 1, "net crates: a smash shows exactly once (%d/%d)" % [used[0], used[1]])
+	_check(used[2] <= used[3] + 1, "net crates: your own smash shows without waiting for the server")
+	_check(not flicker, "net crates: a broken crate never pops back")
+	_check(link.mirror.player().position.distance_to(server.bodies[0].position) < 1.0, "net crates: you stop where the server says")
 
 
 func _test_net_rejoin(mode: int) -> void:

@@ -58,6 +58,27 @@ Template:
 
 ---
 
+## 2026-12-22: Crates, chests and urns to smash
+**By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** #19, goes into the combined PR
+
+**Done**
+- Each arena has two things to smash, on opposite sides: crates (Stone Ruins, frozen in Ice Temple, ember in Lava Forge), chests (Sunken Ruins), urns (Desert Temple, Twin Shrines). They crack, break, and the pieces fade away.
+- Breaking one gives 25% ability charge. Gold marks show when your shot will break it.
+- Works against bots, in Capture and online, including coming back to a running match.
+- Conor's two trap sheets cut and cleaned with `tools/art/import_trap_sheets.py`; 9 of the 17 pieces are used.
+- Checked: 853 unit checks, online smoke test with a reconnect, bot matches on every arena (BALANCE.md), screenshots. Not tried on a phone yet.
+
+**Decisions**
+- D-050: two breakables per arena, one simple rule, instead of the bigger plan.
+
+**Next up**
+- Conor plays it and says if two per arena feels right.
+
+**Blockers / questions for Conor**
+- None.
+
+---
+
 ## 2026-12-22: Conor's new tokens with six faces
 **By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** PR #67 (contains #69)
 

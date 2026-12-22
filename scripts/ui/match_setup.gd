@@ -447,7 +447,7 @@ func _arena_page() -> Control:
 		trait_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		box.add_child(trait_label)
 		if layout != null:
-			var trap_label := UiKit.label("Power-ups: " + layout.trap_text(), 21, UiKit.GOOD)
+			var trap_label := UiKit.label(layout.trap_text(), 21, UiKit.GOOD)
 			trap_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			trap_label.visible = GameSettings.traps_on
 			trap_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -482,7 +482,7 @@ func _arena_page() -> Control:
 
 
 func _traps_text() -> String:
-	return "POWER-UPS: ON" if GameSettings.traps_on else "POWER-UPS: OFF"
+	return "POWER-UPS & CRATES: ON" if GameSettings.traps_on else "POWER-UPS & CRATES: OFF"
 
 
 func _summary() -> String:
