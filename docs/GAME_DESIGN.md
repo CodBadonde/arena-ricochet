@@ -138,7 +138,7 @@ Neon Foundry was removed at Conor's request (D-013). The camera zooms to fill th
 
 **Traps (planned, art ready, #19):** saw wheel, mine, hazard canister, bounce pad, tesla coil, acid grate, turret, black hole, scrap pile.
 
-**Traps from the painted floor objects (D-044, Proposed, not built):** two or three types per arena, see [TRAPS.md](TRAPS.md).
+**Traps from the painted floor objects (D-044, D-045):** one type per arena is in: vine pads slow you (Stone Ruins), crystals bounce you 15% faster (Ice Temple), gears speed you up 25% (Lava Forge), scarab tablets bounce with no speed lost (Desert Temple), paired vortexes carry you across (Sunken Ruins). On by default, TRAPS button in match setup, always on online, off in the tutorial. Breakable ones wait for art; see [TRAPS.md](TRAPS.md).
 
 ## 8. Visual direction
 

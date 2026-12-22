@@ -1,6 +1,8 @@
 # Arena traps plan
 
-**Status: Proposed (D-044), not built.** Issue #19. Conor's copy with one mock-up per arena: [Arena traps plan](https://claude.ai/artifact/C7AkFHxht759mbBEJWmiC8). If Conor changes something there, update this file.
+**Status: step 1 of the build order is in the game (D-045); steps 2 and 3 wait for the two art sheets.** Issue #19.
+
+Built: vine pads, gear springs, scarab tablets, vortex pads, and ice crystals that bounce but don't shatter. Nothing breaks yet, so the "power decides" and "breaking pays" rules below apply from step 2. Conor's copy with one mock-up per arena: [Arena traps plan](https://claude.ai/artifact/C7AkFHxht759mbBEJWmiC8). If Conor changes something there, update this file.
 
 ![Mock-ups of all five arenas](screenshots/traps/mockups.jpg)
 
@@ -55,6 +57,8 @@ In the reference pictures each object is 400 px, centred in its cell, so damaged
 
 ## Technical notes
 
+- Step 1 code: `SimTraps` (rules), `ArenaLayout.TRAPS` / `enable_traps()` (places), the Traps group in `SimTuning` (numbers), `TrapView` (drawing). Solid traps are normal layout obstacles with their own bounce. Pads fire only when a moving token rolls onto them; launching from one does nothing.
+- Screenshots: `-- --ui-tour --screens=traps --shots=DIR`. Balance: `balance_sim.gd -- 40 traps`.
 - Trap state belongs in `SimWorld` (D-004), so the server owns it. Snapshots need each trap's state, plus position for the frozen crate; bump `NetProtocol.VERSION`.
 - `cast_circle` / `_overlap_at` drive the aim preview and the bots, so solid traps must be added there too.
 - Squares can use capsules, like the arenas' centre blocks.

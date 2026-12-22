@@ -60,12 +60,12 @@ Groundwork started early at Conor's request (#55, D-037, docs/ONLINE.md): headle
 
 ## M4: Arenas and presentation 🔄
 
-Started early at Conor's request (premium feel): SFX, music, haptics, screen transitions and the menu/select/results UI pass are in (#24, #25). Five arenas are in (Stone Ruins, Ice Temple, Lava Forge, Desert Temple, Sunken Ruins, #39). Character identity is in (stats and signature abilities, #38). Traps are still to do.
+Started early at Conor's request (premium feel): SFX, music, haptics, screen transitions and the menu/select/results UI pass are in (#24, #25). Five arenas are in (Stone Ruins, Ice Temple, Lava Forge, Desert Temple, Sunken Ruins, #39). Character identity is in (stats and signature abilities, #38). The first five traps are in (D-045).
 
 - Modular tile set and arena authoring workflow
 - 3+ visually distinct arenas designed for ricochets
 - Physics obstacles, character art, VFX, SFX and music (VFX, SFX, music done: #24)
-- Traps and hazards (plan in [TRAPS.md](TRAPS.md), D-044 Proposed, #19)
+- Traps and hazards (plan in [TRAPS.md](TRAPS.md), #19): the five that need no new art are in (D-045), breakables wait for art
 - Menus and UI art pass (done: #25)
 - First-launch tutorial match (done: #57)
 - Screen polish, chat emotes, loading screen (done: #60, D-040)

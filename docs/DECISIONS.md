@@ -282,3 +282,9 @@ The Android export loaded `default_tuning.tres` with `abilities = null` (the edi
 - **Capacity:** rooms run on all cores; wall checks skip walls out of reach and bodies that haven't moved (24 seeded matches gave bit-identical results, so balance is unchanged). Default limit 100 players per server, 16 when a phone hosts. Measurements in docs/ONLINE.md.
 - **Hosting (Proposed):** OVHcloud VPS-1, UK. Conor to confirm and buy.
 **Consequences:** `NetProtocol.VERSION` is 3; older builds can't connect. The server's private key must be backed up and never committed. Ability presses still take a round trip. In Capture your own paint appears just behind you during the catch-up. CI's two-phone match now runs through a 120 ms lossy connection and cuts one phone off for 9 seconds.
+
+## D-045: First five traps built, D-044 approved to start
+**Date:** 2026-12-22 · **Status:** Accepted · **Decided by:** Conor (chose "Build those five now"), details by Claude
+**Decision:** Vine pads, gear springs, scarab tablets, vortex pads and bouncing crystals are in, one type per arena, two of each. Traps are on by default, with a TRAPS button on the arena step; online matches always have them and the tutorial never does. Pads react only when a moving token rolls onto them. Gear and crystal boosts stop at a full-power launch. Vines multiply grip by 4, gears rest 3 s, vortexes close for 2 s.
+**Alternatives considered:** Waiting for the breakable art (nothing to play yet); letting people switch traps off online (splits quick match).
+**Consequences:** Network protocol version 4. Bots aim through open vortexes, hit harder across vines and see solid traps, but don't seek out gears. Match length moved by a few seconds in most setups; Ice Temple 1v1 grew most, from 36 s to 46 s (docs/BALANCE.md).

@@ -19,6 +19,25 @@ Template:
 
 ---
 
+## 2026-12-22: First five traps in the arenas
+**By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** #19, PR #63 (contains #67 and #68)
+
+**Done**
+- One trap type per arena: vine pads (Stone Ruins), bouncing crystals (Ice Temple), speed gears (Lava Forge), bank-shot tablets (Desert Temple), linked vortexes (Sunken Ruins).
+- The aim line goes through a vortex and out of the other side. Bots know the traps.
+- TRAPS button on the arena step, and each arena card names its trap.
+- Online: the server runs the traps, and your own trips show at once like launches do.
+- Tests: 712 checks and the online smoke test pass. Screenshots in `docs/screenshots/traps/`.
+
+**Decisions** (also add to DECISIONS.md)
+- D-045. Network protocol version 4: everyone needs this build to play together.
+
+**Next up**
+- Conor plays with them and says which feel good. Then breakables, once the two trap art sheets are in.
+
+**Blockers / questions for Conor**
+- The two trap sheets (art brief, "Trap sheets").
+
 ## 2026-12-22: Online play made ready for real servers
 **By:** Claude (Conor's main account) · **Milestone:** M2 · **PRs/Issues:** #55
 

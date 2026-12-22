@@ -101,3 +101,16 @@ skilled player.
 Shipped at 45%, then Conor asked for a round **50%** (`capture_damage`): a
 skilled 1v1 KO-only win lands just before the clock, and against three rivals
 it usually needs floor too.
+
+## Traps on and off (D-045)
+
+Median match length in seconds, Normal bots, 40 matches each, all Rammer
+(`balance_sim.gd -- 40 traps`). No draws and no one-shot KOs in any row.
+
+| Arena (trap) | 2 players off / on | 4 players off / on | 8 players off / on |
+|---|---|---|---|
+| Stone Ruins (vines) | 27 / 25 | 40 / 34 | 43 / 37 |
+| Ice Temple (crystals) | 36 / 46 | 43 / 46 | 47 / 46 |
+| Lava Forge (gears) | 28 / 30 | 38 / 37 | 44 / 41 |
+| Desert Temple (tablets) | 32 / 35 | 35 / 37 | 41 / not run |
+| Sunken Ruins (vortexes) | 32 / 37 | 38 / 40 | 44 / not run |
