@@ -701,7 +701,7 @@ static func split_line(line: String) -> Array:
 func pick_options() -> Array[String]:
 	var out: Array[String] = []
 	for id: String in CharacterRoster.ids():
-		if not is_owned(id) and EconomyCatalog.rarity(id) in SeasonCatalog.PICK_RARITIES:
+		if not is_owned(id) and EconomyCatalog.price(id) > 0 and EconomyCatalog.rarity(id) in SeasonCatalog.PICK_RARITIES:
 			out.append(id)
 	return out
 

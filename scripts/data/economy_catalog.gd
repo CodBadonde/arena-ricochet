@@ -11,7 +11,7 @@ const STARTERS: Array[String] = ["robo", "rammer", "dash", "spike"]
 ## Given free when the account reaches the level (the "level road").
 const ROAD: Dictionary = {
 	2: "champ", 3: "tide", 5: "blaze", 7: "frost", 10: "saw", 12: "candy", 15: "quake",
-	18: "knight", 21: "storm", 24: "thorn", 27: "pharaoh", 30: "hive",
+	18: "knight", 21: "storm", 24: "thorn", 27: "hive", 30: "pharaoh",
 }
 ## Bought with Coins. Gem prices are shown for later but can't be used yet.
 const PRICES: Dictionary = {
@@ -23,10 +23,18 @@ const PRICES: Dictionary = {
 	"steam": 6000, "disco": 6000, "alien": 6000, "biker": 6000,
 	"draco": 9000, "shogun": 9000, "wizard": 9000, "shark": 9000,
 }
+## Rarity is how special a fighter looks and how hard it is to get, never how
+## strong it is. Worst to best; how a fighter is unlocked is a separate thing.
+const RARITIES: Array[String] = ["COMMON", "RARE", "EPIC", "LEGENDARY"]
 const RARITY_BY_PRICE: Dictionary = {3000: "RARE", 6000: "EPIC", 9000: "LEGENDARY"}
+## The starters and early level-road fighters are COMMON; these road ones aren't.
+const ROAD_RARITY: Dictionary = {
+	"quake": "RARE", "knight": "RARE", "storm": "RARE",
+	"thorn": "EPIC", "hive": "EPIC", "pharaoh": "LEGENDARY",
+}
 const RARITY_COLORS: Dictionary = {
-	"STARTER": Color("3fd0ff"), "ROAD": Color("54e38e"), "RARE": Color("ffc23d"),
-	"EPIC": Color("ff8a3d"), "LEGENDARY": Color("ff4f79"),
+	"COMMON": Color("6fd36a"), "RARE": Color("45a8ff"),
+	"EPIC": Color("c069ff"), "LEGENDARY": Color("ffc23d"),
 }
 ## Locked characters anyone can play for free each week.
 const TRIAL_COUNT: int = 3
@@ -168,13 +176,11 @@ static func gem_price(id: String) -> int:
 	return price(id) / 20
 
 
-## "STARTER", "ROAD", "RARE", "EPIC" or "LEGENDARY".
+## One of RARITIES.
 static func rarity(id: String) -> String:
-	if id in STARTERS:
-		return "STARTER"
-	if road_level(id) > 0:
-		return "ROAD"
-	return RARITY_BY_PRICE.get(price(id), "RARE")
+	if price(id) > 0:
+		return RARITY_BY_PRICE.get(price(id), "RARE")
+	return ROAD_RARITY.get(id, "COMMON")
 
 
 ## The level that unlocks a level-road character, 0 if it isn't one.
