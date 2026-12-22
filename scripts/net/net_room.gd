@@ -17,7 +17,9 @@ var mode: int = NetProtocol.MODE_ELIMINATION
 var arena_id: String = "random"
 var host_peer: int = 0
 var state: State = State.LOBBY
-## In join order: {"peer": int, "name": String, "character": String, "body": int}.
+## In join order: {"peer": int, "name": String, "character": String, "body": int,
+## "away": bool}. Away members lost their connection mid-match: a bot plays for
+## them until they come back (D-043).
 var members: Array[Dictionary] = []
 
 var world: SimWorld
@@ -27,9 +29,13 @@ var countdown: float = 0.0
 var outbox: Array[Array] = []
 
 var _bots: Dictionary = {}  # body id -> BotBrain
+var _emotes: EmoteBank
 var _events: Array = []
 var _snapshots_sent: int = 0
 var _linger: float = 0.0
+var _setup: Dictionary = {}  # what S_START said, for phones that come back
+var _over_message: Array = []
+var _abandoned: float = 0.0
 var _rng := RandomNumberGenerator.new()
 
 
@@ -59,14 +65,67 @@ func is_full() -> bool:
 func add_member(peer: int, player_name: String, character: String) -> bool:
 	if state != State.LOBBY or is_full() or has_peer(peer):
 		return false
-	members.append({"peer": peer, "name": player_name, "character": character, "body": -1})
+	members.append({"peer": peer, "name": player_name, "character": character, "body": -1, "away": false})
 	if host_peer == 0 and not quick:
 		host_peer = peer
 	send_lobby()
 	return true
 
 
-## A phone left or dropped. In a match its fighter is handed to a bot.
+## A phone lost its connection. During a match its seat is kept and a bot plays
+## for it until `rejoin`. Returns false if there is no match to come back to.
+func drop_member(peer: int) -> bool:
+	var i: int = member_index(peer)
+	if i < 0 or not (state in [State.PLAYING, State.OVER]):
+		remove_member(peer)
+		return false
+	members[i]["away"] = true
+	if state == State.PLAYING:
+		_hand_to_bot(int(members[i]["body"]))
+	return true
+
+
+## The phone that was `old_peer` is back as `new_peer`: gives it its fighter and
+## sends everything it needs to carry on from this moment.
+func rejoin(old_peer: int, new_peer: int) -> bool:
+	var i: int = member_index(old_peer)
+	if i < 0 or not (state in [State.PLAYING, State.OVER]):
+		return false
+	var m: Dictionary = members[i]
+	m["peer"] = new_peer
+	m["away"] = false
+	_abandoned = 0.0
+	if host_peer == old_peer:
+		host_peer = new_peer
+	var body: SimBody = world.get_body(int(m["body"]))
+	_bots.erase(body.id)
+	body.is_bot = false
+	var mine: Dictionary = _setup.duplicate(true)
+	mine["you"] = body.id
+	mine["resume"] = {"snapshot": snapshot(true), "paint": _paint_owners()}
+	var to := PackedInt32Array([new_peer])
+	outbox.append([to, NetProtocol.CHANNEL_RELIABLE, [NetProtocol.S_START, mine]])
+	if state == State.OVER:
+		outbox.append([to, NetProtocol.CHANNEL_RELIABLE, _over_message])
+	return true
+
+
+## The whole floor as one byte per cell (owner + 2, so -2 and -1 fit).
+func _paint_owners() -> PackedByteArray:
+	var out := PackedByteArray()
+	if world.paint != null:
+		out.resize(world.paint.owners.size())
+		for i: int in out.size():
+			out[i] = world.paint.owners[i] + 2
+	return out
+
+
+func _hand_to_bot(body_id: int) -> void:
+	_bots[body_id] = BotBrain.new(world, body_id, _rng.randi())
+	world.get_body(body_id).is_bot = true
+
+
+## A phone left for good. In a match its fighter is handed to a bot.
 func remove_member(peer: int) -> void:
 	var i: int = member_index(peer)
 	if i < 0:
@@ -74,8 +133,7 @@ func remove_member(peer: int) -> void:
 	var body_id: int = int(members[i]["body"])
 	members.remove_at(i)
 	if state == State.PLAYING and world != null and body_id >= 0:
-		_bots[body_id] = BotBrain.new(world, body_id, _rng.randi())
-		world.get_body(body_id).is_bot = true
+		_hand_to_bot(body_id)
 	if host_peer == peer:
 		host_peer = int(members[0]["peer"]) if not members.is_empty() and not quick else 0
 	if members.is_empty():
@@ -94,7 +152,7 @@ func set_character(peer: int, character: String) -> void:
 func lobby_info(extra: Dictionary = {}) -> Dictionary:
 	var players: Array = []
 	for m: Dictionary in members:
-		players.append({"name": m["name"], "character": m["character"], "host": int(m["peer"]) == host_peer})
+		players.append({"peer": m["peer"], "name": m["name"], "character": m["character"], "host": int(m["peer"]) == host_peer})
 	var info: Dictionary = {"code": code, "quick": quick, "mode": mode, "arena": arena_id,
 		"players": players, "max": NetProtocol.MAX_PLAYERS}
 	info.merge(extra, true)
@@ -119,6 +177,8 @@ func start(bots: int) -> bool:
 		bots = NetProtocol.MIN_PLAYERS - members.size()
 	var tuning: SimTuning = _server_tuning()
 	var layout: ArenaLayout = ArenaLayout.by_id(arena_id)
+	layout.enable_traps()
+	layout.use_starts(members.size() + bots)
 	world = SimWorld.new(layout, tuning)
 	world.rng.seed = _rng.randi()
 	var spawn_order: Array = range(layout.spawns.size())
@@ -148,11 +208,14 @@ func start(bots: int) -> bool:
 	if mode == NetProtocol.MODE_CAPTURE:
 		world.start_capture()
 	_connect_world()
+	_emotes = EmoteBank.new(world, _rng.randi())
+	_emotes.emoted.connect(func(b: SimBody, index: int) -> void: _event(["emote", b.id, index]))
 	countdown = NetProtocol.COUNTDOWN
 	state = State.PLAYING
 	tick = 0
-	var setup: Dictionary = {"arena": layout.id, "mode": mode, "bodies": setup_bodies, "code": code,
-		"tick_rate": NetProtocol.TICK_RATE, "countdown": countdown}
+	var setup: Dictionary = {"arena": layout.id, "mode": mode, "bodies": setup_bodies, "code": code, "quick": quick,
+		"tick_rate": NetProtocol.TICK_RATE, "countdown": countdown, "traps": true}
+	_setup = setup
 	for m: Dictionary in members:
 		var mine: Dictionary = setup.duplicate(true)
 		mine["you"] = int(m["body"])
@@ -185,6 +248,8 @@ func _connect_world() -> void:
 	world.ability_used.connect(func(b: SimBody) -> void: _event(["ability", b.id, b.armed]))
 	world.ability_effect.connect(func(kind: String, s: SimBody, t: SimBody, p: Vector2) -> void:
 		_event(["effect", kind, s.id, t.id if t != null else -1, p]))
+	world.trap_used.connect(func(kind: String, index: int, b: SimBody, p: Vector2) -> void:
+		_event(["trap", kind, index, b.id, p]))
 
 
 func _event(parts: Array) -> void:
@@ -213,6 +278,11 @@ func use_ability(peer: int) -> bool:
 	return body != null and world.use_ability(body.id)
 
 
+## Shown to everyone in the room. Refused while on cooldown or knocked out.
+func emote(peer: int, index: Variant) -> bool:
+	return _emotes != null and _emotes.request(_body_of(peer), index)
+
+
 func _body_of(peer: int) -> SimBody:
 	if state != State.PLAYING or world == null:
 		return null
@@ -233,12 +303,17 @@ func step(dt: float) -> void:
 		return
 	if state != State.PLAYING:
 		return
+	_abandoned = _abandoned + dt if peers().is_empty() else 0.0
+	if _abandoned > NetProtocol.ABANDONED_AFTER:
+		state = State.CLOSED
+		return
 	if countdown > 0.0:
 		countdown -= dt
 		if countdown <= 0.0:
 			world.running = true
 	for brain: BotBrain in _bots.values():
 		brain.update(dt)
+	_emotes.update(dt)
 	var was_finished: bool = world.finished
 	world.step(dt)
 	tick += 1
@@ -269,11 +344,11 @@ func _flush() -> void:
 
 
 func snapshot(with_stats: bool) -> Array:
-	var flags: int = (1 if world.running else 0) | (2 if world.finished else 0)
+	var flags: int = (1 if world.running else 0) | (2 if world.finished else 0) | world.traps.pack_damage() << 2
 	var bodies: Array = []
 	for b: SimBody in world.bodies:
 		bodies.append(NetProtocol.pack_body(b, with_stats))
-	return [NetProtocol.S_SNAPSHOT, tick, flags, world.match_time, maxf(0.0, countdown), bodies, world.abilities.zones.duplicate(true)]
+	return [NetProtocol.S_SNAPSHOT, tick, flags, world.match_time, maxf(0.0, countdown), bodies, NetProtocol.pack_zones(world.abilities.zones)]
 
 
 func _finish() -> void:
@@ -282,7 +357,8 @@ func _finish() -> void:
 	for b: SimBody in world.bodies:
 		bodies.append(NetProtocol.pack_body(b, true))
 	var winner_id: int = world.winner.id if world.winner != null else -1
-	outbox.append([PackedInt32Array(), NetProtocol.CHANNEL_RELIABLE, [NetProtocol.S_OVER, tick, winner_id, bodies]])
+	_over_message = [NetProtocol.S_OVER, tick, winner_id, bodies]
+	outbox.append([PackedInt32Array(), NetProtocol.CHANNEL_RELIABLE, _over_message])
 	state = State.OVER
 	_linger = NetProtocol.ROOM_LINGER
 
@@ -291,8 +367,16 @@ func _finish() -> void:
 func peers() -> PackedInt32Array:
 	var out := PackedInt32Array()
 	for m: Dictionary in members:
-		out.append(int(m["peer"]))
+		if not m["away"]:
+			out.append(int(m["peer"]))
 	return out
+
+
+## Turns waiting messages into bytes (done on the room's own thread).
+func encode_outbox() -> void:
+	for item: Array in outbox:
+		if item[2] is Array:
+			item[2] = NetProtocol.encode(item[2])
 
 
 func take_outbox() -> Array[Array]:

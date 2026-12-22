@@ -7,7 +7,8 @@ extends RefCounted
 ## Pure data, no nodes, so it can run on a server with the rest of SimWorld.
 
 const NO_OWNER: int = -1
-## Marks cells under walls and obstacles; they can never be painted.
+## Marks cells under walls and obstacles; they can never be painted. Floor under
+## a breakable counts as floor, it opens up when that is smashed.
 const BLOCKED: int = -2
 
 var cell_size: float
@@ -131,10 +132,10 @@ static func _is_floor(layout: ArenaLayout, p: Vector2) -> bool:
 		return false
 	for cap: Dictionary in layout.capsules:
 		var c: Vector2 = Geometry2D.get_closest_point_to_segment(p, cap["a"], cap["b"])
-		if p.distance_to(c) < float(cap["r"]):
+		if not cap.has("break") and p.distance_to(c) < float(cap["r"]):
 			return false
 	for circ: Dictionary in layout.circles:
-		if p.distance_to(circ["c"]) < float(circ["r"]):
+		if not circ.has("break") and p.distance_to(circ["c"]) < float(circ["r"]):
 			return false
 	# Cut-off corners (chamfers) are thin capsules; the wedge behind them is not floor.
 	for cap: Dictionary in layout.capsules:

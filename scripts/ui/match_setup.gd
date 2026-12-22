@@ -399,7 +399,7 @@ func _arena_page() -> Control:
 	var page := VBoxContainer.new()
 	page.add_theme_constant_override("separation", 22)
 	var grid := GridContainer.new()
-	grid.columns = 3
+	grid.columns = 4
 	grid.add_theme_constant_override("h_separation", 26)
 	grid.add_theme_constant_override("v_separation", 22)
 	grid.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
@@ -408,11 +408,12 @@ func _arena_page() -> Control:
 	var group := ButtonGroup.new()
 	var entries: Array = ArenaLayout.ARENAS.duplicate()
 	entries.append({"id": "random", "name": "RANDOM"})
+	var trap_labels: Array[Label] = []
 	for i: int in entries.size():
 		var id: String = entries[i]["id"]
 		var layout: ArenaLayout = null if id == "random" else ArenaLayout.by_id(id)
 		var col: Color = UiKit.ACCENT_2 if layout == null else UiKit.ACCENT
-		var card: Button = _card_button(group, col, Vector2(560, 0))
+		var card: Button = _card_button(group, col, Vector2(490, 0))
 		card.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		card.button_pressed = GameSettings.arena_id == id
 		card.pressed.connect(func() -> void: GameSettings.arena_id = id)
@@ -445,6 +446,13 @@ func _arena_page() -> Control:
 		var trait_label := UiKit.label("Surprise me" if layout == null else layout.trait_text(), 21, UiKit.TEXT_DIM)
 		trait_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		box.add_child(trait_label)
+		if layout != null:
+			var trap_label := UiKit.label(layout.trap_text(), 21, UiKit.GOOD)
+			trap_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			trap_label.visible = GameSettings.traps_on
+			trap_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			trap_labels.append(trap_label)
+			box.add_child(trap_label)
 		for c: Control in [thumb, name_label, trait_label]:
 			c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		card.add_child(box)
@@ -457,12 +465,24 @@ func _arena_page() -> Control:
 	summary.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	summary.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	bottom.add_child(summary)
+	var traps: Button = UiKit.button(_traps_text(), func() -> void: pass, 340)
+	traps.pressed.connect(func() -> void:
+		GameSettings.traps_on = not GameSettings.traps_on
+		traps.text = _traps_text()
+		for l: Label in trap_labels:
+			l.visible = GameSettings.traps_on)
+	traps.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	bottom.add_child(traps)
 	var fight: Button = UiKit.primary_button("FIGHT!", func() -> void:
 		GameSettings.save_settings()
 		start_requested.emit(), 460)
 	bottom.add_child(fight)
 	page.add_child(bottom)
 	return page
+
+
+func _traps_text() -> String:
+	return "POWER-UPS & CRATES: ON" if GameSettings.traps_on else "POWER-UPS & CRATES: OFF"
 
 
 func _summary() -> String:

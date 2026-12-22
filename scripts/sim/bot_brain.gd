@@ -4,10 +4,13 @@ extends RefCounted
 ## issues the same launch commands a player would (D-004).
 
 const LEVELS: Array[Dictionary] = [
-	{"name": "Easy", "aim_error_deg": 13.0, "react_min": 1.0, "react_max": 2.2, "banks": false},
-	{"name": "Normal", "aim_error_deg": 6.0, "react_min": 0.5, "react_max": 1.4, "banks": true},
-	{"name": "Hard", "aim_error_deg": 2.5, "react_min": 0.2, "react_max": 0.7, "banks": true},
+	{"name": "Easy", "aim_error_deg": 13.0, "react_min": 1.0, "react_max": 2.2, "banks": false, "steady": 0.6},
+	{"name": "Normal", "aim_error_deg": 6.0, "react_min": 0.5, "react_max": 1.4, "banks": true, "steady": 0.75},
+	{"name": "Hard", "aim_error_deg": 2.5, "react_min": 0.2, "react_max": 0.7, "banks": true, "steady": 0.9},
 ]
+
+## A shot meant to break a crate is planned as if it were this long, so it is near full power.
+const SMASH_LENGTH: float = 850.0
 
 var body_id: int
 var world: SimWorld
@@ -45,6 +48,9 @@ func update(dt: float) -> void:
 	_wait -= dt
 	if _wait > 0.0:
 		return
+	# Settle for a stronger hit, unless someone is about to ram us (D-046)
+	if world.tuning.steady_power and body.steady < float(level()["steady"]) and not _incoming(body, 450.0):
+		return
 	_wait = -1.0
 	var shot: Dictionary = choose_shot(body)
 	# Armed abilities go on attacking shots
@@ -68,8 +74,11 @@ func choose_shot(body: SimBody) -> Dictionary:
 		if other != body and not other.is_hidden():
 			targets.append(other)
 	# Prefer close and weakened targets
-	targets.sort_custom(func(x: SimBody, y: SimBody) -> bool:
-		return _target_score(body, x) < _target_score(body, y))
+	var scores: Dictionary = {}
+	for t: SimBody in targets:
+		# A little random, or equally far rivals would always lose to the same one (D-047)
+		scores[t.id] = _target_score(body, t) * rng.randf_range(0.9, 1.1)
+	targets.sort_custom(func(x: SimBody, y: SimBody) -> bool: return scores[x.id] < scores[y.id])
 
 	var best: Dictionary = {}
 	for t: SimBody in targets.slice(0, 3):
@@ -111,8 +120,15 @@ func _plan_to(me: SimBody, t: SimBody) -> Dictionary:
 	var direct: Dictionary = world.cast_circle(me.position, to_t, to_t.length(), r, me)
 	if direct["hit"] and direct["body"] == t:
 		return {"dir": to_t.normalized(), "length": to_t.length()}
+	# Only a crate in the way: a hard shot breaks it, or at least opens the line
+	var smash: Dictionary = {}
+	if direct.has("break"):
+		smash = {"dir": to_t.normalized(), "length": maxf(to_t.length(), SMASH_LENGTH)}
 	if not level()["banks"]:
-		return {}
+		return smash
+	var through: Dictionary = _plan_vortex(me, t)
+	if not through.is_empty():
+		return through
 	# Single bank shot off one of the four boundary walls (mirror the target)
 	var rect: Rect2 = world.layout.bounds
 	var mirrors: Array[Vector2] = [
@@ -123,21 +139,39 @@ func _plan_to(me: SimBody, t: SimBody) -> Dictionary:
 	]
 	var normals: Array[Vector2] = [Vector2.RIGHT, Vector2.LEFT, Vector2.DOWN, Vector2.UP]
 	var best: Dictionary = {}
+	var best_score: float = INF
 	for i: int in mirrors.size():
 		var m: Vector2 = mirrors[i]
 		var to_m: Vector2 = m - me.position
 		var first: Dictionary = world.cast_circle(me.position, to_m, to_m.length(), r, me)
 		# The first thing hit must be that boundary wall, not an obstacle or a character
-		if not first["hit"] or first["body"] != null or Vector2(first["normal"]).dot(normals[i]) < 0.99:
+		if not first["hit"] or first["body"] != null or first.has("via") or Vector2(first["normal"]).dot(normals[i]) < 0.99:
 			continue
 		var bounce_pt: Vector2 = first["point"]
 		var leg2: Vector2 = t.position - bounce_pt
 		var second: Dictionary = world.cast_circle(bounce_pt + leg2.normalized() * 10.0, leg2, leg2.length(), r, me)
 		if second["hit"] and second["body"] == t:
 			var total: float = to_m.length()
-			if best.is_empty() or total < best["length"]:
+			var score: float = total * rng.randf_range(0.9, 1.1)  # no favourite wall
+			if score < best_score:
+				best_score = score
 				best = {"dir": to_m.normalized(), "length": total}
-	return best
+	return best if not best.is_empty() else smash
+
+
+## A shot into an open vortex that comes out in line with the target.
+func _plan_vortex(me: SimBody, t: SimBody) -> Dictionary:
+	var traps: SimTraps = world.traps
+	for i: int in traps.list.size():
+		if traps.list[i]["kind"] != SimTraps.VORTEX or not traps.is_ready(i):
+			continue
+		# Aim at where the target would be if the exit sat on top of the entry
+		var shift: Vector2 = traps.exit_point(i, Vector2.ZERO)
+		var to_v: Vector2 = t.position - shift - me.position
+		var cast: Dictionary = world.cast_circle(me.position, to_v, to_v.length(), me.radius, me)
+		if cast["hit"] and cast["body"] == t and cast.has("via"):
+			return {"dir": to_v.normalized(), "length": to_v.length()}
+	return {}
 
 
 ## Picks the straight shot that would cross the most floor this bot does not own.
@@ -276,5 +310,5 @@ func _arm_makes_sense(me: SimBody, shot: Dictionary) -> bool:
 	if me.character_id == "gravity":
 		return target != null and _enemies_within(me, target.position, 450.0) >= 2
 	if me.character_id == "volt":
-		return target != null and _enemies_within(me, target.position, world.tuning.abilities.chain_range) >= 2
+		return target != null and (world.alive_bodies().size() == 2 or _enemies_within(me, target.position, world.tuning.abilities.chain_range) >= 2)
 	return true

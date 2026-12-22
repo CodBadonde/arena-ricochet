@@ -101,3 +101,75 @@ skilled player.
 Shipped at 45%, then Conor asked for a round **50%** (`capture_damage`): a
 skilled 1v1 KO-only win lands just before the clock, and against three rivals
 it usually needs floor too.
+
+## Traps on and off (D-045)
+
+Median match length in seconds, Normal bots, 40 matches each, all Rammer
+(`balance_sim.gd -- 40 traps`). No draws and no one-shot KOs in any row.
+
+| Arena (trap) | 2 players off / on | 4 players off / on | 8 players off / on |
+|---|---|---|---|
+| Stone Ruins (vines) | 27 / 25 | 40 / 34 | 43 / 37 |
+| Ice Temple (crystals) | 36 / 46 | 43 / 46 | 47 / 46 |
+| Lava Forge (gears) | 28 / 30 | 38 / 37 | 44 / 41 |
+| Desert Temple (tablets) | 32 / 35 | 35 / 37 | 41 / not run |
+| Sunken Ruins (vortexes) | 32 / 37 | 38 / 40 | 44 / not run |
+
+## Steady power, recovery and sweeping (D-046, before sweeping was removed)
+
+Bots, all six arenas with traps. "Masher" fires at full power the moment it can,
+with sloppy aim; "careful" aims well and waits.
+
+| | before | after |
+|---|---|---|
+| Masher beats careful, 1v1 | 98% | 20% |
+| Masher wins against three careful (fair 25%) | 60 to 69% | 27% |
+| Knocked until you can launch, 4 players: usual / worst tenth | 1.6 s / 3.0 s | 0.9 s / 1.5 s |
+| Knocked until you can launch, 8 players: usual / worst tenth | 1.5 s / 2.9 s | 0.8 s / 1.4 s |
+| Knocked until a strong launch (75% settled), 8 players: usual / worst tenth | 1.5 s / 2.9 s | 1.0 s / 1.6 s |
+| Never launching finishes in the top half, 4 players | 23% | 0% |
+| Normal 4-player match, average | 48 s | 50 s |
+
+Capture was checked again with `ko_pace`: at 50% damage a skilled knockout-only
+player finishes inside 45 s 61% of the time in 1v1 and 22% against three (67% and 25% before).
+
+## Start zones, and life without sweeping (D-047)
+
+The same fighter in every start zone, Normal bots, all six arenas with power-ups,
+480 matches per player count. Give or take 4 points in small matches, 3 in big ones.
+
+| Players | Fair | Wins per start zone |
+|---|---|---|
+| 2 | 50% | 48, 52 |
+| 3 | 33% | north 36, the other two 32 |
+| 4 | 25% | 21 to 29 |
+| 5 | 20% | 18 to 23 |
+| 6 | 17% | 16 to 19 |
+| 7 | 14% | 13 to 16 |
+| 8 | 12.5% | 11 to 16 |
+
+With 3 players the north start does best where a big block sits in the middle
+(Desert Temple about half), because the two southern starts see each other first.
+That is the least even count; the shuffle spreads it over matches.
+
+Average match length is 51 to 54 s for 2 to 8 players, about the same as with sweeping.
+
+Brassworks (D-049) has its own start zones. Same test, 320 matches each for 3 and 4 players
+(give or take 5 points), 60 for the rest: with 4 players 22 to 28%; with 3 the north start wins 26%
+and the two southern ones 33% and 41%. No start stood out at 2, 5, 6, 7 or 8. Matches last 43 to 53 s.
+
+## Breakables (D-050)
+
+Median match length in seconds with power-ups only / with the two breakables too.
+Normal bots, all Rammer, 16 matches per cell, so differences of a few seconds are noise.
+
+| Arena | 2 players | 4 players | 8 players | Broken per match (of 2) |
+|---|---|---|---|---|
+| Stone Ruins | 35 / 42 | 43 / 42 | 47 / 48 | 1.1 to 1.4 |
+| Ice Temple | 46 / 49 | 40 / 41 | 46 / 46 | 1.4 to 1.9 |
+| Lava Forge | 28 / 37 | 40 / 40 | 42 / 43 | 1.1 to 1.5 |
+| Desert Temple | 41 / 40 | 42 / 41 | 45 / 44 | 1.3 to 1.9 |
+| Sunken Ruins | 33 / 37 | 42 / 42 | 43 / 49 | 1.1 to 1.8 |
+| Twin Shrines | 39 / 40 | 40 / 42 | 42 / 44 | 1.6 to 2.0 |
+
+1v1 gets a little longer where a crate gives cover. The bots only break what is in their way; people will also go for the ability charge.

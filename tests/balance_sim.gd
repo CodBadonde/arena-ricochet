@@ -2,7 +2,7 @@ extends SceneTree
 ## Headless balance simulation: bots fight bots and we measure match length,
 ## draws and how many hits a knockout takes. Run with:
 ##   godot --headless --path . -s res://tests/balance_sim.gd -- [matches=40] [preset=current]
-## Presets: current, sweep, capture, characters (per-character win rates).
+## Presets: current, sweep, capture, traps, characters (per-character win rates).
 ## `preset` is "current" (the shipped tuning) or "sweep" (a grid of
 ## health / damage values, used to pick the defaults; see docs/BALANCE.md).
 
@@ -25,6 +25,9 @@ func _initialize() -> void:
 		_capture_report()
 	elif preset == "capture_damage":
 		_capture_damage_report()
+	elif preset.begins_with("traps"):
+		# "traps" = every arena with traps off and on, "traps:lava_forge" = one arena
+		_traps_report(preset.get_slice(":", 1) if preset.contains(":") else "")
 	elif preset == "ko_pace":
 		_ko_pace_report()
 	elif preset.begins_with("characters"):
@@ -42,13 +45,30 @@ func _report(title: String, tuning: SimTuning) -> void:
 	print("== %s: health %.0f, damage_scale %.2f, exponent %.2f, min speed %.0f" % [
 		title, tuning.max_health, tuning.damage_scale, tuning.damage_exponent, tuning.min_damage_speed])
 	print("arena        | lvl    | n | median s | p10 s | p90 s | draws | unfinished | hits/KO | one-shot KOs | launches/player")
-	for layout_fn: Callable in [ArenaLayout.arena_02, ArenaLayout.arena_03, ArenaLayout.arena_04, ArenaLayout.arena_05, ArenaLayout.arena_06]:
+	for layout_fn: Callable in [ArenaLayout.arena_02, ArenaLayout.arena_03, ArenaLayout.arena_04, ArenaLayout.arena_05, ArenaLayout.arena_06, ArenaLayout.arena_07, ArenaLayout.arena_08]:
 		for difficulty: int in [0, 1, 2]:
 			for count: int in [2, 4, 8]:
 				var t: SimTuning = tuning.duplicate() as SimTuning
 				t.bot_difficulty = difficulty
 				var s: Dictionary = run_batch(layout_fn, t, count, _matches, false)
 				print(_row(s))
+
+
+## Traps off against on (D-044), Normal bots.
+func _traps_report(only: String) -> void:
+	for entry: Dictionary in ArenaLayout.ARENAS:
+		var id: String = entry["id"]
+		if only != "" and id != only:
+			continue
+		for count: int in [2, 4, 8]:
+			for on: bool in [false, true]:
+				var make: Callable = func() -> ArenaLayout:
+					var layout: ArenaLayout = ArenaLayout.by_id(id)
+					if on:
+						layout.enable_traps()
+					return layout
+				var t := SimTuning.new()
+				print("traps %-3s | %s" % ["on" if on else "off", _row(run_batch(make, t, count, _matches, false))])
 
 
 func _row(s: Dictionary) -> String:
@@ -72,6 +92,7 @@ static func run_batch(layout_fn: Callable, tuning: SimTuning, count: int, matche
 	var layout: ArenaLayout = null
 	for m: int in matches:
 		layout = layout_fn.call()
+		layout.use_starts(count)
 		var w := SimWorld.new(layout, tuning)
 		var spawn_order: Array[int] = []
 		for i: int in layout.spawns.size():
@@ -162,7 +183,7 @@ func _sweep() -> void:
 			var rows: int = 0
 			for count: int in [2, 4, 8]:
 				var parts: Array[String] = []
-				for layout_fn: Callable in [ArenaLayout.arena_02, ArenaLayout.arena_03, ArenaLayout.arena_04, ArenaLayout.arena_05, ArenaLayout.arena_06]:
+				for layout_fn: Callable in [ArenaLayout.arena_02, ArenaLayout.arena_03, ArenaLayout.arena_04, ArenaLayout.arena_05, ArenaLayout.arena_06, ArenaLayout.arena_07, ArenaLayout.arena_08]:
 					var s: Dictionary = run_batch(layout_fn, t, count, _matches, false)
 					parts.append("%.0f" % s["median"])
 					draw_sum += s["draw_rate"]
@@ -178,7 +199,7 @@ func _sweep() -> void:
 func _capture_report() -> void:
 	print("Capture mode (shipped tuning): share of matches decided by the clock vs by KO")
 	print("arena        | lvl    | n | KO-only median s | clock 30 s | clock 45 s | clock 60 s | clock 90 s")
-	for layout_fn: Callable in [ArenaLayout.arena_02, ArenaLayout.arena_03, ArenaLayout.arena_04, ArenaLayout.arena_05, ArenaLayout.arena_06]:
+	for layout_fn: Callable in [ArenaLayout.arena_02, ArenaLayout.arena_03, ArenaLayout.arena_04, ArenaLayout.arena_05, ArenaLayout.arena_06, ArenaLayout.arena_07, ArenaLayout.arena_08]:
 		for difficulty: int in [0, 1, 2]:
 			for count: int in [2, 4, 8]:
 				var t := SimTuning.new()
@@ -318,6 +339,7 @@ func _character_report(levels: Array[int]) -> void:
 ## Plays one all-bot match with the given characters and returns the world.
 static func play_match(layout_fn: Callable, tuning: SimTuning, characters: Array[String], seed_value: int) -> SimWorld:
 	var layout: ArenaLayout = layout_fn.call()
+	layout.use_starts(characters.size())
 	var w := SimWorld.new(layout, tuning)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value * 7919

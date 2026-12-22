@@ -40,6 +40,17 @@ var flight_kos: int = 0
 var best_flight_kos: int = 0
 var placement: int = 0
 
+# Steady power and knocks (D-046)
+## How settled this token is, 0 to 1. Launching spends it; it fills while the
+## token is at rest or sliding from someone else's hit. Decides launch damage.
+var steady: float = 1.0
+## Damage multiplier until this token next stops, set from `steady` at launch.
+var flight_power: float = 1.0
+## Sliding because of someone else's hit: grips harder so it stops sooner.
+var knocked: bool = false
+## Seconds this token could have launched but didn't, since its last launch.
+var idle_time: float = 0.0
+
 # Signature ability (D-022). Effects run in SimWorld.
 ## Seconds until the ability is ready (0 = ready).
 var ability_wait: float = 0.0
@@ -72,6 +83,8 @@ var bulwark_time: float = 0.0   # Knight Bulwark
 var leak_time: float = 0.0
 var hot_time: float = 0.0       # Chilli Hot Feet
 var frenzy_time: float = 0.0    # Shark Frenzy
+## Which trap pads this token is on (one bit per trap, SimTraps).
+var on_pads: int = 0
 ## Mass before Bulwark made it heavier.
 var base_mass: float = 1.0
 ## Wizard: recent positions, oldest first (one every 0.1 s).

@@ -12,7 +12,12 @@ extends RefCounted
 ##                               healthbar_frame, ability_ring, window_frame
 ##   assets/ui/borders/          avatar borders (round 2, D-039)
 ##   assets/ui/cards/            rarity card frames
+##   assets/ui/ranks/            rank badges (round 3, D-049)
+##   assets/ui/achievements/     achievement badges, named by achievement id
+##   assets/ui/matchmaking.jpg   behind the online screens
 ##   assets/ui/results/          podiums, medals, victory/defeat banners, MVP tag
+##   assets/emotes/<id>.webp     six emote faces per character (D-040)
+##   assets/token_faces/<id>.webp  token expressions, six per strip (D-041)
 ##   assets/props/               floor objects (spawn pads, crates, blocks)
 ## tools/art/ has the scripts that cut these from Conor's uploads.
 
@@ -40,6 +45,38 @@ static func ability_icon(id: String) -> Texture2D:
 	return tex if tex != null else CharacterRoster.texture(id)
 
 
+## The character's emote sheet (3x2 faces, see Emotes). Null if missing.
+static func emotes(id: String) -> Texture2D:
+	return _load("res://assets/emotes/%s.webp" % id)
+
+
+## The character's token expressions (a strip, see TokenFace). Null if missing.
+static func token_faces(id: String) -> Texture2D:
+	return _load("res://assets/token_faces/%s.webp" % id)
+
+
+## Art the menus show straight away, for LoadingScreen to load ahead of time.
+static func preload_paths() -> Array[String]:
+	var out: Array[String] = []
+	for name: String in ["coin", "gem", "star", "trophy", "lock", "drop_closed", "drop_open", "button", "button_dark",
+			"button_green", "panel", "badge_pill", "window_frame", "hud_card", "ability_ring", "coach"]:
+		out.append("res://assets/ui/%s.png" % name)
+	for rarity: String in ["starter", "road", "rare", "epic", "legendary"]:
+		out.append("res://assets/ui/cards/card_%s.png" % rarity)
+	for id: String in CharacterRoster.ids():
+		out.append("res://assets/portraits/%s.png" % id)
+	out.append("res://assets/poses/%s.png" % GameSettings.player_character)
+	for layout: Dictionary in ArenaLayout.ARENAS:
+		out.append(ArenaLayout.by_id(String(layout["id"])).background_path)
+	return out.filter(func(p: String) -> bool: return ResourceLoader.exists(p))
+
+
+## Keeps a texture loaded elsewhere (LoadingScreen) in the cache.
+static func keep(path: String, tex: Resource) -> void:
+	if tex is Texture2D:
+		_cache[path] = tex
+
+
 ## UI art by name ("coin", "gem", "logo", ...). Null if missing.
 static func ui(name: String) -> Texture2D:
 	var tex: Texture2D = _load("res://assets/ui/%s.png" % name)
@@ -50,8 +87,9 @@ static func ui(name: String) -> Texture2D:
 
 ## Conor's painted avatar border (round 2 art, D-039) for a border cosmetic id.
 ## "border_none" is the Classic border; "border_wall" is painted as Ricochet;
-## per-character mastery borders ("m8_<id>") share one white frame that
-## border_tint() colours with the character's accent.
+## per-character mastery borders ("m8_<id>") and seasons without their own painted
+## border (assets/ui/borders/border_season_<n>.png) share one white frame that
+## border_tint() colours.
 const BORDER_ART: Dictionary = {
 	"border_none": "classic", "border_steel": "steel", "border_ice": "ice",
 	"border_lava": "lava", "border_neon": "neon", "border_gold": "gold",
@@ -60,17 +98,28 @@ const BORDER_ART: Dictionary = {
 }
 
 
+## The painted border of a season, or null if that season has none yet.
+static func season_border(border_id: String) -> Texture2D:
+	return _load("res://assets/ui/borders/%s.png" % border_id) if border_id.begins_with("border_season_") else null
+
+
 static func frame_for_border(border_id: String) -> Texture2D:
-	var key: String = "mastery" if border_id.begins_with("m8_") else String(BORDER_ART.get(border_id, "classic"))
+	var season_art: Texture2D = season_border(border_id)
+	if season_art != null:
+		return season_art
+	var tinted: bool = border_id.begins_with("m8_") or SeasonCatalog.is_season_item(border_id)
+	var key: String = "mastery" if tinted else String(BORDER_ART.get(border_id, "classic"))
 	var tex: Texture2D = _load("res://assets/ui/borders/border_%s.png" % key)
 	return tex if tex != null else ui("frame_gold")
 
 
 ## Modulate for the border art: white, except mastery borders take the
-## character's accent colour.
+## character's accent colour and seasons without painted art their season colour.
 static func border_tint(border_id: String) -> Color:
 	if border_id.begins_with("m8_"):
 		return CharacterRoster.accent(border_id.trim_prefix("m8_")).lightened(0.15)
+	if SeasonCatalog.is_season_item(border_id) and season_border(border_id) == null:
+		return SeasonCatalog.border_color(border_id).lightened(0.15)
 	return Color.WHITE
 
 
@@ -104,6 +153,17 @@ static func avatar(character_id: String, border_id: String, size: float) -> Cont
 ## "EPIC", "LEGENDARY"); null if missing.
 static func card_frame(rarity: String) -> Texture2D:
 	return _load("res://assets/ui/cards/card_%s.png" % rarity.to_lower())
+
+
+## Painted badge for a rank id ("bronze" ... "champion"); null if missing.
+static func rank_badge(rank_id: String) -> Texture2D:
+	return _load("res://assets/ui/ranks/rank_%s.png" % rank_id)
+
+
+## Painted badge for an achievement id; falls back to the trophy.
+static func achievement_badge(id: String) -> Texture2D:
+	var tex: Texture2D = _load("res://assets/ui/achievements/%s.png" % id)
+	return tex if tex != null else ui("trophy")
 
 
 ## Results art: "podium_1".."podium_3", "medal_1".."medal_3",

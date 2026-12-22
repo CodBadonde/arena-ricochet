@@ -36,7 +36,7 @@ const STEPS: Array[Dictionary] = [
 	{
 		"id": "hit",
 		"title": "SMASH THE DUMMY",
-		"text": "Ram the dummy. Fast, head-on hits do big damage. Glancing bumps barely scratch.",
+		"text": "Ram the dummy. Wait for the ring around you to fill: a settled launch hits much harder than a rushed one.",
 	},
 	{
 		"id": "ability",

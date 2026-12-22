@@ -5,7 +5,8 @@ extends CanvasLayer
 ## ability button), listens to the match for the event that finishes each step
 ## (TutorialSteps) and sets up the next one. Skippable at any time.
 
-const CARD_W: float = 1040.0
+const CARD_W: float = 1000.0
+const ROBOT: float = 270.0
 ## Pause between a finished step and the next card, so "NICE!" can land.
 const STEP_GAP: float = 1.1
 
@@ -14,6 +15,8 @@ var game: Match
 var _steps: TutorialSteps
 var _root: Control
 var _card: PanelContainer
+var _robot: TextureRect
+var _cheer: float = 0.0  # 1 -> 0 hop after a finished step
 var _count_label: Label
 var _title_label: Label
 var _text_label: Label
@@ -23,6 +26,7 @@ var _skip: Button
 var _waiting: float = 0.0
 var _time: float = 0.0
 var _complete_shown: bool = false
+var _card_low: bool = false
 
 
 func _ready() -> void:
@@ -41,8 +45,13 @@ func _ready() -> void:
 	_card = PanelContainer.new()
 	_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_card.add_theme_stylebox_override("panel", UiKit.panel_box(UiKit.PANEL, 0.9))
-	UiKit.place(_card, Vector2(0.5, 0.0), Vector2(-CARD_W / 2.0, 96), Vector2(CARD_W, 0))
+	UiKit.place(_card, Vector2(0.5, 0.0), Vector2(-CARD_W / 2.0 + 100.0, 34), Vector2(CARD_W, 0))
 	_root.add_child(_card)
+	# Conor's robot coach (D-040) leans over the card's left edge
+	_robot = GameArt.rect(GameArt.ui("coach"), Vector2(ROBOT, ROBOT))
+	UiKit.place(_robot, Vector2(0.5, 0.0), Vector2(-CARD_W / 2.0 + 100.0 - ROBOT * 1.02, 14), Vector2(ROBOT, ROBOT))
+	_root.add_child(_robot)
+	UiKit.animate_in(_robot, 0.2, Vector2(-120, 0), 0.5)
 	var col := VBoxContainer.new()
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_theme_constant_override("separation", 4)
@@ -68,7 +77,7 @@ func _ready() -> void:
 	_skip = UiKit.button("SKIP TUTORIAL", _on_skip, 300)
 	_skip.custom_minimum_size.y = 76
 	_skip.add_theme_font_size_override("font_size", 26)
-	UiKit.place(_skip, Vector2(0.0, 0.0), Vector2(24, 18), Vector2(300, 76))
+	UiKit.place(_skip, Vector2(1.0, 1.0), Vector2(-350, -106), Vector2(300, 76))
 	_root.add_child(_skip)
 
 	var world: SimWorld = game.world
@@ -82,7 +91,12 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_time += delta
+	_cheer = maxf(0.0, _cheer - delta * 1.4)
+	_robot.pivot_offset = Vector2(ROBOT * 0.5, ROBOT)
+	_robot.rotation = sin(_time * 1.7) * 0.025 + sin(_cheer * 18.0) * 0.09 * _cheer
+	_robot.scale = Vector2.ONE * (1.0 + 0.012 * sin(_time * 2.4) + 0.10 * _cheer)
 	_keep_player_alive()
+	_keep_card_off_player()
 	if _waiting > 0.0:
 		_waiting -= delta
 		if _waiting <= 0.0:
@@ -105,6 +119,7 @@ func _step_finished(quiet: bool = false) -> void:
 		return  # the win: the match's own ending takes over
 	Sound.play("ui_confirm")
 	Haptics.pulse(30, 0.5)
+	_cheer = 1.0
 	if game._hud and not quiet:
 		game._hud.flash_message("NICE!", UiKit.GOOD, 0.35, 0.7)
 	var tw: Tween = _card.create_tween()
@@ -143,6 +158,21 @@ func _show_step() -> void:
 		_pips.add_child(pip)
 	_card.modulate.a = 1.0
 	UiKit.animate_in(_card, 0.0, Vector2(0, -40), 0.35)
+
+
+## The card sits at the top, and moves to the bottom while the player is resting under it.
+func _keep_card_off_player() -> void:
+	if game.player == null or not game.player.at_rest or _waiting > 0.0:
+		return
+	var at: Vector2 = _to_screen(game.player.position)
+	var top_area := Rect2(_robot.position.x, 0.0, ROBOT + CARD_W + 60.0, ROBOT + 40.0)
+	var low: bool = top_area.has_point(at)
+	if low == _card_low:
+		return
+	_card_low = low
+	var y: float = _root.size.y - ROBOT - 10.0 if low else 34.0
+	_card.position.y = y
+	_robot.position.y = y - 20.0
 
 
 ## The tutorial can't be lost: the player is topped up if the dummy gets the upper hand.
@@ -192,6 +222,7 @@ func _on_match_over(winner: SimBody) -> void:
 	if winner == game.player:
 		_steps.notify("won")
 	_card.hide()
+	_robot.hide()
 	_skip.hide()
 
 
@@ -223,11 +254,14 @@ func _draw_guide() -> void:
 				_guide.draw_arc(at, r + 18.0 + 10.0 * pulse, 0.0, TAU, 48, Color(UiKit.DANGER, 0.9), 6.0, true)
 				_draw_label(at + Vector2(0, -r - 70.0), "TARGET", UiKit.DANGER)
 		"ability":
-			var rect: Rect2 = game._hud.ability_button_rect()
-			var c: Vector2 = rect.get_center()
-			var rr: float = maxf(rect.size.x, rect.size.y) * 0.5
-			_guide.draw_arc(c, rr + 10.0 + 14.0 * pulse, 0.0, TAU, 48, Color(UiKit.ACCENT, 0.95), 8.0, true)
-			_draw_label(c + Vector2(rr + 40.0, -rr * 0.2), "TAP!", UiKit.ACCENT, false)
+			_draw_button_hint(game._hud.ability_button_rect(), "TAP!", pulse)
+
+
+func _draw_button_hint(rect: Rect2, text: String, pulse: float) -> void:
+	var c: Vector2 = rect.get_center()
+	var rr: float = maxf(rect.size.x, rect.size.y) * 0.5
+	_guide.draw_arc(c, rr + 10.0 + 14.0 * pulse, 0.0, TAU, 48, Color(UiKit.ACCENT, 0.95), 8.0, true)
+	_draw_label(c + Vector2(rr + 40.0, -rr * 0.2), text, UiKit.ACCENT, false)
 
 
 ## The nearer side wall, straight across from the player (a long, easy-to-see bounce).

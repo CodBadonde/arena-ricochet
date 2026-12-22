@@ -31,8 +31,9 @@ func today() -> String:
 ## Call before showing anything date-based (the app may stay open past midnight).
 func refresh() -> void:
 	var before: String = data.day
+	var season_before: int = data.season
 	data.refresh(today())
-	if data.day != before:
+	if data.day != before or data.season != season_before:
 		_save()
 
 
@@ -40,6 +41,32 @@ func record_match(summary: Dictionary) -> Dictionary:
 	last_report = data.record_match(summary, today())
 	_save()
 	return last_report
+
+
+## A match left before it was over: only Trophies move.
+func record_leave(summary: Dictionary) -> void:
+	data.record_placement(summary, today())
+	data.take_rank_rewards()
+	_save()
+
+
+func claim_tier(tier: int) -> Dictionary:
+	var reward: Dictionary = data.claim_tier(tier)
+	_saved(not reward.is_empty())
+	return reward
+
+
+func pick_fighter(id: String) -> bool:
+	return _saved(data.pick_fighter(id))
+
+
+## The end-of-season summary, once; {} when there is nothing new to show.
+func take_season_report() -> Dictionary:
+	var report: Dictionary = data.season_report
+	if not report.is_empty():
+		data.season_report = {}
+		_save()
+	return report
 
 
 func unlock(id: String) -> bool:
@@ -67,6 +94,18 @@ func open_drop() -> Dictionary:
 ## Test builds only (Settings > Test tools).
 func debug_add_coins(amount: int) -> void:
 	data.coins += amount
+	_saved(true)
+
+
+func debug_add_trophies(amount: int) -> void:
+	data.trophies += amount
+	data.season_best = maxi(data.season_best, data.trophies)
+	data.take_rank_rewards()
+	_saved(true)
+
+
+func debug_add_xp(amount: int) -> void:
+	data.add_xp(amount)
 	_saved(true)
 
 

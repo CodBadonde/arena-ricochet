@@ -34,6 +34,11 @@ const TUNING_UI: Array[Dictionary] = [
 	{"key": "min_damage_speed", "label": "Min damaging speed", "min": 0.0, "max": 800.0, "step": 10.0},
 	{"key": "attacker_advantage", "label": "Attacker advantage", "min": 0.0, "max": 1.0, "step": 0.05},
 	{"key": "wall_damage", "label": "Wall hit damage", "min": 0.0, "max": 1.0, "step": 0.05},
+	{"section": "Pace"},
+	{"key": "steady_power", "label": "Steady power (settle for full damage)", "bool": true},
+	{"key": "steady_time", "label": "Settling time (s)", "min": 0.3, "max": 3.0, "step": 0.1},
+	{"key": "knock_grip", "label": "Recovery after a knock (1 = off)", "min": 1.0, "max": 4.0, "step": 0.1},
+	{"key": "idle_limit", "label": "Sitting still before losing health (s, 0 = off)", "min": 0.0, "max": 20.0, "step": 1.0},
 	{"section": "Characters"},
 	{"key": "character_stats", "label": "Character stats (off = all equal)", "bool": true},
 	{"key": "abilities_enabled", "label": "Signature abilities", "bool": true},
@@ -52,6 +57,8 @@ var player_character: String = "rammer"
 var opponent_count: int = 3
 ## "stone_ruins", "ice_temple" or "random"
 var arena_id: String = "random"
+## Floor traps in offline matches (D-044). Online matches always have them.
+var traps_on: bool = true
 var show_debug: bool = false
 ## Floor paint (D-012): PAINT_OFF (Elimination) or PAINT_CAPTURE (timed, coverage wins, low damage;
 ## D-033). PAINT_ON (paint as a bonus score) still works but is no longer offered.
@@ -67,6 +74,12 @@ var vibration: bool = true
 var vibration_strength: float = 1.0
 ## The guided tutorial match plays on first launch until it is finished or skipped (D-038).
 var tutorial_done: bool = false
+
+## Show other fighters' emotes in matches (D-040).
+var show_emotes: bool = true
+## Physics sliders, server address, test tools and debug info (D-040). Off for
+## players; tap the version number in Settings seven times to switch it.
+var dev_tools: bool = false
 
 var _defaults: SimTuning
 
@@ -115,11 +128,14 @@ func save_settings() -> void:
 	cfg.set_value("match", "opponent_count", opponent_count)
 	cfg.set_value("match", "arena_id", arena_id)
 	cfg.set_value("match", "paint_mode", paint_mode)
+	cfg.set_value("match", "traps_on", traps_on)
 	cfg.set_value("prefs", "music_volume", music_volume)
 	cfg.set_value("prefs", "sfx_volume", sfx_volume)
 	cfg.set_value("prefs", "vibration", vibration)
 	cfg.set_value("prefs", "vibration_strength", vibration_strength)
 	cfg.set_value("prefs", "tutorial_done", tutorial_done)
+	cfg.set_value("prefs", "show_emotes", show_emotes)
+	cfg.set_value("debug", "dev_tools", dev_tools)
 	cfg.set_value("debug", "show_debug", show_debug)
 	cfg.set_value("online", "name", online_name)
 	cfg.set_value("online", "server", server_address)
@@ -144,11 +160,14 @@ func load_settings() -> void:
 	paint_mode = clampi(cfg.get_value("match", "paint_mode", paint_mode), PAINT_OFF, PAINT_CAPTURE)
 	if paint_mode == PAINT_ON:
 		paint_mode = PAINT_OFF  # Paint Brawl was dropped from the menus (D-033)
+	traps_on = bool(cfg.get_value("match", "traps_on", true))
 	music_volume = clampf(cfg.get_value("prefs", "music_volume", music_volume), 0.0, 1.0)
 	sfx_volume = clampf(cfg.get_value("prefs", "sfx_volume", sfx_volume), 0.0, 1.0)
 	vibration = cfg.get_value("prefs", "vibration", vibration)
 	vibration_strength = clampf(cfg.get_value("prefs", "vibration_strength", vibration_strength), 0.1, 1.0)
 	tutorial_done = cfg.get_value("prefs", "tutorial_done", false)
-	show_debug = cfg.get_value("debug", "show_debug", false)
+	show_emotes = cfg.get_value("prefs", "show_emotes", true)
+	dev_tools = cfg.get_value("debug", "dev_tools", false)
+	show_debug = cfg.get_value("debug", "show_debug", false) and dev_tools
 	online_name = str(cfg.get_value("online", "name", online_name))
 	server_address = str(cfg.get_value("online", "server", server_address))

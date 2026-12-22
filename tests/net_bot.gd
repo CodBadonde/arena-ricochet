@@ -24,6 +24,9 @@ var _asked_screen: bool = false
 
 func _ready() -> void:
 	_rng.randomize()
+	Online.reconnecting_changed.connect(func(active: bool) -> void:
+		print("[net-bot] ", "connection lost, reconnecting" if active else "reconnecting ended"))
+	Online.match_lost.connect(func(text: String) -> void: print("[net-bot] match lost: ", text))
 	for arg: String in OS.get_cmdline_user_args():
 		if arg.begins_with("--addr="):
 			_addr = arg.trim_prefix("--addr=")
@@ -38,6 +41,7 @@ func _ready() -> void:
 			Online.host_here()  # server inside this app, like HOST ON THIS PHONE
 		elif arg.begins_with("--room="):
 			_room = arg.trim_prefix("--room=")
+			_requested = _room == "none"  # only play a match we get back into (with --loading)
 		elif arg.begins_with("--code-file="):
 			_code_file = arg.trim_prefix("--code-file=")
 		elif arg.begins_with("--fighter="):

@@ -43,6 +43,14 @@ The objective is to collide with opponents, inflict damage through physical impa
 - Complete stop: speed below the stop threshold snaps to zero immediately.
 - Aiming is allowed while moving (shown as "WAIT"), but a launch only fires once stopped.
 
+**Steady power and recovery (D-046, D-047)**
+
+- **Steady power:** a launch fired the moment you stop does 20% damage, growing to 100% after one second at rest. The ring around your token shows it filling; gold and a click mean full. The first launch of a match is always full.
+- **Recovery:** a token knocked by someone else grips the floor twice as hard, so it stops sooner, and it already settles (at half speed) while it slides.
+- **Sitting still:** after 8 s of not launching when you could, you lose 6 health a second (with a warning 3 s before).
+- **Finding yourself:** at the start of the countdown the arena is mostly dark around a pool of light on your token, with a beam, rings and an arrow. It lightens steadily and is back to normal when the count shows 1.
+- **Start zones:** mirrored and evenly parted. 2 players start west and east; 4 add north and south; 8 add one between each. Odd numbers have one at the north. Who gets which is shuffled every match.
+
 Still open for the prototype review: preview length and bounce preview (skill ceiling), power curve.
 
 ## 3. Core gameplay
@@ -77,7 +85,7 @@ damage_b   = base * (1 - share_a) * defense_mult_b
 ```
 
 - `DAMAGE_EXPONENT > 1` rewards fast, direct hits disproportionately.
-- **Attacker vs victim:** each side's share is weighted by how fast the *other* side was moving into the hit (`attacker_advantage`, default 0.7), so the character doing the ramming takes much less damage. A full-power head-on hit on a still target does about 20 damage (of 100 health), so a knockout takes about five good hits (D-021, `damage_scale` 0.25; see [BALANCE.md](BALANCE.md)).
+- **Attacker vs victim:** each side's share is weighted by how fast the *other* side was moving into the hit (`attacker_advantage`, default 0.7), so the character doing the ramming takes much less damage. A full-power head-on hit on a still target does about 16 damage (of 100 health), so a knockout takes about six good hits (D-021, `damage_scale` 0.2 since D-046; see [BALANCE.md](BALANCE.md)).
 - **Wall impacts:** no self-damage by default (`wall_damage` = 0, tunable).
 - All constants live in a single tuning resource so they can be adjusted without code changes.
 
@@ -133,10 +141,17 @@ Chosen on the MODE step of the match setup as **ELIMINATION / PAINT BRAWL / CAPT
 |---|---|
 | Stone Ruins | Open floor with chamfered corners and one large solid stone ring in the centre |
 | Ice Temple | Slippery floor (70% grip), chamfered corners, a solid diamond of ice blocks in the centre that deflects shots at 45 degrees |
+| Lava Forge, Desert Temple, Sunken Ruins | One big block in the middle each: diamond, square, octagon (D-025) |
+| Twin Shrines | Open middle between two square shrines, so the centre is a crossroads instead of cover (D-046) |
+| Brassworks | Rounded corners, a block pushing in from the top and bottom centre, open middle. The painted gears are only floor. Own start zones (D-049) |
 
 Neon Foundry was removed at Conor's request (D-013). The camera zooms to fill the screen (D-014).
 
 **Traps (planned, art ready, #19):** saw wheel, mine, hazard canister, bounce pad, tesla coil, acid grate, turret, black hole, scrap pile.
+
+**Power-ups (D-044, D-045, D-047):** each arena has solid cover in the middle (Twin Shrines: one shrine each side; Brassworks: one block top and bottom) and one matching pair, mirrored left and right. Healing springs give 10 health if you are hurt, then rest 8 s (Stone Ruins). Crystals bounce you 15% faster (Ice Temple). Gears speed you up 25% (Lava Forge, Twin Shrines). Power blocks make the rest of that flight hit 30% harder (Desert Temple). Paired vortexes carry you across (Sunken Ruins, Brassworks). Nothing else on the floor is an object: no start pads. On by default, POWER-UPS & CRATES button in match setup, always on online, off in the tutorial.
+
+**Breakables (D-050):** two per arena on opposite sides (none in Brassworks): crates, chests or urns. A solid hit cracks one, the next breaks it, and a near full-power hit goes straight through. Whoever breaks it keeps going at 70% speed with 25% more ability charge, plus a paint splash in Capture. Ember crates (Lava Forge) also push others away. They stay broken, and the POWER-UPS & CRATES button switches them off too. More in [TRAPS.md](TRAPS.md).
 
 ## 8. Visual direction
 
@@ -144,6 +159,7 @@ Neon Foundry was removed at Conor's request (D-013). The camera zooms to fill th
 - Simple, recognisable, visually distinct characters (strong silhouettes and colours for up to 8 players).
 - Modular 2D tile-based arenas with additional physics obstacles.
 - Current arenas (D-025): Stone Ruins, Ice Temple (slippery), Lava Forge (bouncier walls), Desert Temple (grippy sand), Sunken Ruins (glides further). Each has one central obstacle and chamfered corners.
+- **Tokens (D-041, D-048):** curling stones you throw, never full-body fighters. Each has six painted faces: normal, launching, landing a hit, getting hit, low health and knocked out. The ring spins while the token slides; the face stays upright so it can be read.
 - Painted art by Conor (D-035): every character has a round top-down token (used in the arena), a full-body pose (character select, menu, results podium), a portrait crop (roster tiles, shop, lists) and a round ability icon (ability button, select card). The UI uses his logo, coin, gem, star, trophy, padlock, drop chests, button, panel and frames.
 
 Visual feedback must clearly communicate:
@@ -179,14 +195,17 @@ What is in the build now, on top of the table above:
 
 ### Screens (#25)
 
-- **Main menu:** logo and PLAY / SETTINGS / QUIT on the left over a live bot battle; on the right a card with your current fighter and your lifetime matches, wins and KOs.
+- **Loading (D-040):** the key art fills the screen from the first frame and stays at least 3 s with a tip and a loading bar.
+- **Main menu (D-051):** over a dimmed live bot battle. Your main fighter stands big in the middle (tap it or CHANGE to pick another). Left: logo, daily challenges, SHOP and PROGRESS. Right, under the thumb: season, free Drop, PLAY ONLINE, and PLAY as the biggest button. Name and rank top left; level, Coins, Gems and settings top right. On wide phones the layout stops at 1,960 units wide, so it stays clear of the edges. No QUIT button.
+- **Match HUD (D-040):** on wide phones everything sits over the side walls: player chips down both sides, ability bottom-left, emotes bottom-right, pause and clock top-right. On 16:9 the chips are a row along the top.
+- **Emotes (D-040):** six faces per fighter (laugh, angry, cry, shock, thumbs up, salute) with a 2.5 s wait. Bots use them too.
 - **Match setup (D-029):** PLAY opens three quick steps, each remembering the last choice so a returning player can tap NEXT, NEXT, FIGHT. Step pills at the top show where you are; BACK (or a done pill) steps back.
   1. **MODE (D-033):** two glowing mode buttons on the left (Elimination red, Capture green), each with its WIN line; on the right a 16:9 window plays a live bot match of that mode on its own arena (Lava Forge, Stone Ruins) with a LIVE tag and, for Capture, the clock. Tapping the other mode shrinks the window back into its button and bursts the new one out of the tapped button. OPPONENTS (1 to 7) and AI SKILL under the buttons.
   2. **FIGHTER:** the roster (6 columns, 4 rows visible) with a chunky scroll bar on the right; swiping works from anywhere, tiles included. Locked fighters are greyed out with a badge saying how to get them (level, Coins or FREE THIS WEEK). Stat card on the right: token, name, tagline, rarity, stat bars, ability, mastery and your record. NEXT (or UNLOCK) below.
   3. **ARENA:** a card per arena with its art, name and twist (Classic bounce, Slippery floor, Grippy floor, Extra bouncy walls), plus RANDOM; a summary line and FIGHT!.
 - **Results:** headline (light rays on a win), podium for the top three, standings with numbers that count up (damage, hits, KOs, biggest hit, floor %), awards (heaviest hit, most damage, most KOs, floor boss) and REMATCH / CHARACTERS / MENU.
 - Lifetime stats are stored on the device (`user://stats.cfg`), per character.
-- **Tutorial (D-038):** the first launch opens a guided match against a practice dummy instead of the menu: aim and launch, bounce off a wall, smash the dummy, use your ability, knock it out. Skippable; replay from Settings → HOW TO PLAY.
+- **Tutorial (D-038):** the first launch opens a guided match against a practice dummy instead of the menu: aim and launch, bounce off a wall, smash the dummy, use your ability, knock it out. The robot coach explains each step. Skippable; replay from Settings → HOW TO PLAY.
 
 ## 9. Technology
 

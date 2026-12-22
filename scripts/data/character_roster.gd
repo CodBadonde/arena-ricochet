@@ -44,6 +44,26 @@ const CHARACTERS: Array[Dictionary] = [
 	{"id": "shark", "name": "SHARK", "color": Color("0288d1"), "tagline": "Smells blood.", "power": 4, "speed": 4, "weight": 2, "toughness": 2, "role": "Finisher"},
 ]
 
+## Where each pose really stands, as fractions of its picture: x is the middle of
+## the body and feet, y the soles. Props, smoke and splashes push many fighters
+## away from the middle of their picture, so centring the picture is not enough.
+const POSE_ANCHORS: Dictionary = {
+	"alien": Vector2(0.64, 0.93), "biker": Vector2(0.45, 0.985), "blaze": Vector2(0.475, 0.945), "boom": Vector2(0.52, 0.985),
+	"candy": Vector2(0.44, 0.985), "champ": Vector2(0.51, 0.985), "chilli": Vector2(0.45, 0.955), "dash": Vector2(0.48, 0.985),
+	"disco": Vector2(0.44, 0.985), "draco": Vector2(0.52, 0.89), "fang": Vector2(0.49, 0.985), "frost": Vector2(0.47, 0.955),
+	"gravity": Vector2(0.49, 0.985), "hive": Vector2(0.52, 0.985), "jester": Vector2(0.53, 0.985), "knight": Vector2(0.49, 0.985),
+	"magnet": Vector2(0.36, 0.985), "pharaoh": Vector2(0.465, 0.985), "quake": Vector2(0.53, 0.92), "rammer": Vector2(0.5, 0.985),
+	"robo": Vector2(0.49, 0.985), "saw": Vector2(0.46, 0.985), "shadow": Vector2(0.38, 0.985), "shark": Vector2(0.5, 0.94),
+	"shogun": Vector2(0.48, 0.985), "spike": Vector2(0.49, 0.985), "spore": Vector2(0.42, 0.98), "steam": Vector2(0.48, 0.985),
+	"storm": Vector2(0.5, 0.965), "target": Vector2(0.49, 0.985), "thorn": Vector2(0.5, 0.985), "tide": Vector2(0.48, 0.94),
+	"toxic": Vector2(0.47, 0.975), "void": Vector2(0.42, 0.985), "volt": Vector2(0.45, 0.985), "wizard": Vector2(0.51, 0.985),
+}
+
+
+static func pose_anchor(id: String) -> Vector2:
+	return POSE_ANCHORS.get(id, Vector2(0.5, 1.0))
+
+
 static var _textures: Dictionary = {}
 
 

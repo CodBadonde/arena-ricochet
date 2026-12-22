@@ -13,6 +13,7 @@ signal match_started(setup: Dictionary)
 signal snapshot_received(msg: Array)
 signal events_received(msg: Array)
 signal match_finished(msg: Array)
+signal launch_refused(msg: Array)
 
 ## Seconds to wait for a server before giving up.
 const CONNECT_TIMEOUT: float = 6.0
@@ -23,6 +24,11 @@ var peer_id: int = 0
 var is_welcomed: bool = false
 var player_name: String = "PLAYER"
 var character: String = "rammer"
+## Ticket from the server: shows it who we are after a lost connection (D-043).
+var session_token: String = ""
+## The last welcome put us back into a match that is still running.
+var resumed: bool = false
+var connect_timeout: float = CONNECT_TIMEOUT
 
 var _enet: ENetMultiplayerPeer
 var _was_connected: bool = false
@@ -40,6 +46,11 @@ func connect_to(p_address: String, p_port: int = NetProtocol.DEFAULT_PORT) -> Er
 	if err != OK:
 		_enet = null
 		connection_failed.emit("Could not reach %s" % address)
+		return err
+	err = _enet.host.dtls_client_setup(address, NetSecurity.client_options(address))
+	if err != OK:
+		close()
+		connection_failed.emit("Could not start a secure connection to %s" % address)
 		return err
 	_connect_clock = 0.0
 	return OK
@@ -72,8 +83,9 @@ func _physics_process(delta: float) -> void:
 	var status: MultiplayerPeer.ConnectionStatus = _enet.get_connection_status()
 	if status == MultiplayerPeer.CONNECTION_CONNECTED and not _was_connected:
 		_was_connected = true
+		_enet.get_peer(MultiplayerPeer.TARGET_PEER_SERVER).set_timeout(32, NetProtocol.DROP_MIN_MS, NetProtocol.DROP_MAX_MS)
 		connected.emit()
-		_put([NetProtocol.C_HELLO, NetProtocol.VERSION, player_name, character])
+		_put([NetProtocol.C_HELLO, NetProtocol.VERSION, player_name, character, session_token])
 	elif status == MultiplayerPeer.CONNECTION_DISCONNECTED:
 		var was: bool = _was_connected
 		close()
@@ -84,7 +96,7 @@ func _physics_process(delta: float) -> void:
 		return
 	elif status == MultiplayerPeer.CONNECTION_CONNECTING:
 		_connect_clock += delta
-		if _connect_clock > CONNECT_TIMEOUT:
+		if _connect_clock > connect_timeout:
 			close()
 			connection_failed.emit("No game server at %s" % address)
 			return
@@ -98,6 +110,8 @@ func _receive(msg: Array) -> void:
 	match int(msg[0]):
 		NetProtocol.S_WELCOME:
 			peer_id = int(msg[1])
+			session_token = str(msg[2])
+			resumed = bool(msg[3])
 			is_welcomed = true
 			welcomed.emit()
 			for queued: Array in _pending:
@@ -115,6 +129,15 @@ func _receive(msg: Array) -> void:
 			events_received.emit(msg)
 		NetProtocol.S_OVER:
 			match_finished.emit(msg)
+		NetProtocol.S_REFUSED:
+			launch_refused.emit(msg)
+
+
+## Time for a message to reach the server and come back, in seconds.
+func round_trip() -> float:
+	if _enet == null or not is_welcomed:
+		return 0.0
+	return _enet.get_peer(MultiplayerPeer.TARGET_PEER_SERVER).get_statistic(ENetPacketPeer.PEER_ROUND_TRIP_TIME) / 1000.0
 
 
 func _put(message: Array, reliable: bool = true) -> void:
@@ -151,6 +174,8 @@ func start_room(bots: int) -> void:
 
 
 func leave() -> void:
+	if not is_welcomed:
+		session_token = ""  # the seat we had is no longer wanted
 	if is_welcomed:
 		_put([NetProtocol.C_LEAVE])
 	_pending.clear()
@@ -162,9 +187,14 @@ func set_character(cid: String) -> void:
 		_put([NetProtocol.C_CHARACTER, cid])
 
 
-func send_launch(dir: Vector2, power: float) -> void:
+func send_launch(dir: Vector2, power: float, seq: int = 0) -> void:
 	if is_welcomed:
-		_put([NetProtocol.C_LAUNCH, dir, power])
+		_put([NetProtocol.C_LAUNCH, dir, power, seq])
+
+
+func send_emote(index: int) -> void:
+	if is_welcomed:
+		_put([NetProtocol.C_EMOTE, index])
 
 
 func send_ability() -> void:

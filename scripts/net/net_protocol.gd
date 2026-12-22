@@ -7,11 +7,23 @@ extends RefCounted
 ## server owns the simulation and sends back snapshots and events.
 
 ## Bump when packets change shape. Phones on a different version are refused.
-const VERSION: int = 1
+const VERSION: int = 7  # 2: emotes; 3: encryption, rejoin, launch replies, packed zones (D-043); 4: traps; 5: steady power; 6: start zones and power-ups (D-047); 7: Brassworks (D-049), breakables (D-050)
 const DEFAULT_PORT: int = 7777
 ## Largest packet a phone may send. Anything bigger is dropped.
 const MAX_CLIENT_PACKET: int = 512
-const MAX_PEERS: int = 64
+## Players a server accepts unless started with `--max-players=N` (measured: docs/ONLINE.md).
+const MAX_PEERS: int = 100
+## Players when a phone is the server (Wi-Fi play).
+const PHONE_MAX_PEERS: int = 16
+## Phones beyond the limit that may still connect, just to be told "server full".
+const FULL_HEADROOM: int = 16
+## Seconds a new connection has to say hello before it is dropped.
+const HELLO_TIMEOUT: float = 5.0
+## Any packets accepted per second per phone; the rest are ignored.
+const MAX_PACKETS_PER_SEC: int = 30
+## ENet gives up on a silent connection after this long (milliseconds, min and max).
+const DROP_MIN_MS: int = 3000
+const DROP_MAX_MS: int = 8000
 
 ## ENet channels: reliable lobby/events, and unreliable snapshots.
 const CHANNEL_RELIABLE: int = 0
@@ -36,31 +48,37 @@ const QUICK_SEATS: int = 4
 const COUNTDOWN: float = 3.2
 ## Seconds a finished room stays open before it closes.
 const ROOM_LINGER: float = 20.0
-## Launch and ability commands accepted per second per phone.
+## A running match with nobody connected closes after this many seconds.
+const ABANDONED_AFTER: float = 60.0
+## How long a phone keeps trying to get back into its match (seconds).
+const REJOIN_WINDOW: float = 45.0
+## Launch, ability and emote commands accepted per second per phone.
 const MAX_COMMANDS_PER_SEC: int = 12
 
 const CODE_ALPHABET: String = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 const CODE_LENGTH: int = 5
 
 # Phone → server
-const C_HELLO: int = 1          # [C_HELLO, version, name, character_id]
+const C_HELLO: int = 1          # [C_HELLO, version, name, character_id, token] (token "" or from an earlier welcome)
 const C_QUICK: int = 2          # [C_QUICK, mode]
 const C_CREATE: int = 3         # [C_CREATE, mode, arena_id]
 const C_JOIN: int = 4           # [C_JOIN, code]
 const C_START: int = 5          # [C_START, bots] (room host only)
 const C_LEAVE: int = 6          # [C_LEAVE]
-const C_LAUNCH: int = 7         # [C_LAUNCH, dir: Vector2, power: float]
+const C_LAUNCH: int = 7         # [C_LAUNCH, dir: Vector2, power: float, seq: int]
 const C_ABILITY: int = 8        # [C_ABILITY]
 const C_CHARACTER: int = 9      # [C_CHARACTER, character_id]
+const C_EMOTE: int = 10         # [C_EMOTE, index] (see Emotes)
 
 # Server → phone
-const S_WELCOME: int = 101      # [S_WELCOME, peer_id]
+const S_WELCOME: int = 101      # [S_WELCOME, peer_id, token, resumed: bool]
 const S_ERROR: int = 102        # [S_ERROR, text]
 const S_LOBBY: int = 103        # [S_LOBBY, info: Dictionary] (room or queue state)
-const S_START: int = 104        # [S_START, setup: Dictionary]
-const S_SNAPSHOT: int = 105     # [S_SNAPSHOT, tick, flags, match_time, bodies: Array[PackedFloat32Array], zones]
+const S_START: int = 104        # [S_START, setup: Dictionary] (setup["resume"] when coming back mid-match)
+const S_SNAPSHOT: int = 105     # [S_SNAPSHOT, tick, flags (running, finished, then SimTraps.pack_damage), match_time, countdown, bodies: Array[PackedFloat32Array], zones: PackedFloat32Array]
 const S_EVENTS: int = 106       # [S_EVENTS, events: Array] each event [tick, kind, ...]
 const S_OVER: int = 107         # [S_OVER, tick, winner_id, bodies (full incl. stats)]
+const S_REFUSED: int = 108      # [S_REFUSED, seq] that launch was not allowed
 
 const MODE_ELIMINATION: int = 0
 const MODE_CAPTURE: int = 2
@@ -72,6 +90,7 @@ const STATE_FIELDS: Array[String] = [
 	"shell_time", "buzz_time", "vanish_time", "repair_left", "stun_time", "freeze_time",
 	"burn_time", "slam_time", "attract_time", "curse_time", "glide_time", "groove_time",
 	"scales_time", "gum_time", "bulwark_time", "leak_time", "hot_time", "frenzy_time",
+	"steady", "flight_power", "knocked", "idle_time",
 	"placement",
 ]
 ## Match statistics, sent every STATS_EVERY snapshots and with the result.
@@ -79,6 +98,10 @@ const STAT_FIELDS: Array[String] = [
 	"damage_dealt", "damage_taken", "hits_landed", "eliminations", "biggest_hit", "launches",
 	"eliminated_at", "bank_hits", "bank_kos", "best_flight_kos", "abilities_used",
 ]
+
+## SimAbilities zone kinds; the index goes over the network, so only append.
+const ZONE_KINDS: Array[String] = ["fire", "acid", "leak", "cloud", "well", "current", "bramble", "swarm", "strike"]
+const ZONE_FLOATS: int = 10
 
 
 static func encode(message: Array) -> PackedByteArray:
@@ -150,6 +173,29 @@ static func unpack_body(body: SimBody, data: PackedFloat32Array) -> void:
 					return
 				body.set(field, data[i])
 				i += 1
+
+
+## Ability zones as plain floats: ten per zone instead of a large dictionary each.
+static func pack_zones(zones: Array[Dictionary]) -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	for z: Dictionary in zones:
+		var pos: Vector2 = z["pos"]
+		var dir: Vector2 = z["dir"]
+		out.append_array(PackedFloat32Array([ZONE_KINDS.find(String(z["kind"])), pos.x, pos.y, z["radius"], z["time"],
+			z["life"], z["owner"], dir.x, dir.y, z["target"]]))
+	return out
+
+
+static func unpack_zones(data: PackedFloat32Array) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for i: int in range(0, data.size() - ZONE_FLOATS + 1, ZONE_FLOATS):
+		var kind: int = int(data[i])
+		if kind < 0 or kind >= ZONE_KINDS.size():
+			continue
+		out.append({"kind": ZONE_KINDS[kind], "pos": Vector2(data[i + 1], data[i + 2]), "radius": data[i + 3],
+			"time": data[i + 4], "life": data[i + 5], "owner": int(data[i + 6]),
+			"dir": Vector2(data[i + 7], data[i + 8]), "target": int(data[i + 9])})
+	return out
 
 
 ## Number of floats in a state-only body record (position and velocity take 2).

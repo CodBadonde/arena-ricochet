@@ -19,6 +19,312 @@ Template:
 
 ---
 
+## 2026-12-22: Brassworks arena, painted badges, Season 1 border and app icon
+**By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** combined PR (contains #67)
+
+**Done**
+- New arena, Brassworks (Conor's steampunk floor). The gears are only floor; the blocks at top and bottom centre are solid.
+- Twin Shrines has Conor's final floor.
+- Painted rank badges, achievement badges, Season 1 border, and matchmaking background behind the online screens.
+- Layered Android app icon.
+
+**Decisions** (also add to DECISIONS.md)
+- D-049. Network protocol version 7: everyone needs this build to play together.
+
+**Next up**
+- Art still to come: 36 victory poses, skins.
+
+**Blockers / questions for Conor**
+- Is the name Brassworks OK?
+
+---
+
+## 2026-12-22: Title screen built around your fighter
+**By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** part of the combined PR
+
+**Done**
+- Your main fighter stands big in the middle of the title screen; tap it to change fighter.
+- PLAY and PLAY ONLINE moved to the bottom right, under the thumb. Logo, daily challenges, SHOP and PROGRESS on the left.
+- Everything sits further in from the edges on wide phones. Checked at S25 Ultra shape, 16:9 and tablet.
+
+**Decisions** (also add to DECISIONS.md)
+- D-051.
+
+**Next up**
+- Conor to look at it on his phone.
+
+**Blockers / questions for Conor**
+- None.
+
+---
+
+## 2026-12-22: Crates, chests and urns to smash
+**By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** #19, goes into the combined PR
+
+**Done**
+- Each arena has two things to smash, on opposite sides: crates (Stone Ruins, frozen in Ice Temple, ember in Lava Forge), chests (Sunken Ruins), urns (Desert Temple, Twin Shrines). They crack, break, and the pieces fade away.
+- Breaking one gives 25% ability charge. Gold marks show when your shot will break it.
+- Works against bots, in Capture and online, including coming back to a running match.
+- Conor's two trap sheets cut and cleaned with `tools/art/import_trap_sheets.py`; 9 of the 17 pieces are used.
+- Checked: 853 unit checks, online smoke test with a reconnect, bot matches on every arena (BALANCE.md), screenshots. Not tried on a phone yet.
+
+**Decisions**
+- D-050: two breakables per arena, one simple rule, instead of the bigger plan.
+
+**Next up**
+- Conor plays it and says if two per arena feels right.
+
+**Blockers / questions for Conor**
+- None.
+
+---
+
+## 2026-12-22: Conor's new tokens with six faces
+**By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** PR #67 (contains #69)
+
+**Done**
+- All 36 fighters use Conor's new token art in matches and on the health cards. Faces change when launching, landing a hit, getting hit, on low health and when knocked out.
+- Every token's painted body matches the size it collides at.
+- `--ui-tour --screens=faces` shows all 36 in each expression and mid-spin.
+
+**Decisions**
+- D-048 tokens use the six-face art.
+
+**Next up**
+- Conor to play a match and say if the faces change at the right moments and stay long enough.
+
+**Blockers / questions for Conor**
+- None.
+
+---
+
+## 2026-12-22: Simpler arenas, even start zones, no sweeping
+**By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** PR #69 (contains #63)
+
+**Done**
+- Sweeping removed everywhere. Settling for one second (steady power) stays.
+- Countdown: dark around your token at 3, fading to the normal view by 1.
+- Even, mirrored start zones for 2 to 8 players, offline and online.
+- One mirrored pair of power-ups per arena; the floor pads that did nothing are gone. Vines now heal, tablets now power up your hit.
+- Fighters and start zones checked again with bots; nine fighters adjusted.
+- Fixed online: your token could jump when knocked just as you launched.
+
+**Decisions** (also add to DECISIONS.md)
+- D-047. Network protocol version 6.
+
+**Next up**
+- Conor plays it, and repaints three floors without the carved rings if he agrees (art brief).
+
+**Blockers / questions for Conor**
+- None.
+
+---
+
+## 2026-12-22: Steady power, sweeping, fighter balance and Twin Shrines
+**By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** PR #69 (contains #63)
+
+**Done**
+- Settled launches hit hardest (ring round your token), and knocked tokens stop and recover sooner.
+- SWEEP: hold it with the other thumb to slide further and hit harder. New tutorial lesson.
+- Sitting still costs health, and Trophies need some fighting.
+- Your token gets a light, rings and a YOU arrow at the countdown.
+- New arena, Twin Shrines. Fighters rebalanced over about 13,000 bot matches; Volt works in 1v1.
+- A shot lined up while rolling now turns ready by itself when you stop.
+
+**Decisions** (also add to DECISIONS.md)
+- D-046. Network protocol version 5: everyone needs this build to play together.
+
+**Next up**
+- Conor plays it: does the one-second settle feel good, and is SWEEP in the right place?
+
+**Blockers / questions for Conor**
+- None.
+
+## 2026-12-22: Gameplay review of build 0.1.79
+**By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** reviews PR #63
+
+**Done**
+- Reviewed fun, skill, balance, traps, match length and fairness with about 19,000 bot matches. Results: [GAMEPLAY_REVIEW.md](GAMEPLAY_REVIEW.md). No game code changed.
+- Main finding: launching fast beats aiming well. "Steady power" (damage grows from 30% to 100% over one second at rest) fixed most of it in a throwaway copy.
+
+**Decisions** (also add to DECISIONS.md)
+- None. The review lists proposals for Conor to pick from.
+
+**Next up**
+- Conor picks what to build, and does the flick test in the review.
+
+**Blockers / questions for Conor**
+- Build steady power behind a switch so both versions can be compared?
+
+## 2026-12-22: First five traps in the arenas
+**By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** #19, PR #63 (contains #67 and #68)
+
+**Done**
+- One trap type per arena: vine pads (Stone Ruins), bouncing crystals (Ice Temple), speed gears (Lava Forge), bank-shot tablets (Desert Temple), linked vortexes (Sunken Ruins).
+- The aim line goes through a vortex and out of the other side. Bots know the traps.
+- TRAPS button on the arena step, and each arena card names its trap.
+- Online: the server runs the traps, and your own trips show at once like launches do.
+- Tests: 712 checks and the online smoke test pass. Screenshots in `docs/screenshots/traps/`.
+
+**Decisions** (also add to DECISIONS.md)
+- D-045. Network protocol version 4: everyone needs this build to play together.
+
+**Next up**
+- Conor plays with them and says which feel good. Then breakables, once the two trap art sheets are in.
+
+**Blockers / questions for Conor**
+- The two trap sheets (art brief, "Trap sheets").
+
+## 2026-12-22: Online play made ready for real servers
+**By:** Claude (Conor's main account) · **Milestone:** M2 · **PRs/Issues:** #55
+
+**Done**
+- Your own launches show the moment you let go, even on a slow connection. The server still decides everything.
+- Losing signal mid-match no longer costs you the match: a bot plays on, the phone says RECONNECTING and puts you back in. Works after closing the app too.
+- All online traffic is encrypted, and the app refuses internet servers that can't prove they are ours.
+- Load test: 100 players on 1 core and 160 on 2 cores ran at full speed, close to the limit. A server now accepts 100 by default (was 64).
+- Hosting compared, with prices, in docs/ONLINE.md.
+**Decisions**
+- D-043. Protocol version 3: everyone needs the new build to play together.
+**Next up**
+- With a server account: install the server, ship its certificate and address in the app, load test the real box.
+- Later: instant ability presses, accounts, regions.
+**Blockers / questions for Conor**
+- Buy the server? Recommended: OVHcloud VPS-1 in the UK, £3.97 a month with VAT.
+
+## 2026-12-22: Ranks, victory screen, tokens and trap plan in one build
+**By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** #67 replaces #61, #62, #63 and #65
+
+**Done**
+- Merged the three pieces below into one pull request, so there is one download and one merge.
+- Results screen: the trophies row sits under the Coin details. Checked at 2340x1080 and 1920x1080, everything fits.
+- Tests: 615 checks pass, online smoke test passes.
+
+**Decisions** (also add to DECISIONS.md)
+- None new. D-041, D-042 and D-044 (Proposed) come from the merged work.
+
+**Next up**
+- Conor tests and merges #67. Online readiness builds on it.
+
+**Blockers / questions for Conor**
+- See the three entries below.
+
+---
+
+## 2026-12-22: Ranks and a free season pass
+**By:** Claude (Conor's main account) · **Milestone:** M5 · **PRs/Issues:** #64
+
+**Done**
+- **Ranks:** Trophies for every normal match, six ranks from Bronze to Champion, shown on the title screen, the results screen and a new RANK page.
+- **Season pass:** 50 free tiers with Coins, Gems, Drops, a Rare or Epic fighter of your choice, a title and a border. The paid track is visible but locked: nothing can be bought.
+- **Season end:** pays Coins and a title for your best rank, hands over unclaimed rewards, and shows a summary once.
+- Leaving a live match costs the Trophies for last place; the pause menu warns first.
+- Hidden test tools: +100 TROPHIES and +5 PASS TIERS.
+- 569 checks pass. Simulated pace: a regular player finishes the pass on day 23, a casual one reaches tier 29.
+
+**Decisions** (also add to DECISIONS.md)
+- D-042: rank and season rules, all numbers in `scripts/data/season_catalog.gd`.
+
+**Next up**
+- Worldwide leaderboard and rank matchmaking once online accounts exist; the paid track once Play purchases work.
+
+**Blockers / questions for Conor**
+- Optional art: six painted rank badges and a season 1 border. The current ones are drawn in code or tinted.
+
+---
+
+## 2026-12-22: Arena traps plan
+**By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** #19
+
+**Done**
+- Planned what each of the 18 painted floor objects does, which arena it goes in and which need damaged or broken art: `docs/TRAPS.md`, with mock-ups of all five arenas. No game code.
+- Art brief: a new "Trap sheets" section with two prompts and two reference pictures covers all 17 missing pieces.
+
+**Decisions** (also add to DECISIONS.md)
+- D-044 (Proposed): arena traps made from the painted floor objects.
+
+**Next up**
+- If Conor agrees: build the five trap types that need no new art. Breakables follow when the two sheets arrive.
+
+**Blockers / questions for Conor**
+- Is the trap plan right, and can the no-art traps be built now?
+
+---
+
+## 2026-12-22: Victory screen fixed, token expressions prepared
+**By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** #66, builds on PR #62
+
+**Done**
+- **Victory screen:** podiums 2 and 3 stand right beside 1, the shadows are gone, and every fighter has its soles on the stone. All 36 are lined up by body and feet instead of by picture (`CharacterRoster.POSE_ANCHORS`), checked by screenshot. The menu and fighter select use the same centring.
+- VICTORY and MVP lettering runs along the slant of its painted sign, clear of the star. YOU and MVP sit side by side. Rewards text gets full-width lines.
+- **Token expressions:** built, then switched off at Conor's request because he is getting new token art. Tokens look and move as before. The code wakes up when `assets/token_faces` has art.
+- `--ui-tour` has two new screens: `podiums` (all 36) and `faces`.
+
+**Decisions** (also add to DECISIONS.md)
+- D-041: tokens stay curling stones, expressions wait for new art; podium anchors.
+
+**Next up**
+- Fit Conor's new token art when it arrives.
+
+**Blockers / questions for Conor**
+- New token art: one picture per expression (launching, landing a hit, being hit, low health, knocked out).
+
+---
+
+## 2026-12-21: Every screen polished, chat emotes, full-screen loading art
+**By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** #60
+
+**Done**
+- **Emotes:** Conor's 36 sheets (6 faces each: laugh, angry, cry, shock, thumbs up, salute). Button bottom-right in a match opens the picker; stickers pop over the fighter. Bots react to big hits and KOs and answer yours. Works online (protocol version 2, the server enforces the wait). Can be turned off in Settings.
+- **Startup:** the key art now covers the whole phone from the first frame, then a loading screen holds the same picture for at least 3 s with a tip and a bar while the menu art really loads. Cause of the side bars: the old `boot_splash/fullsize` setting overrides the new `stretch_mode`; it must stay out of `project.godot`.
+- **Title screen:** everything moved in from the edges, QUIT gone, bigger PLAY ONLINE, daily challenges and the next free Drop visible, smaller fighter card.
+- **Match:** on wide phones player chips, clock and buttons sit over the side walls instead of the floor; names are light text on a dark pill and flip below the fighter at the top wall; brighter aim line with a dark edge.
+- **Results (#60):** banner on the left, buttons always on screen (checked at 2340x1080 and 1920x1080).
+- **Online:** server address hidden behind WI-FI PLAY, player cards fill up while you wait. With no server set, the phone hosts by itself and says so.
+- **Drop opening:** three taps crack the chest, it bursts, the prize counts up. Odds stay visible before opening.
+- **Shop and Progress:** painted frames, a FIGHTER OF THE DAY.
+- **Tutorial:** Conor's robot is the coach.
+- Physics sliders and test tools are hidden: tap the version number in Settings 7 times to show them.
+- The version on the menu is now the real build number (CI writes it to project.godot too).
+- Tests: 477 checks pass, online smoke test passes. New `--ui-tour` takes screenshots of every screen.
+
+**Decisions** (also add to DECISIONS.md)
+- D-040: emotes, HUD over the walls, loading screen, hidden developer tools.
+
+**Next up**
+- Conor plays it on the S25 Ultra. Only checked on screenshots and automated runs, not on a phone.
+- A real internet server (needs Conor's hosting account), then traps (#19).
+
+**Blockers / questions for Conor**
+- None for this PR.
+
+---
+
+## 2026-12-21: Honest review of every screen (0.1.70)
+**By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** #60
+
+**Done**
+- Looked at every screen at 2340x1080 (S25 Ultra shape), plus the tutorial and a real online match on a local server. No code changed. Judged from still screenshots, so not motion, sound or feel.
+- Findings, biggest first:
+  1. Results: REMATCH / CHARACTERS / MENU are cut off at the bottom on the SUMMARY tab (#60).
+  2. Online looks like a developer tool: server address box, plain text player list, mostly empty panel.
+  3. In a match, the top player strip and the ability button cover fighters, and coloured names are hard to read on the floor.
+  4. Shop, Progress, Online and pause use flat navy boxes; fighter select and results use the painted frames.
+  5. Menu: small ONLINE button, nothing about daily challenges or Drops, a QUIT button, and the version always says 0.1.0 (CI sets the version in export_presets.cfg only, the menu reads project.godot).
+  6. Drop opening has little build-up or celebration on screen.
+  7. Physics sliders and test tools sit in the player settings.
+
+**Decisions** (also add to DECISIONS.md)
+- None.
+
+**Next up**
+- Fix #60, then whichever of the above Conor picks.
+
+**Blockers / questions for Conor**
+- Which of the findings to do after #60.
+
+---
+
 ## 2026-12-21: Round 2 art + tutorial + online in one build
 **By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** #56, #57, #58 (superseded by this PR)
 

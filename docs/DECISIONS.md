@@ -231,3 +231,134 @@ The Android export loaded `default_tuning.tres` with `abilities = null` (the edi
 **Date:** 2026-12-21 · **Status:** Accepted · **Decided by:** Conor (painted all 32 pieces from the art brief's Round 2 list, "combine it all"), Claude (where each piece goes)
 **Decision:** Conor's round 2 art is cut by `tools/art/import_round2.py` into `assets/ui/borders` (11 avatar borders, 512 px; Mastery is lightened to white and tinted with the character's accent in code), `assets/ui/cards` (Starter/Road/Rare/Epic/Legendary card frames), `assets/ui/results` (gold/silver/bronze podiums, 3 medals, victory/defeat banners, MVP tag), `assets/ui` (dark and green buttons, price pill, window frame, HUD card, ability ring, health bar frame) and `assets/props` (18 floor objects). `GameArt` stays the only place with paths: `frame_for_border` now maps each border cosmetic to its own art (`border_none` = Classic, `border_wall` = Ricochet, `m8_*` = Mastery), `avatar()` builds portrait + border, `card_frame(rarity)`, `results_art()`, `prop()`, `slice()` (9-slice with optional downscale for small widgets). Uses: theme buttons are the dark glass button, pressed/toggled ones the orange button; green call-to-action buttons use the green art; roster tiles use the rarity card frame and the price pill; shop border previews and the menu fighter card show the real border; results use the banner art, painted podiums with medals/trophy, the medal for your placing and the MVP ribbon; the HUD player chips use the HUD card and health bar frame, tokens use the health bar frame, the ability button sits in the metal ring; the live mode window uses the riveted frame. Each arena gets its own painted pad under every spawn point (Stone/Ice/Desert/Sunken pads, the lava rune circle). Crates, blocks, urns, crystals, the vine/gear/vortex pads wait for traps (issue #19). All large art imports lossy WebP with mipmaps.
 **Consequences:** Every piece falls back to the old code-drawn look if its file is missing. APK grows by about 3 MB.
+
+## D-040: Emotes, HUD over the walls, a real loading screen, developer tools hidden
+**Date:** 2026-12-21 · **Status:** Accepted · **Decided by:** Conor ("Do everything", emote sheets, title screen notes, brighter aim line), Claude (how)
+**Decision:**
+- **Emotes:** six per fighter, free for everyone, cut by `tools/art/import_emotes.py` into `assets/emotes/<id>.webp` (3x2 sheet; order in `Emotes`). `EmoteBank` (pure, tested) owns the 2.5 s wait and the bots' reactions; the offline match and `NetRoom` both use it, so online the server decides. `NetProtocol.VERSION` is 2. Fixed faces only, no typed chat, so there is nothing to moderate. Settings can hide them.
+- **HUD (refines D-014, D-029):** the left and right walls are never playable, so when they are at least 146 px wide the chips, clock, pause, ability and emote buttons live there. Narrower screens keep the top row. Round buttons fade when a fighter is under them.
+- **Startup:** boot splash uses Cover, followed by `LoadingScreen` with the same picture, at least 3 s, while menu art loads on a thread.
+- **Online with no server address:** the phone hosts automatically and the screen says worldwide servers are not open yet. The address lives in WI-FI PLAY.
+- **Drops:** three taps to open. The prize is rolled when it opens; taps change nothing, and the odds are shown first (D-020, D-023 unchanged).
+- **Fighter of the day:** one unowned Coin fighter, same price as always, no discount or countdown pressure.
+- **Developer tools:** physics sliders and test tools need 7 taps on the version number in Settings. They must still be removed for the store release (D-024).
+**Consequences:** Phones on older builds cannot join newer ones (version check). Emote art adds about 6 MB. The tuning resource is unchanged.
+
+## D-041: Tokens stay curling stones, expressions wait for new art; podium fighters stand by body, not picture
+**Date:** 2026-12-22 · **Status:** Accepted · **Decided by:** Conor (no full-body fighters in the arena; tokens will react to what happens, but "shouldn't change yet as I'll get new token art"; victory screen notes), Claude (how)
+**Decision:**
+- The arena keeps the round tokens exactly as painted for now.
+- `TokenFace` (pure, tested) already picks an expression: angry when aiming or launching, laugh after winning a hit or the match, shock when hit or knocked out, cry below 30% health. It shows nothing until `assets/token_faces/<id>.webp` exists. A version cut from the emote sheets was tried in test builds 0.1.75 and 0.1.76 and taken out; `tools/art/make_token_faces.py` can recreate it.
+- It is presentation only (D-004): nothing in the simulation or network protocol changed.
+- `CharacterRoster.POSE_ANCHORS` holds where each pose stands (body centre, soles). The podium and `HeroStage` use it. New pose art needs a new anchor.
+**Consequences:** When Conor's token art arrives, the disc layout in `TokenView` may need adapting to it.
+
+## D-042: Ranks by Trophies and the free season pass, on the device
+**Date:** 2026-12-22 · **Status:** Accepted · **Decided by:** Conor ("Ranks and season pass is great addition. We should add"), Claude (numbers and rules)
+**Decision:**
+- **Numbers live in `SeasonCatalog`**, state and rules in `PlayerProgress` (pure, tested). The simulation knows nothing about them (D-004).
+- **Seasons:** 30 days each, season 1 began 2026-12-21. A season only ever moves forwards, so changing the phone's clock back does nothing.
+- **Trophies:** the top half of a match gains, the bottom half loses. A win pays 8 in a 1v1 up to 20 with 8 fighters; Easy bots pay half, Hard bots a quarter more. Losses grow with rank and are zero in Bronze. You can't fall out of a rank during a season. Private rooms don't count. Leaving a live match counts as last place (the pause menu says so); leaving after a knockout counts your real place.
+- **Ranks:** Bronze, Silver, Gold, Platinum, Diamond, Champion. Coins the first time you reach each one, Coins at season end for your best rank, and a dated title from Gold up. Trophies above 300 are halved for the next season.
+- **Season pass:** 50 tiers filled by the same XP as the account level, free rewards claimed by tapping. Anything unclaimed is handed over when the season ends. After tier 50, 500 Coins every 3,000 XP.
+- **Paid track:** shown locked as "planned", with no price and no way to buy. It never contains Drops (a paid Drop is a loot box, D-020).
+- **No leaderboard yet.** Ranks are saved on the phone and the RANK page says so; no invented players.
+**Consequences:** Trophies are earned mostly against bots and can be edited on the phone, so they must restart (or be re-checked) when accounts move to a server. The season border reuses the white mastery border with a tint until Conor paints one. `NetRoom` now tells phones whether a match is a quick match; the protocol version is unchanged.
+
+## D-044: Arena traps made from the painted floor objects
+**Date:** 2026-12-22 · **Status:** Proposed · **Decided by:** Conor asked for the thinking (traps "need some thought and possibly broken versions"); plan by Claude, waiting for Conor
+**Context:** 13 of the 18 floor objects from round 2 (D-039) are unused. Issue #19 also holds nine older sci-fi traps.
+**Decision:** Two or three trap types per arena, as listed in [TRAPS.md](TRAPS.md): breakable crates, blocks, urns and chests, bouncing crystals, a sliding frozen crate, a bursting ember crate, magma plates, gear springs, scarab tablets, vines and paired vortex pads. Hit speed decides whether things break, breaking gives ability charge, traps never knock anyone out, and nothing is random. The five spawn pads keep their job. The sci-fi traps wait for a future industrial arena.
+**Alternatives considered:** Using the sci-fi traps now (clashes with the temple arenas); health or random power-up drops from crates (luck decides matches); traps that can KO (takes the win away from players).
+**Consequences:** 17 new art pieces on two sheets. Trap state must be synced online. D-040 to D-043 are used by work in other open branches.
+
+## D-043: Instant launches, reconnect, encryption and server capacity
+**Date:** 2026-12-22 · **Status:** Accepted (hosting provider: Proposed) · **Decided by:** Conor (asked for online work that needs no server account), Claude (how)
+**Decision:**
+- **Instant launches:** `NetPredictor` runs your own flight on the phone in a private `SimWorld` and plays it at 60 to 100% speed until the server's flight has caught up. Every snapshot corrects it. Hits, damage and KOs are never predicted; the body waits at the contact point. The server answers a launch it can't allow with `S_REFUSED` and the body slides back. Chosen over full rollback of all fighters, which would show hits that then un-happen.
+- **Reconnect:** each phone gets a random 128-bit ticket in the welcome. A phone lost mid-match keeps its seat while a bot plays, and gets the whole match state back when it returns with the ticket, even if the server hasn't noticed the old connection is dead. The phone retries for 45 s and saves the ticket, so closing the app also works (3 minutes). A match with nobody connected closes after 60 s. LEAVE MATCH gives the seat up.
+- **Encryption:** DTLS always on. Internet servers must match the certificate shipped in the app (or a public certificate authority until one is shipped). Wi-Fi hosts are encrypted but not verified. No unencrypted fallback.
+- **Protection:** 30 packets a second per phone, 5 s to say hello, a "server full" message.
+- **Capacity:** rooms run on all cores; wall checks skip walls out of reach and bodies that haven't moved (24 seeded matches gave bit-identical results, so balance is unchanged). Default limit 100 players per server, 16 when a phone hosts. Measurements in docs/ONLINE.md.
+- **Hosting (Proposed):** OVHcloud VPS-1, UK. Conor to confirm and buy.
+**Consequences:** `NetProtocol.VERSION` is 3; older builds can't connect. The server's private key must be backed up and never committed. Ability presses still take a round trip. In Capture your own paint appears just behind you during the catch-up. CI's two-phone match now runs through a 120 ms lossy connection and cuts one phone off for 9 seconds.
+
+## D-045: First five traps built, D-044 approved to start
+**Date:** 2026-12-22 · **Status:** Accepted · **Decided by:** Conor (chose "Build those five now"), details by Claude
+**Decision:** Vine pads, gear springs, scarab tablets, vortex pads and bouncing crystals are in, one type per arena, two of each. Traps are on by default, with a TRAPS button on the arena step; online matches always have them and the tutorial never does. Pads react only when a moving token rolls onto them. Gear and crystal boosts stop at a full-power launch. Vines multiply grip by 4, gears rest 3 s, vortexes close for 2 s.
+**Alternatives considered:** Waiting for the breakable art (nothing to play yet); letting people switch traps off online (splits quick match).
+**Consequences:** Network protocol version 4. Bots aim through open vortexes, hit harder across vines and see solid traps, but don't seek out gears. Match length moved by a few seconds in most setups; Ice Temple 1v1 grew most, from 36 s to 46 s (docs/BALANCE.md).
+
+## D-046: Steady power, sweeping, no hiding, Twin Shrines
+**Date:** 2026-12-22 · **Status:** Accepted · **Decided by:** Conor ("1 to 4 should be built in. Make sweeping easy to understand and use", plus a big effect round your own token at the countdown), numbers by Claude
+**Context:** [GAMEPLAY_REVIEW.md](GAMEPLAY_REVIEW.md) found that launching fast beat aiming well. Conor loses mainly when knocked around and unable to answer, so the fix must not make that worse.
+**Decision:**
+- **Steady power:** a launch does 20% damage straight after stopping, 100% after 1 s at rest. Only your own launch spends it.
+- **Recovery:** a knocked token grips twice as hard and settles at half speed while sliding, so being hit costs less time than before.
+- **Sweeping:** one hold button for the other thumb; up to 0.8 s per launch at a tenth of the floor grip. It never needs the aiming thumb.
+- **Hiding:** after 8 s without launching, 6 health a second. Trophies only go up if you dealt 25 damage, knocked someone out or painted 10% of the floor.
+- **Damage scale** 0.25 to 0.2, to keep match length. Flat ability damage was trimmed to match, weak abilities got damage or arrive settled. Volt's bolt works in duels.
+- **Arena:** Twin Shrines, open in the middle.
+- **Countdown:** the arena dims around a light on your own token.
+**Alternatives considered:** A minimum wait before launching (feels like lag); steady power without recovery (a full-strength answer after a knock took about 2.6 s instead of 1); swiping to sweep (fights the aiming thumb).
+**Consequences:** Network protocol version 5. Every number is in `SimTuning` and `AbilityTuning`; the hidden test tools can switch each rule off. Results in [BALANCE.md](BALANCE.md).
+
+## D-047: No sweeping, even start zones, simpler arenas
+**Date:** 2026-12-22 · **Status:** Accepted, supersedes the sweeping, vine and tablet parts of D-046 and D-045, and the spawn pads of D-039 · **Decided by:** Conor after playing 0.1.81; numbers by Claude
+**Context:** Conor was not sure about sweeping, found the arenas too complicated (including floor circles that do nothing), and asked for symmetrical, evenly parted start zones and a countdown that lightens to normal by "1". The one-second wait felt okay and stays.
+**Decision:**
+- **Sweeping is gone** everywhere: button, sound, lesson, bots and network message.
+- **Countdown:** dark at 3, fading steadily, normal view when the count shows 1.
+- **Start zones:** 2 west and east; 4 add north and south; 8 add one between each. 3, 5, 6 and 7 are mirrored left and right and as evenly parted as the arena allows. Shuffled every match, the same online.
+- **Arenas:** solid cover plus one mirrored pair of the same power-up. The spawn pads are gone. Vines heal instead of slowing, and tablets make the flight hit harder, so every object on the floor is worth going for.
+- **Bots** no longer always pick the same target or wall when two are equally good; it made one start zone win too often.
+- **Online:** when you are knocked away just as you launch, your token now slides to the right place instead of jumping.
+**Alternatives considered:** A close 3-player triangle, which is more even in distance, but the north start won 42% to 45% of bot matches; the wide one gives 36%.
+**Consequences:** Network protocol version 6. The carved rings in Stone Ruins, Ice Temple and Lava Forge are part of the paintings, so they stay until Conor repaints those floors (prompt in the art brief). Results in [BALANCE.md](BALANCE.md).
+
+## D-048: Tokens use Conor's six-face art
+**Date:** 2026-12-22 · **Status:** Accepted (the art part of D-041 is done) · **Decided by:** Conor ("Lock them in", with sheets for all 36 fighters), Claude (how)
+**Decision:**
+- Each fighter has `assets/token_faces/<id>.webp`, a strip of six whole tokens cut from the sheets by `tools/art/import_token_sheets.py`.
+- Every fighter is scaled so its painted round body matches its hit circle. Horns, spikes and fuses stick out past it and are only decoration.
+- The ring spins while the middle stays upright. Spore, Draco, Jester, Shogun, Knight, Chilli and Biker spin as one piece, because a hat, sword or handlebar crosses the rim (`TokenFace.SPINS_WHOLE`).
+- The health cards at the side show the new tokens too.
+**Alternatives considered:** Spinning every token whole (faces unreadable while sliding); never spinning (loses the feel of a sliding stone).
+**Consequences:** Presentation only, nothing in the simulation or network protocol. Adds about 5 MB. The old single tokens in `assets/characters` stay as a fallback.
+
+## D-049: Brassworks arena, painted badges and app icon
+**Date:** 2026-12-22 · **Status:** Accepted, supersedes the drawn rank shields of D-042 and the generated Twin Shrines floor of D-046 · **Decided by:** Conor (painted the art; "the gears are just art on the floor, they do nothing"), Claude (name, start zones, power-up, where each piece goes)
+**Decision:**
+- **Brassworks** is the seventh arena: rounded corners and a solid block at top and bottom centre. The painted gears are floor. Its power-up is a pair of linked vortexes in the hubs of the two big gears; speed gears would look like the painted ones that do nothing.
+- **Its own start zones,** because the blocks stand where the usual north and south starts are. 2: west and east. 4: one in each quarter. 8: two rows of four. All mirrored and as evenly parted as the rest (D-047).
+- **Twin Shrines** uses Conor's painted floor, traced to the same collision shape as before.
+- **Badges:** the six rank badges replace the drawn shield, with the division pips on a small plate below. Platinum is tinted teal, because it looked like Silver when small. Each achievement has its own badge, dark until the first tier.
+- **Season 1 border** is painted; later seasons use the tinted frame until they get their own (`border_season_<n>.png`).
+- **Matchmaking background** is behind every online screen.
+- **App icon** is a layered Android icon, plus a one-colour version for phones that tint icons.
+**Alternatives considered:** Speed gears in Brassworks (see above); starts at north and south below the blocks (only 400 apart, facing each other).
+**Consequences:** Network protocol version 7. Everything was cut by `tools/art/import_round3.py`. The two new floors use lossy import, about 0.6 MB each instead of 3.
+
+## D-050: Two breakables per arena, simplified from the trap plan
+**Date:** 2026-12-22 · **Status:** Accepted · **Decided by:** Conor (sent the two art sheets, "We good to build now?"), rules and numbers by Claude
+**Context:** The plan in D-044 had up to six breakable objects per arena with different rules each. Conor has since asked for simpler arenas (D-047).
+**Decision:**
+- **Two per arena**, on opposite sides, the same when the arena is turned upside down. Crates in Stone Ruins, Ice Temple (frozen) and Lava Forge (ember), chests in Sunken Ruins, urns in Desert Temple and Twin Shrines.
+- **One rule everywhere:** a solid hit (700 px/s head-on) cracks it, the next breaks it; a near full-power hit (1800) goes straight through. Urns break on the first solid hit. The breaker keeps 70% of its speed and gets 25% ability charge; in Capture it also gets a paint splash.
+- **One twist:** ember crates push everyone else nearby away, without damage.
+- The pieces fade after a second and nothing grows back, so arenas open up as the match goes on.
+- Gold marks round it while aiming mean "this shot breaks it".
+- Bots shoot hard at a crate that is in their way.
+**Alternatives considered:** Four per arena, which mirrors left and right as well (too busy next to the power-ups); regrowing or sliding crates, a fuse, and slowing sand patches (more rules to learn).
+**Consequences:** Network protocol version 7; damage travels in the snapshot flags, so rejoining phones get it too. Cracked blocks, broken crystals, the cooled lava pad and the sand patch are painted but unused; `tools/art/import_trap_sheets.py ... all` cuts them when wanted. Brassworks (D-049) has no entry in `ArenaLayout.BREAKABLES`, so it has none. Results in [BALANCE.md](BALANCE.md).
+
+## D-051: Title screen built around your fighter
+**Date:** 2026-12-22 · **Status:** Accepted, supersedes the title screen part of D-040 · **Decided by:** Conor (the middle is too empty, bring things in, look at top apps), Claude (how)
+**Context:** Everything sat in two groups at the sides with an empty arena between them, and the fighter was a small card near the right edge. Brawl Stars and Free Fire both put the player's character in the centre, the profile top left, and the shop on the left; their play button is the largest thing at the bottom.
+**Decision:**
+- Your main (D-019) stands full size in the middle, and tapping it opens the fighter select.
+- PLAY is the biggest button, bottom right where the right thumb rests, with PLAY ONLINE above it. The logo, daily challenges, SHOP and PROGRESS are on the left.
+- The layout is at most 1,960 units wide, so wide phones get space at the sides instead of a gap in the middle.
+- The battle behind is darker, and a shade under the top bar keeps names and health bars from showing through the Coins.
+**Alternatives considered:** Only moving the two groups closer together (still nothing to look at in the middle); PLAY in the centre under the fighter (covers the art, further from the thumb).
+**Consequences:** Presentation only. `--ui-tour --screens=home` shows differently shaped fighters and checks that taps land.

@@ -37,13 +37,68 @@ extends Resource
 ## Impacts slower than this (head-on component) deal no damage.
 @export var min_damage_speed: float = 250.0
 ## Overall damage multiplier.
-@export var damage_scale: float = 0.25
+@export var damage_scale: float = 0.2
 ## Above 1 makes fast, direct hits disproportionately stronger.
 @export var damage_exponent: float = 1.5
 ## 0 = both sides take equal damage. 1 = the one moving into the hit takes almost none.
 @export var attacker_advantage: float = 0.7
 ## Damage from hitting walls, as a fraction of a same-speed character hit. 0 = off.
 @export var wall_damage: float = 0.0
+
+@export_group("Steady power")
+## Hits from a launch fired the moment you stop are weak and build to full
+## strength as you settle (D-046). Off = every launch hits at full strength.
+@export var steady_power: bool = true
+## Damage share of a launch fired with no settling at all.
+@export var steady_min: float = 0.2
+## Seconds from no settling to full strength.
+@export var steady_time: float = 1.0
+## Floor grip multiplier while sliding from someone else's hit, so a knocked
+## token stops sooner and its player gets to answer. 1 = off.
+@export var knock_grip: float = 2.0
+## How fast settling carries on during that slide (1 = as fast as at rest).
+@export var knock_settle: float = 0.5
+## Hits slower than this (head-on speed) don't count as a knock.
+@export var knock_speed: float = 250.0
+
+@export_group("Idling")
+## Seconds a token may sit still when it could launch before it starts losing
+## health. 0 = never.
+@export var idle_limit: float = 8.0
+## Health lost per second after that.
+@export var idle_drain: float = 6.0
+## Seconds of warning on screen before that.
+@export var idle_warning: float = 3.0
+
+@export_group("Traps")
+## Health from rolling over a healing spring, and its rest in seconds.
+@export var vine_heal: float = 10.0
+@export var vine_rest: float = 8.0
+## Speed multiplier from a gear spring (never past a full-power launch).
+@export var gear_boost: float = 1.25
+@export var gear_rest: float = 3.0
+## Seconds a vortex pair stays closed after someone goes through.
+@export var vortex_rest: float = 2.0
+## Restitution off a scarab tablet (1 = no speed lost).
+@export var tablet_bounce: float = 1.0
+## Damage multiplier for the rest of a flight that bounced off one.
+@export var tablet_power: float = 1.3
+@export var tablet_min_speed: float = 200.0
+## Restitution off an ice crystal (above 1 adds speed, same limit as the gear).
+@export var crystal_bounce: float = 1.15
+## Head-on speed that cracks a crate (or breaks an urn), and the speed that
+## smashes straight through anything in one go.
+@export var crack_speed: float = 700.0
+@export var smash_speed: float = 1800.0
+## Share of its speed a token keeps when it smashes through.
+@export var smash_keep: float = 0.7
+## Ability charge for the token that smashes one (1 = a full charge).
+@export var smash_charge: float = 0.25
+## Capture: radius of the paint splash where it stood.
+@export var smash_paint: float = 110.0
+## Ember crates push everyone else this close away. No damage.
+@export var ember_radius: float = 230.0
+@export var ember_push: float = 900.0
 
 @export_group("Paint")
 ## Width of the painted path, as a multiple of the token radius.
@@ -87,6 +142,18 @@ extends Resource
 @export_group("Bots")
 ## 0 = easy, 1 = normal, 2 = hard.
 @export var bot_difficulty: int = 1
+
+
+## Speed left after sliding `distance` on this floor, 0 if it stops sooner.
+func speed_after(speed: float, distance: float, grip: float = 1.0) -> float:
+	var v: float = speed
+	var dist: float = 0.0
+	while dist < distance:
+		if v <= stop_speed:
+			return 0.0
+		v = apply_slowdown(v, 1.0 / 60.0, grip)
+		dist += v / 60.0
+	return v
 
 
 ## Distance a launch at `speed` would roll on open floor (ignores collisions).
