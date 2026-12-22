@@ -936,6 +936,24 @@ func _test_economy_new_profile() -> void:
 	_check(p.owned.size() == 4 and p.is_owned("robo"), "new profile owns the 4 starters")
 	_check(EconomyCatalog.STARTERS.size() + EconomyCatalog.ROAD.size() + EconomyCatalog.PRICES.size() == CharacterRoster.count(),
 		"every character is a starter, a road unlock or for sale")
+	var counts: Dictionary = {}
+	for id: String in CharacterRoster.ids():
+		counts[EconomyCatalog.rarity(id)] = int(counts.get(EconomyCatalog.rarity(id), 0)) + 1
+	_check(counts == {"COMMON": 10, "RARE": 10, "EPIC": 9, "LEGENDARY": 7}, "36 heroes in four rarities")
+	var worst: int = 0
+	var climbs: bool = true
+	for road_level: int in EconomyCatalog.ROAD:
+		var rank: int = EconomyCatalog.RARITIES.find(EconomyCatalog.rarity(EconomyCatalog.ROAD[road_level]))
+		climbs = climbs and rank >= worst
+		worst = maxi(worst, rank)
+	_check(climbs and worst == 3, "the level road climbs to a Legendary")
+	for r: String in EconomyCatalog.RARITIES:
+		_check(EconomyCatalog.RARITY_COLORS.has(r), "%s has a colour" % r)
+	var old: PlayerProgress = PlayerProgress.from_dict({"level": 28, "owned": {"pharaoh": true}})
+	_check(old.is_owned("hive") and old.is_owned("pharaoh") and old.is_owned("champ"),
+		"a save from before the road's order changed gets the hero it is owed and keeps the other")
+	_check(not PlayerProgress.from_dict({"level": 26}).is_owned("hive"), "but nothing early")
+	_check(not "quake" in p.pick_options() and "volt" in p.pick_options(), "the season pick offers heroes sold for Coins")
 	var trials: Array[String] = PlayerProgress.trial_ids(p.week)
 	_check(trials.size() == 3 and p.can_play(trials[0]) and not p.is_owned(trials[0]), "3 free-trial characters this week")
 	_check(PlayerProgress.trial_ids(p.week + 1) != trials, "trial characters rotate weekly")

@@ -176,9 +176,7 @@ func _fighter_page(r: Dictionary) -> Control:
 	text.add_child(UiKit.label("NEW HERO", 40, UiKit.ACCENT_2, 10))
 	text.add_child(UiKit.label(CharacterRoster.display_name(id), 120, accent.lightened(0.5), 22))
 	var rarity: String = EconomyCatalog.rarity(id)
-	var what: String = CharacterRoster.role(id).to_upper()
-	if EconomyCatalog.price(id) > 0:
-		what = "%s  •  %s" % [rarity, what]
+	var what: String = "%s  •  %s" % [rarity, CharacterRoster.role(id).to_upper()]
 	if r.has("why"):
 		what += "  •  %s" % r["why"]
 	text.add_child(UiKit.label(what, 30, EconomyCatalog.RARITY_COLORS[rarity], 6))

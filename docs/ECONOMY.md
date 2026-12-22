@@ -83,23 +83,16 @@ Free Gems: about 150 a month from the free Pass track, achievements and Drops, a
 
 36 characters (18 at launch plus Conor's second wave of 18, D-027), sorted into price groups. The groups only set the price; they are **not** power levels (stats and abilities: [CHARACTERS.md](CHARACTERS.md)). Which character goes in which group is up to Conor.
 
-| How you get it | Count | Coins | Gems |
-|---|---|---|---|
-| Free from the start | 4 | – | – |
-| Free from the level road (levels 2, 3, 5, 7, 10, 12, 15, 18, 21, 24, 27, 30) | 12 | – | – |
-| Rare | 7 | 3,000 | 150 |
-| Epic | 7 | 6,000 | 300 |
-| Legendary | 6 | 9,000 | 450 |
+Rarity and how a hero is unlocked are two separate things (D-070). Rarity sets the look and the price:
 
-First-pass grouping (simple to play first, trickier ones later):
+| Rarity | Colour | Heroes for Coins | Coins | Gems | Free heroes |
+|---|---|---|---|---|---|
+| Common (10) | Green | – | – | – | Start: Robo, Rammer, Dash, Spike. Levels: Champ (2), Tide (3), Blaze (5), Frost (7), Saw (10), Candy (12) |
+| Rare (10) | Blue | Volt, Toxic, Spore, Fang, Jester, Chilli, Target | 3,000 | 150 | Quake (15), Knight (18), Storm (21) |
+| Epic (9) | Purple | Magnet, Gravity, Boom, Steam, Disco, Alien, Biker | 6,000 | 300 | Thorn (24), Hive (27) |
+| Legendary (7) | Gold | Shadow, Void, Draco, Shogun, Wizard, Shark | 9,000 | 450 | Pharaoh (30) |
 
-- **Starter (4):** Robo, Rammer, Dash, Spike
-- **Level road (12):** Champ (2), Tide (3), Blaze (5), Frost (7), Saw (10), Candy (12), Quake (15), Knight (18), Storm (21), Thorn (24), Pharaoh (27), Hive (30)
-- **Rare (7):** Volt, Toxic, Spore, Fang, Jester, Chilli, Target
-- **Epic (7):** Magnet, Gravity, Boom, Steam, Disco, Alien, Biker
-- **Legendary (6):** Shadow, Void, Draco, Shogun, Wizard, Shark
-
-Second-wave placement: simple, readable abilities go on the level road (Candy, Knight, Storm, Thorn, Pharaoh, Hive) so the road keeps giving a character every few levels up to 30; the trickiest (Draco, Shogun, Wizard, Shark) are Legendary.
+The level road climbs through the rarities and ends on a free Legendary.
 
 Other ways in:
 - **Pass tier 25 (free track):** pick any locked Rare or Epic, or 2,000 Coins if you own them all.

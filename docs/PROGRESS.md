@@ -19,6 +19,24 @@ Template:
 
 ---
 
+## 2026-12-22: Hero rarities and a clearer HEROES screen
+**By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** #109 (contains #105 and everything in it)
+
+**Done**
+- Four rarities for the 36 heroes: Common, Rare, Epic, Legendary. Starter and Road are no longer rarities.
+- HEROES and CHOOSE HERO: your heroes first, locked ones below, rarity filters with counts, and a bar on every locked hero that fills towards its price or level.
+- Pharaoh is now the level 30 hero and Hive level 27. Saves already past a level get its hero.
+- Checked: unit checks, and pictures of every screen that shows heroes. Not on a phone yet.
+
+**Decisions** (also add to DECISIONS.md)
+- D-070.
+
+**Next up**
+- Conor's phone check. Skins follow and use the same rarities.
+
+**Blockers / questions for Conor**
+- None.
+
 ## 2026-12-22: A better first 10 minutes
 **By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** #103, one PR (contains #98, #100, #101 and #104)
 
