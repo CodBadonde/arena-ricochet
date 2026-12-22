@@ -58,7 +58,7 @@ static func _daily(days: int, p: PlayerProgress) -> Dictionary:
 		return _note(DAILY, "You left a free Drop unopened", "Open it, then try today's new challenges.")
 	var text: Array = DAILY_TEXTS[(days - 1) % DAILY_TEXTS.size()]
 	var values: Dictionary = {"n": EconomyCatalog.DAILY_COUNT, "coins": EconomyCatalog.DAILY_COUNT * EconomyCatalog.DAILY_COINS,
-		"tumble": TumbleCatalog.coins_for(TumbleCatalog.STARS[-1])}
+		"tumble": TumbleCatalog.max_coins()}
 	return _note(DAILY, text[0], String(text[1]).format(values))
 
 

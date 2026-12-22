@@ -512,3 +512,10 @@ The Android export loaded `default_tuning.tres` with `abilities = null` (the edi
 - Nothing depends on the app's name or ID.
 **Alternatives considered:** Firebase push (needs an account, a server and a privacy entry; worth it later for things the phone can't know, such as a friend's invite); a ready-made plugin (more than we need, and one more thing to keep up with Godot versions); asking after the first match or first reward, which Google's guidelines and one studio's published test favour, but Conor asked for first install.
 **Consequences:** The Android export uses Gradle, so builds need the build template and `tools/android/build_reminders.sh` first. iPhone needs its own small library later.
+
+## D-066: Clearing the wall gives all three stars
+**Date:** 2026-12-22 · **Status:** Accepted · **Decided by:** Conor (completion should feel fully rewarded), Claude (how)
+**Context:** Conor cleared the wall in Token Tumble and didn't get three stars, because stars came from points alone. It took away from the win.
+**Decision:** Clearing the wall gives all three stars, and their Coins, whatever the score (adds to D-063). The points for one, two and three stars now only matter when the wall isn't cleared. Points still count for the best score.
+**Alternatives considered:** Lower points for three stars (a slow clear could still miss out); a bigger clear bonus (the same).
+**Consequences:** More players get the full 125 Coins a day. The most anyone can earn is unchanged.

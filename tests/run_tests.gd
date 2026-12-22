@@ -2504,6 +2504,8 @@ func _test_tumble_pay() -> void:
 	_check(back.tumble_paid and back.tumble_best == p.tumble_best, "tumble: it is saved with the account")
 	r = p.record_tumble(0, "2027-01-02")
 	_check(r["coins"] == TumbleCatalog.COINS_PLAY and p.tumble_today == 0 and p.tumble_best > 0, "tumble: the next day pays again")
+	r = p.record_tumble(TumbleCatalog.POINTS_CLEAR, "2027-01-03", true)
+	_check(r["stars"] == 3 and r["coins"] == TumbleCatalog.max_coins(), "tumble: clearing the wall gives every star, whatever the score")
 	_check(TumbleCatalog.max_coins() == 125, "tumble: at most 125 Coins a day")
 	var art: bool = true
 	for group: Array in TumbleCatalog.KINDS:

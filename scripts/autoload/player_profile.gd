@@ -77,8 +77,8 @@ func record_leave(summary: Dictionary) -> void:
 
 
 ## A finished go of the daily side game.
-func record_tumble(score: int) -> Dictionary:
-	var report: Dictionary = data.record_tumble(score, today())
+func record_tumble(score: int, won: bool = false) -> Dictionary:
+	var report: Dictionary = data.record_tumble(score, today(), won)
 	_save()
 	return report
 

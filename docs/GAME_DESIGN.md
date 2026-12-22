@@ -225,4 +225,4 @@ Monetisation and progression (currencies, character unlocks, season pass, shop, 
 
 ## Daily side game: Token Tumble (D-063)
 
-A quick single-player game on the MISSIONS screen. A wall of fighter tokens moves in from the right; fire tokens from the left, bouncing them off the top and bottom. Three or more of the same fighter smash, and anything left hanging tumbles. Clear the wall to win; if it reaches the line, the go is over. A new wall every day, the same for everyone. The first go each day pays Coins ([ECONOMY.md](ECONOMY.md)).
+A quick single-player game on the MISSIONS screen. A wall of fighter tokens moves in from the right; fire tokens from the left, bouncing them off the top and bottom. Three or more of the same fighter smash, and anything left hanging tumbles. Clear the wall to win and get all three stars, whatever the score (D-066); if it reaches the line, the go is over. A new wall every day, the same for everyone. The first go each day pays Coins ([ECONOMY.md](ECONOMY.md)).

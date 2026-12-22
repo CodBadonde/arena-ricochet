@@ -241,7 +241,7 @@ func _process(delta: float) -> void:
 		_shown = minf(goal, _shown + maxf(60.0, (goal - _shown) * 6.0) * delta)
 		_score.text = UiKit.thousands(roundi(_shown))
 		var had: int = _stars.stars
-		_stars.show_score(_shown)
+		_stars.show_score(_shown, board.won)
 		if _stars.stars > had:
 			Sound.play("challenge_done", 0.9, 1.0 + 0.12 * _stars.stars)
 
@@ -380,7 +380,7 @@ func _show_intro() -> void:
 		pays.add_child(UiKit.currency(TumbleCatalog.COINS_PLAY, false, 34, UiKit.COIN))
 		pays.add_child(UiKit.label("and", 30, UiKit.TEXT, 6))
 		pays.add_child(UiKit.currency(TumbleCatalog.COINS_PER_STAR, false, 34, UiKit.COIN))
-		pays.add_child(UiKit.label("for each star", 30, UiKit.TEXT, 6))
+		pays.add_child(UiKit.label("for each star. Clear the wall for all three!", 30, UiKit.TEXT, 6))
 	box.add_child(pays)
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -430,7 +430,7 @@ func _on_finished() -> void:
 		return
 	_playing = false
 	Purse.cover(1, get_tree())  # the Coins fly once the stars are in
-	_report = PlayerProfile.record_tumble(board.score)
+	_report = PlayerProfile.record_tumble(board.score, board.won)
 	Sound.play("victory" if board.won else "defeat", 0.9)
 	Haptics.knockout()
 	var box: VBoxContainer = _open_overlay(0.84)
@@ -562,9 +562,9 @@ class StarBar extends Control:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 
-	func show_score(score: float) -> void:
-		_score = score
-		stars = TumbleCatalog.stars(roundi(score))
+	func show_score(score: float, won: bool = false) -> void:
+		_score = maxf(score, TumbleCatalog.STARS[-1]) if won else score
+		stars = TumbleCatalog.stars(roundi(score), won)
 		queue_redraw()
 
 	## Stars are evenly spaced, whatever they need.

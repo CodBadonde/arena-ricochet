@@ -509,12 +509,12 @@ static func _advance(c: Dictionary, s: Dictionary) -> bool:
 # --- Daily side game --------------------------------------------------------------
 
 ## Applies a finished go of TOKEN TUMBLE. Only the first of the day pays.
-func record_tumble(score: int, date: String) -> Dictionary:
+func record_tumble(score: int, date: String, won: bool = false) -> Dictionary:
 	refresh(date)
-	var report: Dictionary = {"coins": 0, "stars": TumbleCatalog.stars(score), "new_best": score > tumble_best}
+	var report: Dictionary = {"coins": 0, "stars": TumbleCatalog.stars(score, won), "new_best": score > tumble_best}
 	if not tumble_paid:
 		tumble_paid = true
-		report["coins"] = TumbleCatalog.coins_for(score)
+		report["coins"] = TumbleCatalog.coins_for(score, won)
 		coins += int(report["coins"])
 	tumble_today = maxi(tumble_today, score)
 	tumble_best = maxi(tumble_best, score)

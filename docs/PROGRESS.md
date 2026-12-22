@@ -19,6 +19,23 @@ Template:
 
 ---
 
+## 2026-12-22: Token Tumble, after Conor's first play
+**By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** #96, one PR (contains #98, #100 and #101)
+
+**Done**
+- Clearing the wall now gives all three stars, and so the full 125 Coins on the first go of the day. The screen before a go says so.
+- The waiting token sits in the middle of its stone circle, and so does the next one. The painted shadow had pushed the stone off centre.
+- Conor has the prompts and references for three new pictures: one whole scene, the launch circle and the pushing wall.
+
+**Decisions** (also add to DECISIONS.md)
+- D-066.
+
+**Next up**
+- Cut and add the three pictures when they arrive, in place of the borrowed backgrounds.
+
+**Blockers / questions for Conor**
+- The three pictures.
+
 ## 2026-12-22: Phone notifications
 **By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** #99, its own PR (contains #100 and #98)
 

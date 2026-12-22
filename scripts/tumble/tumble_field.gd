@@ -628,13 +628,18 @@ func _draw_line_of_no_return() -> void:
 		_front.draw_texture_rect(_coil, Rect2(x - 36.0, end - 36.0, 72, 72), false, Color(1.0, 0.75, 0.72))
 
 
+## Where to draw the pad so that the middle of its stone is at (0, 0).
+func _pad_rect(px: float) -> Rect2:
+	return Rect2(-(theme["mid"] as Vector2) * px, Vector2(px, px))
+
+
 func _draw_launcher() -> void:
 	var at: Vector2 = TumbleBoard.LAUNCHER
 	var pad: Texture2D = GameArt.prop(theme["pad"])
 	_front.draw_set_transform(at, _t * 0.25)
-	_front.draw_texture_rect(pad, Rect2(-98, -98, 196, 196), false)
+	_front.draw_texture_rect(pad, _pad_rect(196.0), false)
 	_front.draw_set_transform(NEXT, -_t * 0.2)
-	_front.draw_texture_rect(pad, Rect2(-62, -62, 124, 124), false, Color(0.75, 0.75, 0.8))
+	_front.draw_texture_rect(pad, _pad_rect(124.0), false, Color(0.75, 0.75, 0.8))
 	_front.draw_set_transform(Vector2.ZERO)
 	var font: Font = UiKit.font()
 	_front.draw_string_outline(font, NEXT + Vector2(-60, 92), "NEXT", HORIZONTAL_ALIGNMENT_CENTER, 120, 26, 8, Color.BLACK)

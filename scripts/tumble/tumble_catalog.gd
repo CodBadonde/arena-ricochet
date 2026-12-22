@@ -38,13 +38,14 @@ const KINDS: Array[Array] = [
 const GLOW: Array[Color] = [Color("ff4a2e"), Color("ffcb2e"), Color("5df06a"), Color("38a8ff"), Color("a55bff"), Color("ffd9f2")]
 
 ## Arena the day is played in: floor art, the blocks that push the wall, the pad
-## the shots leave from and the light.
+## the shots leave from, where the middle of its stone is in the picture (the
+## painted shadow pushes it off centre) and the light.
 const THEMES: Array[Dictionary] = [
-	{"arena": "arena_02", "name": "STONE RUINS", "block": "stone_block", "pad": "stone_pad", "color": Color("9be15d")},
-	{"arena": "arena_03", "name": "ICE TEMPLE", "block": "ice_crate", "pad": "ice_pad", "color": Color("6fdcff")},
-	{"arena": "arena_04", "name": "LAVA FORGE", "block": "lava_crate", "pad": "lava_pad", "color": Color("ff7a2e")},
-	{"arena": "arena_05", "name": "DESERT TEMPLE", "block": "desert_tablet", "pad": "desert_pad", "color": Color("ffc65c")},
-	{"arena": "arena_06", "name": "SUNKEN RUINS", "block": "sunken_block", "pad": "sunken_pad", "color": Color("3fe0c8")},
+	{"arena": "arena_02", "name": "STONE RUINS", "block": "stone_block", "pad": "stone_pad", "mid": Vector2(0.473, 0.467), "color": Color("9be15d")},
+	{"arena": "arena_03", "name": "ICE TEMPLE", "block": "ice_crate", "pad": "ice_pad", "mid": Vector2(0.488, 0.475), "color": Color("6fdcff")},
+	{"arena": "arena_04", "name": "LAVA FORGE", "block": "lava_crate", "pad": "lava_pad", "mid": Vector2(0.473, 0.461), "color": Color("ff7a2e")},
+	{"arena": "arena_05", "name": "DESERT TEMPLE", "block": "desert_tablet", "pad": "desert_pad", "mid": Vector2(0.477, 0.471), "color": Color("ffc65c")},
+	{"arena": "arena_06", "name": "SUNKEN RUINS", "block": "sunken_block", "pad": "sunken_pad", "mid": Vector2(0.498, 0.479), "color": Color("3fe0c8")},
 ]
 
 # --- Points -------------------------------------------------------------------
@@ -60,7 +61,7 @@ const POINTS_CLEAR: int = 1500
 ## For each shot under PAR when the wall is cleared.
 const PAR: int = 50
 const POINTS_PER_SPARE: int = 50
-## Points for one, two and three stars.
+## Points for one, two and three stars. Clearing the wall gives all three (D-066).
 const STARS: Array[int] = [1500, 5000, 10000]
 
 # --- Your own fighter as a shot --------------------------------------------------
@@ -76,12 +77,14 @@ const COINS_PLAY: int = 50
 const COINS_PER_STAR: int = 25
 
 
-static func stars(score: int) -> int:
+static func stars(score: int, won: bool = false) -> int:
+	if won:
+		return STARS.size()
 	return STARS.filter(func(need: int) -> bool: return score >= need).size()
 
 
-static func coins_for(score: int) -> int:
-	return COINS_PLAY + COINS_PER_STAR * stars(score)
+static func coins_for(score: int, won: bool = false) -> int:
+	return COINS_PLAY + COINS_PER_STAR * stars(score, won)
 
 
 static func max_coins() -> int:

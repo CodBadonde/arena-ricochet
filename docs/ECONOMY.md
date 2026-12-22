@@ -50,7 +50,7 @@ Why only two: every extra currency (keys, tokens, credits, dust) makes the shop 
 | Weekly challenge set (all 5) | 600 |
 | Achievements | 50 to 500 each |
 | Daily Ricochet Drops (up to 3 a day, see section 6) | ~60 on average |
-| Token Tumble, first go of the day (D-063) | 50, plus 25 for each of three stars |
+| Token Tumble, first go of the day (D-063) | 50, plus 25 for each of three stars (clearing the wall gives all three, D-066) |
 
 An average match pays about 45 Coins. Simulated weekly earnings:
 
