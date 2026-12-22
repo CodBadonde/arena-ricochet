@@ -302,3 +302,13 @@ The Android export loaded `default_tuning.tres` with `abilities = null` (the edi
 - **Countdown:** the arena dims around a light on your own token.
 **Alternatives considered:** A minimum wait before launching (feels like lag); steady power without recovery (a full-strength answer after a knock took about 2.6 s instead of 1); swiping to sweep (fights the aiming thumb).
 **Consequences:** Network protocol version 5. Every number is in `SimTuning` and `AbilityTuning`; the hidden test tools can switch each rule off. Results in [BALANCE.md](BALANCE.md).
+
+## D-048: Tokens use Conor's six-face art
+**Date:** 2026-12-22 · **Status:** Accepted (the art part of D-041 is done) · **Decided by:** Conor ("Lock them in", with sheets for all 36 fighters), Claude (how)
+**Decision:**
+- Each fighter has `assets/token_faces/<id>.webp`, a strip of six whole tokens cut from the sheets by `tools/art/import_token_sheets.py`.
+- Every fighter is scaled so its painted round body matches its hit circle. Horns, spikes and fuses stick out past it and are only decoration.
+- The ring spins while the middle stays upright. Spore, Draco, Jester, Shogun, Knight, Chilli and Biker spin as one piece, because a hat, sword or handlebar crosses the rim (`TokenFace.SPINS_WHOLE`).
+- The health cards at the side show the new tokens too.
+**Alternatives considered:** Spinning every token whole (faces unreadable while sliding); never spinning (loses the feel of a sliding stone).
+**Consequences:** Presentation only, nothing in the simulation or network protocol. Adds about 5 MB. The old single tokens in `assets/characters` stay as a fallback.

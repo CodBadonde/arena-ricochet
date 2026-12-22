@@ -156,7 +156,7 @@ Neon Foundry was removed at Conor's request (D-013). The camera zooms to fill th
 - Simple, recognisable, visually distinct characters (strong silhouettes and colours for up to 8 players).
 - Modular 2D tile-based arenas with additional physics obstacles.
 - Current arenas (D-025): Stone Ruins, Ice Temple (slippery), Lava Forge (bouncier walls), Desert Temple (grippy sand), Sunken Ruins (glides further). Each has one central obstacle and chamfered corners.
-- **Tokens (D-041):** curling stones you throw, never full-body fighters. They will change expression when launching, hitting, being hit, on low health and when knocked out, once Conor's new token art is ready. Until then they keep their painted look.
+- **Tokens (D-041, D-048):** curling stones you throw, never full-body fighters. Each has six painted faces: normal, launching, landing a hit, getting hit, low health and knocked out. The ring spins while the token slides; the face stays upright so it can be read.
 - Painted art by Conor (D-035): every character has a round top-down token (used in the arena), a full-body pose (character select, menu, results podium), a portrait crop (roster tiles, shop, lists) and a round ability icon (ability button, select card). The UI uses his logo, coin, gem, star, trophy, padlock, drop chests, button, panel and frames.
 
 Visual feedback must clearly communicate:

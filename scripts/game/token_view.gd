@@ -3,13 +3,12 @@ extends Node2D
 ## Draws and animates one character token. Reads SimBody state; never changes it.
 ## All animation is procedural: roll-spin, squash and stretch, idle breathing,
 ## impact wobble, hit flash, ready ring, low-health pulse and elimination.
-## Expressions (D-041) are off until assets/token_faces has art for the fighter;
-## without it the token looks and moves exactly as painted. With it, they pop over the painted face and stay upright while the
-## stone spins underneath; TokenFace decides which one shows.
+## Fighters with a token strip (D-041) change expression: the face in the middle
+## stays upright and swaps, while the ring around it spins (a few turn as one, see
+## TokenFace.SPINS_WHOLE). TokenFace decides which face shows. Fighters without a
+## strip look exactly as painted.
 
-## Expression disc size as a share of the token's width (covers the painted face).
-const FACE_SIZE: float = 0.78
-## Knock-out: hold the shocked face, then spin away.
+## Knock-out: hold the dizzy face, then spin away.
 const KO_HOLD: float = 0.3
 const KO_SPIN: float = 0.6
 
@@ -26,10 +25,11 @@ var top_inset: float = 0.0
 
 var _squash_node: Node2D
 var _sprite: Sprite2D
-var _face_sprite: Sprite2D
+var _strip: Texture2D  # null: single painted token
+var _face_disc: Polygon2D
 var _face := TokenFace.new()
-var _face_shown: int = TokenFace.NONE
-var _face_pop: float = 0.0  # 0 hidden .. 1 fully out
+var _face_shown: int = -1
+var _face_pop: float = 0.0  # 1 when the face just changed .. 0 settled
 var _seen_health: float = 0.0
 var _overlay: Node2D
 var _trail: Line2D
@@ -84,14 +84,21 @@ func setup(p_body: SimBody, p_is_player: bool) -> void:
 	_squash_node = Node2D.new()
 	add_child(_squash_node)
 	_sprite = Sprite2D.new()
-	_sprite.texture = CharacterRoster.texture(body.character_id)
 	_squash_node.add_child(_sprite)
-	_face_sprite = Sprite2D.new()
-	_face_sprite.texture = GameArt.token_faces(body.character_id)
-	_face_sprite.region_enabled = true
-	_face_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	_face_sprite.visible = false
-	_squash_node.add_child(_face_sprite)
+	_strip = GameArt.token_faces(body.character_id)
+	if _strip == null:
+		_sprite.texture = CharacterRoster.texture(body.character_id)
+	else:
+		_sprite.texture = _strip
+		_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		_sprite.region_enabled = true
+		_sprite.region_rect = TokenFace.region(_strip.get_size(), TokenFace.NORMAL)
+		_face_disc = Polygon2D.new()
+		_face_disc.texture = _strip
+		_face_disc.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		_squash_node.add_child(_face_disc)
+		_show_face(TokenFace.NORMAL)
+		_face_pop = 0.0
 	_seen_health = body.health
 
 	_overlay = Node2D.new()
@@ -102,7 +109,7 @@ func setup(p_body: SimBody, p_is_player: bool) -> void:
 
 
 func _update_scale() -> void:
-	var tex_size: float = float(_sprite.texture.get_width())
+	var tex_size: float = _sprite.region_rect.size.x * TokenFace.BODY_FILL if _strip != null else float(_sprite.texture.get_width())
 	_sprite.scale = Vector2.ONE * (body.radius * 2.0 / tex_size)
 
 
@@ -248,36 +255,40 @@ func _update_face(delta: float, axis: float, tint: Color) -> void:
 	_seen_health = body.health
 	_face.update(delta)
 	var face: int = _face.current(body.health_ratio(), _aim_power > 0.0)
-	if _face_sprite.texture == null:
+	if _strip == null:
 		return
-	if face != TokenFace.NONE and face != _face_shown:
-		_face_shown = face
-		_face_sprite.region_rect = TokenFace.region(_face_sprite.texture.get_size(), face)
-		_face_pop = minf(_face_pop, 0.45)
-	_face_pop = move_toward(_face_pop, 0.0 if face == TokenFace.NONE else 1.0, delta * 6.0)
-	if _face_pop <= 0.0:
-		_face_shown = TokenFace.NONE
-	_face_sprite.visible = _face_pop > 0.0
+	if face != _face_shown:
+		_show_face(face)
+	_face_pop = move_toward(_face_pop, 0.0, delta * 5.0)
 	# Each mood moves in its own way
 	var tilt: float = 0.0
-	match _face_shown:
-		TokenFace.LAUGH:
-			tilt = 0.16 * sin(_time * 16.0)
-		TokenFace.SHOCK:
+	match face:
+		TokenFace.HIT:
+			tilt = 0.12 * sin(_time * 16.0)
+		TokenFace.HURT:
 			tilt = 0.07 * sin(_time * 45.0)
-		TokenFace.CRY:
-			tilt = 0.06 * sin(_time * 3.0 + _phase)
-	_place_face(axis, tilt)
-	_face_sprite.self_modulate = tint
+		TokenFace.LOW:
+			tilt = 0.05 * sin(_time * 3.0 + _phase)
+	var turn: float = _sprite.rotation if TokenFace.SPINS_WHOLE.has(body.character_id) else -axis
+	_face_disc.rotation = turn + tilt
+	_face_disc.scale = _sprite.scale * (1.0 + 0.1 * sin(_face_pop * PI))
+	_face_disc.self_modulate = tint
 
 
-func _place_face(axis: float, tilt: float) -> void:
-	var width: float = _face_sprite.region_rect.size.x
-	if width <= 0.0:
-		return
-	var overshoot: float = 1.0 + 0.25 * sin(_face_pop * PI)
-	_face_sprite.scale = Vector2.ONE * (body.radius * 2.0 * FACE_SIZE / width) * _face_pop * overshoot
-	_face_sprite.rotation = tilt - axis
+## Points the middle disc at another cell of the strip.
+func _show_face(face: int) -> void:
+	_face_shown = face
+	_face_pop = 1.0
+	var cell: Rect2 = TokenFace.region(_strip.get_size(), face)
+	var radius: float = cell.size.x * 0.5 * TokenFace.BODY_FILL * float(TokenFace.FACE_RADII.get(body.character_id, TokenFace.FACE_RADIUS))
+	var ring := PackedVector2Array()
+	var uv := PackedVector2Array()
+	for i: int in 48:
+		var p: Vector2 = Vector2.from_angle(TAU * i / 48.0) * radius
+		ring.append(p)
+		uv.append(cell.get_center() + p)
+	_face_disc.polygon = ring
+	_face_disc.uv = uv
 
 
 func _update_health_display(delta: float) -> void:
@@ -307,7 +318,7 @@ func _update_trail(speed: float) -> void:
 
 func _animate_death(delta: float) -> void:
 	_death_t += delta
-	var hold: float = KO_HOLD if _face_sprite.texture != null else 0.0
+	var hold: float = KO_HOLD if _strip != null else 0.0
 	var t: float = clampf((_death_t - hold) / KO_SPIN, 0.0, 1.0)
 	_spin += delta * 18.0
 	_sprite.rotation = _spin

@@ -19,6 +19,25 @@ Template:
 
 ---
 
+## 2026-12-22: Conor's new tokens with six faces
+**By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** PR #67 (contains #69)
+
+**Done**
+- All 36 fighters use Conor's new token art in matches and on the health cards. Faces change when launching, landing a hit, getting hit, on low health and when knocked out.
+- Every token's painted body matches the size it collides at.
+- `--ui-tour --screens=faces` shows all 36 in each expression and mid-spin.
+
+**Decisions**
+- D-048 tokens use the six-face art.
+
+**Next up**
+- Conor to play a match and say if the faces change at the right moments and stay long enough.
+
+**Blockers / questions for Conor**
+- None.
+
+---
+
 ## 2026-12-22: Steady power, sweeping, fighter balance and Twin Shrines
 **By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** PR #69 (contains #63)
 

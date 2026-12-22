@@ -285,20 +285,60 @@ func _do_podiums() -> void:
 	layer.queue_free()
 
 
-## Each expression on eight tokens at once, then a knock-out.
+## All fighters' tokens side by side in every expression, then mid-spin, then a
+## real launch and hit by the player.
 func _do_faces() -> void:
-	var game: Match = await _start(7, "robo")
+	var game: Match = await _start(5, "rammer")
 	game.bots_active = false
-	await _wait(2.0)
+	await _wait(2.5)
+	var layer := Node2D.new()
+	layer.z_index = 50
+	game.views[game.player.id].get_parent().add_child(layer)
+	var sheet: Array[TokenView] = []
+	var ids: Array[String] = CharacterRoster.ids()
+	for i: int in ids.size():
+		var b := SimBody.new()
+		b.id = 100 + i
+		b.character_id = ids[i]
+		b.display_name = CharacterRoster.display_name(ids[i])
+		b.position = Vector2(240.0 + 180.0 * (i % 9), 190.0 + 240.0 * (i / 9))
+		var v := TokenView.new()
+		layer.add_child(v)
+		v.setup(b, false)
+		sheet.append(v)
+	for v: TokenView in game.views.values():
+		v.visible = false
+	var hud: Array[Node] = game.find_children("*", "CanvasLayer", true, false)
+	for h: CanvasLayer in hud:
+		h.visible = false
 	for face: int in TokenFace.COUNT:
-		for v: TokenView in game.views.values():
+		for v: TokenView in sheet:
 			v._face._react(face, 1.0)
 		await _wait(0.4)
 		await _shot("faces_%d" % face)
-	var victim: SimBody = game.world.bodies[1]
-	victim.health = 0.0
-	await _wait(0.2)
-	await _shot("faces_ko")
+		await _wait(0.7)
+	for v: TokenView in sheet:
+		v.set_process(false)
+		v._sprite.rotation = 0.9
+		v._face_disc.rotation = 0.9 if TokenFace.SPINS_WHOLE.has(v.body.character_id) else 0.0
+	await _shot("faces_spin")
+	layer.queue_free()
+	for h: CanvasLayer in hud:
+		h.visible = true
+	for v: TokenView in game.views.values():
+		v.visible = true
+	var me: SimBody = game.player
+	var target: SimBody = game.world.bodies[2]
+	target.health = target.max_health * 0.28
+	me.position = target.position + Vector2(620, 0)
+	await _wait(0.5)
+	await _shot("faces_play_low")
+	game.world.launch(me.id, Vector2.LEFT, 0.9)
+	await _wait(0.12)
+	await _shot("faces_play_launch")
+	for i: int in 4:
+		await _wait(0.22)
+		await _shot("faces_play_hit_%d" % i)
 
 
 func _do_online() -> void:
