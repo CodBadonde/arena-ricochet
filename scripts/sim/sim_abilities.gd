@@ -70,7 +70,11 @@ func use(body: SimBody) -> bool:
 		"robo":
 			body.repair_left = t.repair_amount
 		"boom":
+			# Every rival caught after the first gives health back (D-060)
+			var extra: int = _enemies_in_reach(body, t.boom_radius) - 1
 			_blast(body, t.boom_radius, t.boom_push, t.boom_damage, 0.0)
+			if extra > 0:
+				body.health = minf(body.max_health, body.health + t.boom_crowd_heal * extra)
 			var self_hit: float = minf(t.boom_self_damage, body.health - 1.0)
 			if self_hit > 0.0:
 				body.health -= self_hit
@@ -188,6 +192,7 @@ func _fire_flight(body: SimBody) -> void:
 			var top: float = world.tuning.max_launch_speed * body.launch_mult * t.nitro_speed
 			var dir: Vector2 = body.velocity.normalized()
 			body.velocity = dir * maxf(body.velocity.length(), top)
+			body.flight_power = t.nitro_power
 			world.ability_effect.emit("nitro", body, null, body.position)
 		"void":
 			var from: Vector2 = body.position
@@ -307,7 +312,7 @@ func hit_bonus(attacker: SimBody, victim: SimBody) -> float:
 	return m
 
 
-## Damage multiplier for anything `victim` takes (Dragon Scales, Bubblegum, Buzzsaw).
+## Damage multiplier for anything `victim` takes (Dragon Scales, Bubblegum, Buzzsaw, Overpressure).
 func taken_mult(victim: SimBody) -> float:
 	var m: float = 1.0
 	if victim.scales_time > 0.0:
@@ -316,6 +321,8 @@ func taken_mult(victim: SimBody) -> float:
 		m *= _t().gum_mult
 	if victim.buzz_time > 0.0:
 		m *= _t().buzz_mult
+	if victim.character_id == "steam" and victim.flight_effect:
+		m *= _t().overpressure_mult
 	return m
 
 
@@ -371,12 +378,21 @@ func _reflect(spiky: SimBody, hitter: SimBody, amount: float, point: Vector2) ->
 	world.ability_effect.emit("spikes", spiky, hitter, point)
 
 
-## Biker: a knockout heals and readies the next Swerve, so it can go from one rival
-## to the next. A duel ends with the knockout, so this only counts in bigger matches (D-059).
+## Biker and Rammer: a knockout heals and readies the ability again, so they can go from
+## one rival to the next. A duel ends with the knockout, so this only counts in bigger
+## matches (D-059, D-060).
 func on_knockout(by: SimBody) -> void:
-	if not enabled() or by.character_id != "biker" or by.health <= 0.0:
+	if not enabled() or by.health <= 0.0:
 		return
-	by.health = minf(by.max_health, by.health + _t().swerve_ko_heal)
+	var heal: float = 0.0
+	match by.character_id:
+		"biker":
+			heal = _t().swerve_ko_heal
+		"rammer":
+			heal = _t().stampede_ko_heal
+		_:
+			return
+	by.health = minf(by.max_health, by.health + heal)
 	by.ability_wait = 0.0
 	world.ability_effect.emit("refuel", by, null, by.position)
 
@@ -585,6 +601,14 @@ func _move_swarm(z: Dictionary, owner: SimBody, dt: float) -> void:
 		z["pos"] = Vector2(z["pos"]) + to.normalized() * step_len
 	if prey.position.distance_to(z["pos"]) < t.swarm_radius + prey.radius * 0.5 and owner != null:
 		world.deal_ability_damage(prey, owner, t.swarm_dps * dt)
+
+
+func _enemies_in_reach(me: SimBody, radius: float) -> int:
+	var count: int = 0
+	for other: SimBody in world.bodies:
+		if other != me and other.alive and me.position.distance_to(other.position) < radius + other.radius:
+			count += 1
+	return count
 
 
 ## Pushes (and optionally damages and stuns) everyone around `source`.

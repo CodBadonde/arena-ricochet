@@ -13,15 +13,15 @@ P = Power, S = Speed, W = Weight, T = Toughness (1 to 5). Every character has 12
 | | Name | Role | P | S | W | T | Ability |
 |:-:|---|---|:-:|:-:|:-:|:-:|---|
 | <img src="../assets/characters/rammer.png" width="48" alt="Rammer"> | **Rammer** | Bruiser | 4 | 2 | 4 | 2 | Stampede (13 s) |
-| <img src="../assets/characters/dash.png" width="48" alt="Dash"> | **Dash** | Speedster | 2 | 5 | 2 | 3 | Nitro (8 s) |
+| <img src="../assets/characters/dash.png" width="48" alt="Dash"> | **Dash** | Speedster | 2 | 4 | 2 | 4 | Nitro (8 s) |
 | <img src="../assets/characters/spike.png" width="48" alt="Spike"> | **Spike** | Counter | 3 | 2 | 3 | 4 | Spike Shell (14 s) |
 | <img src="../assets/characters/volt.png" width="48" alt="Volt"> | **Volt** | Striker | 3 | 4 | 2 | 3 | Chain Lightning (15 s) |
 | <img src="../assets/characters/blaze.png" width="48" alt="Blaze"> | **Blaze** | Zoner | 4 | 3 | 2 | 3 | Fire Trail (15 s) |
 | <img src="../assets/characters/frost.png" width="48" alt="Frost"> | **Frost** | Control | 2 | 3 | 3 | 4 | Deep Freeze (16 s) |
-| <img src="../assets/characters/toxic.png" width="48" alt="Toxic"> | **Toxic** | Attrition tank | 2 | 2 | 3 | 5 | Toxic Leak (14 s) |
+| <img src="../assets/characters/toxic.png" width="48" alt="Toxic"> | **Toxic** | Attrition tank | 2 | 3 | 3 | 4 | Toxic Leak (14 s) |
 | <img src="../assets/characters/robo.png" width="48" alt="Robo"> | **Robo** | All-rounder | 3 | 3 | 3 | 3 | Repair (22 s) |
 | <img src="../assets/characters/gravity.png" width="48" alt="Gravity"> | **Gravity** | Control | 2 | 3 | 4 | 3 | Singularity (17 s) |
-| <img src="../assets/characters/boom.png" width="48" alt="Boom"> | **Boom** | Burst | 5 | 3 | 2 | 2 | Detonate (18 s) |
+| <img src="../assets/characters/boom.png" width="48" alt="Boom"> | **Boom** | Burst | 4 | 3 | 2 | 3 | Detonate (18 s) |
 | <img src="../assets/characters/shadow.png" width="48" alt="Shadow"> | **Shadow** | Assassin | 4 | 4 | 1 | 3 | Vanish (16 s) |
 | <img src="../assets/characters/magnet.png" width="48" alt="Magnet"> | **Magnet** | Control | 3 | 3 | 4 | 2 | Polarity (15 s) |
 | <img src="../assets/characters/champ.png" width="48" alt="Champ"> | **Champ** | Heavyweight | 3 | 2 | 5 | 2 | Body Slam (18 s) |
@@ -31,7 +31,7 @@ P = Power, S = Speed, W = Weight, T = Toughness (1 to 5). Every character has 12
 | <img src="../assets/characters/tide.png" width="48" alt="Tide"> | **Tide** | Mover | 3 | 4 | 3 | 2 | Riptide (10 s) |
 | <img src="../assets/characters/void.png" width="48" alt="Void"> | **Void** | Trickster | 3 | 4 | 1 | 4 | Blink (6 s) |
 | <img src="../assets/characters/fang.png" width="48" alt="Fang"> | **Fang** | Duelist | 4 | 3 | 2 | 3 | Bloodbite (15 s) |
-| <img src="../assets/characters/steam.png" width="48" alt="Steam"> | **Steam** | Rocket | 3 | 5 | 2 | 2 | Overpressure (14 s) |
+| <img src="../assets/characters/steam.png" width="48" alt="Steam"> | **Steam** | Rocket | 3 | 4 | 2 | 3 | Overpressure (14 s) |
 | <img src="../assets/characters/pharaoh.png" width="48" alt="Pharaoh"> | **Pharaoh** | Hexer | 2 | 3 | 3 | 4 | Curse (15 s) |
 | <img src="../assets/characters/storm.png" width="48" alt="Storm"> | **Storm** | Drifter | 3 | 4 | 2 | 3 | Tailwind (10 s) |
 | <img src="../assets/characters/thorn.png" width="48" alt="Thorn"> | **Thorn** | Trapper | 3 | 2 | 3 | 4 | Brambles (15 s) |
@@ -39,7 +39,7 @@ P = Power, S = Speed, W = Weight, T = Toughness (1 to 5). Every character has 12
 | <img src="../assets/characters/draco.png" width="48" alt="Draco"> | **Draco** | Juggernaut | 4 | 2 | 4 | 2 | Dragon Scales (18 s) |
 | <img src="../assets/characters/jester.png" width="48" alt="Jester"> | **Jester** | Trickster | 3 | 3 | 2 | 4 | Switcheroo (10 s) |
 | <img src="../assets/characters/candy.png" width="48" alt="Candy"> | **Candy** | Bouncer | 2 | 4 | 3 | 3 | Bubblegum (14 s) |
-| <img src="../assets/characters/shogun.png" width="48" alt="Shogun"> | **Shogun** | Blade | 5 | 3 | 2 | 2 | Iaido (15 s) |
+| <img src="../assets/characters/shogun.png" width="48" alt="Shogun"> | **Shogun** | Blade | 4 | 3 | 2 | 3 | Iaido (15 s) |
 | <img src="../assets/characters/alien.png" width="48" alt="Alien"> | **Alien** | Abductor | 2 | 3 | 2 | 5 | Tractor Beam (17 s) |
 | <img src="../assets/characters/knight.png" width="48" alt="Knight"> | **Knight** | Defender | 3 | 2 | 4 | 3 | Bulwark (17 s) |
 | <img src="../assets/characters/hive.png" width="48" alt="Hive"> | **Hive** | Harasser | 1 | 5 | 2 | 4 | Swarm (16 s) |
@@ -83,7 +83,7 @@ Weight uses the existing damage rule: the lighter body takes the bigger share of
 
 Power ●●●●○ · Speed ●●○○○ · Weight ●●●●○ · Toughness ●●○○○
 
-**Stampede** (Armed launch, 13 s cooldown): Your next launch plows through the first character it hits instead of bouncing off: you keep 90% of your speed, hit 30% harder and carry on to the next target.
+**Stampede** (Armed launch, 13 s cooldown): Your next launch plows through the first character it hits instead of bouncing off: you keep 90% of your speed, hit 30% harder and carry on to the next target. Every knockout heals 15 and readies Stampede again.
 
 - **Play it:** Line two enemies up and hit both in one shot.
 - **Beat it:** Stay off his line. The glowing horns show it is armed.
@@ -92,9 +92,9 @@ Power ●●●●○ · Speed ●●○○○ · Weight ●●●●○ · Toug
 
 <img src="../assets/characters/dash.png" width="96" alt="Dash">
 
-Power ●●○○○ · Speed ●●●●● · Weight ●●○○○ · Toughness ●●●○○
+Power ●●○○○ · Speed ●●●●○ · Weight ●●○○○ · Toughness ●●●●○
 
-**Nitro** (Mid-flight, 8 s cooldown): Tap while moving to boost back up to 70% of full launch speed in the direction you are already travelling. The rest of that flight hits at full strength.
+**Nitro** (Mid-flight, 8 s cooldown): Tap while moving to boost back up to 70% of full launch speed in the direction you are already travelling. The rest of that flight hits 40% harder than a normal full-strength shot.
 
 - **Play it:** Fake a short shot, then Nitro into the player who relaxed. Also an escape.
 - **Beat it:** Light hits. Bait the Nitro, then punish him when he stops.
@@ -147,7 +147,7 @@ Power ●●○○○ · Speed ●●●○○ · Weight ●●●○○ · Toug
 
 <img src="../assets/characters/toxic.png" width="96" alt="Toxic">
 
-Power ●●○○○ · Speed ●●○○○ · Weight ●●●○○ · Toughness ●●●●●
+Power ●●○○○ · Speed ●●●○○ · Weight ●●●○○ · Toughness ●●●●○
 
 **Toxic Leak** (Instant, 14 s cooldown): Drop a pool of acid where you are for 5 s, then leak toxic waste for 4 s: every launch leaves a trail of puddles (2.5 s each). Enemies in the pool take 2.6 damage per second, in a puddle 1.2 per second (puddles don't stack), and both slow them hard.
 
@@ -180,12 +180,12 @@ Power ●●○○○ · Speed ●●●○○ · Weight ●●●●○ · Toug
 
 <img src="../assets/characters/boom.png" width="96" alt="Boom">
 
-Power ●●●●● · Speed ●●●○○ · Weight ●●○○○ · Toughness ●●○○○
+Power ●●●●○ · Speed ●●●○○ · Weight ●●○○○ · Toughness ●●●○○
 
-**Detonate** (Instant, 18 s cooldown): Explode: 11 damage and a big knockback to everyone close by (a wider blast than before). Costs you 6 health.
+**Detonate** (Instant, 18 s cooldown): Explode: 8 damage and a big knockback to everyone in a wide circle. Costs you 6 health, but every rival caught after the first gives you 10 back.
 
 - **Play it:** Fly into a crowd and blow up mid-flight.
-- **Beat it:** Keep your distance. Fragile, so trade hits with him.
+- **Beat it:** Keep your distance, and keep apart from the others.
 
 ### Shadow: Assassin
 
@@ -290,9 +290,9 @@ Power ●●●●○ · Speed ●●●○○ · Weight ●●○○○ · Toug
 
 <img src="../assets/characters/steam.png" width="96" alt="Steam">
 
-Power ●●●○○ · Speed ●●●●● · Weight ●●○○○ · Toughness ●●○○○
+Power ●●●○○ · Speed ●●●●○ · Weight ●●○○○ · Toughness ●●●○○
 
-**Overpressure** (Armed launch, 14 s cooldown): Your next launch leaves 30% faster than a normal full-power shot.
+**Overpressure** (Armed launch, 14 s cooldown): Your next launch leaves 30% faster than a normal full-power shot, and you take 15% less damage until you stop.
 
 - **Play it:** Cross the whole arena for a surprise hit.
 - **Beat it:** Fragile: catch him when he stops.
@@ -378,7 +378,7 @@ Power ●●○○○ · Speed ●●●●○ · Weight ●●●○○ · Toug
 
 <img src="../assets/characters/shogun.png" width="96" alt="Shogun">
 
-Power ●●●●● · Speed ●●●○○ · Weight ●●○○○ · Toughness ●●○○○
+Power ●●●●○ · Speed ●●●○○ · Weight ●●○○○ · Toughness ●●●○○
 
 **Iaido** (Armed launch, 15 s cooldown): The first hit of your next launch deals 40% more damage.
 
@@ -478,7 +478,7 @@ Power ●●●●○ · Speed ●●●●○ · Weight ●●○○○ · Toug
 - Every character has exactly 12 stat points (four stats from 1 to 5). Robo is the 3/3/3/3 baseline.
 - Nobody is best at everything: high POWER or SPEED is paid for with low WEIGHT or TOUGHNESS.
 - Strong abilities have longer cooldowns (Robo 22 s, Boom and Champ 18 s); small ones are shorter (Dash and Void 8 s).
-- Every ability is visible to opponents (glow, spikes, cloud, trail) and has a clear counter. No hidden one-shot kills: the biggest single burst is Boom at 11 damage.
+- Every ability is visible to opponents (glow, spikes, cloud, trail) and has a clear counter. No hidden one-shot kills: the biggest single bursts are Target at 10 damage and Boom at 8.
 - No ability lets you launch again before you stop. The core rule stays: being stopped is the vulnerable moment, and several abilities (Spike, Toxic, Quake, Magnet repel) are about defending it.
 - All effects are plain simulation (forces, damage, timers), so the server can run them later for online play (D-004). Shadow's Vanish is the one that needs care online: the server hides him from other clients.
 - First wave (18): 4 control (Frost, Gravity, Magnet, Tide), 4 hitters (Rammer, Volt, Saw, Shadow), 3 tanks (Toxic, Quake, Spore), 3 zone/burst (Blaze, Boom, Champ), 4 mobility/utility (Dash, Void, Spike, Robo).
@@ -487,50 +487,50 @@ Power ●●●●○ · Speed ●●●●○ · Weight ●●○○○ · Toug
 
 ### Balance sims
 
-After D-047 (no sweeping, new start zones and power-ups) all 36 were run again: Normal bots, with power-ups. Duels: 140 each, from D-047, except Biker and Saw (280 each). The 4-player column was run again for D-059: all seven arenas with breakables, about 220 matches each. Fair is 50% and 25%; give or take 8 points on duels, 6 on 4-player.
+After D-047 (no sweeping, new start zones and power-ups) all 36 were run again: Normal bots, with power-ups. Duels: 140 each, from D-047, except the eight changed in D-059 and D-060 (210 to 280 each). The 4-player column was run again for D-060: all seven arenas with breakables, about 270 matches each. Fair is 50% and 25%; give or take 8 points on duels, 6 on 4-player.
 
 `balance_sim.gd -- 30 characters:1` gives a quicker version. Bots don't play like people (they under-use speed and mobility), so treat this as a check that nobody runs away with it.
 
 | Character | Duel win | 4-player win |
 |---|:-:|:-:|
-| Alien | 61% | 30% |
-| Biker | 59% | 26% |
-| Blaze | 59% | 21% |
-| Boom | 63% | 12% |
-| Candy | 51% | 37% |
-| Champ | 60% | 19% |
-| Chilli | 68% | 19% |
-| Dash | 36% | 14% |
-| Disco | 59% | 34% |
+| Alien | 61% | 32% |
+| Biker | 59% | 24% |
+| Blaze | 59% | 20% |
+| Boom | 54% | 24% |
+| Candy | 51% | 32% |
+| Champ | 60% | 22% |
+| Chilli | 68% | 21% |
+| Dash | 36% | 21% |
+| Disco | 59% | 31% |
 | Draco | 52% | 26% |
-| Fang | 54% | 28% |
-| Frost | 32% | 18% |
-| Gravity | 32% | 35% |
-| Hive | 51% | 26% |
+| Fang | 54% | 22% |
+| Frost | 32% | 15% |
+| Gravity | 32% | 34% |
+| Hive | 51% | 24% |
 | Jester | 37% | 24% |
-| Knight | 63% | 28% |
-| Magnet | 48% | 19% |
-| Pharaoh | 39% | 24% |
-| Quake | 59% | 23% |
-| Rammer | 51% | 12% |
-| Robo | 62% | 26% |
+| Knight | 63% | 27% |
+| Magnet | 48% | 21% |
+| Pharaoh | 39% | 26% |
+| Quake | 59% | 25% |
+| Rammer | 57% | 20% |
+| Robo | 62% | 23% |
 | Saw | 61% | 24% |
-| Shadow | 36% | 20% |
-| Shark | 61% | 20% |
-| Shogun | 56% | 14% |
+| Shadow | 36% | 18% |
+| Shark | 61% | 21% |
+| Shogun | 55% | 18% |
 | Spike | 52% | 27% |
-| Spore | 29% | 33% |
-| Steam | 53% | 14% |
-| Storm | 33% | 28% |
-| Target | 52% | 37% |
-| Thorn | 49% | 35% |
-| Tide | 56% | 21% |
-| Toxic | 51% | 43% |
-| Void | 41% | 20% |
-| Volt | 54% | 27% |
-| Wizard | 49% | 34% |
+| Spore | 29% | 30% |
+| Steam | 61% | 22% |
+| Storm | 33% | 27% |
+| Target | 52% | 36% |
+| Thorn | 49% | 34% |
+| Tide | 56% | 20% |
+| Toxic | 53% | 29% |
+| Void | 41% | 23% |
+| Volt | 54% | 24% |
+| Wizard | 49% | 32% |
 
-Watch in playtests: Chilli, Knight, Boom, Robo and Saw in duels; Toxic, Target, Candy, Thorn and Gravity in crowds. Rammer, Boom, Steam, Shogun and Dash rarely win in crowds; Spore, Gravity, Frost and Storm lose most duels.
+Watch in playtests: Chilli, Knight, Robo, Saw and Steam in duels; Target, Gravity and Thorn in crowds. Frost and Shadow rarely win in crowds; Spore, Gravity, Frost, Storm and Dash lose most duels.
 
 
 ## Decisions (Conor approved the recommendations)

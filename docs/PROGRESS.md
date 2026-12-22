@@ -19,6 +19,26 @@ Template:
 
 ---
 
+## 2026-12-22: Six more fighters balanced
+**By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** #91, its own PR (contains #90)
+
+**Done**
+- Rammer, Boom, Steam, Shogun and Dash are stronger in 4-player matches: 19 to 24% wins, up from 12 to 14% (fair is 25%).
+- Toxic is weaker there: 29%, down from 43%.
+- All 36 fighters now win between 15% and 36% of 4-player bot matches.
+- Checked: 960 unit checks and 2,400 4-player bot matches. Bots only; not played by people yet.
+
+**Decisions** (also add to DECISIONS.md)
+- D-060.
+
+**Next up**
+- No more tuning from bots alone. Wait for Conor's play notes.
+
+**Blockers / questions for Conor**
+- Does anyone feel unfair to play against?
+
+---
+
 ## 2026-12-22: Biker, Saw and 3-player starts balanced
 **By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** #89, its own PR (contains #72, #74 and #88)
 

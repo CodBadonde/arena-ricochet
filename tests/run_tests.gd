@@ -1109,6 +1109,12 @@ func _test_abilities_area_effects() -> void:
 	var boom_dmg: float = w.tuning.abilities.boom_damage
 	_check(w.bodies[1].damage_taken >= boom_dmg and w.bodies[2].damage_taken >= boom_dmg, "Detonate hits everyone close by")
 	_check(is_equal_approx(w.bodies[0].damage_taken, w.tuning.abilities.boom_self_damage) and w.bodies[1].speed() > 300.0, "Detonate costs Boom some HP and knocks back")
+	for rivals: int in [1, 2]:
+		w = _cast(["boom", "robo", "robo"], [Vector2(400, 550), Vector2(520, 550), Vector2(400, 420) if rivals == 2 else Vector2(1500, 850)])
+		w.bodies[0].health = 50.0
+		w.use_ability(0)
+		var want: float = 50.0 - w.tuning.abilities.boom_self_damage + w.tuning.abilities.boom_crowd_heal * (rivals - 1)
+		_check(is_equal_approx(w.bodies[0].health, want), "Detonate on %d: Boom ends on %.0f health" % [rivals, w.bodies[0].health])
 	# Robo repair, interrupted by a hit
 	w = _cast(["robo", "quake"], [Vector2(300, 550), Vector2(600, 800)])
 	w.bodies[0].health = 50.0
@@ -1245,6 +1251,8 @@ func _test_second_wave_abilities() -> void:
 	w.use_ability(0)
 	w.launch(0, Vector2.RIGHT, 1.0)
 	_check(w.bodies[0].speed() > normal * 1.25, "Overpressure launches faster than full power")
+	w.deal_ability_damage(w.bodies[0], w.bodies[1], 10.0)
+	_check(is_equal_approx(w.bodies[0].damage_taken, 10.0 * w.tuning.abilities.overpressure_mult), "Overpressure softens hits on Steam")
 	# Pharaoh curses
 	w = _cast(["pharaoh", "robo"], [Vector2(250, 550), Vector2(450, 550)])
 	w.use_ability(0)
@@ -1289,16 +1297,16 @@ func _test_second_wave_abilities() -> void:
 	w.step(1.0 / 60.0)
 	w.use_ability(0)
 	_check(w.bodies[0].velocity.normalized().dot((w.bodies[1].position - w.bodies[0].position).normalized()) > 0.99, "Swerve turns Biker at the nearest enemy")
-	# A knockout heals Biker and readies Swerve; nobody else gets that (D-059)
-	for id: String in ["biker", "robo"]:
+	# A knockout heals Biker and Rammer and readies the ability; nobody else gets that (D-059, D-060)
+	for id: String in ["biker", "rammer", "robo"]:
 		w = _cast([id, "robo", "robo"], [Vector2(300, 550), Vector2(700, 850), Vector2(1500, 850)])
 		w.bodies[0].health = 20.0
 		w.bodies[0].ability_wait = 5.0
 		w.bodies[1].health = 1.0
 		w.deal_ability_damage(w.bodies[1], w.bodies[0], 2.0)
 		w.step(1.0 / 60.0)
-		var refuelled: bool = w.bodies[0].health > 40.0 and w.bodies[0].ability_ready()
-		_check(not w.bodies[1].alive and refuelled == (id == "biker"), "%s after a knockout: refuelled %s" % [id, refuelled])
+		var refuelled: bool = w.bodies[0].health > 30.0 and w.bodies[0].ability_ready()
+		_check(not w.bodies[1].alive and refuelled == (id != "robo"), "%s after a knockout: refuelled %s" % [id, refuelled])
 	# Target's airstrike explodes after the fuse
 	w = _cast(["target", "robo"], [Vector2(300, 550), Vector2(600, 800)])
 	w.use_ability(0)

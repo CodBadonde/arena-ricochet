@@ -201,3 +201,20 @@ before, 200 to 400 after, so give or take 6 points:
 | Brassworks | 27 / 35 / 38 | 28 / 37 / 35 |
 
 Twin Shrines is touchy: moving the two southern starts by 10 px of art swings the north start from 29% to 37%.
+
+## Balance, round two (D-060)
+
+Normal bots, all seven arenas, power-ups and breakables on. About 270 4-player matches and 210 duels
+per fighter after, so give or take 5 and 7 points. The duels before are the D-047 numbers.
+
+| | 4-player before | after | Duels before | after |
+|---|---|---|---|---|
+| Fair | 25% | 25% | 50% | 50% |
+| Rammer | 12% | 20% | 51% | 57% |
+| Boom | 12% | 24% | 63% | 54% |
+| Steam | 14% | 22% | 53% | 61% |
+| Shogun | 14% | 19% | 56% | 55% |
+| Dash | 14% | 21% | 36% | 36% |
+| Toxic | 43% | 29% | 51% | 53% |
+
+Across all 36, 4-player wins now run from 15% (Frost) to 36% (Target). Before it was 12% to 43%.

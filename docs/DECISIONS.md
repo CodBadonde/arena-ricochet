@@ -442,3 +442,16 @@ The Android export loaded `default_tuning.tres` with `abilities = null` (the edi
 - **3-player starts:** in those four arenas the two southern starts move up, so all three rivals find each other equally soon. Still mirrored. Brassworks moved a little too, with no clear change.
 **Alternatives considered:** Shorter cooldowns and stronger abilities (no effect in tests); more Toughness for Biker (would have cost its speed).
 **Consequences:** Network protocol version 8. Saw now wins 61% of duels, on the high side. Rammer, Boom, Steam, Shogun and Dash are still weak in 4-player matches and Toxic is strong (about 43%); not touched here. Results in [BALANCE.md](BALANCE.md).
+
+## D-060: Balance, round two
+**Date:** 2026-12-22 · **Status:** Accepted · **Decided by:** Claude (easy to undo; follows Conor's yes to D-059)
+**Context:** Rammer, Boom, Steam, Shogun and Dash won 12 to 14% of 4-player matches, Toxic 43% (fair is 25%). Tests showed that weak fighters were knocked out early, not hitting too softly.
+**Decision:** (stats are Power/Speed/Weight/Toughness, still 12 points)
+- **Rammer:** a knockout heals 15 and readies Stampede again, like Biker.
+- **Boom:** 4/3/2/3. Detonate reaches wider (280, was 210) for less damage (8, was 11), and every rival caught after the first gives 10 health back.
+- **Steam:** 3/4/2/3, and 15% less damage taken during an Overpressure flight.
+- **Shogun:** 4/3/2/3.
+- **Dash:** 2/4/2/4, and a Nitro flight hits 40% harder.
+- **Toxic:** 2/3/3/4.
+**Alternatives considered:** Weaker acid for Toxic (hardly changed 4-player wins, lost duels); Stampede through every rival and less damage taken (too strong in duels).
+**Consequences:** Network protocol version 9. Dash still loses most duels. Frost and Shadow are now the weakest in 4-player matches, Target and Gravity the strongest; differences that small should be judged by people playing. Results in [BALANCE.md](BALANCE.md).
