@@ -39,6 +39,7 @@ var _fx: FxLayer
 var _emotes: EmoteBank  # offline only; online the server decides
 var _emote_view: EmoteView
 var _paint_view: PaintView
+var _trap_view: TrapView
 var _ability_view: AbilityView
 var _ability_fx: AbilityFx
 var _aim: AimView
@@ -83,6 +84,8 @@ func _build() -> void:
 		world = net.world
 	else:
 		layout = ArenaLayout.by_id(arena)
+		if GameSettings.traps_on and not tutorial:
+			layout.enable_traps()
 		world = SimWorld.new(layout, _tutorial_tuning() if tutorial else GameSettings.tuning)
 	_camera.position = Vector2(layout.size.x / 2.0, layout.bounds.get_center().y)
 	_camera.make_current()
@@ -121,6 +124,9 @@ func _build() -> void:
 
 	_paint_view = PaintView.new()
 	_content.add_child(_paint_view)
+	_trap_view = TrapView.new()
+	_trap_view.world = world
+	_content.add_child(_trap_view)
 	_ability_view = AbilityView.new()
 	_ability_view.world = world
 	_content.add_child(_ability_view)
@@ -163,6 +169,7 @@ func _build() -> void:
 	world.match_over.connect(_on_match_over)
 	world.ability_used.connect(_on_ability_used)
 	world.ability_effect.connect(_on_ability_effect)
+	world.trap_used.connect(_on_trap_used)
 	_emotes = null
 	if net != null:
 		net.emoted.connect(_on_emoted)
@@ -198,7 +205,7 @@ func _build() -> void:
 
 
 ## Conor's floor objects (D-039): a painted pad under every spawn point, in
-## the arena's own style. Crates, blocks and urns wait for traps (issue #19).
+## the arena's own style. Traps are drawn by TrapView (D-044).
 const SPAWN_PADS: Dictionary = {
 	"stone_ruins": "stone_pad", "ice_temple": "ice_pad", "lava_forge": "lava_rune",
 	"desert_temple": "desert_pad", "sunken_ruins": "sunken_pad",
@@ -749,6 +756,11 @@ func _on_wall_hit(body: SimBody, point: Vector2, _normal: Vector2, speed: float,
 			if hub["bumper"] and point.distance_to(hub["c"]) < float(hub["r"]) + 20.0:
 				_fx.ring(hub["c"], UiKit.ACCENT_2, float(hub["r"]), float(hub["r"]) + 60.0, 0.35, 10.0)
 		_trauma = minf(1.0, _trauma + 0.1)
+	var solid: int = _trap_view.solid_at(point)
+	if solid >= 0:
+		_trap_view.pulse(solid, clampf(strength * 1.6, 0.0, 1.0))
+		if strength > 0.12:
+			_fx.sparks(point, Color(0.6, 0.9, 1.0) if bumper else Color(1.0, 0.85, 0.4), Color.WHITE, strength * 0.7)
 	(views[body.id] as TokenView).on_impact(_normal, strength * 0.6, false)
 	if not _feedback_on() or speed < 120.0:
 		return
@@ -757,6 +769,32 @@ func _on_wall_hit(body: SimBody, point: Vector2, _normal: Vector2, speed: float,
 	Sound.play_varied("bumper" if bumper else "wall", vol, 1.0 + (0.0 if bumper else 0.2 - strength * 0.3))
 	if mine and strength > 0.25:
 		Haptics.pulse(int(10 + 25 * strength), 0.3 + 0.4 * strength)
+
+
+func _on_trap_used(kind: String, index: int, body: SimBody, point: Vector2) -> void:
+	_trap_view.pulse(index)
+	var mine: bool = body == player
+	var sfx: String = "ab_splat"
+	var volume: float = 0.7 if mine else 0.35
+	match kind:
+		SimTraps.VINE:
+			_fx.sparks(point, Color(0.45, 0.85, 0.35), Color(0.5, 0.6, 1.0), 0.35)
+			volume *= 0.6
+		SimTraps.GEAR:
+			_fx.launch_puff(point, body.velocity.normalized(), 1.0, Color(1.0, 0.75, 0.3))
+			_fx.ring(layout.traps[index]["c"], Color(1.0, 0.75, 0.3), 40.0, 120.0, 0.35, 10.0)
+			sfx = "ab_power"
+		SimTraps.VORTEX:
+			var pair: int = int(layout.traps[index]["pair"])
+			_trap_view.pulse(pair)
+			_fx.ring(layout.traps[index]["c"], Color(0.7, 0.45, 1.0), 110.0, 20.0, 0.35, 10.0)
+			_fx.ring(layout.traps[pair]["c"], Color(0.7, 0.45, 1.0), 20.0, 130.0, 0.4, 10.0)
+			sfx = "ab_warp"
+	if not _feedback_on():
+		return
+	Sound.play_varied(sfx, volume, 1.1)
+	if mine:
+		Haptics.pulse(30, 0.5)
 
 
 func _on_eliminated(body: SimBody, by: SimBody) -> void:

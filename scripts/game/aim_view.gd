@@ -45,15 +45,15 @@ func _draw() -> void:
 	if blind:
 		length = 0.0
 	var hit: Dictionary = world.cast_circle(origin, dir, length, body.radius, body)
-	_dot_path(origin, hit["point"], col, 1.0, points)
+	_draw_sweep(origin, hit, col, 1.0, points)
 	if hit["hit"] and t.bounce_preview:
 		var n: Vector2 = hit["normal"]
 		var reflected: Vector2 = dir.bounce(n).normalized() if n != Vector2.ZERO else dir
 		var remaining: float = (length - float(hit["distance"])) * 0.6
 		if remaining > 30.0:
 			var start: Vector2 = hit["point"]
-			var hit2: Dictionary = world.cast_circle(start + reflected * 2.0, reflected, remaining, body.radius, body)
-			_dot_path(start, hit2["point"], Color(col, 0.8), 0.8, points)
+			var hit2: Dictionary = world.cast_circle(start + reflected * 2.0, reflected, remaining, body.radius, body, true, not hit.has("via"))
+			_draw_sweep(start, hit2, Color(col, 0.8), 0.8, points)
 		draw_arc(hit["point"], body.radius, 0.0, TAU, 40, Color(0, 0, 0, 0.4), 7.0, true)
 		draw_arc(hit["point"], body.radius, 0.0, TAU, 40, Color(col.lightened(0.45), 0.85), 3.5, true)
 		var target: SimBody = hit["body"]
@@ -75,6 +75,17 @@ func _draw() -> void:
 	draw_arc(origin, body.radius + 22.0, -PI / 2.0, -PI / 2.0 + TAU * power, 56, col, 10.0, true)
 	var text: String = "%d%%" % roundi(power * 100.0) if can_fire else "WAIT"
 	_draw_label(origin + Vector2(0, body.radius + 66.0), text, col)
+
+
+## Dots along a cast, in two parts if it goes through a vortex.
+func _draw_sweep(from: Vector2, cast: Dictionary, col: Color, size_mult: float, acc: Array[Vector2]) -> void:
+	if not cast.has("via"):
+		_dot_path(from, cast["point"], col, size_mult, acc)
+		return
+	var via: Array[Vector2] = cast["via"]
+	_dot_path(from, via[0], col, size_mult, acc)
+	draw_arc(via[1], body.radius, 0.0, TAU, 40, Color(col.lightened(0.45), 0.7), 3.5, true)
+	_dot_path(via[1], cast["point"], col, size_mult, acc)
 
 
 func _dot_path(a: Vector2, b: Vector2, col: Color, size_mult: float, _acc: Array[Vector2]) -> void:

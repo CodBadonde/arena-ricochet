@@ -16,6 +16,8 @@ var body: SimBody
 var is_player: bool = false
 var accent: Color = Color.WHITE
 ## Position before the last physics step, for smooth rendering between ticks.
+## A longer move than this in one step is a vortex trip: jump, don't streak across.
+const JUMP_DIST: float = 400.0
 var prev_position: Vector2 = Vector2.ZERO
 var show_ready: bool = true
 ## Screen height the HUD covers at the top; names stay below it.
@@ -162,6 +164,9 @@ func _process(delta: float) -> void:
 		return
 	_time += delta
 	var frac: float = Engine.get_physics_interpolation_fraction()
+	if prev_position.distance_to(body.position) > JUMP_DIST:
+		prev_position = body.position
+		_trail.clear_points()
 	position = prev_position.lerp(body.position, frac)
 	_update_scale()
 

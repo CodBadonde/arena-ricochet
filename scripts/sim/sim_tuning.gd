@@ -45,6 +45,19 @@ extends Resource
 ## Damage from hitting walls, as a fraction of a same-speed character hit. 0 = off.
 @export var wall_damage: float = 0.0
 
+@export_group("Traps")
+## Slowdown multiplier while rolling over a vine pad.
+@export var vine_grip: float = 4.0
+## Speed multiplier from a gear spring (never past a full-power launch).
+@export var gear_boost: float = 1.25
+@export var gear_rest: float = 3.0
+## Seconds a vortex pair stays closed after someone goes through.
+@export var vortex_rest: float = 2.0
+## Restitution off a scarab tablet (1 = no speed lost).
+@export var tablet_bounce: float = 1.0
+## Restitution off an ice crystal (above 1 adds speed, same limit as the gear).
+@export var crystal_bounce: float = 1.15
+
 @export_group("Paint")
 ## Width of the painted path, as a multiple of the token radius.
 @export var paint_width: float = 1.0

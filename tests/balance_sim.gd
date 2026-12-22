@@ -2,7 +2,7 @@ extends SceneTree
 ## Headless balance simulation: bots fight bots and we measure match length,
 ## draws and how many hits a knockout takes. Run with:
 ##   godot --headless --path . -s res://tests/balance_sim.gd -- [matches=40] [preset=current]
-## Presets: current, sweep, capture, characters (per-character win rates).
+## Presets: current, sweep, capture, traps, characters (per-character win rates).
 ## `preset` is "current" (the shipped tuning) or "sweep" (a grid of
 ## health / damage values, used to pick the defaults; see docs/BALANCE.md).
 
@@ -25,6 +25,9 @@ func _initialize() -> void:
 		_capture_report()
 	elif preset == "capture_damage":
 		_capture_damage_report()
+	elif preset.begins_with("traps"):
+		# "traps" = every arena with traps off and on, "traps:lava_forge" = one arena
+		_traps_report(preset.get_slice(":", 1) if preset.contains(":") else "")
 	elif preset == "ko_pace":
 		_ko_pace_report()
 	elif preset.begins_with("characters"):
@@ -49,6 +52,23 @@ func _report(title: String, tuning: SimTuning) -> void:
 				t.bot_difficulty = difficulty
 				var s: Dictionary = run_batch(layout_fn, t, count, _matches, false)
 				print(_row(s))
+
+
+## Traps off against on (D-044), Normal bots.
+func _traps_report(only: String) -> void:
+	for entry: Dictionary in ArenaLayout.ARENAS:
+		var id: String = entry["id"]
+		if only != "" and id != only:
+			continue
+		for count: int in [2, 4, 8]:
+			for on: bool in [false, true]:
+				var make: Callable = func() -> ArenaLayout:
+					var layout: ArenaLayout = ArenaLayout.by_id(id)
+					if on:
+						layout.enable_traps()
+					return layout
+				var t := SimTuning.new()
+				print("traps %-3s | %s" % ["on" if on else "off", _row(run_batch(make, t, count, _matches, false))])
 
 
 func _row(s: Dictionary) -> String:

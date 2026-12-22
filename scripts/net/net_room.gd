@@ -120,6 +120,7 @@ func start(bots: int) -> bool:
 		bots = NetProtocol.MIN_PLAYERS - members.size()
 	var tuning: SimTuning = _server_tuning()
 	var layout: ArenaLayout = ArenaLayout.by_id(arena_id)
+	layout.enable_traps()
 	world = SimWorld.new(layout, tuning)
 	world.rng.seed = _rng.randi()
 	var spawn_order: Array = range(layout.spawns.size())
@@ -155,7 +156,7 @@ func start(bots: int) -> bool:
 	state = State.PLAYING
 	tick = 0
 	var setup: Dictionary = {"arena": layout.id, "mode": mode, "bodies": setup_bodies, "code": code, "quick": quick,
-		"tick_rate": NetProtocol.TICK_RATE, "countdown": countdown}
+		"tick_rate": NetProtocol.TICK_RATE, "countdown": countdown, "traps": true}
 	for m: Dictionary in members:
 		var mine: Dictionary = setup.duplicate(true)
 		mine["you"] = int(m["body"])
@@ -188,6 +189,8 @@ func _connect_world() -> void:
 	world.ability_used.connect(func(b: SimBody) -> void: _event(["ability", b.id, b.armed]))
 	world.ability_effect.connect(func(kind: String, s: SimBody, t: SimBody, p: Vector2) -> void:
 		_event(["effect", kind, s.id, t.id if t != null else -1, p]))
+	world.trap_used.connect(func(kind: String, index: int, b: SimBody, p: Vector2) -> void:
+		_event(["trap", kind, index, b.id, p]))
 
 
 func _event(parts: Array) -> void:

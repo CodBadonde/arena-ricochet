@@ -16,6 +16,7 @@ func _initialize() -> void:
 		_test_bot_match_finishes(layout)
 		_test_paint_mask(layout)
 		_test_spawns_clear(layout)
+		_test_trap_layout(layout.id)
 	_test_arena_ids_round_trip()
 	_test_arena_traits()
 	_test_paint_trail_and_steal()
@@ -55,6 +56,11 @@ func _initialize() -> void:
 	_test_shop_fighter_of_the_day()
 	_test_tutorial_steps()
 	_test_tutorial_hit_is_reachable()
+	_test_gear_and_vine()
+	_test_vortex()
+	_test_solid_traps()
+	_test_bots_use_vortex()
+	_test_net_traps()
 	_test_net_protocol()
 	_test_net_room_rules()
 	_test_net_mirror_matches_server(NetProtocol.MODE_ELIMINATION)
@@ -83,6 +89,164 @@ func _world(count: int) -> SimWorld:
 func _run(w: SimWorld, seconds: float) -> void:
 	for _i: int in int(seconds * 60.0):
 		w.step(1.0 / 60.0)
+
+
+func _trap_world(arena: String, count: int = 1) -> SimWorld:
+	var layout: ArenaLayout = ArenaLayout.by_id(arena)
+	layout.enable_traps()
+	var w := SimWorld.new(layout, SimTuning.new())
+	for i: int in count:
+		w.add_body("rammer", true, "B%d" % i, i)
+	w.running = true
+	return w
+
+
+## Every arena has a trap; layouts are fair, clear of spawns, and bots finish on them.
+func _test_trap_layout(id: String) -> void:
+	var w := _trap_world(id, 4)
+	var layout: ArenaLayout = w.layout
+	_check(not layout.traps.is_empty() and layout.trap_text() != "", "%s has traps" % id)
+	var fair: bool = true
+	var clear: bool = true
+	for t: Dictionary in layout.traps:
+		var turned: Vector2 = layout.size - Vector2(t["c"])
+		fair = fair and layout.traps.any(func(o: Dictionary) -> bool: return turned.distance_to(o["c"]) < 1.0)
+		for s: Vector2 in layout.spawns:
+			clear = clear and s.distance_to(t["c"]) > 46.0 + 100.0
+		_check(ResourceLoader.exists("res://assets/props/%s.png" % t["art"]), "%s trap art exists" % id)
+	_check(fair, "%s traps are the same turned upside down" % id)
+	_check(clear, "%s traps keep clear of spawns" % id)
+	var bots: Array[BotBrain] = []
+	for b: SimBody in w.bodies:
+		bots.append(BotBrain.new(w, b.id, 40 + b.id))
+	var used: Array[int] = [0]
+	w.trap_used.connect(func(_k: String, _i: int, _b: SimBody, _p: Vector2) -> void: used[0] += 1)
+	var inside: bool = true
+	while not w.finished and w.match_time < 400.0:
+		for bot: BotBrain in bots:
+			bot.update(1.0 / 60.0)
+		w.step(1.0 / 60.0)
+		for b: SimBody in w.bodies:
+			inside = inside and layout.bounds.has_point(b.position)
+	_check(w.finished and inside, "%s bot match with traps finishes in bounds (%.0f s, %d pad uses)" % [id, w.match_time, used[0]])
+
+
+## Speed left after rolling `power` right across the trap from 250 px away.
+func _roll_over(w: SimWorld, trap: int, speed: float) -> float:
+	var b: SimBody = w.bodies[0]
+	var c: Vector2 = w.layout.traps[trap]["c"]
+	b.position = c - Vector2(150, 0)
+	b.velocity = Vector2.RIGHT * speed
+	b.at_rest = false
+	while b.position.x < c.x + 100.0 and not b.at_rest:
+		w.step(1.0 / 60.0)
+	return b.speed()
+
+
+func _test_gear_and_vine() -> void:
+	var w := _trap_world("lava_forge")
+	var cap: float = w.traps.speed_ceiling(w.bodies[0])
+	var boosted: float = _roll_over(w, 0, 1500.0)
+	var resting: float = _roll_over(w, 0, 1500.0)
+	_check(boosted > resting * 1.2, "gear speeds a token up (%.0f vs %.0f)" % [boosted, resting])
+	_run(w, w.tuning.gear_rest + 0.1)
+	_check(w.traps.is_ready(0), "gear works again after its rest")
+	_check(_roll_over(w, 0, cap) <= cap, "gear never passes a full-power launch")
+	_run(w, w.tuning.gear_rest + 0.1)
+	_check(_roll_over(w, 0, cap + 800.0) > cap, "gear never slows a faster token down")
+	var v := _trap_world("stone_ruins")
+	var slowed: float = _roll_over(v, 0, 1500.0)
+	_check(slowed < resting * 0.8, "vines slow a token down (%.0f vs %.0f)" % [slowed, resting])
+
+
+func _test_vortex() -> void:
+	var w := _trap_world("sunken_ruins")
+	var b: SimBody = w.bodies[0]
+	var a: Vector2 = w.layout.traps[0]["c"]
+	var z: Vector2 = w.layout.traps[1]["c"]
+	b.position = a + Vector2(20, -200)
+	var cast: Dictionary = w.cast_circle(b.position, Vector2.DOWN, 500.0, b.radius, b)
+	_check(cast.has("via") and Vector2(cast["point"]).distance_to(z + Vector2(20, 300)) < 10.0, "aim line comes out of the other vortex")
+	b.velocity = Vector2.DOWN * 1500.0
+	b.at_rest = false
+	while b.position.y < a.y + 100.0:
+		w.step(1.0 / 60.0)
+	_check(absf(b.position.x - z.x - 20.0) < 1.0, "token comes out of the other vortex")
+	_check(b.velocity.normalized().dot(Vector2.DOWN) > 0.999 and b.speed() > 1000.0, "vortex keeps direction and speed")
+	_check(w.traps.open_vortex_at(a) < 0 and w.traps.open_vortex_at(z) < 0, "both ends close after a trip")
+	b.position = z
+	b.velocity = Vector2.ZERO
+	b.at_rest = true
+	_run(w, w.tuning.vortex_rest + 0.5)
+	_check(b.position.distance_to(z) < 1.0 and w.traps.open_vortex_at(z) == 1, "a token resting on a vortex stays put")
+	w.launch(0, Vector2.UP, 0.6)
+	_run(w, 0.3)
+	_check(absf(b.position.x - z.x) < 1.0, "launching off a vortex does not send you through")
+
+
+func _test_solid_traps() -> void:
+	for id: String in ["desert_temple", "ice_temple"]:
+		var w := _trap_world(id)
+		var b: SimBody = w.bodies[0]
+		var c: Vector2 = w.layout.traps[0]["c"]
+		var before: Array[float] = [0.0]
+		b.position = c - Vector2(0, 200)
+		b.velocity = Vector2.DOWN * 1200.0
+		b.at_rest = false
+		w.wall_hit.connect(func(_b: SimBody, _p: Vector2, _n: Vector2, s: float, _bump: bool) -> void: before[0] = s)
+		while b.velocity.y > 0.0:
+			w.step(1.0 / 240.0)
+		var ratio: float = b.speed() / before[0]
+		if id == "desert_temple":
+			_check(ratio > 0.96 and ratio <= 1.001, "tablet bounce loses no speed (%.2f)" % ratio)
+		else:
+			_check(ratio > 1.1, "crystal bounce adds speed (%.2f)" % ratio)
+			b.position = c - Vector2(0, 200)
+			b.velocity = Vector2.DOWN * w.traps.speed_ceiling(b)
+			while b.velocity.y > 0.0:
+				w.step(1.0 / 240.0)
+			_check(b.speed() <= w.traps.speed_ceiling(b) + 1.0, "crystal never passes a full-power launch")
+
+
+func _test_bots_use_vortex() -> void:
+	var w := _trap_world("sunken_ruins", 2)
+	# Shooter left of the left vortex, target right of the right one: the well blocks the straight line
+	w.bodies[0].position = Vector2(w.layout.traps[0]["c"]) - Vector2(200, 0)
+	w.bodies[1].position = Vector2(w.layout.traps[1]["c"]) + Vector2(200, 0)
+	var bot := BotBrain.new(w, 0, 5)
+	var shot: Dictionary = bot._plan_vortex(w.bodies[0], w.bodies[1])
+	_check(not shot.is_empty() and Vector2(shot["dir"]).dot(Vector2.RIGHT) > 0.999, "bots aim through the vortex")
+
+
+func _test_net_traps() -> void:
+	var room := NetRoom.new("TRAPS", 3)
+	room.arena_id = "lava_forge"
+	room.add_member(1, "ANA", "rammer")
+	room.start(1)
+	var mirror: NetMirror = null
+	for item: Array in room.take_outbox():
+		if int(item[2][0]) == NetProtocol.S_START:
+			mirror = NetMirror.new(item[2][1])
+	_check(mirror.layout.traps.size() == room.world.layout.traps.size(), "phone gets the server's traps")
+	var seen: Array[int] = [0]
+	mirror.world.trap_used.connect(func(kind: String, index: int, b: SimBody, _p: Vector2) -> void:
+		if kind == SimTraps.GEAR and index == 0 and b.id == 0:
+			seen[0] += 1)
+	room._bots.clear()
+	room.countdown = 0.0
+	room.world.running = true
+	room.world.bodies[0].position = Vector2(room.world.layout.traps[0]["c"]) - Vector2(200, 0)
+	room.world.bodies[0].velocity = Vector2(1500, 0)
+	room.world.bodies[0].at_rest = false
+	for _i: int in 60:
+		room.step(1.0 / 60.0)
+		for item: Array in room.take_outbox():
+			if int(item[2][0]) == NetProtocol.S_SNAPSHOT:
+				mirror.on_snapshot(item[2])
+			elif int(item[2][0]) == NetProtocol.S_EVENTS:
+				mirror.on_events(item[2])
+		mirror.update(1.0 / 60.0)
+	_check(seen[0] == 1 and not mirror.world.traps.is_ready(0), "phone sees the gear go off and rest")
 
 
 func _test_launch_moves_and_stops() -> void:

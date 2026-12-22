@@ -37,6 +37,8 @@ func _init(p_setup: Dictionary) -> void:
 	layout = ArenaLayout.by_id(str(setup.get("arena", "stone_ruins")))
 	var base: SimTuning = load(NetRoom.DEFAULT_TUNING_PATH) as SimTuning
 	var tuning: SimTuning = base.duplicate() as SimTuning if base != null else SimTuning.new()
+	if bool(setup.get("traps", false)):
+		layout.enable_traps()
 	world = SimWorld.new(layout, tuning)
 	var list: Array = setup.get("bodies", [])
 	list.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a["id"]) < int(b["id"]))
@@ -193,6 +195,11 @@ func _play(e: Array) -> void:
 			var s: SimBody = _body(e[3])
 			if s != null:
 				world.ability_effect.emit(str(e[2]), s, _body(e[4]), e[5])
+		"trap":
+			var b: SimBody = _body(e[4])
+			if b != null and int(e[3]) < layout.traps.size():
+				world.traps.mark_used(int(e[3]))
+				world.trap_used.emit(str(e[2]), int(e[3]), b, e[5])
 		"emote":
 			var b: SimBody = _body(e[2])
 			if b != null and Emotes.is_valid(e[3]):

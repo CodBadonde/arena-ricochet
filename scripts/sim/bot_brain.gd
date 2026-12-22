@@ -89,6 +89,9 @@ func choose_shot(body: SimBody) -> Dictionary:
 	else:
 		dir = best["dir"]
 		power = clampf(0.5 + best["length"] / 1700.0, 0.55, 1.0)
+		var end: Vector2 = body.position + Vector2(best["dir"]) * float(best["length"])
+		if world.traps.crosses(SimTraps.VINE, body.position, end):
+			power = minf(1.0, power + 0.2)  # vines eat speed, so hit harder
 	var err: float = deg_to_rad(level()["aim_error_deg"])
 	if world.abilities.in_enemy_zone(body, "cloud"):
 		err += deg_to_rad(8.0)  # Spore's cloud hides the aim line
@@ -113,6 +116,9 @@ func _plan_to(me: SimBody, t: SimBody) -> Dictionary:
 		return {"dir": to_t.normalized(), "length": to_t.length()}
 	if not level()["banks"]:
 		return {}
+	var through: Dictionary = _plan_vortex(me, t)
+	if not through.is_empty():
+		return through
 	# Single bank shot off one of the four boundary walls (mirror the target)
 	var rect: Rect2 = world.layout.bounds
 	var mirrors: Array[Vector2] = [
@@ -128,7 +134,7 @@ func _plan_to(me: SimBody, t: SimBody) -> Dictionary:
 		var to_m: Vector2 = m - me.position
 		var first: Dictionary = world.cast_circle(me.position, to_m, to_m.length(), r, me)
 		# The first thing hit must be that boundary wall, not an obstacle or a character
-		if not first["hit"] or first["body"] != null or Vector2(first["normal"]).dot(normals[i]) < 0.99:
+		if not first["hit"] or first["body"] != null or first.has("via") or Vector2(first["normal"]).dot(normals[i]) < 0.99:
 			continue
 		var bounce_pt: Vector2 = first["point"]
 		var leg2: Vector2 = t.position - bounce_pt
@@ -138,6 +144,21 @@ func _plan_to(me: SimBody, t: SimBody) -> Dictionary:
 			if best.is_empty() or total < best["length"]:
 				best = {"dir": to_m.normalized(), "length": total}
 	return best
+
+
+## A shot into an open vortex that comes out in line with the target.
+func _plan_vortex(me: SimBody, t: SimBody) -> Dictionary:
+	var traps: SimTraps = world.traps
+	for i: int in traps.list.size():
+		if traps.list[i]["kind"] != SimTraps.VORTEX or not traps.is_ready(i):
+			continue
+		# Aim at where the target would be if the exit sat on top of the entry
+		var shift: Vector2 = traps.exit_point(i, Vector2.ZERO)
+		var to_v: Vector2 = t.position - shift - me.position
+		var cast: Dictionary = world.cast_circle(me.position, to_v, to_v.length(), me.radius, me)
+		if cast["hit"] and cast["body"] == t and cast.has("via"):
+			return {"dir": to_v.normalized(), "length": to_v.length()}
+	return {}
 
 
 ## Picks the straight shot that would cross the most floor this bot does not own.
