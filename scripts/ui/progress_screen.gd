@@ -4,8 +4,16 @@ extends Control
 ## Ricochet Drops, the level road, achievements and character mastery.
 
 signal back_requested
+signal tab_picked(id: String)
 
 const TABS: Array[String] = ["CHALLENGES", "LEVEL ROAD", "ACHIEVEMENTS", "MASTERY"]
+
+const CHALLENGES: int = 0
+const LEVEL_ROAD: int = 1
+
+## The tab to open on. CHALLENGES is the MISSIONS screen, on its own; the others
+## share the PROGRESS screen (D-054).
+var first_tab: int = CHALLENGES
 
 var _content: VBoxContainer
 var _scroll: ScrollContainer
@@ -30,13 +38,15 @@ func _ready() -> void:
 	var main := VBoxContainer.new()
 	main.add_theme_constant_override("separation", 18)
 	margin.add_child(main)
-	main.add_child(UiKit.screen_header("PROGRESS", func() -> void: back_requested.emit()))
+	main.add_child(UiKit.screen_header("MISSIONS" if first_tab == CHALLENGES else "PROGRESS", func() -> void: back_requested.emit()))
 
 	var tab_row := HBoxContainer.new()
 	tab_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	_tab_buttons = UiKit.tabs(TABS, _show_tab, 300)
 	for b: Button in _tab_buttons:
 		tab_row.add_child(b)
+	_tab_buttons[CHALLENGES].visible = false
+	tab_row.visible = first_tab != CHALLENGES
 	main.add_child(tab_row)
 
 	_scroll = ScrollContainer.new()
@@ -48,9 +58,9 @@ func _ready() -> void:
 	_content.add_theme_constant_override("separation", 14)
 	_scroll.add_child(_content)
 
-	_tab_buttons[0].button_pressed = true
-	_show_tab(0)
+	show_tab(first_tab)
 	UiKit.animate_in(main, 0.05, Vector2(0, 40))
+	LobbyTabs.attach(self, margin, "missions" if first_tab == CHALLENGES else "progress", func(id: String) -> void: tab_picked.emit(id))
 
 
 func show_tab(index: int) -> void:

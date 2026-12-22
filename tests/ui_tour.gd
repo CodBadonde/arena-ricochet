@@ -6,7 +6,9 @@ extends Node
 ##   traps (every arena with its traps, plus the arena picker), podiums (all 36 on the results podium),
 ##   rules (countdown beacon, steady ring, idle warning; D-046, D-047),
 ##   arenas (every arena right after GO with 8 fighters), starts (one arena with 2 to 8 fighters),
-##   home (title screen with wide and thin fighters; checks that taps land where they should),
+##   home (title screen with wide and thin fighters, and rewards waiting), taps (every title screen button),
+##   tabs (walks the bottom tab bar and shoots each screen), fighters (all 36 on the title screen),
+##   idle (the title screen's movement, then a tap on the crate),
 ##   faces (token expressions, once there is art for them)
 
 var _dir: String = "user://shots"
@@ -69,37 +71,115 @@ func _do_menu() -> void:
 	await _shot("menu_drop")
 
 
-## The title screen with awkwardly shaped fighters, then a real tap on the
-## fighter, CHANGE, PLAY and PLAY ONLINE.
+## The title screen with awkwardly shaped fighters, then with everything done
+## and rewards waiting.
 func _do_home() -> void:
 	var before: String = GameSettings.player_character
-	for id: String in ["draco", "biker", "wizard", "shark", "dash"]:
+	for id: String in ["toxic", "draco", "biker", "wizard", "shark"]:
 		GameSettings.player_character = id
 		_main.show_menu()
 		await _wait(2.0)
 		await _shot("home_" + id)
+	var p: PlayerProgress = PlayerProfile.data
+	for c: Dictionary in p.daily:
+		c["done"] = true
+	p.pass_xp = SeasonCatalog.total_xp(4)
+	p.drops_pending = 0
+	p.wins_today = 99
+	GameSettings.player_character = "toxic"
+	GameSettings.play_mode = "online"
+	_main.show_menu()
+	await _wait(2.0)
+	await _shot("home_rewards")
+	GameSettings.play_mode = ""
 	GameSettings.player_character = before
-	var view: Vector2 = get_viewport().get_visible_rect().size
-	for target: String in ["", "CHANGE", "PLAY", "PLAY ONLINE", "SHOP", "PROGRESS"]:
+
+
+## Presses every button on the title screen with a real tap and prints where it
+## leads. The first two only change the title screen itself.
+func _do_taps() -> void:
+	GameSettings.play_mode = ""
+	PlayerProfile.data.drops_pending = 1
+	PlayerProfile.data.pass_claimed = {}
+	PlayerProfile.data.pass_xp = 0
+	for steps: String in ["Count", "Home", "Drop", "Fighter", "Heroes", "Missions", "ViewAll", "Shop", "Progress", "Rank", "Season", "ModeNote", "Gear",
+			"Solo>Battle", "Private>Battle", "Online>Battle"]:
 		_main.show_menu()
-		await _wait(2.0)
-		var menu: Node = _main.current_screen()
-		var pos: Vector2 = view * Vector2(0.5, 0.5)
-		for b: Node in menu.find_children("*", "Button", true, false):
-			if target != "" and (b as Button).text == target:
-				pos = (b as Button).get_global_rect().get_center()
-		for down: bool in [true, false]:
-			var e := InputEventMouseButton.new()
-			e.button_index = MOUSE_BUTTON_LEFT
-			e.position = get_viewport().get_screen_transform() * pos
-			e.global_position = e.position
-			e.pressed = down
-			Input.parse_input_event(e)
-			await _wait(0.1)
-		await _wait(1.5)
+		await _wait(1.8)
+		var menu: MainMenu = _main.current_screen()
+		for step: String in steps.split(">"):
+			await _tap(menu, step)
+		await _wait(1.6)
 		var now: Node = _main.current_screen()
-		print("tap ", target if target != "" else "fighter", " -> ",
-			"NOTHING HAPPENED" if now is MainMenu else (now.get_script() as Script).get_global_name())
+		var text: String = (now.get_script() as Script).get_global_name()
+		if now is ProgressScreen:
+			text += " tab %d" % (now as ProgressScreen)._tab
+		elif now is MainMenu:
+			text += " settings %s, popup %s, list open %s" % [_main._settings_layer != null,
+				not menu._root.find_children("*", "DropPopup", false, false).is_empty(), menu._show_missions]
+		print("tap ", steps, " -> ", text)
+		if steps == "Online>Battle":
+			await _shot("taps_online")
+			await _wait(NetProtocol.QUICK_WAIT + 3.0)
+			print("then -> ", (_main.current_screen().get_script() as Script).get_global_name())
+
+
+## Walks the bottom tabs from screen to screen and prints where each one leads.
+func _do_tabs() -> void:
+	_main.show_menu()
+	await _wait(1.8)
+	for tab: String in ["Heroes", "Missions", "Shop", "Progress", "Heroes", "Progress", "Missions", "Missions", "Home"]:
+		await _tap(_main.current_screen(), tab)
+		await _wait(1.9)
+		var now: Node = _main.current_screen()
+		print("tab ", tab, " -> ", (now.get_script() as Script).get_global_name(), " tab %d" % (now as ProgressScreen)._tab if now is ProgressScreen else "")
+		await _shot("tabs_" + tab.to_lower())
+	for t: int in [SeasonScreen.Tab.PASS, SeasonScreen.Tab.RANK]:
+		_main.show_season(t)
+		await _wait(1.9)
+		await _shot("tabs_season_%d" % t)
+	await _tap(_main.current_screen(), "Progress")
+	await _wait(1.6)
+	print("tab Progress from season -> ", (_main.current_screen().get_script() as Script).get_global_name())
+
+
+func _do_idle() -> void:
+	PlayerProfile.data.drops_pending = 2
+	_main.show_menu()
+	await _wait(1.8)
+	for i: int in 9:
+		await _shot("idle_%d" % i)
+		await _wait(0.55)
+	(_main.current_screen().find_child("Drop", true, false) as Button).pressed.emit()
+	await _wait(0.3)
+	await _shot("idle_poke")
+	await _wait(1.0)
+	await _shot("idle_popup")
+
+
+func _do_fighters() -> void:
+	var before: String = GameSettings.player_character
+	for id: String in CharacterRoster.ids():
+		GameSettings.player_character = id
+		_main.show_menu()
+		await _wait(1.5)
+		await _shot("fighter_" + id)
+	GameSettings.player_character = before
+
+
+func _tap(menu: Node, button: String) -> void:
+	var b: Control = menu.find_child(button, true, false) as Control
+	if b == null:
+		print("NO BUTTON ", button)
+		return
+	for down: bool in [true, false]:
+		var e := InputEventMouseButton.new()
+		e.button_index = MOUSE_BUTTON_LEFT
+		e.position = get_viewport().get_screen_transform() * (b.get_global_rect().get_center() + (Vector2(0, -100) if button == "Fighter" else Vector2.ZERO))
+		e.global_position = e.position
+		e.pressed = down
+		Input.parse_input_event(e)
+		await _wait(0.1)
 
 
 func _do_drop() -> void:

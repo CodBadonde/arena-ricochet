@@ -113,14 +113,36 @@ func show_menu() -> void:
 func _make_menu() -> Node:
 	Online.stop_hosting()  # a server inside the app only runs while you play online
 	var menu := MainMenu.new()
-	menu.start_pressed.connect(show_setup)
+	menu.battle_pressed.connect(start_match)
+	menu.setup_pressed.connect(show_setup)
 	menu.settings_pressed.connect(open_settings)
-	menu.progress_pressed.connect(show_progress)
-	menu.shop_pressed.connect(show_shop)
+	menu.missions_pressed.connect(show_progress)
+	menu.tab_picked.connect(go_tab)
 	menu.season_pressed.connect(show_season)
-	menu.online_pressed.connect(show_online_fighter.bind(true))
-	menu.fighter_pressed.connect(show_select)
+	menu.online_pressed.connect(show_online)
+	menu.fighter_pressed.connect(show_heroes)
 	return menu
+
+
+## The tab bar (LobbyTabs). Tapping the screen you are on does nothing.
+func go_tab(id: String) -> void:
+	GameSettings.save_settings()  # HEROES may have changed the fighter
+	match id:
+		"home":
+			if not _screen is MainMenu:
+				show_menu()
+		"heroes":
+			if not _screen is OnlineFighterScreen:
+				show_heroes()
+		"missions":
+			if not (_screen is ProgressScreen and (_screen as ProgressScreen).first_tab == ProgressScreen.CHALLENGES):
+				show_progress()
+		"shop":
+			if not _screen is ShopScreen:
+				show_shop()
+		"progress":
+			if not (_screen is ProgressScreen and (_screen as ProgressScreen).first_tab != ProgressScreen.CHALLENGES):
+				show_progress(ProgressScreen.LEVEL_ROAD)
 
 
 ## The three-step path into a match, opened at `step` (MatchSetup.Step).
@@ -137,10 +159,24 @@ func show_select() -> void:
 	show_setup(MatchSetup.Step.FIGHTER)
 
 
-func show_progress() -> void:
+## Just the roster: pick your fighter and come back to the title screen.
+func show_heroes() -> void:
+	_set_screen(func() -> Node:
+		var screen := OnlineFighterScreen.new()
+		screen.heroes = true
+		screen.tab_picked.connect(go_tab)
+		screen.from_menu = true
+		screen.done.connect(show_menu)
+		screen.cancelled.connect(show_menu)
+		return screen)
+
+
+func show_progress(tab: int = 0) -> void:
 	_set_screen(func() -> Node:
 		var screen := ProgressScreen.new()
+		screen.first_tab = tab
 		screen.back_requested.connect(show_menu)
+		screen.tab_picked.connect(go_tab)
 		return screen)
 
 
@@ -148,12 +184,14 @@ func show_season(tab: int = SeasonScreen.Tab.PASS) -> void:
 	_set_screen(func() -> Node:
 		var screen := SeasonScreen.new(tab)
 		screen.back_requested.connect(show_menu)
+		screen.tab_picked.connect(go_tab)
 		return screen)
 
 
-func show_online() -> void:
+func show_online(quick: bool = false) -> void:
 	_set_screen(func() -> Node:
 		var screen := OnlineScreen.new()
+		screen.auto_quick = quick
 		screen.back_requested.connect(func() -> void:
 			Online.leave()
 			show_menu())
@@ -162,7 +200,6 @@ func show_online() -> void:
 
 
 ## Fighter select inside the online flow; you stay in your room or queue.
-## From the menu it comes first: pick a fighter, then the lobby.
 func show_online_fighter(from_menu: bool = false) -> void:
 	_set_screen(func() -> Node:
 		var screen := OnlineFighterScreen.new()
@@ -202,6 +239,7 @@ func show_shop() -> void:
 	_set_screen(func() -> Node:
 		var screen := ShopScreen.new()
 		screen.back_requested.connect(show_menu)
+		screen.tab_picked.connect(go_tab)
 		return screen)
 
 

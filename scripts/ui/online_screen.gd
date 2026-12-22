@@ -11,6 +11,9 @@ signal fighter_requested
 
 const MODES: Array[String] = ["ELIMINATION", "CAPTURE"]
 
+## BATTLE! with ONLINE picked on the title screen: go straight into the queue.
+var auto_quick: bool = false
+
 var _name_edit: LineEdit
 var _server_edit: LineEdit
 var _code_edit: LineEdit
@@ -73,6 +76,8 @@ func _ready() -> void:
 		_on_failed(Online.lost_message)
 		Online.lost_message = ""
 	UiKit.animate_in(main, 0.05, Vector2(0, 40))
+	if auto_quick:
+		_quick_match.call_deferred()
 
 
 func _edit(text: String, placeholder: String) -> LineEdit:

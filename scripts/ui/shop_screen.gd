@@ -4,6 +4,7 @@ extends Control
 ## money). Gem packs are listed as "coming later" so the plan is visible.
 
 signal back_requested
+signal tab_picked(id: String)
 
 const TABS: Array[String] = ["CHARACTERS", "TITLES", "BORDERS", "GEMS"]
 ## Planned packs (docs/ECONOMY.md); not purchasable in Phase A.
@@ -52,6 +53,7 @@ func _ready() -> void:
 	_tab_buttons[0].button_pressed = true
 	_show_tab(0)
 	UiKit.animate_in(main, 0.05, Vector2(0, 40))
+	LobbyTabs.attach(self, margin, "shop", func(id: String) -> void: tab_picked.emit(id))
 
 
 func show_tab(index: int) -> void:

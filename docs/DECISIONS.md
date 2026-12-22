@@ -362,3 +362,41 @@ The Android export loaded `default_tuning.tres` with `abilities = null` (the edi
 - The battle behind is darker, and a shade under the top bar keeps names and health bars from showing through the Coins.
 **Alternatives considered:** Only moving the two groups closer together (still nothing to look at in the middle); PLAY in the centre under the fighter (covers the art, further from the thumb).
 **Consequences:** Presentation only. `--ui-tour --screens=home` shows differently shaped fighters and checks that taps land.
+
+## D-052: Title screen from Conor's mock-up, with one BATTLE! button
+**Date:** 2026-12-22 · **Status:** Accepted, supersedes the layout of D-051 and the home screen part of D-019 · **Decided by:** Conor (mock-up, brief, and ONLINE as the default), Claude (details)
+**Decision:**
+- One big BATTLE! button with SOLO, ONLINE and PRIVATE MATCH under it. ONLINE is the default; the last choice is remembered.
+- SOLO starts at once with the last mode, arena and bots, shown on a line under the picker; tapping that line opens the match setup. ONLINE goes straight into the quick match queue. PRIVATE MATCH opens the rooms.
+- Until there is a public server, ONLINE says so on the screen and bots fill the match after the usual 8 seconds.
+- The big fighter is the selected one, not the most played, so changing fighter shows at once. The room's light takes that fighter's colour.
+- Tab bar: HOME, HEROES (the roster, straight back to the title screen), MISSIONS (challenges), SHOP, PROGRESS (level road). The red number on MISSIONS is Drops waiting.
+- Finished daily challenges fold down to a count. CLAIM shows only when season rewards are really waiting. The mock-up's "+100 next milestone" is replaced by real progress: the weekly bonus and the next season reward.
+- The live bot battle behind the title screen is gone: a standing fighter needs a room seen from the front.
+**Alternatives considered:** SOLO as the default until a server exists (Conor prefers the finished behaviour now); keeping the three setup steps before every solo match (slower to start).
+**Consequences:** The live battle no longer runs behind the menu. `--ui-tour --screens=home,taps` shows the screen and presses every button.
+
+## D-053: Conor's painted title screen art, fighter on the room's own circle
+**Date:** 2026-12-22 · **Status:** Accepted · **Decided by:** Conor (art, and that the platform's angle does not match the room), Claude (how)
+**Decision:**
+- The painted room, blank BATTLE! plate and six silver icons are in the game, cut by `tools/art/import_lobby.py`.
+- The separate stone platform is left out. Its top is about 3.5 times wider than tall and the room's floor circle about 5.6 times, so it looked tilted. The fighter stands on the painted circle instead, and its grooves light up in the fighter's colour.
+- `LobbyScene` places the picture so the circle is under the fighter on every screen shape, so the top of the banners is cropped on wide phones.
+**Alternatives considered:** Squashing the platform to match (its carved sides would look too thin); centring the picture (the fighter stands right of centre, off the circle).
+**Consequences:** A new room picture needs its circle, grooves and torch positions updated in `LobbyScene`.
+
+## D-054: Tabs on every main screen, and a painted fighter that moves
+**Date:** 2026-12-22 · **Status:** Accepted · **Decided by:** Conor (what to improve), Claude (how)
+**Decision:**
+- `LobbyTabs` sits in the same place on HOME, HEROES, MISSIONS, SHOP, PROGRESS and the season screen, which lights PROGRESS. Match setup, online rooms, matchmaking, matches and results don't have it, so a stray tap can't leave them.
+- MISSIONS and PROGRESS are now separate: MISSIONS holds challenges and Drops; PROGRESS holds the level road, achievements and mastery.
+- There is one painted pose per fighter, so `HeroStage` bends that picture as a grid: breathing, weight shift, head sway and a flex every 5.5 seconds. Points at floor level never move, which keeps the feet planted. This is used wherever a fighter stands on a stage.
+- On the title screen the chest and head are drawn up to 10% wider than the legs, and the name covers the feet.
+**Alternatives considered:** Bobbing the whole picture (that was the floating Conor saw); cutting 36 fighters into jointed parts (needs new art for what is behind each limb).
+**Consequences:** Arms can't move on their own. That would need extra poses or layered art. New main screens call `LobbyTabs.attach()`.
+
+## D-055: Fighters breathe by scaling, not bending
+**Date:** 2026-12-22 · **Status:** Accepted · **Decided by:** Conor
+**Decision:** Replaces the bending in D-054, which looked wrong on a phone. The whole picture grows and shrinks by about 1% from the soles, so the feet stay locked and the head rises and falls slightly. No sway, weight shift or flex.
+**Alternatives considered:** Smaller bends (still bends armour and weapons).
+**Consequences:** The size, lower position and broader chest from D-054 stay.

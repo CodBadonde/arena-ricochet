@@ -19,6 +19,48 @@ Template:
 
 ---
 
+## 2026-12-22: Title screen round two, and tabs on every main screen
+**By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** #71
+
+**Done**
+- Every fighter is bigger, broader in the chest and head, and stands with its feet on the floor. It grows and shrinks very slightly from the feet, like breathing (an earlier bending version looked wrong on Conor's phone).
+- Profile and rank share one panel. The season panel is purple and gold, with a clear gap below the daily challenges.
+- The Free Drop crate hops and glows when a Drop is waiting, and bursts when tapped. Three lamps show today's Drops.
+- Light runs round the floor circle, motes drift around the fighter, and the torches light the walls.
+- The tab bar is on HOME, HEROES, MISSIONS, SHOP, PROGRESS and the season screen, with the open one in gold.
+- All 36 fighters and every tab looked at in screenshots; not on a phone yet.
+
+**Decisions** (also add to DECISIONS.md)
+- D-054, D-055.
+
+**Next up**
+- Conor to check the movement and smoothness on his phone.
+
+**Blockers / questions for Conor**
+- None.
+
+---
+
+## 2026-12-22: Title screen from Conor's mock-up
+**By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** its own PR
+
+**Done**
+- New title screen: BATTLE! with SOLO, ONLINE and PRIVATE MATCH, your selected fighter in a torch-lit hall, folding daily challenges, season rewards, and a tab bar.
+- HEROES opens the roster and comes straight back. BATTLE! starts a solo match or the online queue in one tap.
+- Conor's painted room, BATTLE! plate and icons are in. The fighter stands on the circle painted on the floor.
+- Every button pressed by a script and checked. Looked at on S25 Ultra shape, 16:9 and tablet.
+
+**Decisions** (also add to DECISIONS.md)
+- D-052, D-053.
+
+**Next up**
+- Conor to check on his phone that it looks right and runs smoothly.
+
+**Blockers / questions for Conor**
+- None.
+
+---
+
 ## 2026-12-22: Brassworks arena, painted badges, Season 1 border and app icon
 **By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** combined PR (contains #67)
 

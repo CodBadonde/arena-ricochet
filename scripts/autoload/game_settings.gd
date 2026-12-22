@@ -66,6 +66,9 @@ var paint_mode: int = PAINT_OFF
 ## Online play (D-037): the name other players see, and the last server used.
 var online_name: String = ""
 var server_address: String = "127.0.0.1"
+## What BATTLE! starts on the title screen (D-052): "solo", "online" or
+## "private". Empty until the player picks one; see MainMenu.play_mode().
+var play_mode: String = ""
 
 # Sound and vibration (presentation only, not part of the simulation tuning)
 var music_volume: float = 0.6
@@ -139,6 +142,7 @@ func save_settings() -> void:
 	cfg.set_value("debug", "show_debug", show_debug)
 	cfg.set_value("online", "name", online_name)
 	cfg.set_value("online", "server", server_address)
+	cfg.set_value("prefs", "play_mode", play_mode)
 	cfg.save(SAVE_PATH)
 
 
@@ -171,3 +175,4 @@ func load_settings() -> void:
 	show_debug = cfg.get_value("debug", "show_debug", false) and dev_tools
 	online_name = str(cfg.get_value("online", "name", online_name))
 	server_address = str(cfg.get_value("online", "server", server_address))
+	play_mode = str(cfg.get_value("prefs", "play_mode", play_mode))

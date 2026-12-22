@@ -7,9 +7,13 @@ extends Control
 
 signal done
 signal cancelled
+## Only as HEROES: a tab along the bottom.
+signal tab_picked(id: String)
 
 ## Opened from the main menu ONLINE button: BACK goes to the menu, not the lobby.
 var from_menu: bool = false
+## HEROES on the title screen (D-052): the same screen, but only picking a fighter.
+var heroes: bool = false
 
 var fighter: CharacterSelect
 
@@ -35,17 +39,20 @@ func _ready() -> void:
 	var main := VBoxContainer.new()
 	main.add_theme_constant_override("separation", 18)
 	margin.add_child(main)
-	main.add_child(UiKit.screen_header("ONLINE  •  CHOOSE FIGHTER", go_back))
+	main.add_child(UiKit.screen_header("HEROES" if heroes else "ONLINE  •  CHOOSE FIGHTER", go_back))
 
 	var holder := Control.new()
 	holder.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	main.add_child(holder)
 	fighter = CharacterSelect.new()
-	fighter.confirm_text = "CONFIRM"
+	fighter.confirm_text = "SELECT" if heroes else "CONFIRM"
 	fighter.start_requested.connect(_confirm)
 	UiKit.full_rect(fighter)
 	holder.add_child(fighter)
 	UiKit.animate_in(holder, 0.0, Vector2(160, 0), 0.35)
+	if heroes:
+		main.add_theme_constant_override("separation", 8)
+		LobbyTabs.attach(self, margin, "heroes", func(id: String) -> void: tab_picked.emit(id))
 
 
 func _confirm() -> void:
