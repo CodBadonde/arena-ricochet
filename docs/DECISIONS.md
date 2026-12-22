@@ -243,3 +243,12 @@ The Android export loaded `default_tuning.tres` with `abilities = null` (the edi
 - **Fighter of the day:** one unowned Coin fighter, same price as always, no discount or countdown pressure.
 - **Developer tools:** physics sliders and test tools need 7 taps on the version number in Settings. They must still be removed for the store release (D-024).
 **Consequences:** Phones on older builds cannot join newer ones (version check). Emote art adds about 6 MB. The tuning resource is unchanged.
+
+## D-041: Tokens stay curling stones and show expressions; podium fighters stand by body, not picture
+**Date:** 2026-12-22 · **Status:** Accepted · **Decided by:** Conor (no full-body fighters in the arena, tokens react to what happens; victory screen notes), Claude (how)
+**Decision:**
+- The arena keeps the round tokens. `TokenFace` (pure, tested) picks an expression: angry when aiming or launching, laugh after winning a hit or the match, shock when hit or knocked out, cry below 30% health, otherwise the painted face. Damage under 1.5 points causes no reaction, so poison does not flicker.
+- Art is reused from the emote sheets: `tools/art/make_token_faces.py` cuts `assets/token_faces/<id>.webp` (4 discs). The disc covers the painted face and handle while it shows and stays upright while the stone spins.
+- It is presentation only (D-004): nothing in the simulation or network protocol changed.
+- `CharacterRoster.POSE_ANCHORS` holds where each pose stands (body centre, soles). The podium and `HeroStage` use it. New pose art needs a new anchor.
+**Consequences:** About 2 MB more art. A dedicated knocked-out face would need new art from Conor.

@@ -3,6 +3,7 @@ extends Node
 ## several can run side by side. Run (needs a display, e.g. xvfb-run):
 ##   godot --path . --resolution 2340x1080 -- --ui-tour --screens=menu,shop --shots=/tmp/shots
 ## Screens: menu drop shop progress settings match capture emotes results online
+##   podiums (all 36 on the results podium), faces (every token expression)
 
 var _dir: String = "user://shots"
 var _main: Node
@@ -195,6 +196,43 @@ func _do_results() -> void:
 		await _wait(1.5)
 		await _shot("results_%s_board" % ("win" if won else "capture"))
 	GameSettings.paint_mode = GameSettings.PAINT_OFF
+
+
+## Every fighter on the podium, three at a time (12 shots).
+func _do_podiums() -> void:
+	var ids: Array[String] = CharacterRoster.ids()
+	var layer := CanvasLayer.new()
+	layer.layer = 50
+	add_child(layer)
+	for i: int in range(0, ids.size(), 3):
+		var world := SimWorld.new(ArenaLayout.arena_03(), SimTuning.new())
+		for k: int in 3:
+			var b: SimBody = world.add_body(ids[i + k], k > 0, CharacterRoster.display_name(ids[i + k]), k)
+			b.placement = k + 1
+			b.damage_dealt = 100.0 + 40.0 * (k if i % 2 == 0 else -k)
+		world.winner = world.bodies[0]
+		var screen := ResultsScreen.new(world, world.bodies[0])
+		layer.add_child(screen)
+		await _wait(2.6)
+		await _shot("podium_%02d" % (i / 3))
+		screen.queue_free()
+	layer.queue_free()
+
+
+## Each expression on eight tokens at once, then a knock-out.
+func _do_faces() -> void:
+	var game: Match = await _start(7, "robo")
+	game.bots_active = false
+	await _wait(2.0)
+	for face: int in TokenFace.COUNT:
+		for v: TokenView in game.views.values():
+			v._face._react(face, 1.0)
+		await _wait(0.4)
+		await _shot("faces_%d" % face)
+	var victim: SimBody = game.world.bodies[1]
+	victim.health = 0.0
+	await _wait(0.2)
+	await _shot("faces_ko")
 
 
 func _do_online() -> void:

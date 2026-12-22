@@ -14,6 +14,7 @@ extends RefCounted
 ##   assets/ui/cards/            rarity card frames
 ##   assets/ui/results/          podiums, medals, victory/defeat banners, MVP tag
 ##   assets/emotes/<id>.webp     six emote faces per character (D-040)
+##   assets/token_faces/<id>.webp  round expressions for arena tokens (D-041)
 ##   assets/props/               floor objects (spawn pads, crates, blocks)
 ## tools/art/ has the scripts that cut these from Conor's uploads.
 
@@ -44,6 +45,11 @@ static func ability_icon(id: String) -> Texture2D:
 ## The character's emote sheet (3x2 faces, see Emotes). Null if missing.
 static func emotes(id: String) -> Texture2D:
 	return _load("res://assets/emotes/%s.webp" % id)
+
+
+## The character's token expressions (a strip, see TokenFace). Null if missing.
+static func token_faces(id: String) -> Texture2D:
+	return _load("res://assets/token_faces/%s.webp" % id)
 
 
 ## Art the menus show straight away, for LoadingScreen to load ahead of time.

@@ -45,6 +45,7 @@ func _initialize() -> void:
 	_test_round2_art_complete()
 	_test_emote_art_complete()
 	_test_emote_rules()
+	_test_token_faces()
 	_test_net_emotes()
 	_test_shop_fighter_of_the_day()
 	_test_tutorial_steps()
@@ -1073,6 +1074,33 @@ func _test_emote_rules() -> void:
 	ana.alive = false
 	bank.update(10.0)
 	_check(not bank.request(ana, Emotes.CRY), "emotes: knocked out fighters cannot emote")
+
+
+func _test_token_faces() -> void:
+	for id: String in CharacterRoster.ids():
+		_check(ResourceLoader.exists("res://assets/token_faces/%s.webp" % id), "%s has token expressions" % id)
+		var anchor: Vector2 = CharacterRoster.POSE_ANCHORS.get(id, Vector2.ZERO)
+		_check(anchor.x > 0.3 and anchor.x < 0.7 and anchor.y > 0.85 and anchor.y <= 1.0, "%s has a podium anchor" % id)
+	var f := TokenFace.new()
+	_check(f.current(1.0, false) == TokenFace.NONE, "faces: calm token shows its painted face")
+	_check(f.current(1.0, true) == TokenFace.ANGRY, "faces: determined while aiming")
+	_check(f.current(0.2, false) == TokenFace.CRY, "faces: worried on low health")
+	f.on_launched()
+	_check(f.current(0.2, false) == TokenFace.ANGRY, "faces: launching beats low health")
+	f.on_hit(12.0, 4.0)
+	f.on_damage(4.0)  # the health bar drops for the same hit
+	_check(f.current(1.0, false) == TokenFace.LAUGH, "faces: laughs after winning a hit")
+	f.on_hit(4.0, 12.0)
+	_check(f.current(1.0, false) == TokenFace.SHOCK, "faces: shocked after losing a hit")
+	f.update(TokenFace.HURT_TIME + 0.01)
+	_check(f.current(1.0, false) == TokenFace.NONE, "faces: back to normal afterwards")
+	f.on_damage(0.2)
+	_check(f.current(1.0, false) == TokenFace.NONE, "faces: poison ticks do not flicker")
+	f.on_damage(8.0)
+	_check(f.current(1.0, false) == TokenFace.SHOCK, "faces: ability damage counts as being hit")
+	f.on_eliminated()
+	f.on_won()
+	_check(f.current(0.0, false) == TokenFace.SHOCK, "faces: knocked out stays shocked")
 
 
 func _test_net_emotes() -> void:

@@ -606,6 +606,8 @@ func _on_impact(a: SimBody, b: SimBody, point: Vector2, speed: float, dmg_a: flo
 	var n: Vector2 = (b.position - a.position).normalized()
 	(views[a.id] as TokenView).on_impact(-n, strength, dmg_a > 0.5)
 	(views[b.id] as TokenView).on_impact(n, strength, dmg_b > 0.5)
+	(views[a.id] as TokenView).on_hit(dmg_b, dmg_a)
+	(views[b.id] as TokenView).on_hit(dmg_a, dmg_b)
 	if speed > 150.0:
 		_fx.sparks(point, CharacterRoster.accent(a.character_id), CharacterRoster.accent(b.character_id), strength)
 	_damage_popup(a, dmg_a)
@@ -774,6 +776,8 @@ func _on_eliminated(body: SimBody, by: SimBody) -> void:
 
 
 func _on_match_over(winner: SimBody) -> void:
+	if winner != null and views.has(winner.id):
+		(views[winner.id] as TokenView).on_won()
 	if _hud and world.time_limit > 0.0 and world.time_left() <= 0.0:
 		_hud.flash_message("TIME!", UiKit.ACCENT, 0.8)
 	_end_timer = 1.6 if not attract else 3.0

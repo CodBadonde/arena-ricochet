@@ -144,6 +144,7 @@ Neon Foundry was removed at Conor's request (D-013). The camera zooms to fill th
 - Simple, recognisable, visually distinct characters (strong silhouettes and colours for up to 8 players).
 - Modular 2D tile-based arenas with additional physics obstacles.
 - Current arenas (D-025): Stone Ruins, Ice Temple (slippery), Lava Forge (bouncier walls), Desert Temple (grippy sand), Sunken Ruins (glides further). Each has one central obstacle and chamfered corners.
+- **Token expressions (D-041):** tokens are curling stones you throw, never full-body fighters, but their faces react: determined when aiming and launching, laughing after winning a hit, shocked when hit or knocked out, worried below 30% health.
 - Painted art by Conor (D-035): every character has a round top-down token (used in the arena), a full-body pose (character select, menu, results podium), a portrait crop (roster tiles, shop, lists) and a round ability icon (ability button, select card). The UI uses his logo, coin, gem, star, trophy, padlock, drop chests, button, panel and frames.
 
 Visual feedback must clearly communicate:
