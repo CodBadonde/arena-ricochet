@@ -73,6 +73,11 @@ func start() -> void:
 	_schedule(0.0)
 
 
+## The player has to do something: pick a save, or update the game.
+func needs_attention() -> bool:
+	return state in [State.CHOICE, State.UPDATE]
+
+
 func is_on() -> bool:
 	return state not in [State.NO_SERVER, State.OFF]
 

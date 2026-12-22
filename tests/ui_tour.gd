@@ -7,6 +7,7 @@ extends Node
 ##   rules (countdown beacon, steady ring, idle warning; D-046, D-047),
 ##   arenas (every arena right after GO with 8 fighters), starts (one arena with 2 to 8 fighters),
 ##   home (title screen with wide and thin fighters, and rewards waiting), taps (every title screen button),
+##   dots (the red dots, followed from tab to item with real taps, until all are gone; D-064),
 ##   setup (BATTLE! for solo, private and online), profile (avatar, border and title),
 ##   heroes (the roster, and that every card fits above the tabs),
 ##   tabs (walks the bottom tab bar and shoots each screen), fighters (all 36 on the title screen),
@@ -223,6 +224,68 @@ func _do_tabs() -> void:
 	await _tap(_main.current_screen(), "Progress")
 	await _wait(1.6)
 	print("tab Progress from season -> ", (_main.current_screen().get_script() as Script).get_global_name())
+
+
+## Prints what has a red dot on the open screen, named after what it sits on.
+func _dots(where: String) -> void:
+	await _wait(0.2)
+	var on: Array[String] = []
+	for d: Node in _main.find_children("RedDot*", "RedDot", true, false):
+		if (d as Control).is_visible_in_tree() and not d.is_queued_for_deletion():
+			var b: Node = d.get_parent()
+			on.append(str(b.get("text")) if b is Button and b.get("text") != "" else str(b.name) if b is Button else b.get_class())
+	print("dots ", where, ": ", on)
+	await _shot("dots_" + where)
+
+
+func _do_dots() -> void:
+	var p: PlayerProgress = PlayerProfile.data
+	for c: Dictionary in p.daily:
+		c["done"] = false
+	p.daily[0]["done"] = true
+	p.drops_pending = 1
+	p.pass_claimed = {}
+	p.pass_xp = SeasonCatalog.total_xp(25)
+	Account.state = Account.State.CHOICE
+	Account.choice_put_off = true
+	_main.show_menu()
+	await _wait(2.0)
+	await _dots("home")
+	await _tap(_main.current_screen(), "Missions")
+	await _wait(1.8)
+	await _dots("missions")
+	PlayerProfile.open_drop()
+	(_main.current_screen() as ProgressScreen).show_tab(0)
+	await _dots("missions_drop_opened")
+	for c: Dictionary in p.daily:
+		c["done"] = true
+	await _tap(_main.current_screen(), "Progress")
+	await _wait(1.8)
+	await _dots("progress")
+	await _tap(_main.current_screen(), "Season")
+	await _wait(1.8)
+	await _dots("season")
+	for t: int in p.unclaimed_tiers():
+		PlayerProfile.claim_tier(t)
+	(_main.current_screen() as SeasonScreen).show_tab(0)
+	await _dots("season_claimed")
+	PlayerProfile.pick_fighter("alien")
+	p.drops_pending = 0  # tiers 5 and 15 gave one each
+	PlayerProfile.changed.emit()
+	(_main.current_screen() as SeasonScreen).show_tab(0)
+	await _dots("season_picked")
+	_main.show_profile()
+	await _wait(1.8)
+	await _dots("profile")
+	_main.open_settings()
+	await _wait(0.6)
+	await _dots("settings")
+	_main.close_settings()
+	Account.state = Account.State.NO_SERVER
+	Account.changed.emit()
+	_main.show_menu()
+	await _wait(2.0)
+	await _dots("home_all_done")
 
 
 ## HEROES has the least height: every fighter's card must end above the tabs.

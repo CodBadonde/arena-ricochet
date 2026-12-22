@@ -1,0 +1,36 @@
+class_name Attention
+extends RefCounted
+## What gets a red dot (D-064): things to collect now, and today's challenges
+## until they are done. Every dot on the way to something asks here, so the tab,
+## the sub-tab and the item always agree. Long goals (weekly challenges,
+## achievements, levels) have no dot: it would never go away.
+## Something new to collect: add it to the screen it lives on.
+
+
+## Today's challenges still to finish.
+static func dailies(p: PlayerProgress) -> int:
+	return p.daily.filter(func(c: Dictionary) -> bool: return not c["done"]).size()
+
+
+static func drops(p: PlayerProgress) -> int:
+	return p.drops_pending
+
+
+## Free fighters to choose. None when there is no fighter left to pick.
+static func picks(p: PlayerProgress) -> int:
+	return p.fighter_picks if p.fighter_picks > 0 and not p.pick_options().is_empty() else 0
+
+
+## Season pass rewards to claim, free fighters included.
+static func season(p: PlayerProgress) -> int:
+	return p.unclaimed_tiers().size() + picks(p)
+
+
+## Everything behind one tab of the bottom bar (LobbyTabs.TABS).
+static func tab(id: String, p: PlayerProgress) -> int:
+	match id:
+		"missions":
+			return dailies(p) + drops(p)
+		"progress":
+			return season(p)
+	return 0

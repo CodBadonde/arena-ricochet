@@ -59,6 +59,7 @@ func _ready() -> void:
 	account.add_theme_constant_override("separation", 24)
 	var open_account: Button = UiKit.button("ACCOUNT", func() -> void: add_child(AccountPopup.new()), 400)
 	open_account.name = "Account"
+	RedDot.put(open_account, Account.needs_attention)
 	account.add_child(open_account)
 	_account_note = UiKit.label(AccountPopup.status_line(), 26, UiKit.TEXT_DIM)
 	_account_note.vertical_alignment = VERTICAL_ALIGNMENT_CENTER

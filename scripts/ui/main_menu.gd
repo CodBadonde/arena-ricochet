@@ -183,7 +183,6 @@ func _refresh() -> void:
 	_drop_holder.add_child(_drop_card())
 	_right.add_child(_missions_card())
 	_right.add_child(_season_card())
-	_nav.refresh()
 	_show_mode()
 
 
@@ -278,6 +277,7 @@ func _top_bar() -> Control:
 	gear_icon.offset_right = -13
 	gear_icon.offset_bottom = -13
 	gear.add_child(gear_icon)
+	RedDot.put(gear, Account.needs_attention)
 	bar.add_child(gear)
 	return bar
 
@@ -311,6 +311,7 @@ func _me() -> Control:
 		b.add_theme_stylebox_override(key, StyleBoxEmpty.new())
 	b.pressed.connect(func() -> void: profile_pressed.emit())
 	part.add_child(b)
+	RedDot.put(picture, Account.needs_attention, Vector2(12, 12))
 	return part
 
 
@@ -489,6 +490,7 @@ func _drop_card() -> Control:
 	words.custom_minimum_size.y = 108
 	row.add_child(words)
 	row.add_child(_drop_pips(p.wins_today))
+	RedDot.put(card, func() -> bool: return Attention.drops(PlayerProfile.data) > 0, Vector2(22, 8))
 	return card
 
 
@@ -643,6 +645,7 @@ func _missions_card() -> Control:
 	all.custom_minimum_size.y = 48
 	all.name = "ViewAll"
 	box.add_child(all)
+	RedDot.put(card, func() -> bool: return Attention.dailies(PlayerProfile.data) > 0, Vector2(-14, -6))
 	return card
 
 
@@ -673,7 +676,7 @@ func _mission_row(c: Dictionary) -> Control:
 func _season_card() -> Control:
 	var p: PlayerProgress = PlayerProfile.data
 	var tier: int = p.pass_tier()
-	var waiting: int = p.unclaimed_tiers().size() + p.fighter_picks
+	var waiting: int = Attention.season(p)
 	var card := PanelContainer.new()
 	# Purple and gold, so it doesn't read as part of the navy challenges above
 	var skin: LobbyBox = LobbyBox.make(Color("4a2f78f5"), Color("20143cf5"), Color("c79a3e"), Vector2(18, 18), Vector2(24, 14))
@@ -695,6 +698,7 @@ func _season_card() -> Control:
 			func() -> void: season_pressed.emit(SeasonScreen.Tab.PASS))
 		claim.custom_minimum_size.y = 84
 		box.add_child(claim)
+		RedDot.put(card, func() -> bool: return Attention.season(PlayerProfile.data) > 0, Vector2(-14, -4))
 		return card
 	if tier < SeasonCatalog.PASS_TIERS:
 		var from: int = SeasonCatalog.total_xp(tier)

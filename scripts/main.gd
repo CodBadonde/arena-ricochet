@@ -208,6 +208,7 @@ func show_progress(tab: int = 0) -> void:
 	_set_screen(func() -> Node:
 		var screen := ProgressScreen.new()
 		screen.first_tab = tab
+		screen.season_requested.connect(show_season)
 		screen.back_requested.connect(show_menu)
 		screen.tab_picked.connect(go_tab)
 		return screen)

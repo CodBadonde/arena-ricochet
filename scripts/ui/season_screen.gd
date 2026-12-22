@@ -42,6 +42,7 @@ func _ready() -> void:
 	var tab_row := HBoxContainer.new()
 	tab_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	_tab_buttons = UiKit.tabs(["SEASON PASS", "RANK"], _show_tab, 340)
+	RedDot.put(_tab_buttons[Tab.PASS], func() -> bool: return Attention.season(PlayerProfile.data) > 0)
 	for b: Button in _tab_buttons:
 		tab_row.add_child(b)
 	main.add_child(tab_row)
@@ -104,8 +105,10 @@ func _build_pass() -> Control:
 	mid.add_child(UiKit.label("%s / %s XP %s  •  XP comes from matches and challenges  •  %s" % [
 		UiKit.thousands(into), UiKit.thousands(need), goal, ends_text()], 24, UiKit.TEXT))
 	mid.add_child(UiKit.progress_bar(float(into) / float(need), UiKit.ACCENT, 22))
-	if p.fighter_picks > 0:
-		row.add_child(_action("PICK A FIGHTER", _open_picker))
+	if Attention.picks(p) > 0:
+		var pick: Button = _action("PICK A FIGHTER", _open_picker)
+		RedDot.put(pick)
+		row.add_child(pick)
 	var waiting: Array[int] = p.unclaimed_tiers()
 	if not waiting.is_empty():
 		row.add_child(_action("CLAIM ALL (%d)" % waiting.size(), func() -> void: _claim(waiting)))
@@ -207,6 +210,7 @@ func _column(t: int, tier: int) -> Control:
 			b.add_theme_font_size_override("font_size", 26)
 			b.mouse_filter = Control.MOUSE_FILTER_PASS
 			box.add_child(b)
+			RedDot.put(top, Callable(), ProgressScreen.CARD_CORNER)
 		elif reached:
 			box.add_child(_center(UiKit.label("CLAIMED", 20, UiKit.GOOD)))
 			top.modulate = Color(0.72, 0.72, 0.78)

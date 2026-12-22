@@ -43,6 +43,7 @@ func _initialize() -> void:
 	_test_season_dates_and_ranks()
 	_test_trophies_from_matches()
 	_test_season_pass_rewards()
+	_test_attention()
 	_test_season_pass_pace()
 	_test_season_rollover()
 	_test_character_stats()
@@ -754,6 +755,35 @@ func _test_trophies_from_matches() -> void:
 	var before: int = p.trophies
 	p.record_match(_summary(true, 0, {"ranked": false}), "2026-12-22")
 	_check(p.trophies == before, "private rooms don't move Trophies")
+
+
+## The red dots (D-064): on while something waits, off once it is done or taken.
+func _test_attention() -> void:
+	var p := PlayerProgress.create()
+	p.refresh("2026-12-22")
+	_check(Attention.dailies(p) == EconomyCatalog.DAILY_COUNT and Attention.tab("missions", p) > 0, "a new day's challenges put a dot on MISSIONS")
+	for c: Dictionary in p.daily:
+		c["done"] = true
+	_check(Attention.tab("missions", p) == 0, "finished challenges take it away, unfinished weekly ones don't bring it back")
+	p.drops_pending = 1
+	_check(Attention.tab("missions", p) == 1, "a Drop puts it back")
+	p.open_drop(RandomNumberGenerator.new())
+	_check(Attention.tab("missions", p) == 0, "opening the Drop takes it away")
+	p.pass_xp = SeasonCatalog.total_xp(25)
+	_check(Attention.tab("progress", p) == p.unclaimed_tiers().size() and Attention.season(p) > 0, "season rewards put a dot on PROGRESS")
+	for t: int in p.unclaimed_tiers():
+		p.claim_tier(t)
+	_check(Attention.tab("progress", p) == 1, "a fighter still to pick keeps it")
+	p.pick_fighter("alien")
+	_check(Attention.tab("progress", p) == 0, "nothing left to collect, no dot")
+	p.fighter_picks = 1
+	for id: String in CharacterRoster.ids():
+		p.owned[id] = true
+	_check(Attention.season(p) == 0, "a pick with no fighter left to choose has no dot")
+	for id: String in ["home", "heroes", "shop"]:
+		_check(Attention.tab(id, p) == 0, "%s has nothing to collect" % id)
+	p.refresh("2026-12-23")
+	_check(Attention.tab("missions", p) > 0, "the next day brings new challenges and the dot")
 
 
 func _test_season_pass_rewards() -> void:

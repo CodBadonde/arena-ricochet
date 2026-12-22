@@ -5,11 +5,14 @@ extends Control
 
 signal back_requested
 signal tab_picked(id: String)
+signal season_requested
 
 const TABS: Array[String] = ["CHALLENGES", "LEVEL ROAD", "ACHIEVEMENTS", "MASTERY"]
 
 const CHALLENGES: int = 0
 const LEVEL_ROAD: int = 1
+## Puts a red dot on the frame of a card, outside its content.
+const CARD_CORNER := Vector2(-8, 2)
 
 ## The tab to open on. CHALLENGES is the MISSIONS screen, on its own; the others
 ## share the PROGRESS screen (D-054).
@@ -42,6 +45,12 @@ func _ready() -> void:
 
 	var tab_row := HBoxContainer.new()
 	tab_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	# The season has a screen of its own; this is the way to it from PROGRESS
+	var season: Button = UiKit.tabs(["SEASON"], func(_i: int) -> void: season_requested.emit(), 300)[0]
+	season.name = "Season"
+	season.toggle_mode = false
+	RedDot.put(season, func() -> bool: return Attention.season(PlayerProfile.data) > 0)
+	tab_row.add_child(season)
 	_tab_buttons = UiKit.tabs(TABS, _show_tab, 300)
 	for b: Button in _tab_buttons:
 		tab_row.add_child(b)
@@ -134,6 +143,8 @@ func _build_challenges() -> void:
 	open.disabled = p.drops_pending <= 0
 	open.custom_minimum_size.y = 90
 	open.add_theme_font_size_override("font_size", 34)
+	if p.drops_pending > 0:
+		RedDot.put(open)
 	drow.add_child(open)
 	left.add_child(drops)
 
@@ -183,6 +194,8 @@ func _challenge_row(c: Dictionary, reward: int, reroll_index: int) -> Control:
 		b.custom_minimum_size.y = 72
 		b.add_theme_font_size_override("font_size", 24)
 		row.add_child(b)
+	if reroll_index >= 0 and not c["done"]:
+		RedDot.put(card, Callable(), CARD_CORNER)
 	return card
 
 

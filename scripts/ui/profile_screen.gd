@@ -109,6 +109,7 @@ func _build_card() -> Control:
 	account.name = "Account"
 	account.custom_minimum_size.y = 76
 	account.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	RedDot.put(account, Account.needs_attention)
 	_card.add_child(account)
 	_account_note = _centered(_card, "", 19, UiKit.TEXT_DIM)
 	_account_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
