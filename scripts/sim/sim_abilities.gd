@@ -580,6 +580,11 @@ func _blast(source: SimBody, radius: float, push: float, damage: float, stun: fl
 	_blast_at(source.position, source, radius, push, damage, stun)
 
 
+## A push with no damage, for things that go off by themselves (ember crates).
+func push_away(center: Vector2, source: SimBody, radius: float, push: float) -> void:
+	_blast_at(center, source, radius, push, 0.0, 0.0)
+
+
 func _blast_at(center: Vector2, source: SimBody, radius: float, push: float, damage: float, stun: float) -> void:
 	for other: SimBody in world.bodies:
 		if other == source or not other.alive:

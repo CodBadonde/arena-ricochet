@@ -7,7 +7,7 @@ extends RefCounted
 ## server owns the simulation and sends back snapshots and events.
 
 ## Bump when packets change shape. Phones on a different version are refused.
-const VERSION: int = 6  # 2: emotes; 3: encryption, rejoin, launch replies, packed zones (D-043); 4: traps; 5: steady power; 6: start zones and power-ups (D-047)
+const VERSION: int = 7  # 2: emotes; 3: encryption, rejoin, launch replies, packed zones (D-043); 4: traps; 5: steady power; 6: start zones and power-ups (D-047); 7: breakables (D-050)
 const DEFAULT_PORT: int = 7777
 ## Largest packet a phone may send. Anything bigger is dropped.
 const MAX_CLIENT_PACKET: int = 512
@@ -75,7 +75,7 @@ const S_WELCOME: int = 101      # [S_WELCOME, peer_id, token, resumed: bool]
 const S_ERROR: int = 102        # [S_ERROR, text]
 const S_LOBBY: int = 103        # [S_LOBBY, info: Dictionary] (room or queue state)
 const S_START: int = 104        # [S_START, setup: Dictionary] (setup["resume"] when coming back mid-match)
-const S_SNAPSHOT: int = 105     # [S_SNAPSHOT, tick, flags, match_time, countdown, bodies: Array[PackedFloat32Array], zones: PackedFloat32Array]
+const S_SNAPSHOT: int = 105     # [S_SNAPSHOT, tick, flags (running, finished, then SimTraps.pack_damage), match_time, countdown, bodies: Array[PackedFloat32Array], zones: PackedFloat32Array]
 const S_EVENTS: int = 106       # [S_EVENTS, events: Array] each event [tick, kind, ...]
 const S_OVER: int = 107         # [S_OVER, tick, winner_id, bodies (full incl. stats)]
 const S_REFUSED: int = 108      # [S_REFUSED, seq] that launch was not allowed

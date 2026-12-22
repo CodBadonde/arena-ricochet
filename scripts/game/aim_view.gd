@@ -46,7 +46,17 @@ func _draw() -> void:
 		length = 0.0
 	var hit: Dictionary = world.cast_circle(origin, dir, length, body.radius, body)
 	_draw_sweep(origin, hit, col, 1.0, points)
-	if hit["hit"] and t.bounce_preview:
+	var smash: bool = false
+	if hit.has("break"):
+		var arrive: float = t.speed_after(speed, float(hit["distance"]), world.layout.floor_grip)
+		smash = world.traps.would_smash(int(hit["break"]), -arrive * dir.dot(hit["normal"]))
+	if smash:  # goes through instead of bouncing: mark what will break
+		var c: Vector2 = world.layout.traps[int(hit["break"])]["c"]
+		for i: int in 8:
+			var ray := Vector2.from_angle(TAU * (i + 0.5) / 8.0)
+			draw_line(c + ray * 78.0, c + ray * 104.0, Color(0, 0, 0, 0.5), 12.0, true)
+			draw_line(c + ray * 78.0, c + ray * 104.0, UiKit.ACCENT, 7.0, true)
+	elif hit["hit"] and t.bounce_preview:
 		var n: Vector2 = hit["normal"]
 		var reflected: Vector2 = dir.bounce(n).normalized() if n != Vector2.ZERO else dir
 		var remaining: float = (length - float(hit["distance"])) * 0.6

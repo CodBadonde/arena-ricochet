@@ -185,7 +185,7 @@ func _at(ticks: float) -> Vector2:
 
 ## Checks the path against the server's state at `tick`; on a difference (an
 ## opponent hit you, an ability pulled you) the rest is worked out again from there.
-func correct(tick: int, data: PackedFloat32Array, zones: Array[Dictionary]) -> void:
+func correct(tick: int, data: PackedFloat32Array, zones: Array[Dictionary], damage: int) -> void:
 	if not active or start_tick < 0:
 		return
 	var k: int = tick - start_tick
@@ -209,6 +209,7 @@ func correct(tick: int, data: PackedFloat32Array, zones: Array[Dictionary]) -> v
 	_hits = _hits.filter(func(h: Array) -> bool: return int(h[0]) <= k)
 	_pads = _pads.filter(func(h: Array) -> bool: return int(h[0]) <= k)
 	_load_state(data, zones)
+	_sim.traps.unpack_damage(damage)
 	_known = k
 	error += before - _at(_shown)
 	if error.length() > MAX_SLIDE:

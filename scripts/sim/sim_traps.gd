@@ -9,23 +9,38 @@ extends RefCounted
 ##   vortex  one of a pair: out of the other pad, same speed and direction
 ## A tablet makes the rest of the flight hit harder. Nothing here is random and
 ## nothing deals damage by itself.
+## Breakables (D-050) are obstacles too, until a hard enough hit smashes them:
+## one solid hit cracks a crate, the next breaks it, a full-power hit goes straight
+## through. Whoever breaks it keeps rolling and gains ability charge.
 
 const VINE: String = "vine"
 const GEAR: String = "gear"
 const VORTEX: String = "vortex"
 const TABLET: String = "tablet"
 const CRYSTAL: String = "crystal"
+const EMBER: String = "ember"
+## Kinds sent with trap_used when a breakable takes a hit or breaks.
+const CRACK: String = "crack"
+const SMASH: String = "smash"
+## A bounce can touch two sides of a crate; only count hits this far apart.
+const HIT_GAP: float = 0.15
 
 var world: SimWorld
 var list: Array[Dictionary]
 ## Match time at which each trap works again (pads rest after use).
 var _ready_at: PackedFloat32Array = PackedFloat32Array()
+## Solid hits each breakable has taken, and when the last one was.
+var _hits: PackedInt32Array = PackedInt32Array()
+var _hit_at: PackedFloat32Array = PackedFloat32Array()
 
 
 func _init(p_world: SimWorld) -> void:
 	world = p_world
 	list = world.layout.traps
 	_ready_at.resize(list.size())
+	_hits.resize(list.size())
+	_hit_at.resize(list.size())
+	_hit_at.fill(-1.0)
 
 
 func is_ready(index: int) -> bool:
@@ -37,9 +52,13 @@ func rest_left(index: int) -> float:
 	return maxf(0.0, _ready_at[index] - world.match_time)
 
 
-## Starts a used trap's rest. Phones call this too, when the server says so.
-func mark_used(index: int) -> void:
+## Starts a used trap's rest, or marks a breakable hit (`what` = CRACK or SMASH).
+## Phones call this too, when the server says so.
+func mark_used(index: int, what: String = "") -> void:
 	if index < 0 or index >= list.size():
+		return
+	if list[index].has("hits"):
+		_hits[index] = int(list[index]["hits"]) if what == SMASH else maxi(_hits[index], 1)
 		return
 	match String(list[index]["kind"]):
 		VINE:
@@ -58,6 +77,8 @@ func copy_state(other: SimTraps, body: SimBody) -> void:
 	on_launch(body)
 	for i: int in list.size():
 		_ready_at[i] = world.match_time + other.rest_left(i)
+		_hits[i] = other._hits[i]
+		_hit_at[i] = -1.0
 
 
 ## The fastest a trap may make this token: its own full-power launch, or the
@@ -82,6 +103,75 @@ func on_solid_hit(body: SimBody, solid: Dictionary, speed: float) -> void:
 		return
 	body.flight_power = world.tuning.tablet_power
 	world.trap_used.emit(TABLET, int(solid["index"]), body, body.position)
+
+
+# --- Breakables (D-050) ----------------------------------------------------------------
+
+## 0 = whole, 1 = cracked, 2 = broken.
+func damage_state(index: int) -> int:
+	if not list[index].has("hits") or _hits[index] <= 0:
+		return 0
+	return 2 if is_broken(index) else 1
+
+
+func is_broken(index: int) -> bool:
+	return _hits[index] >= int(list[index].get("hits", 999))
+
+
+## Would a head-on hit at `speed` break this one right now?
+func would_smash(index: int, speed: float) -> bool:
+	return speed >= world.tuning.smash_speed or (speed >= world.tuning.crack_speed and _hits[index] + 1 >= int(list[index]["hits"]))
+
+
+## A token meets breakable `index`, whose nearest point is `point`. True when
+## nothing is in its way: already broken, or this hit went straight through.
+func smash_through(index: int, body: SimBody, point: Vector2, min_dist: float) -> bool:
+	if is_broken(index):
+		return true
+	var delta: Vector2 = body.position - point
+	if delta.length_squared() >= min_dist * min_dist or not world.running or world.finished:
+		return false
+	var speed: float = -body.velocity.dot(delta.normalized())
+	if speed < world.tuning.crack_speed or world.match_time - _hit_at[index] < HIT_GAP:
+		return false
+	_hit_at[index] = world.match_time
+	if not would_smash(index, speed):
+		_hits[index] += 1
+		world.trap_used.emit(CRACK, index, body, point)
+		return false
+	mark_used(index, SMASH)
+	body.velocity *= world.tuning.smash_keep
+	body.ability_wait = maxf(0.0, body.ability_wait - body.ability_cooldown * world.tuning.smash_charge)
+	var centre: Vector2 = list[index]["c"]
+	if world.paint != null:
+		world.paint.stamp(body.id, centre, world.tuning.smash_paint)
+	world.trap_used.emit(SMASH, index, body, centre)
+	if list[index]["kind"] == EMBER:
+		world.abilities.push_away(centre, body, world.tuning.ember_radius, world.tuning.ember_push)
+	return true
+
+
+## Damage states as two bits each, for snapshots.
+func pack_damage() -> int:
+	var bits: int = 0
+	var shift: int = 0
+	for i: int in list.size():
+		if list[i].has("hits"):
+			bits |= damage_state(i) << shift
+			shift += 2
+	return bits
+
+
+## Takes over the server's damage states. With `keep_newer`, something this phone
+## already shows as more broken stays that way.
+func unpack_damage(bits: int, keep_newer: bool = false) -> void:
+	for i: int in list.size():
+		if not list[i].has("hits"):
+			continue
+		var state: int = bits & 3
+		bits >>= 2
+		if state >= damage_state(i) or not keep_newer:
+			_hits[i] = [0, 1, int(list[i]["hits"])][mini(state, 2)]
 
 
 ## Called after every small move. A pad only reacts at the moment a token rolls

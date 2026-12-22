@@ -9,6 +9,9 @@ const LEVELS: Array[Dictionary] = [
 	{"name": "Hard", "aim_error_deg": 2.5, "react_min": 0.2, "react_max": 0.7, "banks": true, "steady": 0.9},
 ]
 
+## A shot meant to break a crate is planned as if it were this long, so it is near full power.
+const SMASH_LENGTH: float = 850.0
+
 var body_id: int
 var world: SimWorld
 var rng := RandomNumberGenerator.new()
@@ -117,8 +120,12 @@ func _plan_to(me: SimBody, t: SimBody) -> Dictionary:
 	var direct: Dictionary = world.cast_circle(me.position, to_t, to_t.length(), r, me)
 	if direct["hit"] and direct["body"] == t:
 		return {"dir": to_t.normalized(), "length": to_t.length()}
+	# Only a crate in the way: a hard shot breaks it, or at least opens the line
+	var smash: Dictionary = {}
+	if direct.has("break"):
+		smash = {"dir": to_t.normalized(), "length": maxf(to_t.length(), SMASH_LENGTH)}
 	if not level()["banks"]:
-		return {}
+		return smash
 	var through: Dictionary = _plan_vortex(me, t)
 	if not through.is_empty():
 		return through
@@ -149,7 +156,7 @@ func _plan_to(me: SimBody, t: SimBody) -> Dictionary:
 			if score < best_score:
 				best_score = score
 				best = {"dir": to_m.normalized(), "length": total}
-	return best
+	return best if not best.is_empty() else smash
 
 
 ## A shot into an open vortex that comes out in line with the target.

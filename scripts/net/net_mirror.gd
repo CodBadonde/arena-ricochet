@@ -37,6 +37,9 @@ var _over_msg: Array = []
 var _predictor: NetPredictor
 ## Events before this tick are already part of the state we resumed from.
 var _resume_tick: int = 0
+## Until this tick a crate shown broken early (your own hit) stays broken, even
+## though the server's state on screen doesn't have it yet.
+var _hold_damage: float = -1.0
 
 
 func _init(p_setup: Dictionary) -> void:
@@ -62,7 +65,8 @@ func _init(p_setup: Dictionary) -> void:
 		_predictor.wall_hit.connect(func(p: Vector2, n: Vector2, s: float, bumper: bool) -> void:
 			world.wall_hit.emit(player(), p, n, s, bumper))
 		_predictor.trap_used.connect(func(kind: String, index: int, p: Vector2) -> void:
-			world.traps.mark_used(index)
+			world.traps.mark_used(index, kind)
+			_hold_damage = render_tick + NetProtocol.TICK_RATE
 			world.trap_used.emit(kind, index, player(), p))
 	if setup.has("resume"):
 		_resume(setup["resume"])
@@ -143,7 +147,7 @@ func _correct_prediction(snap: Dictionary) -> void:
 	if _predictor != null and _predictor.active and you < bodies.size():
 		var zones: Array[Dictionary] = []
 		zones.assign(snap["zones"])
-		_predictor.correct(int(snap["tick"]), bodies[you], zones)
+		_predictor.correct(int(snap["tick"]), bodies[you], zones, int(snap["flags"]) >> 2)
 
 
 ## Puts your body where its predicted flight is, on top of the server's state.
@@ -177,7 +181,7 @@ func on_over(msg: Array) -> void:
 	_over_msg = msg
 	var tick: int = int(msg[1])
 	# Snapshots stop at the end: add the final state as one so drawing reaches it
-	_snaps.append({"tick": tick, "flags": 2, "time": world.match_time, "countdown": 0.0, "bodies": msg[3], "zones": []})
+	_snaps.append({"tick": tick, "flags": 2 | int(_snaps[-1]["flags"] if not _snaps.is_empty() else 0) & ~1, "time": world.match_time, "countdown": 0.0, "bodies": msg[3], "zones": []})
 	latest_tick = maxi(latest_tick, tick) + int(INTERP_TICKS)
 
 
@@ -234,6 +238,7 @@ func _apply_state() -> void:
 				b.velocity = NetProtocol.read_velocity(d0).lerp(NetProtocol.read_velocity(d1), f)
 	var flags: int = int(s0["flags"])
 	world.running = (flags & 1) != 0
+	world.traps.unpack_damage(flags >> 2, render_tick < _hold_damage)
 	world.match_time = lerpf(float(s0["time"]), float(s1.get("time", s0["time"])), f)
 	countdown = maxf(0.0, float(s0["countdown"]) - (render_tick - float(s0["tick"])) / NetProtocol.TICK_RATE)
 	var zones: Array = s0["zones"]
@@ -297,7 +302,8 @@ func _play(e: Array) -> void:
 			if b != null and int(e[3]) < layout.traps.size():
 				if b.id == you and _predictor != null and _predictor.has_shown_pad(int(e[0])):
 					return
-				world.traps.mark_used(int(e[3]))
+				world.traps.mark_used(int(e[3]), str(e[2]))
+				_hold_damage = maxf(_hold_damage, render_tick + NetProtocol.SNAPSHOT_EVERY * 2)
 				world.trap_used.emit(str(e[2]), int(e[3]), b, e[5])
 		"emote":
 			var b: SimBody = _body(e[2])

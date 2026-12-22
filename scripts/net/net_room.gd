@@ -344,7 +344,7 @@ func _flush() -> void:
 
 
 func snapshot(with_stats: bool) -> Array:
-	var flags: int = (1 if world.running else 0) | (2 if world.finished else 0)
+	var flags: int = (1 if world.running else 0) | (2 if world.finished else 0) | world.traps.pack_damage() << 2
 	var bodies: Array = []
 	for b: SimBody in world.bodies:
 		bodies.append(NetProtocol.pack_body(b, with_stats))

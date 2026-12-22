@@ -325,3 +325,16 @@ The Android export loaded `default_tuning.tres` with `abilities = null` (the edi
 - The health cards at the side show the new tokens too.
 **Alternatives considered:** Spinning every token whole (faces unreadable while sliding); never spinning (loses the feel of a sliding stone).
 **Consequences:** Presentation only, nothing in the simulation or network protocol. Adds about 5 MB. The old single tokens in `assets/characters` stay as a fallback.
+
+## D-050: Two breakables per arena, simplified from the trap plan
+**Date:** 2026-12-22 · **Status:** Accepted · **Decided by:** Conor (sent the two art sheets, "We good to build now?"), rules and numbers by Claude
+**Context:** The plan in D-044 had up to six breakable objects per arena with different rules each. Conor has since asked for simpler arenas (D-047).
+**Decision:**
+- **Two per arena**, on opposite sides, the same when the arena is turned upside down. Crates in Stone Ruins, Ice Temple (frozen) and Lava Forge (ember), chests in Sunken Ruins, urns in Desert Temple and Twin Shrines.
+- **One rule everywhere:** a solid hit (700 px/s head-on) cracks it, the next breaks it; a near full-power hit (1800) goes straight through. Urns break on the first solid hit. The breaker keeps 70% of its speed and gets 25% ability charge; in Capture it also gets a paint splash.
+- **One twist:** ember crates push everyone else nearby away, without damage.
+- The pieces fade after a second and nothing grows back, so arenas open up as the match goes on.
+- Gold marks round it while aiming mean "this shot breaks it".
+- Bots shoot hard at a crate that is in their way.
+**Alternatives considered:** Four per arena, which mirrors left and right as well (too busy next to the power-ups); regrowing or sliding crates, a fuse, and slowing sand patches (more rules to learn).
+**Consequences:** Network protocol version 7; damage travels in the snapshot flags, so rejoining phones get it too. Cracked blocks, broken crystals, the cooled lava pad and the sand patch are painted but unused; `tools/art/import_trap_sheets.py ... all` cuts them when wanted. A new arena without an entry in `ArenaLayout.BREAKABLES` simply has none. Results in [BALANCE.md](BALANCE.md).

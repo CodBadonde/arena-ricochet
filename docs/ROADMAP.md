@@ -65,7 +65,7 @@ Started early at Conor's request (premium feel): SFX, music, haptics, screen tra
 - Modular tile set and arena authoring workflow
 - 3+ visually distinct arenas designed for ricochets
 - Physics obstacles, character art, VFX, SFX and music (VFX, SFX, music done: #24)
-- Traps and hazards (plan in [TRAPS.md](TRAPS.md), #19): the five that need no new art are in (D-045), breakables wait for art
+- Traps and hazards (plan in [TRAPS.md](TRAPS.md), #19): power-ups (D-045, D-047) and two breakables per arena (D-050) are in
 - Menus and UI art pass (done: #25)
 - First-launch tutorial match (done: #57)
 - Screen polish, chat emotes, loading screen (done: #60, D-040)
