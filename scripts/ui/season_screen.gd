@@ -306,6 +306,8 @@ func _claim(tiers: Array) -> void:
 		return
 	if got.size() == 1 and got[0]["kind"] in ["coins", "gems"]:
 		Haptics.pulse(50, 0.6)
+		if pick:
+			_open_picker()
 		return
 	RewardReveal.open(self, got).closed.connect(func(action: String) -> void:
 		if action == "open_drop":

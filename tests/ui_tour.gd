@@ -371,8 +371,6 @@ func _do_season() -> void:
 	await _shot("season_pass_end")
 	screen._claim(p.unclaimed_tiers())
 	await _wait(0.6)
-	_reveal()._close("")
-	await _wait(0.3)
 	var popup: FighterPickPopup = get_tree().root.find_children("*", "FighterPickPopup", true, false)[0]
 	popup._pick("alien")
 	await _wait(0.3)
