@@ -19,6 +19,25 @@ Template:
 
 ---
 
+## 2026-12-22: Title screen from Conor's mock-up
+**By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** its own PR
+
+**Done**
+- New title screen: BATTLE! with SOLO, ONLINE and PRIVATE MATCH, your selected fighter in a torch-lit hall, folding daily challenges, season rewards, and a tab bar.
+- HEROES opens the roster and comes straight back. BATTLE! starts a solo match or the online queue in one tap.
+- Every button pressed by a script and checked. Looked at on S25 Ultra shape, 16:9 and tablet.
+
+**Decisions** (also add to DECISIONS.md)
+- D-052.
+
+**Next up**
+- Swap in the painted room, platform, button and icons when Conor sends them.
+
+**Blockers / questions for Conor**
+- Four pictures for the title screen (prompts are in the project thread). The stand-ins work until then.
+
+---
+
 ## 2026-12-22: Brassworks arena, painted badges, Season 1 border and app icon
 **By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** combined PR (contains #67)
 

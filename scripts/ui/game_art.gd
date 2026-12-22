@@ -61,6 +61,7 @@ static func preload_paths() -> Array[String]:
 	for name: String in ["coin", "gem", "star", "trophy", "lock", "drop_closed", "drop_open", "button", "button_dark",
 			"button_green", "panel", "badge_pill", "window_frame", "hud_card", "ability_ring", "coach"]:
 		out.append("res://assets/ui/%s.png" % name)
+	out.append_array(["res://assets/ui/logo.png", "res://assets/ui/lobby.jpg", "res://assets/ui/lobby_dais.png"])
 	for rarity: String in ["starter", "road", "rare", "epic", "legendary"]:
 		out.append("res://assets/ui/cards/card_%s.png" % rarity)
 	for id: String in CharacterRoster.ids():

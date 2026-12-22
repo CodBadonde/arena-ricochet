@@ -13,6 +13,8 @@ const SPARKS: int = 26
 @export var pose_height: float = 0.94
 ## Where the feet stand, as a fraction of the height.
 @export var floor_at: float = 0.95
+## Spotlight and turning rays; off where the scene behind brings its own light.
+@export var spotlight: bool = true
 
 var character_id: String = ""
 
@@ -69,18 +71,8 @@ func _draw() -> void:
 	var h: float = size.y * pose_height
 	var center := Vector2(cx, floor_y - h * 0.5)
 
-	# Spotlight glow and light rays behind the character
-	var gr: float = maxf(size.x, size.y) * 0.62
-	draw_texture_rect(_glow, Rect2(center - Vector2(gr, gr), Vector2(gr, gr) * 2.0), false, Color(accent, 0.55))
-	var ray_len: float = gr * 1.15
-	for i: int in RAYS:
-		var a: float = _t * 0.12 + TAU * i / RAYS
-		var w: float = 0.09 + 0.04 * sin(_t * 0.9 + i * 1.7)
-		var p1: Vector2 = center + Vector2.from_angle(a - w) * ray_len
-		var p2: Vector2 = center + Vector2.from_angle(a + w) * ray_len
-		var alpha: float = 0.10 + 0.05 * sin(_t * 1.3 + i)
-		draw_polygon(PackedVector2Array([center, p1, p2]),
-			PackedColorArray([Color(accent.lightened(0.4), alpha), Color(accent, 0.0), Color(accent, 0.0)]))
+	if spotlight:
+		_draw_spotlight(center, accent)
 
 	# Floor: shadow, glowing rings, and a shockwave when a new fighter lands
 	var fw: float = minf(size.x * 0.42, h * 0.42)
@@ -114,6 +106,21 @@ func _draw() -> void:
 	var flash: float = clampf(1.0 - _in * 2.2, 0.0, 1.0) if _in < 1.0 else 0.0
 	var tint := Color(1.0 + 2.0 * flash, 1.0 + 2.0 * flash, 1.0 + 2.0 * flash, clampf(_in * 3.0, 0.0, 1.0))
 	_draw_pose(_tex, _anchor_x, x, floor_y + bob, h * breathe * (0.92 + 0.08 * k_in), tint)
+
+
+## Glow and light rays behind the character.
+func _draw_spotlight(center: Vector2, accent: Color) -> void:
+	var gr: float = maxf(size.x, size.y) * 0.62
+	draw_texture_rect(_glow, Rect2(center - Vector2(gr, gr), Vector2(gr, gr) * 2.0), false, Color(accent, 0.55))
+	var ray_len: float = gr * 1.15
+	for i: int in RAYS:
+		var a: float = _t * 0.12 + TAU * i / RAYS
+		var w: float = 0.09 + 0.04 * sin(_t * 0.9 + i * 1.7)
+		var p1: Vector2 = center + Vector2.from_angle(a - w) * ray_len
+		var p2: Vector2 = center + Vector2.from_angle(a + w) * ray_len
+		var alpha: float = 0.10 + 0.05 * sin(_t * 1.3 + i)
+		draw_polygon(PackedVector2Array([center, p1, p2]),
+			PackedColorArray([Color(accent.lightened(0.4), alpha), Color(accent, 0.0), Color(accent, 0.0)]))
 
 
 ## Puts the body (not the picture) over the floor ring, but never pushes art

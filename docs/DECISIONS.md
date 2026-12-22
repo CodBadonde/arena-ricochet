@@ -362,3 +362,16 @@ The Android export loaded `default_tuning.tres` with `abilities = null` (the edi
 - The battle behind is darker, and a shade under the top bar keeps names and health bars from showing through the Coins.
 **Alternatives considered:** Only moving the two groups closer together (still nothing to look at in the middle); PLAY in the centre under the fighter (covers the art, further from the thumb).
 **Consequences:** Presentation only. `--ui-tour --screens=home` shows differently shaped fighters and checks that taps land.
+
+## D-052: Title screen from Conor's mock-up, with one BATTLE! button
+**Date:** 2026-12-22 · **Status:** Accepted, supersedes the layout of D-051 and the home screen part of D-019 · **Decided by:** Conor (mock-up, brief, and ONLINE as the default), Claude (details)
+**Decision:**
+- One big BATTLE! button with SOLO, ONLINE and PRIVATE MATCH under it. ONLINE is the default; the last choice is remembered.
+- SOLO starts at once with the last mode, arena and bots, shown on a line under the picker; tapping that line opens the match setup. ONLINE goes straight into the quick match queue. PRIVATE MATCH opens the rooms.
+- Until there is a public server, ONLINE says so on the screen and bots fill the match after the usual 8 seconds.
+- The big fighter is the selected one, not the most played, so changing fighter shows at once. The room's light takes that fighter's colour.
+- Tab bar: HOME, HEROES (the roster, straight back to the title screen), MISSIONS (challenges), SHOP, PROGRESS (level road). The red number on MISSIONS is Drops waiting.
+- Finished daily challenges fold down to a count. CLAIM shows only when season rewards are really waiting. The mock-up's "+100 next milestone" is replaced by real progress: the weekly bonus and the next season reward.
+- The live bot battle behind the title screen is gone: a standing fighter needs a room seen from the front.
+**Alternatives considered:** SOLO as the default until a server exists (Conor prefers the finished behaviour now); keeping the three setup steps before every solo match (slower to start).
+**Consequences:** The room is built from the Twin Shrines arena by `tools/art/make_lobby.py`, and the icons are SVG files, both until Conor paints them. `--ui-tour --screens=home,taps` shows the screen and presses every button.

@@ -196,7 +196,7 @@ What is in the build now, on top of the table above:
 ### Screens (#25)
 
 - **Loading (D-040):** the key art fills the screen from the first frame and stays at least 3 s with a tip and a loading bar.
-- **Main menu (D-051):** over a dimmed live bot battle. Your main fighter stands big in the middle (tap it or CHANGE to pick another). Left: logo, daily challenges, SHOP and PROGRESS. Right, under the thumb: season, free Drop, PLAY ONLINE, and PLAY as the biggest button. Name and rank top left; level, Coins, Gems and settings top right. On wide phones the layout stops at 1,960 units wide, so it stays clear of the edges. No QUIT button.
+- **Main menu (D-052):** a torch-lit stone hall with your selected fighter standing big on a round stone, lit in their colour (tap for HEROES). Left: logo, BATTLE!, the SOLO / ONLINE / PRIVATE MATCH picker (ONLINE by default) and the free Drop. Right: daily challenges, which fold away, and the season. Top: name, rank, level, Coins, Gems, settings. Bottom: HOME, HEROES, MISSIONS, SHOP, PROGRESS. At most 2,060 units wide, so it stays clear of the edges on wide phones.
 - **Match HUD (D-040):** on wide phones everything sits over the side walls: player chips down both sides, ability bottom-left, emotes bottom-right, pause and clock top-right. On 16:9 the chips are a row along the top.
 - **Emotes (D-040):** six faces per fighter (laugh, angry, cry, shock, thumbs up, salute) with a 2.5 s wait. Bots use them too.
 - **Match setup (D-029):** PLAY opens three quick steps, each remembering the last choice so a returning player can tap NEXT, NEXT, FIGHT. Step pills at the top show where you are; BACK (or a done pill) steps back.

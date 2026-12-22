@@ -7,6 +7,11 @@ signal back_requested
 
 const TABS: Array[String] = ["CHALLENGES", "LEVEL ROAD", "ACHIEVEMENTS", "MASTERY"]
 
+const LEVEL_ROAD: int = 1
+
+## The tab to open on.
+var first_tab: int = 0
+
 var _content: VBoxContainer
 var _scroll: ScrollContainer
 var _tab_buttons: Array[Button] = []
@@ -48,8 +53,7 @@ func _ready() -> void:
 	_content.add_theme_constant_override("separation", 14)
 	_scroll.add_child(_content)
 
-	_tab_buttons[0].button_pressed = true
-	_show_tab(0)
+	show_tab(first_tab)
 	UiKit.animate_in(main, 0.05, Vector2(0, 40))
 
 
