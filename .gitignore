@@ -38,3 +38,6 @@ Thumbs.db
 /addons/reminders.aar
 /tools/android/reminders/build/
 /tools/android/reminders/.gradle/
+
+# Python
+__pycache__/
