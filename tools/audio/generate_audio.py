@@ -692,6 +692,53 @@ def sfx_ab_wind() -> np.ndarray:
 
 
 
+def bell(freq: float, dur: float, decay: float) -> np.ndarray:
+    """A struck metal note: slightly detuned overtones that die away faster."""
+    t = t_axis(dur)
+    out = np.zeros(len(t))
+    for ratio, amp in ((1.0, 1.0), (2.01, 0.45), (3.02, 0.22), (4.18, 0.12)):
+        out += amp * np.sin(2 * np.pi * freq * ratio * t) * np.exp(-t * ratio ** 0.7 / decay)
+    return out
+
+
+def sfx_reward() -> np.ndarray:
+    """A small prize: a latch click and two warm bell notes."""
+    out = np.zeros(int(0.9 * SR))
+    place(out, lp2(noise(0.05), 3000) * env_exp(0.05, 0.01), 0.0, 0.5)
+    place(out, bell(659.3, 0.7, 0.22), 0.03, 0.7)
+    place(out, bell(987.8, 0.7, 0.28), 0.13, 0.8)
+    return normalize(fade_out(simple_reverb(out, 0.22, 0.6), 0.1), 0.75)
+
+
+def sfx_reward_big() -> np.ndarray:
+    """A new fighter or rank: a low metal thud, then a rising chord that rings."""
+    out = np.zeros(int(2.0 * SR))
+    place(out, np.sin(exp_sweep_phase(150, 48, 0.5)) * env_exp(0.5, 0.16), 0.0, 1.1)
+    place(out, lp2(noise(0.25), 1800) * env_exp(0.25, 0.05), 0.0, 0.6)
+    for i, f in enumerate((392.0, 523.3, 659.3, 784.0)):
+        place(out, bell(f, 1.5, 0.5), 0.1 + i * 0.07, 0.42)
+    pad = sum(saw(2 * np.pi * f * t_axis(1.5)) for f in (196.0, 261.6, 329.6)) / 3
+    place(out, lp2(pad, 1500) * adsr(int(1.5 * SR), 0.05, 0.3, 0.5, 0.8), 0.32, 0.35)
+    return normalize(fade_out(simple_reverb(out, 0.25, 0.8), 0.2), 0.85)
+
+
+def sfx_coins() -> np.ndarray:
+    """Coins landing in a pile: quick, uneven metal clinks."""
+    out = np.zeros(int(0.75 * SR))
+    for i in range(9):
+        f = 2100 * float(rng.uniform(0.85, 1.3))
+        place(out, bell(f, 0.2, 0.05), i * 0.055 + float(rng.uniform(0, 0.02)), 0.5 + 0.05 * i)
+    return normalize(fade_out(lp2(simple_reverb(out, 0.12, 0.4), 9000), 0.05), 0.6)
+
+
+def sfx_challenge_done() -> np.ndarray:
+    """A tick: one short low note, one bright one."""
+    out = np.zeros(int(0.6 * SR))
+    place(out, bell(523.3, 0.2, 0.07), 0.0, 0.7)
+    place(out, bell(1046.5, 0.5, 0.2), 0.1, 0.8)
+    return normalize(fade_out(simple_reverb(out, 0.15, 0.5), 0.08), 0.65)
+
+
 SFX = {
     "ui_click": sfx_ui_click,
     "ui_back": sfx_ui_back,
@@ -708,6 +755,10 @@ SFX = {
     "go": sfx_go,
     "victory": sfx_victory,
     "defeat": sfx_defeat,
+    "reward": sfx_reward,
+    "reward_big": sfx_reward_big,
+    "coins": sfx_coins,
+    "challenge_done": sfx_challenge_done,
     "ab_power": sfx_ab_power,
     "ab_charge": sfx_ab_charge,
     "ab_zap": sfx_ab_zap,

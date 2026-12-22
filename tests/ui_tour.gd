@@ -9,6 +9,7 @@ extends Node
 ##   home (title screen with wide and thin fighters, and rewards waiting), taps (every title screen button),
 ##   tabs (walks the bottom tab bar and shoots each screen), fighters (all 36 on the title screen),
 ##   idle (the title screen's movement, then a tap on the crate),
+##   rewards (every reward screen: after a match, on the title screen, season, shop, crate, back button),
 ##   faces (token expressions, once there is art for them)
 
 var _dir: String = "user://shots"
@@ -201,6 +202,115 @@ func _do_drop() -> void:
 	popup._close()
 
 
+func _reveal() -> RewardReveal:
+	for n: Node in get_tree().get_nodes_in_group("popup"):
+		if n is RewardReveal and not n.is_queued_for_deletion():
+			return n
+	return null
+
+
+## A packed match, then every place that hands out rewards.
+func _do_rewards() -> void:
+	var p: PlayerProgress = PlayerProfile.data
+	p.level = 2
+	p.xp = 300
+	p.trophies = 115
+	p.best_trophies = 115
+	p.pass_xp = SeasonCatalog.total_xp(4) + 340
+	p.counters = {"kos": 48, "wins": 9, "damage": 9900, "bank_kos": 999}
+	for i: int in p.weekly.size():
+		p.weekly[i]["done"] = i != 0
+	p.weekly[0]["progress"] = 4
+	_main.show_menu()
+	await _wait(1.5)
+	var game: Match = await _start(7, "dash")
+	game.player.damage_dealt = 320
+	game.player.eliminations = 4
+	game.player.bank_kos = 1
+	for b: SimBody in game.world.bodies:
+		if b != game.player:
+			b.health = 0.0
+	while _reveal() == null:
+		await get_tree().process_frame
+	await _wait(1.0)
+	print("rewards: waiting pages ", _reveal()._pages.size(), ", saved as unseen ", p.unseen.size())
+	for i: int in _reveal()._pages.size():
+		await _shot("rewards_page_%d" % i)
+		if i < _reveal()._pages.size() - 1:
+			_reveal()._next()
+			await _wait(1.0)
+	_reveal()._skip()
+	await _wait(0.6)
+	await _shot("rewards_skipped")
+	_reveal()._next()
+	await _wait(0.5)
+	await _shot("rewards_results")
+	for b: Node in _main.current_screen().find_children("*", "Button", true, false):
+		if (b as Button).text.begins_with("ALL "):
+			(b as Button).pressed.emit()
+	await _wait(0.6)
+	await _shot("rewards_list")
+	_main.notification(NOTIFICATION_WM_GO_BACK_REQUEST)
+	await _wait(0.4)
+	print("rewards: list closed by back ", _reveal() == null, ", still in the match screen ", _main.current_screen() is Match)
+	_main.show_menu()
+	await _wait(1.5)
+	await _shot("rewards_home_counting")
+	# The crate: back button before and after it opens
+	p.drops_pending = 2
+	for opened: bool in [false, true]:
+		_main.current_screen()._open_drops()
+		await _wait(0.8)
+		var drop: DropPopup = get_tree().get_nodes_in_group("popup")[0]
+		if opened:
+			drop._open()
+			await _wait(1.0)
+		_main.notification(NOTIFICATION_WM_GO_BACK_REQUEST)
+		await _wait(0.45)
+		await _shot("rewards_crate_back_%s" % opened)
+		await _wait(1.0)
+		print("rewards: back on the crate, opened ", opened, " -> popups ", get_tree().get_nodes_in_group("popup").size(), ", Drops left ", p.drops_pending)
+		if _reveal() != null:
+			_reveal()._close("")
+			await _wait(0.3)
+	p.pass_xp = SeasonCatalog.total_xp(50)
+	_main.show_season()
+	await _wait(1.8)
+	(_main.current_screen() as SeasonScreen)._claim([1])
+	await _wait(0.5)
+	await _shot("rewards_one_tier")
+	await _wait(0.8)
+	(_main.current_screen() as SeasonScreen)._claim(p.unclaimed_tiers())
+	await _wait(1.0)
+	await _shot("rewards_season_title")
+	_reveal()._next()
+	await _wait(1.0)
+	await _shot("rewards_season_border")
+	_reveal()._next()
+	await _wait(1.0)
+	await _shot("rewards_season_tiles")
+	_reveal()._next()
+	await _wait(0.5)
+	var pick: FighterPickPopup = get_tree().get_nodes_in_group("popup")[0]
+	pick._pick("alien")
+	pick._confirm()
+	await _wait(1.0)
+	await _shot("rewards_picked")
+	print("rewards: picked fighter shown ", _reveal() != null and _reveal()._all[0]["id"] == "alien")
+	_reveal()._close("")
+	PlayerProfile.debug_add_coins(9000)
+	_main.show_shop()
+	await _wait(1.8)
+	PlayerProfile.unlock("volt")
+	(_main.current_screen() as ShopScreen)._bought({"kind": "fighter", "id": "volt"})
+	await _wait(1.0)
+	await _shot("rewards_shop")
+	_reveal()._close("")
+	await _wait(1.0)
+	await _shot("rewards_shop_after")
+	print("rewards: Coins shown ", Purse._shown["coins"], " of ", p.coins, ", covers ", Purse.covers)
+
+
 func _do_shop() -> void:
 	_main.show_shop()
 	await _wait(1.5)
@@ -261,6 +371,8 @@ func _do_season() -> void:
 	await _shot("season_pass_end")
 	screen._claim(p.unclaimed_tiers())
 	await _wait(0.6)
+	_reveal()._close("")
+	await _wait(0.3)
 	var popup: FighterPickPopup = get_tree().root.find_children("*", "FighterPickPopup", true, false)[0]
 	popup._pick("alien")
 	await _wait(0.3)

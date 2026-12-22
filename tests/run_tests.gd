@@ -38,6 +38,8 @@ func _initialize() -> void:
 	_test_economy_level_road_and_unlocks()
 	_test_economy_challenges()
 	_test_economy_achievements_and_save()
+	_test_unseen_rewards()
+	_test_safe_save()
 	_test_season_dates_and_ranks()
 	_test_trophies_from_matches()
 	_test_season_pass_rewards()
@@ -931,6 +933,48 @@ func _test_economy_achievements_and_save() -> void:
 	_check(copy.coins == p.coins and copy.level == p.level and copy.has_item("title_bank_shot") and copy.daily.size() == 3,
 		"progress survives save and load")
 
+
+
+## Big rewards wait to be shown, once each, and survive closing the app (D-056).
+func _test_unseen_rewards() -> void:
+	var p := PlayerProgress.create()
+	p.add_xp(EconomyCatalog.xp_for_level(1))
+	_check(p.unseen.size() == 1 and p.unseen[0]["id"] == "champ", "a level road fighter waits to be shown")
+	p.trophies = 130
+	p.take_rank_rewards()
+	p.take_rank_rewards()
+	p.counters["bank_kos"] = 1000
+	p.check_achievements()
+	p.check_achievements()
+	var kinds: Array = p.unseen.map(func(r: Dictionary) -> String: return r["kind"])
+	_check(kinds == ["fighter", "rank", "title"], "a rank and an earned title wait too, once each %s" % [kinds])
+	_check(PlayerProgress.from_dict(p.to_dict()).unseen.size() == 3, "they are still waiting after a restart")
+	var got: Array[Dictionary] = [{"kind": "coins", "amount": 100}, {"kind": "drop"}, {"kind": "coins", "amount": 150}, {"kind": "border", "item": "border_gold"}]
+	var tiles: Array[Dictionary] = PlayerProgress.merge_rewards(got)
+	_check(tiles.size() == 3 and tiles[1]["amount"] == 250 and tiles[2]["amount"] == 1, "the summary adds up Coins and Drops")
+	_check(PlayerProgress.split_line("HEAVY HITTER GOLD  +500  +CRIMSON") == ["HEAVY HITTER GOLD  +CRIMSON", 500], "report lines split into text and Coins")
+
+
+## A save cut short at any point must never lose progress (D-056).
+func _test_safe_save() -> void:
+	var path: String = "user://test_safe_save.cfg"
+	var files: Array[String] = [path, path + ".new", path + ".bak"]
+	for f: String in files:
+		DirAccess.remove_absolute(f)
+	_check(SafeFile.load_newest(path).is_empty(), "no save yet")
+	_check(SafeFile.save(path, {"coins": 1}) and SafeFile.save(path, {"coins": 2}), "saving works")
+	_check(SafeFile.load_newest(path) == {"coins": 2}, "the newest save loads")
+	var whole: String = FileAccess.get_file_as_string(path)
+	for part: float in [0.0, 0.3, 0.6, 0.9]:
+		var f := FileAccess.open(path, FileAccess.WRITE)
+		f.store_string(whole.substr(0, int(whole.length() * part)))
+		f.close()
+		_check(SafeFile.load_newest(path) == {"coins": 1}, "a save cut at %d%% falls back to the backup" % roundi(part * 100))
+	_check(SafeFile.save(path, {"coins": 3}) and SafeFile.read(path + ".bak") == {"coins": 1}, "a damaged save never replaces the backup")
+	DirAccess.rename_absolute(path, path + ".new")
+	_check(SafeFile.load_newest(path) == {"coins": 3}, "stopping between the two renames loses nothing")
+	for f: String in files:
+		DirAccess.remove_absolute(f)
 
 
 # --- Characters and abilities (D-022) ---------------------------------------------

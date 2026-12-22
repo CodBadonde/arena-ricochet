@@ -87,7 +87,25 @@ func _ready() -> void:
 	UiKit.animate_in(_nav, 0.25, Vector2(0, 160), 0.5)
 	var ended: Dictionary = PlayerProfile.take_season_report()
 	if not ended.is_empty():
-		_root.add_child(SeasonEndPopup.new(ended))
+		var popup := SeasonEndPopup.new(ended)
+		popup.closed.connect(_show_waiting)
+		_root.add_child(popup)
+	else:
+		get_tree().create_timer(0.9).timeout.connect(_show_waiting)
+
+
+## New fighters, ranks, titles and borders the player hasn't been shown yet.
+func _show_waiting() -> void:
+	if not is_queued_for_deletion():
+		var reveal: RewardReveal = RewardReveal.open_waiting(self)
+		if reveal != null:
+			reveal.closed.connect(func(_action: String) -> void: _after_reveal())
+
+
+## The fighter, title or border may have been switched in the reveal.
+func _after_reveal() -> void:
+	_stage.set_character(GameSettings.player_character)
+	_refresh()
 
 
 ## What BATTLE! starts: ONLINE until the player picks something else (Conor).
@@ -238,10 +256,8 @@ func _top_bar() -> Control:
 	purse.add_theme_stylebox_override("panel", LobbyBox.panel(Vector2(20, 6)))
 	purse.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	purse.custom_minimum_size.y = 76
-	var money := HBoxContainer.new()
+	var money := Purse.new(32)
 	money.add_theme_constant_override("separation", 26)
-	money.add_child(UiKit.currency(p.coins, false, 32))
-	money.add_child(UiKit.currency(p.gems, true, 32))
 	purse.add_child(money)
 	bar.add_child(purse)
 	var gear: Button = _box_button("", LobbyBox.panel(), 20, UiKit.TEXT, func() -> void: settings_pressed.emit())
@@ -498,7 +514,9 @@ func _drop_pips(wins: int) -> Control:
 
 func _open_drops() -> void:
 	var popup := DropPopup.new()
-	popup.closed.connect(_refresh)
+	popup.closed.connect(func() -> void:
+		_refresh()
+		get_tree().create_timer(0.1).timeout.connect(_show_waiting))
 	_root.add_child(popup)
 
 

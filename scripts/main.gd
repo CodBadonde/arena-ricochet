@@ -315,6 +315,8 @@ func _notification(what: int) -> void:
 func _handle_back() -> void:
 	if _settings_layer != null:
 		close_settings()
+	elif not get_tree().get_nodes_in_group("popup").is_empty():
+		get_tree().get_nodes_in_group("popup")[-1].call("handle_back")
 	elif _screen is Match:
 		(_screen as Match).handle_back()
 	elif _screen is MatchSetup:

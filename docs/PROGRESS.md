@@ -19,6 +19,29 @@ Template:
 
 ---
 
+## 2026-12-22: Rewards you can see, and a save that can't be lost
+**By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** its own PR
+
+**Done**
+- New fighters, ranks, titles and borders get their own reveal, with USE FIGHTER or EQUIP. This covers match rewards, the level road, the season pass, the free pick and the shop.
+- The results screen has an ALL REWARDS list with everything the match paid. CLAIM ALL shows what arrived.
+- Coins and Gems fly to your balance and count up.
+- Four new sounds: small reward, big reward, Coins, challenge done. Each is its own file, so Conor can swap in recordings.
+- Progress is saved with a backup. Before, a save cut short by a crash or flat battery wiped everything.
+- Android's back button no longer closes the game while a crate is open.
+- Checked: 908 unit checks, and a scripted walk through every reward screen (`--ui-tour --screens=rewards`). Not tried on a phone yet.
+
+**Decisions** (also add to DECISIONS.md)
+- D-056.
+
+**Next up**
+- Second part of the reward review: tap to skip in the crate, softer flash, a reduced motion switch, a bigger weekly bonus moment, a dot on PROGRESS when season rewards wait.
+
+**Blockers / questions for Conor**
+- None.
+
+---
+
 ## 2026-12-22: Title screen round two, and tabs on every main screen
 **By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** #71
 

@@ -281,18 +281,45 @@ static func _reward_text(reward: Dictionary) -> String:
 	return ""
 
 
+## Coins or Gems from one tier fly straight to your balance; anything else, or
+## CLAIM ALL, is shown first.
 func _claim(tiers: Array) -> void:
+	var got: Array[Dictionary] = []
+	Purse.cover(1, get_tree())  # the balance moves after the reveal
 	for t: int in tiers:
-		PlayerProfile.claim_tier(t)
-	Sound.play("victory", 0.6)
-	Haptics.pulse(80, 0.8)
+		var reward: Dictionary = PlayerProfile.claim_tier(t)
+		if not reward.is_empty():
+			reward["why"] = "SEASON TIER %d" % t
+			got.append(reward)
+	Purse.from = get_global_mouse_position()
+	Purse.cover(-1, get_tree())
+	if got.is_empty():
+		return
 	var scroll: int = _track.scroll_horizontal
 	_show_tab(Tab.PASS)
 	if tiers.size() == 1:
 		_keep_scroll.call_deferred(_track, scroll)
-	if PlayerProfile.data.fighter_picks > 0 and SeasonCatalog.PASS_FREE.keys().any(func(t: int) -> bool:
-			return t in tiers and SeasonCatalog.PASS_FREE[t]["kind"] == "pick"):
+	var pick: bool = got.any(func(r: Dictionary) -> bool: return r["kind"] == "pick")
+	got = got.filter(func(r: Dictionary) -> bool: return r["kind"] != "pick")
+	if got.is_empty():
 		_open_picker()
+		return
+	if got.size() == 1 and got[0]["kind"] in ["coins", "gems"]:
+		Haptics.pulse(50, 0.6)
+		return
+	RewardReveal.open(self, got).closed.connect(func(action: String) -> void:
+		if action == "open_drop":
+			_open_drop()
+		elif pick:
+			_open_picker())
+
+
+func _open_drop() -> void:
+	var popup := DropPopup.new()
+	popup.closed.connect(func() -> void:
+		_show_tab(Tab.PASS)
+		RewardReveal.open_waiting_soon(self))
+	add_child(popup)
 
 
 ## Claiming one reward must not move the track under the player's thumb.
@@ -305,7 +332,10 @@ func _keep_scroll(track: ScrollContainer, value: int) -> void:
 
 func _open_picker() -> void:
 	var popup := FighterPickPopup.new()
-	popup.closed.connect(func() -> void: _show_tab(Tab.PASS))
+	popup.closed.connect(func(picked: String) -> void:
+		_show_tab(Tab.PASS)
+		if picked != "":
+			RewardReveal.open(self, [{"kind": "fighter", "id": picked}] as Array[Dictionary]))
 	add_child(popup)
 
 

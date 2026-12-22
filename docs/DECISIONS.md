@@ -400,3 +400,15 @@ The Android export loaded `default_tuning.tres` with `abilities = null` (the edi
 **Decision:** Replaces the bending in D-054, which looked wrong on a phone. The whole picture grows and shrinks by about 1% from the soles, so the feet stay locked and the head rises and falls slightly. No sway, weight shift or flex.
 **Alternatives considered:** Smaller bends (still bends armour and weapons).
 **Consequences:** The size, lower position and broader chest from D-054 stay.
+
+## D-056: One reward reveal, and progress saved with a backup
+**Date:** 2026-12-22 · **Status:** Proposed (Conor approves with the PR) · **Decided by:** Claude, after a reviewer's reward brief that Conor asked to compare with the game
+**Decision:**
+- `RewardReveal` shows every new fighter, rank, title and border on a page of its own, then the rest as tiles. SKIP goes to the tiles, so nothing is missed.
+- A reward is always paid and saved before it is shown. Big ones wait in `PlayerProgress.unseen` until shown, so leaving early or closing the app can't hide them.
+- One season tier that pays only Coins or Gems skips the reveal: they fly straight to the balance (`Purse`).
+- The crate plays the big sound only for prizes with odds under 15%, matching the odds on screen.
+- `SafeFile` writes a new save beside the old one, reads it back, swaps it in and keeps the previous one as a backup.
+- No reward amounts or odds changed.
+**Alternatives considered:** A CLAIM button on daily challenges (they pay by themselves, a button only adds a chore); rarity labels on crate prizes (they have no rarity); a full-screen moment for every season tier (there are 50).
+**Consequences:** Rewards that need a page are listed in `PlayerProgress.BIG_REWARDS`. Every popup joins the "popup" group and has `handle_back()` for Android's back button. Server-checked rewards still wait for accounts.

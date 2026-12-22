@@ -98,10 +98,9 @@ func _small_button(text: String, callback: Callable, enabled: bool = true, prima
 	return b
 
 
-func _bought() -> void:
-	Sound.play("victory", 0.6)
-	Haptics.pulse(80, 0.8)
+func _bought(reward: Dictionary) -> void:
 	_show_tab(_tab)
+	RewardReveal.open(self, [reward] as Array[Dictionary])
 
 
 # --- Characters -----------------------------------------------------------------
@@ -173,7 +172,7 @@ func _featured(id: String) -> Control:
 	buy_box.add_child(price)
 	var buy: Button = UiKit.primary_button("UNLOCK", func() -> void:
 		if PlayerProfile.unlock(id):
-			_bought(), 380, UiKit.GOOD)
+			_bought({"kind": "fighter", "id": id}), 380, UiKit.GOOD)
 	buy.disabled = p.coins < cost
 	buy_box.add_child(buy)
 	if p.coins < cost:
@@ -237,7 +236,7 @@ func _fighter_card(id: String) -> Control:
 		var cost: int = EconomyCatalog.price(id)
 		var buy: Button = _small_button(UiKit.thousands(cost), func() -> void:
 			if PlayerProfile.unlock(id):
-				_bought(), p.coins >= cost, true)
+				_bought({"kind": "fighter", "id": id}), p.coins >= cost, true)
 		buy.icon = UiKit.coin_texture()
 		buy.expand_icon = true
 		buy.add_theme_constant_override("icon_max_width", 44)
@@ -302,7 +301,7 @@ func _build_items(type: String) -> void:
 			button_row.add_child(_small_button(UiKit.thousands(cost), func() -> void:
 				if PlayerProfile.buy(id):
 					PlayerProfile.equip(id)
-					_bought(), p.coins >= cost, true))
+					_bought({"kind": type, "item": id}), p.coins >= cost, true))
 		else:
 			button_row.add_child(_small_button("LOCKED", func() -> void: pass, false))
 		grid.add_child(card)
@@ -311,7 +310,7 @@ func _build_items(type: String) -> void:
 # --- Gems --------------------------------------------------------------------------
 
 func _build_gems() -> void:
-	_note("Gem packs arrive with the Play Store release. Until then Gems only come from Ricochet Drops.")
+	_note("Gem packs arrive with the Play Store release. Until then Gems come from Ricochet Drops and the season pass.")
 	var you := UiKit.currency(PlayerProfile.data.gems, true, 44)
 	you.alignment = BoxContainer.ALIGNMENT_BEGIN
 	_content.add_child(you)

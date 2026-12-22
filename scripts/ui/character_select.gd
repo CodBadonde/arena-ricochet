@@ -481,9 +481,8 @@ func _on_start() -> void:
 		start_requested.emit()
 		return
 	if PlayerProfile.unlock(_picked):
-		Sound.play("victory", 0.7)
-		Haptics.pulse(80, 0.8)
 		_update_tile(_picked)
 		_stage.character_id = ""  # replay the entrance for the freshly unlocked fighter
 		_stage.set_character(_picked, true)
 		_select(_picked, true)
+		RewardReveal.open(self, [{"kind": "fighter", "id": _picked}] as Array[Dictionary])

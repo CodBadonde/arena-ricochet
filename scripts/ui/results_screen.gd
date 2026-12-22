@@ -133,6 +133,8 @@ func _ready() -> void:
 	if rewards != null:
 		UiKit.animate_in(rewards, 1.1, Vector2(0, 50), 0.45)
 
+	if rewards != null:  # after the banner and podium have landed
+		get_tree().create_timer(2.2).timeout.connect(_show_waiting)
 	Sound.duck(true, -14.0)
 	Sound.play("victory" if won else "defeat")
 	if won:
@@ -788,18 +790,46 @@ func _rewards(report: Dictionary) -> Control:
 		for line: String in report[key]:
 			events.append(line)
 	if not events.is_empty():
-		var shown: Array[String] = events.slice(0, 2)
-		var text: String = "  •  ".join(shown) + ("  •  +%d MORE" % (events.size() - 2) if events.size() > 2 else "")
-		var ev := UiKit.label(text, 18, UiKit.GOOD)
-		ev.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		col.add_child(ev)
+		col.add_child(_events_row(report, events))
+		if not report["challenges"].is_empty():
+			var tick: Tween = panel.create_tween()
+			tick.tween_interval(1.6)
+			tick.tween_callback(Sound.play.bind("challenge_done", 0.7))
 	return panel
+
+
+## What else the match paid: the first line, and a button to the full list.
+func _events_row(report: Dictionary, events: Array[String]) -> Control:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 16)
+	# A finished challenge is what the player set out to do, so it goes first
+	var first: String = report["challenges"][0] if not report["challenges"].is_empty() else events[0]
+	row.add_child(GameArt.rect(GameArt.icon("check"), Vector2(34, 34)))
+	var l := UiKit.label(first, 22, UiKit.GOOD, 4)
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	l.clip_text = true
+	l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	row.add_child(l)
+	var lines: Array = report["coins"].duplicate()
+	for text: String in events:
+		lines.append(PlayerProgress.split_line(text))
+	var all: Button = UiKit.button("ALL %d REWARDS  ›" % lines.size(), func() -> void: RewardReveal.open_list(self, lines), 330)
+	all.custom_minimum_size.y = 60
+	all.add_theme_font_size_override("font_size", 24)
+	row.add_child(all)
+	return row
+
+
+func _show_waiting() -> void:
+	if is_inside_tree():
+		RewardReveal.open_waiting(self)
 
 
 func _open_drop() -> void:
 	var popup := DropPopup.new()
 	popup.closed.connect(func() -> void:
 		if PlayerProfile.data.drops_pending <= 0 and is_instance_valid(_drop_button):
-			_drop_button.hide())
+			_drop_button.hide()
+		RewardReveal.open_waiting_soon(self))
 	add_child(popup)
 

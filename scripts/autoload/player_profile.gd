@@ -69,6 +69,16 @@ func take_season_report() -> Dictionary:
 	return report
 
 
+## New fighters, ranks, titles and borders to show the player, once.
+func take_unseen() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	out.assign(data.unseen)
+	if not out.is_empty():
+		data.unseen = []
+		_save()
+	return out
+
+
 func unlock(id: String) -> bool:
 	return _saved(data.unlock(id))
 
@@ -125,16 +135,14 @@ func _saved(ok: bool) -> bool:
 
 
 func _save() -> void:
-	var cfg := ConfigFile.new()
-	cfg.set_value("progress", "data", data.to_dict())
-	cfg.save(SAVE_PATH)
+	SafeFile.save(SAVE_PATH, data.to_dict())
 	changed.emit()
 
 
 func _load() -> void:
-	var cfg := ConfigFile.new()
-	if cfg.load(SAVE_PATH) == OK:
-		data = PlayerProgress.from_dict(cfg.get_value("progress", "data", {}))
+	var saved: Dictionary = SafeFile.load_newest(SAVE_PATH)
+	if not saved.is_empty():
+		data = PlayerProgress.from_dict(saved)
 		return
 	data = PlayerProgress.create()
 	# Testers from before the economy keep every character they've played.

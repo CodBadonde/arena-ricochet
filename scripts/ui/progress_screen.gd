@@ -188,7 +188,9 @@ func _challenge_row(c: Dictionary, reward: int, reroll_index: int) -> Control:
 
 func _open_drops() -> void:
 	var popup := DropPopup.new()
-	popup.closed.connect(func() -> void: _show_tab(_tab))
+	popup.closed.connect(func() -> void:
+		_show_tab(_tab)
+		RewardReveal.open_waiting_soon(self))
 	add_child(popup)
 
 
