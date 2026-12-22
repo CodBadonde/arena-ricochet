@@ -552,3 +552,16 @@ The Android export loaded `default_tuning.tres` with `abilities = null` (the edi
 - Everything on screen says "hero", never "fighter" or "character".
 **Alternatives considered:** Closing the card by itself after some seconds (people read at different speeds); two opponents (just as winnable, but not what a match looks like); setting all early matches to Easy (hidden, and wrong when real players join).
 **Consequences:** An Easy bot in the player's seat wins about 85% of first battles, a Normal one nearly all. A win gives the day's first Drop and usually level 2 with its new hero, so the first rewards come within minutes.
+
+## D-071: Hero skins
+**Date:** 2026-12-22 · **Status:** Accepted, prices Proposed · **Decided by:** Claude (how it works, prices), Conor (skins are on the list; he makes the drawings)
+**Context:** Skins are meant to be one of the main earners (D-020), but Gems can't be bought until the Play Store release. Players still need something to save for, and the system has to be proven before more art is made.
+**Decision:**
+- A skin belongs to one hero and changes the hero picture, the portrait and the token with its six expressions. Never stats. Trails, floor paint and abilities keep the hero's own colour, so rivals can still tell who they face.
+- Tiers share the heroes' names and colours: RARE is new colours, EPIC a new costume, LEGENDARY a showpiece.
+- Either currency buys any skin, at the same rate as heroes (20 Coins to a Gem): RARE 2,000 Coins or 99 Gems, EPIC 12,000 or 599, LEGENDARY 20,000 or 999. This replaces Rare at 299 Gems and basic recolours at 2,000 Coins in D-020 and D-023.
+- A skin needs its hero first. Buying one puts it on. Each hero remembers its own skin.
+- Other players see it: the skin id travels with the avatar, border and title (D-062), and unknown ids are dropped. Bots wear none.
+- A skin listed in SkinCatalog stays out of the game until its three art files exist.
+**Alternatives considered:** Gems only (nobody could buy one before release); skins that recolour trails and paint too (hides who is who); waiting for drawn skins before building (nothing to test).
+**Consequences:** Once Gems are on sale, Coin prices for EPIC and LEGENDARY need a second look, as they compete with purchases. The server trusts the phone about which skins are owned until rewards are worked out there (#77).

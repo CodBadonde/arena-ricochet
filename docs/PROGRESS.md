@@ -19,6 +19,26 @@ Template:
 
 ---
 
+## 2026-12-22: Hero skins
+**By:** Claude (Conor's main account) · **Milestone:** R3 · **PRs/Issues:** #106, one PR (contains #105 and what it contains, and the hero tiers)
+
+**Done**
+- Skins for heroes: looks only, never stats. A new SKINS tab in the shop, and a column of skin tokens beside the hero on HEROES to try them on. One page per skin shows it up close with a Coin and a Gem price.
+- The worn skin shows on the title screen, match setup, tokens in battle, the player strip, results, Token Tumble, and to other players online. It is kept in the online save.
+- Four skins to start, new colours made from Conor's own art: Rammer RED ALERT, Robo LIME CIRCUIT, Dash ULTRAVIOLET, Spike COLD STEEL.
+- Four drawn skins are listed but hidden until their art arrives: Rammer IRON BULL, Spike CACTUS, Toxic HAZMAT, Robo GOLDEN KING. Two pictures each, brought in with `tools/art/import_skin.py`.
+- Checked: unit checks, and the whole flow in screenshots at two screen shapes. Not on a phone yet.
+
+**Decisions** (also add to DECISIONS.md)
+- D-071 (prices are Claude's proposal).
+
+**Next up**
+- Conor's token sheets and hero pictures for the four drawn skins.
+- Emotes still show the hero's original face while a skin is worn.
+
+**Blockers / questions for Conor**
+- Are the prices right? Rare 2,000 Coins or 99 Gems, Epic 12,000 or 599, Legendary 20,000 or 999.
+
 ## 2026-12-22: A better first 10 minutes
 **By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** #103, one PR (contains #98, #100, #101 and #104)
 

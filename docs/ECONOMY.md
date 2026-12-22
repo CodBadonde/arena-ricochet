@@ -112,7 +112,7 @@ All cosmetic. Ideas that fit this game in particular:
 
 | Item | What it is | Typical price |
 |---|---|---|
-| **Character skins** | Redrawn token art (e.g. Frost "Ember", Robo "Gold Plated"); some animated | Rare 299 / Epic 599 / Legendary 999 Gems (about $3 / $6 / $10); some basic recolours 2,000 Coins |
+| **Character skins** | Redrawn token art (e.g. Frost "Ember", Robo "Gold Plated"); some animated | Rare (new colours) 99 Gems or 2,000 Coins / Epic 599 or 12,000 / Legendary 999 or 20,000 (D-071, built) |
 | **Launch trails** | What streams behind you in flight (sparks, bubbles, comet tail) | 99 to 249 Gems |
 | **Impact effects** | The burst when you hit someone (stars, confetti, lightning) | 149 to 299 Gems |
 | **KO effects** | What happens when you knock someone out (firework, ghost, shatter) | 199 to 499 Gems |
