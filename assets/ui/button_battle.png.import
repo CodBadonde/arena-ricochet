@@ -2,20 +2,20 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://82p733k7ylcl"
-path="res://.godot/imported/progress.svg-9f0c24554866aa5b7b631301c00c9db3.ctex"
+uid="uid://dtghyn8ywapd5"
+path="res://.godot/imported/button_battle.png-cdac677c8eda29a140258551eedaa250.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/ui/icons/progress.svg"
-dest_files=["res://.godot/imported/progress.svg-9f0c24554866aa5b7b631301c00c9db3.ctex"]
+source_file="res://assets/ui/button_battle.png"
+dest_files=["res://.godot/imported/button_battle.png-cdac677c8eda29a140258551eedaa250.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=1
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
@@ -24,7 +24,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=false
+mipmaps/generate=true
 mipmaps/limit=-1
 mipmaps/preserve_alpha_test_coverage=false
 mipmaps/alpha_test_threshold=0.5
@@ -41,6 +41,3 @@ process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
 detect_3d/compress_to=1
-svg/scale=1.0
-editor/scale_with_editor_scale=false
-editor/convert_colors_with_editor_theme=false

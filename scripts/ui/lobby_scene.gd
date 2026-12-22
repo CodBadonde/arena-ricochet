@@ -1,12 +1,16 @@
 class_name LobbyScene
 extends Control
-## The room behind the title screen (D-052): a stone hall that drifts slightly,
+## The room behind the title screen (D-052, D-053): Conor's painted stone hall
 ## with burning torches, floating embers and light in the colour of the selected
-## fighter. Presentation only.
+## fighter. The picture is placed so that its floor circle lies under the
+## fighter, wherever the layout puts them. Presentation only.
 
-const ART := Vector2(2400, 1080)
-## Where the flames sit in assets/ui/lobby.jpg (tools/art/make_lobby.py).
-const TORCHES: Array[Vector2] = [Vector2(150, 296), Vector2(862, 296), Vector2(1724, 296), Vector2(2250, 296)]
+## Places in assets/ui/lobby.jpg (tools/art/import_lobby.py), in its own pixels.
+const ART := Vector2(2880, 1620)
+const CIRCLE := Vector2(1440, 1207)
+const TORCHES: Array[Vector2] = [Vector2(257, 530), Vector2(1037, 610), Vector2(1841, 610), Vector2(2621, 530)]
+## The grooves around the circle: centre height, then half width and height.
+const GROOVES: Array[Vector3] = [Vector3(1207, 343, 61), Vector3(1217, 569, 102), Vector3(1227, 757, 138)]
 
 var accent: Color = UiKit.ACCENT
 ## Where the fighter stands, in this control's coordinates.
@@ -15,6 +19,8 @@ var spot := Vector2(1200, 760):
 		spot = value
 		if _aura != null:
 			_aura.position = value
+			_fit()
+			_fit()
 
 var _room: Node2D
 var _light: Node2D
@@ -100,17 +106,17 @@ static func _ramp(colors: Array[Color]) -> Gradient:
 
 
 func _fit() -> void:
+	# Just large enough to reach every edge with the circle under the fighter
+	var after: Vector2 = ART - CIRCLE
+	var s: float = maxf(maxf(spot.x / CIRCLE.x, (size.x - spot.x) / after.x), maxf(spot.y / CIRCLE.y, (size.y - spot.y) / after.y))
+	_room.scale = Vector2.ONE * s
+	_room.position = spot - CIRCLE * s
 	_sparks.position = Vector2(size.x / 2.0, size.y * 0.75)
 	_sparks.emission_rect_extents = Vector2(size.x / 2.0, size.y * 0.3)
 
 
 func _process(delta: float) -> void:
 	_t += delta
-	# Covers the screen with a little to spare, and sways inside that
-	var s: float = maxf(size.x / ART.x, size.y / ART.y) * 1.03
-	_room.scale = Vector2.ONE * s
-	var spare: Vector2 = (ART * s - size) / 2.0
-	_room.position = -spare + Vector2(sin(_t * 0.17) * minf(spare.x, 16.0), 0.0)
 	_light.queue_redraw()
 
 
@@ -118,7 +124,16 @@ func _process(delta: float) -> void:
 func _draw_light() -> void:
 	var breathe: float = 1.0 + 0.06 * sin(_t * 1.4)
 	_blob(spot - Vector2(0, 330), Vector2(560, 560) * breathe, Color(accent, 0.34))
-	_blob(spot, Vector2(760, 170) * breathe, Color(accent, 0.55))
+	_blob(spot, Vector2(780, 142) * breathe, Color(accent, 0.45))
+	for i: int in GROOVES.size():  # the painted grooves light up, wave after wave
+		var g: Vector3 = GROOVES[i]
+		var at: Vector2 = _room.position + Vector2(CIRCLE.x, g.x) * _room.scale
+		var pts := PackedVector2Array()
+		for k: int in 97:
+			pts.append(at + Vector2(cos(TAU * k / 96.0) * g.y, sin(TAU * k / 96.0) * g.z) * _room.scale)
+		var pulse: float = 0.5 + 0.5 * sin(_t * 1.8 - i * 1.1)
+		_light.draw_polyline(pts, Color(accent, 0.08 + 0.10 * pulse), 13.0, true)
+		_light.draw_polyline(pts, Color(accent.lightened(0.4), 0.2 + 0.28 * pulse), 3.5, true)
 	for i: int in 5:  # drifting mist
 		var x: float = sin(_t * 0.13 + i * 2.1) * 420.0
 		_blob(spot + Vector2(x, -20.0 + 18.0 * i), Vector2(420, 90), Color(accent, 0.12 + 0.05 * sin(_t * 0.6 + i * 1.3)))

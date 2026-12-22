@@ -38,7 +38,6 @@ var _root: Control
 var _scene: LobbyScene
 var _hero: Control
 var _stage: HeroStage
-var _dais: TextureRect
 var _top: Control
 var _left: VBoxContainer
 var _right: VBoxContainer
@@ -143,8 +142,6 @@ func _place() -> void:
 	var feet: float = _hero.size.y - PLATE_H + 6.0
 	_stage.position = Vector2.ZERO
 	_stage.size = Vector2(HERO_W, feet / _stage.floor_at)
-	_dais.size = Vector2(700, 238)
-	_dais.position = Vector2((HERO_W - 700.0) / 2.0, feet - 98.0)
 	_scene.spot = _hero.position + Vector2(HERO_W / 2.0, feet)
 	_rect(_version, Rect2(side + width - 300.0, view.y - 20.0, 300.0, 18.0))
 
@@ -180,7 +177,7 @@ func _centered(text: String, size: int, color: Color, outline: int = 6) -> Label
 
 
 static func _icon(name: String, px: float) -> TextureRect:
-	return GameArt.rect(load("res://assets/ui/icons/%s.svg" % name) as Texture2D, Vector2(px, px))
+	return GameArt.rect(GameArt.icon(name), Vector2(px, px))
 
 
 ## A button in the lobby's own shape.
@@ -341,12 +338,19 @@ func _build_left() -> void:
 
 
 func _battle_button() -> Button:
-	var box: LobbyBox = _gold(Vector2(58, 999), 18.0)
-	box.rim_width = 5.0
-	box.glow = Color(1.0, 0.55, 0.1, 0.35)
-	box.glow_size = 22.0
-	var b: Button = _box_button("", box, 92, Color("3a1700"), _battle)
-	b.custom_minimum_size = Vector2(LEFT_W, 176)
+	var b := Button.new()
+	b.focus_mode = Control.FOCUS_NONE
+	b.pressed.connect(_battle)
+	for key: String in ["normal", "hover", "pressed", "hover_pressed"]:
+		var plate := StyleBoxTexture.new()  # Conor's painted plate
+		plate.texture = GameArt.ui("button_battle")
+		if key == "hover":
+			plate.modulate_color = Color(1.08, 1.08, 1.08)
+		elif key != "normal":
+			plate.modulate_color = Color(0.84, 0.84, 0.84)
+		b.add_theme_stylebox_override(key, plate)
+	b.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	b.custom_minimum_size = Vector2(LEFT_W, 168)
 	b.set_meta("sfx", "ui_confirm")
 	b.name = "Battle"
 	var fx := BattleGlow.new()
@@ -485,22 +489,31 @@ func _open_drops() -> void:
 
 # --- Middle: your fighter --------------------------------------------------------------
 
-## The selected fighter on a round stone. Tapping it opens HEROES.
+## The selected fighter, standing on the circle painted in the room. Tapping it opens HEROES.
 func _build_hero() -> void:
 	var id: String = GameSettings.player_character
 	var accent: Color = CharacterRoster.accent(id)
 	_hero = Control.new()
 	_hero.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(_hero)
-	_dais = GameArt.rect(GameArt.ui("lobby_dais"))
-	_dais.stretch_mode = TextureRect.STRETCH_SCALE
-	_dais.modulate = Color.WHITE.lerp(accent, 0.25)
-	_hero.add_child(_dais)
 	_stage = HeroStage.new()
 	_stage.spotlight = false
+	_stage.floor_tilt = 0.18  # as flat as the painted circle
 	_hero.add_child(_stage)
 	_stage.set_character(id, false)
 
+	var shade := GameArt.rect(HeroStage._radial_texture())  # keeps the name readable over the lit floor
+	shade.stretch_mode = TextureRect.STRETCH_SCALE
+	shade.modulate = Color(0, 0, 0, 0.8)
+	shade.anchor_left = 0.5
+	shade.anchor_right = 0.5
+	shade.anchor_top = 1.0
+	shade.anchor_bottom = 1.0
+	shade.offset_left = -270
+	shade.offset_right = 270
+	shade.offset_top = -PLATE_H - 10.0
+	shade.offset_bottom = 0
+	_hero.add_child(shade)
 	var plate := VBoxContainer.new()
 	plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	plate.add_theme_constant_override("separation", -4)
@@ -727,6 +740,10 @@ class BattleGlow extends Control:
 	func _draw() -> void:
 		var k: float = 0.5 + 0.5 * sin(_t * 2.4)
 		var grow := Vector2(150, 150) * (0.85 + 0.2 * k)
+		var edge: PackedVector2Array = LobbyBox.shape(Rect2(Vector2.ZERO, size), Vector2(57, 999))
+		edge.append_array([edge[0], edge[1]])
+		for i: int in 5:
+			draw_polyline(edge, Color(1.0, 0.5, 0.08, 0.07 + 0.05 * k), 6.0 * (i + 1), true)
 		draw_texture_rect(_soft, Rect2(-grow, size + grow * 2.0), false, Color(1.0, 0.5, 0.08, 0.7 + 0.3 * k))
 
 

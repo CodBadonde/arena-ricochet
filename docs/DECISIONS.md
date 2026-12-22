@@ -374,4 +374,13 @@ The Android export loaded `default_tuning.tres` with `abilities = null` (the edi
 - Finished daily challenges fold down to a count. CLAIM shows only when season rewards are really waiting. The mock-up's "+100 next milestone" is replaced by real progress: the weekly bonus and the next season reward.
 - The live bot battle behind the title screen is gone: a standing fighter needs a room seen from the front.
 **Alternatives considered:** SOLO as the default until a server exists (Conor prefers the finished behaviour now); keeping the three setup steps before every solo match (slower to start).
-**Consequences:** The room is built from the Twin Shrines arena by `tools/art/make_lobby.py`, and the icons are SVG files, both until Conor paints them. `--ui-tour --screens=home,taps` shows the screen and presses every button.
+**Consequences:** The live battle no longer runs behind the menu. `--ui-tour --screens=home,taps` shows the screen and presses every button.
+
+## D-053: Conor's painted title screen art, fighter on the room's own circle
+**Date:** 2026-12-22 · **Status:** Accepted · **Decided by:** Conor (art, and that the platform's angle does not match the room), Claude (how)
+**Decision:**
+- The painted room, blank BATTLE! plate and six silver icons are in the game, cut by `tools/art/import_lobby.py`.
+- The separate stone platform is left out. Its top is about 3.5 times wider than tall and the room's floor circle about 5.6 times, so it looked tilted. The fighter stands on the painted circle instead, and its grooves light up in the fighter's colour.
+- `LobbyScene` places the picture so the circle is under the fighter on every screen shape, so the top of the banners is cropped on wide phones.
+**Alternatives considered:** Squashing the platform to match (its carved sides would look too thin); centring the picture (the fighter stands right of centre, off the circle).
+**Consequences:** A new room picture needs its circle, grooves and torch positions updated in `LobbyScene`.

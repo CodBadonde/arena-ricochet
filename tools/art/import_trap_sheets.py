@@ -74,4 +74,5 @@ def main():
             print(name, box, side)
 
 
-main()
+if __name__ == '__main__':
+    main()

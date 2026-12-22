@@ -25,16 +25,17 @@ Template:
 **Done**
 - New title screen: BATTLE! with SOLO, ONLINE and PRIVATE MATCH, your selected fighter in a torch-lit hall, folding daily challenges, season rewards, and a tab bar.
 - HEROES opens the roster and comes straight back. BATTLE! starts a solo match or the online queue in one tap.
+- Conor's painted room, BATTLE! plate and icons are in. The fighter stands on the circle painted on the floor.
 - Every button pressed by a script and checked. Looked at on S25 Ultra shape, 16:9 and tablet.
 
 **Decisions** (also add to DECISIONS.md)
-- D-052.
+- D-052, D-053.
 
 **Next up**
-- Swap in the painted room, platform, button and icons when Conor sends them.
+- Conor to check on his phone that it looks right and runs smoothly.
 
 **Blockers / questions for Conor**
-- Four pictures for the title screen (prompts are in the project thread). The stand-ins work until then.
+- None.
 
 ---
 

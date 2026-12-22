@@ -61,7 +61,7 @@ static func preload_paths() -> Array[String]:
 	for name: String in ["coin", "gem", "star", "trophy", "lock", "drop_closed", "drop_open", "button", "button_dark",
 			"button_green", "panel", "badge_pill", "window_frame", "hud_card", "ability_ring", "coach"]:
 		out.append("res://assets/ui/%s.png" % name)
-	out.append_array(["res://assets/ui/logo.png", "res://assets/ui/lobby.jpg", "res://assets/ui/lobby_dais.png"])
+	out.append_array(["res://assets/ui/logo.png", "res://assets/ui/lobby.jpg", "res://assets/ui/button_battle.png"])
 	for rarity: String in ["starter", "road", "rare", "epic", "legendary"]:
 		out.append("res://assets/ui/cards/card_%s.png" % rarity)
 	for id: String in CharacterRoster.ids():
@@ -84,6 +84,13 @@ static func ui(name: String) -> Texture2D:
 	if tex == null:
 		tex = _load("res://assets/ui/%s.jpg" % name)
 	return tex
+
+
+## Title screen icons: painted (home, heroes, missions, shop, progress, flag) or
+## drawn as SVG (battle, check, gear).
+static func icon(name: String) -> Texture2D:
+	var tex: Texture2D = _load("res://assets/ui/icons/%s.png" % name)
+	return tex if tex != null else _load("res://assets/ui/icons/%s.svg" % name)
 
 
 ## Conor's painted avatar border (round 2 art, D-039) for a border cosmetic id.

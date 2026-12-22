@@ -15,6 +15,8 @@ const SPARKS: int = 26
 @export var floor_at: float = 0.95
 ## Spotlight and turning rays; off where the scene behind brings its own light.
 @export var spotlight: bool = true
+## How flat the floor rings lie; match the floor behind when there is one.
+@export var floor_tilt: float = 0.26
 
 var character_id: String = ""
 
@@ -76,11 +78,16 @@ func _draw() -> void:
 
 	# Floor: shadow, glowing rings, and a shockwave when a new fighter lands
 	var fw: float = minf(size.x * 0.42, h * 0.42)
-	_ellipse(Vector2(cx, floor_y), fw * 1.0, Color(0, 0, 0, 0.5), true)
+	if spotlight:
+		_ellipse(Vector2(cx, floor_y), fw * 1.0, Color(0, 0, 0, 0.5), true)
+	else:
+		var soft := Vector2(fw * 1.25, fw * 1.25 * floor_tilt)
+		draw_texture_rect(_glow, Rect2(Vector2(cx, floor_y) - soft, soft * 2.0), false, Color(0, 0, 0, 0.75))
 	for i: int in 3:
 		var pulse: float = fmod(_t * 0.5 + i / 3.0, 1.0)
 		_ellipse(Vector2(cx, floor_y), fw * (0.7 + pulse * 0.8), Color(accent.lightened(0.3), 0.5 * (1.0 - pulse)), false, 4.0)
-	_ellipse(Vector2(cx, floor_y), fw * 0.95, Color(accent.lightened(0.5), 0.9), false, 5.0)
+	if spotlight:  # elsewhere the floor itself has a circle
+		_ellipse(Vector2(cx, floor_y), fw * 0.95, Color(accent.lightened(0.5), 0.9), false, 5.0)
 	if _in < 1.0:
 		var k: float = _ease_out(_in)
 		_ellipse(Vector2(cx, floor_y), fw * (0.6 + 1.6 * k), Color(1, 1, 1, 0.8 * (1.0 - k)), false, 10.0 * (1.0 - k) + 2.0)
@@ -140,7 +147,7 @@ func _draw_pose(tex: Texture2D, anchor_x: float, cx: float, floor_y: float, h: f
 
 
 func _ellipse(c: Vector2, rx: float, col: Color, filled: bool, width: float = 2.0) -> void:
-	draw_set_transform(c, 0.0, Vector2(1.0, 0.26))
+	draw_set_transform(c, 0.0, Vector2(1.0, floor_tilt))
 	if filled:
 		draw_circle(Vector2.ZERO, rx, col)
 	else:
