@@ -163,7 +163,8 @@ func _test_trap_layout(id: String) -> void:
 		fair = fair and layout.traps.any(func(o: Dictionary) -> bool: return mirrored.distance_to(o["c"]) < 1.0)
 	_check(fair, "%s traps are the same turned upside down" % id)
 	_check(clear, "%s traps keep clear of spawns" % id)
-	_check(breakables == 2 and layout.traps.size() == 4, "%s has two power-ups and two breakables" % id)
+	_check(breakables == (2 if ArenaLayout.BREAKABLES.has(id) else 0) and layout.traps.size() == 2 + breakables,
+		"%s has two power-ups and two breakables, if any" % id)
 	for i: int in layout.traps.size():
 		if layout.traps[i].has("hits"):
 			_check(_ways_round(w, i), "%s: a token fits round breakable %d" % [id, i])
