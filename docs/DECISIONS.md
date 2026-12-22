@@ -412,3 +412,14 @@ The Android export loaded `default_tuning.tres` with `abilities = null` (the edi
 - No reward amounts or odds changed.
 **Alternatives considered:** A CLAIM button on daily challenges (they pay by themselves, a button only adds a chore); rarity labels on crate prizes (they have no rarity); a full-screen moment for every season tier (there are 50).
 **Consequences:** Rewards that need a page are listed in `PlayerProgress.BIG_REWARDS`. Every popup joins the "popup" group and has `handle_back()` for Android's back button. Server-checked rewards still wait for accounts.
+
+## D-057: Accounts made by themselves, moved with a code
+**Date:** 2026-12-22 · **Status:** Proposed (Conor approves with the PR) · **Decided by:** Conor (build accounts so progress is saved online), Claude (how)
+**Decision:**
+- The app makes an account by itself: a random id and a secret key kept on the phone. A 16-character recovery code brings it to a new phone. No name, email or password is asked for or stored.
+- Our own server keeps the accounts, one file each, in the same program as the matches but on its own port (7778). It stores keys and codes only as hashes.
+- The phone's save stays the working copy, so playing never waits for the server. A save is only taken from a phone that has seen the latest one; otherwise the player picks between the two.
+- DELETE ACCOUNT is in the game, as Google Play requires.
+- Accounts are off until `AccountProtocol.SERVER` is set. Until then nothing is created or sent.
+**Alternatives considered:** Google sign-in now (needs Conor's Google Play or Cloud account; can be added as a second way into the same account); email and password (more personal data, resets to run); Firebase or similar (a second service and bill); merging two saves (can duplicate spent Coins).
+**Consequences:** A player who loses both the phone and the code loses the account until Google sign-in exists. The server's accounts folder needs daily backups. Rewards are still worked out on the phone, so a leaderboard and purchases need server-side rewards first (D-020).

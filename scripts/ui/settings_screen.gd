@@ -10,6 +10,7 @@ signal tutorial_requested
 ## Tuning rows every player sees; the rest need developer tools.
 const PLAYER_ROWS: Array[String] = ["max_drag_distance", "screen_shake"]
 
+var _account_note: Label
 var _version: Label
 var _version_taps: int = 0
 var _version_tap_ms: int = 0
@@ -53,6 +54,18 @@ func _ready() -> void:
 	list.add_theme_constant_override("separation", 6)
 	scroll.add_child(list)
 
+	list.add_child(_section("ACCOUNT"))
+	var account := HBoxContainer.new()
+	account.add_theme_constant_override("separation", 24)
+	var open_account: Button = UiKit.button("ACCOUNT", func() -> void: add_child(AccountPopup.new()), 400)
+	open_account.name = "Account"
+	account.add_child(open_account)
+	_account_note = UiKit.label(AccountPopup.status_line(), 26, UiKit.TEXT_DIM)
+	_account_note.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	account.add_child(_account_note)
+	if not Account.changed.is_connected(_on_account_changed):  # _ready runs again when developer tools are switched
+		Account.changed.connect(_on_account_changed)
+	list.add_child(account)
 	list.add_child(_section("HOW TO PLAY"))
 	var learn := HBoxContainer.new()
 	learn.add_theme_constant_override("separation", 24)
@@ -97,6 +110,10 @@ func _ready() -> void:
 	footer.add_child(UiKit.with_sound(UiKit.primary_button("DONE", func() -> void: closed.emit(), 300), ""))
 	col.add_child(footer)
 	_refresh_all()
+
+
+func _on_account_changed() -> void:
+	_account_note.text = AccountPopup.status_line()
 
 
 ## Seven quick taps on the version number switch developer tools on or off,

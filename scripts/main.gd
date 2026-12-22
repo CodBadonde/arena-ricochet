@@ -24,7 +24,7 @@ func _ready() -> void:
 	_transition = ScreenTransition.new()
 	add_child(_transition)
 	var args: PackedStringArray = OS.get_cmdline_user_args()
-	var debug_tour: bool = "--tour" in args or "--ability-tour" in args or "--tutorial-tour" in args or "--net-bot" in args or "--ui-tour" in args
+	var debug_tour: bool = "--tour" in args or "--ability-tour" in args or "--tutorial-tour" in args or "--net-bot" in args or "--ui-tour" in args or "--account" in args
 	var first: Callable = _make_menu
 	if "--tutorial" in args or (not GameSettings.tutorial_done and not debug_tour):
 		first = _make_tutorial
@@ -41,6 +41,8 @@ func _ready() -> void:
 		add_child(load("res://tests/tutorial_tour.gd").new())
 	elif "--ui-tour" in args:
 		add_child(load("res://tests/ui_tour.gd").new())
+	elif "--account" in args:
+		add_child(load("res://tests/account_bot.gd").new())
 	elif "--net-bot" in args:
 		add_child(load("res://tests/net_bot.gd").new())
 	Online.match_ready.connect(_start_online_match)
@@ -48,6 +50,11 @@ func _ready() -> void:
 		Online.lost_message = text
 		if _screen is Match and (_screen as Match).is_online():
 			show_online())
+	Account.progress_replaced.connect(func() -> void:
+		if _screen is MainMenu:
+			show_menu())  # shows the new numbers
+	if not debug_tour or "--account" in args:
+		Account.start()
 
 
 ## Key art and a loading bar while the menu art loads, then the first screen.
@@ -65,8 +72,8 @@ static func is_server_build() -> bool:
 	return OS.has_feature("dedicated_server") or "--server" in OS.get_cmdline_user_args()
 
 
-## Dedicated server (D-037): no screens, just the network server. Port from
-## `--port=NNNN`, default NetProtocol.DEFAULT_PORT.
+## Dedicated server (D-037): no screens, just the network server and the
+## account server (D-057). Port from `--port=NNNN`, default NetProtocol.DEFAULT_PORT.
 func _run_server() -> void:
 	Engine.max_fps = NetProtocol.TICK_RATE
 	var port: int = NetProtocol.DEFAULT_PORT
@@ -75,6 +82,8 @@ func _run_server() -> void:
 			port = int(arg.trim_prefix("--port="))
 	var server := NetServer.new()
 	server.name = "NetServer"
+	var accounts_dir: String = "user://accounts"
+	var accounts_port: int = 0  # 0 = the port after the game's
 	for arg: String in OS.get_cmdline_user_args():
 		if arg.begins_with("--max-players="):
 			server.max_players = clampi(int(arg.trim_prefix("--max-players=")), 2, 4000)
@@ -82,8 +91,18 @@ func _run_server() -> void:
 			server.tls_dir = arg.trim_prefix("--tls-dir=")
 		elif arg.begins_with("--stats="):
 			server.stats_every = float(arg.trim_prefix("--stats="))
+		elif arg.begins_with("--accounts-dir="):
+			accounts_dir = arg.trim_prefix("--accounts-dir=")
+		elif arg.begins_with("--accounts-port="):
+			accounts_port = int(arg.trim_prefix("--accounts-port="))
 	add_child(server)
 	if server.start(port) != OK:
+		get_tree().quit(1)
+		return
+	var accounts := AccountServer.new()
+	accounts.name = "AccountServer"
+	add_child(accounts)
+	if accounts.start(accounts_port if accounts_port > 0 else port + 1, accounts_dir, server.tls_dir) != OK:
 		get_tree().quit(1)
 
 
@@ -313,10 +332,11 @@ func _notification(what: int) -> void:
 
 
 func _handle_back() -> void:
-	if _settings_layer != null:
+	var popups: Array[Node] = get_tree().get_nodes_in_group("popup")
+	if _settings_layer != null and (popups.is_empty() or not _settings_layer.is_ancestor_of(popups[-1])):
 		close_settings()
-	elif not get_tree().get_nodes_in_group("popup").is_empty():
-		get_tree().get_nodes_in_group("popup")[-1].call("handle_back")
+	elif not popups.is_empty():
+		popups[-1].call("handle_back")
 	elif _screen is Match:
 		(_screen as Match).handle_back()
 	elif _screen is MatchSetup:

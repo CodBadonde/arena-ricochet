@@ -85,6 +85,7 @@ func _ready() -> void:
 	UiKit.animate_in(_left, 0.2, Vector2(-160, 0), 0.5)
 	UiKit.animate_in(_right, 0.3, Vector2(160, 0), 0.5)
 	UiKit.animate_in(_nav, 0.25, Vector2(0, 160), 0.5)
+	Account.changed.connect(_ask_which_save)
 	var ended: Dictionary = PlayerProfile.take_season_report()
 	if not ended.is_empty():
 		var popup := SeasonEndPopup.new(ended)
@@ -96,10 +97,18 @@ func _ready() -> void:
 
 ## New fighters, ranks, titles and borders the player hasn't been shown yet.
 func _show_waiting() -> void:
-	if not is_queued_for_deletion():
+	if not is_queued_for_deletion() and not _ask_which_save():
 		var reveal: RewardReveal = RewardReveal.open_waiting(self)
 		if reveal != null:
 			reveal.closed.connect(func(_action: String) -> void: _after_reveal())
+
+
+## This phone and the account were both played apart: the player picks one.
+func _ask_which_save() -> bool:
+	if Account.state != Account.State.CHOICE or Account.choice_put_off or not get_tree().get_nodes_in_group("popup").is_empty():
+		return false
+	_root.add_child(AccountChoice.new(Account.choice))
+	return true
 
 
 ## The fighter, title or border may have been switched in the reveal.

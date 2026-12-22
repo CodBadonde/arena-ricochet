@@ -19,6 +19,19 @@ func _ready() -> void:
 	_rng.randomize()
 	_load()
 	data.refresh(today())
+	_keep_fighter_playable()
+
+
+## Swaps in progress from an online save (Account).
+func replace(progress: PlayerProgress) -> void:
+	data = progress
+	data.refresh(today())
+	last_report = {}
+	_keep_fighter_playable()
+	_save()
+
+
+func _keep_fighter_playable() -> void:
 	if not data.can_play(GameSettings.player_character):
 		GameSettings.player_character = EconomyCatalog.STARTERS[0]
 
@@ -123,8 +136,7 @@ func debug_reset() -> void:
 	data = PlayerProgress.create()
 	data.refresh(today())
 	last_report = {}
-	if not data.can_play(GameSettings.player_character):
-		GameSettings.player_character = EconomyCatalog.STARTERS[0]
+	_keep_fighter_playable()
 	_saved(true)
 
 

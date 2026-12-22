@@ -19,6 +19,30 @@ Template:
 
 ---
 
+## 2026-12-22: Player accounts, ready for the server
+**By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** #73, its own PR (contains #72)
+
+**Done**
+- Progress can be saved online: the app makes an account by itself, with nothing to sign up for.
+- Settings, ACCOUNT shows where progress is saved and the recovery code, moves an account to a new phone, makes a new code and deletes the account.
+- If two phones were played apart, the player sees both and picks one.
+- The game server now keeps accounts too, on UDP port 7778.
+- Checked: 953 unit checks, the online match test, and a new test with a real server and two phones (saving, moving, no connection, choosing, new code, deleting). It runs on every PR. Not tried on a phone.
+- **Not live yet:** there is no server, so the ACCOUNT screen says online saving isn't switched on.
+
+**Decisions** (also add to DECISIONS.md)
+- D-057.
+
+**Next up**
+- When the server exists: set `AccountProtocol.SERVER`, add `server.crt`, open port 7778, set up daily backups (docs/ONLINE.md).
+- Then rewards worked out on the server, which a real leaderboard needs.
+- Google sign-in as a second way into the same account, and a web page for deletion requests, before Google Play.
+
+**Blockers / questions for Conor**
+- Buy the server.
+
+---
+
 ## 2026-12-22: Rewards you can see, and a save that can't be lost
 **By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** its own PR
 

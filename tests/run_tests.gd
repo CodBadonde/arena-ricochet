@@ -104,6 +104,9 @@ func _online_tests() -> void:
 	_test_predicted_match_stays_true()
 	_test_predicted_traps()
 	_test_predicted_smash()
+	_test_account_codes()
+	_test_account_store()
+	_test_account_save_data()
 
 
 func _finish() -> void:
@@ -2123,3 +2126,115 @@ func _test_start_spots(arena: String) -> void:
 			longest = maxf(longest, near[0])
 			ok = ok and spots.any(func(o: Vector2) -> bool: return o.distance_to(Vector2(1920.0 - p.x, p.y)) < 1.0)
 		_check(ok and longest / shortest < 1.2, "%s, %d start zones: mirrored, with the nearest rival about equally far for all (%d to %d)" % [arena, count, shortest, longest])
+
+
+# --- Accounts (D-057) --------------------------------------------------------------
+
+func _test_account_codes() -> void:
+	var code: String = AccountProtocol.make_code()
+	_check(AccountProtocol.is_code(code) and code != AccountProtocol.make_code(), "account: codes are valid and differ")
+	_check(AccountProtocol.clean_code(" " + AccountProtocol.pretty_code(code).to_lower() + "\n") == code, "account: a typed code survives dashes, spaces and small letters")
+	for bad: Variant in ["", "../../../../etc/passwd/xxxxxxxxxx", "A".repeat(32), 5, null, "a".repeat(31)]:
+		_check(not AccountProtocol.is_hex(bad, 32), "account: %s is not an id" % str(bad))
+	_check(AccountProtocol.decode_request(var_to_bytes([1, "sync"])).is_empty() and AccountProtocol.decode_reply(var_to_bytes(["saved", 3])).is_empty(), "account: malformed messages are refused")
+
+
+func _account_ask(store: AccountStore, action: String, args: Dictionary) -> Array:
+	return store.handle(action, args, 1000)
+
+
+func _test_account_store() -> void:
+	var dir: String = "user://test_accounts_%d" % randi()
+	var store := AccountStore.new(dir)
+	_check(store.open() and store.count == 0, "account: an empty store opens")
+	var id: String = AccountProtocol.make_id()
+	var key: String = AccountProtocol.make_key()
+	var code: String = AccountProtocol.make_code()
+	var first: Dictionary = {"id": id, "key": key, "code": code, "save": {"n": 1}, "save_id": AccountProtocol.make_id()}
+	_check(_account_ask(store, "create", first) == ["saved", {"rev": 1}], "account: created")
+	_check(_account_ask(store, "create", first) == ["saved", {"rev": 1}] and store.count == 1, "account: asking again after a lost reply changes nothing")
+	var thief: Dictionary = first.duplicate()
+	thief["key"] = AccountProtocol.make_key()
+	_check(_account_ask(store, "create", thief)[0] == "taken", "account: nobody else can create the same id")
+	thief["id"] = AccountProtocol.make_id()
+	_check(_account_ask(store, "create", thief)[0] == "taken", "account: a code belongs to one account")
+
+	var who: Dictionary = {"id": id, "key": key}
+	var a2: Dictionary = who.merged({"base": 1, "last_id": "", "save": {"n": 2}, "save_id": AccountProtocol.make_id()})
+	_check(_account_ask(store, "sync", a2) == ["saved", {"rev": 2}], "account: a newer save is taken")
+	var other: String = AccountProtocol.make_key()
+	var found: Array = _account_ask(store, "recover", {"code": code, "key": other})
+	_check(found[0] == "found" and found[1]["id"] == id and found[1]["save"] == {"n": 2}, "account: the code finds the account on a new phone")
+	_check(_account_ask(store, "recover", {"code": AccountProtocol.make_code(), "key": other})[0] == "no_match", "account: a wrong code finds nothing")
+	var b3: Dictionary = {"id": id, "key": other, "base": 2, "save": {"n": 3}, "save_id": AccountProtocol.make_id()}
+	_check(_account_ask(store, "sync", b3)[1] == {"rev": 3}, "account: the new phone can save")
+	var stale: Dictionary = who.merged({"base": 2, "last_id": a2["save_id"], "save": {"n": 9}, "save_id": AccountProtocol.make_id()})
+	var refused: Array = _account_ask(store, "sync", stale)
+	_check(refused[0] == "newer" and refused[1]["save"] == {"n": 3} and refused[1]["rev"] == 3, "account: an out-of-date phone can't overwrite, and gets the newer save")
+	var unheard: Dictionary = b3.merged({"last_id": b3["save_id"], "save": {"n": 4}, "save_id": AccountProtocol.make_id()}, true)
+	_check(_account_ask(store, "sync", unheard)[1] == {"rev": 4}, "account: a phone that never heard its save was taken carries on")
+	_check(_account_ask(store, "sync", {"id": id, "key": other, "base": 4, "save": {}}) == ["saved", {"rev": 4}], "account: asking without a save changes nothing")
+	_check(_account_ask(store, "sync", {"id": id, "key": AccountProtocol.make_key(), "base": 4, "save": {}})[0] == "signed_out", "account: a wrong key is refused")
+	for bad: Dictionary in [{}, {"id": 5, "key": key}, {"id": "../x", "key": key}, who.merged({"base": 4, "save": {"n": 1}, "save_id": "x"}), who.merged({"base": 4, "save": 7})]:
+		_check(_account_ask(store, "sync", bad)[0] == "bad", "account: a malformed request is refused")
+
+	var again := AccountStore.new(dir)
+	again.open()
+	_check(again.count == 1 and _account_ask(again, "sync", {"id": id, "key": key, "base": 4, "save": {}})[0] == "saved", "account: everything survives a server restart")
+	var on_disk: String = FileAccess.get_file_as_string(store._account_path(id))
+	_check(on_disk.contains(id) and not on_disk.contains(key) and not on_disk.contains(code), "account: keys and codes are not readable on the server")
+
+	var fresh: String = AccountProtocol.make_code()
+	_check(_account_ask(store, "new_code", who.merged({"code": fresh}))[0] == "done" and _account_ask(store, "new_code", who.merged({"code": fresh}))[0] == "done", "account: a new code, asked for twice")
+	_check(_account_ask(store, "recover", {"code": code, "key": other})[0] == "no_match", "account: the old code stops working")
+	_check(_account_ask(store, "sync", {"id": id, "key": other, "base": 4, "save": {}})[0] == "signed_out", "account: a new code signs out other phones")
+	for i: int in AccountStore.MAX_PHONES:
+		_account_ask(store, "recover", {"code": fresh, "key": AccountProtocol.make_key()})
+	_check(_account_ask(store, "sync", who.merged({"base": 4, "save": {}}))[0] == "signed_out", "account: the oldest phone makes room for the sixth")
+	var last: String = AccountProtocol.make_key()
+	_account_ask(store, "recover", {"code": fresh, "key": last})
+	_check(_account_ask(store, "delete", {"id": id, "key": last})[0] == "done" and store.count == 0, "account: deleted")
+	_check(_account_ask(store, "sync", {"id": id, "key": last, "base": 4, "save": {}})[0] == "gone" and _account_ask(store, "recover", {"code": fresh, "key": last})[0] == "no_match", "account: gone after deleting")
+	_check(DirAccess.get_files_at(store._account_path(id).get_base_dir()).is_empty() and DirAccess.get_files_at(store._code_path(fresh.sha256_text()).get_base_dir()).is_empty(), "account: deleting leaves no file or backup behind")
+	store.max_accounts = 0
+	_check(_account_ask(store, "create", first)[0] == "busy", "account: a full server says so")
+	for sub: String in ["accounts", "codes"]:
+		for shard: String in DirAccess.get_directories_at(dir.path_join(sub)):
+			for file: String in DirAccess.get_files_at(dir.path_join(sub).path_join(shard)):
+				DirAccess.remove_absolute(dir.path_join(sub).path_join(shard).path_join(file))
+			DirAccess.remove_absolute(dir.path_join(sub).path_join(shard))
+		DirAccess.remove_absolute(dir.path_join(sub))
+	DirAccess.remove_absolute(dir)
+
+
+func _test_account_save_data() -> void:
+	var p := PlayerProgress.create()
+	p.refresh("2026-12-22")
+	p.coins = 777
+	p.add_xp(5000)
+	p.pass_claimed = {3: true}
+	var stats: Dictionary = {"boom": {"matches": 4, "wins": 2}}
+	var save: Dictionary = SaveData.make(p, stats, "ANA", "boom")
+	var sent: Dictionary = bytes_to_var(var_to_bytes(save))
+	var good: Dictionary = SaveData.clean(sent)
+	var back := PlayerProgress.from_dict(good["progress"])
+	_check(back.coins == p.coins and back.level == p.level and back.owned == p.owned and back.pass_claimed == {3: true} and back.daily == p.daily and good["stats"] == stats and good["fighter"] == "boom", "account: a save comes back the same")
+	_check(SaveData.digest(sent) == SaveData.digest(save), "account: sending a save doesn't change its fingerprint")
+	var path: String = "user://test_account_digest.cfg"
+	SafeFile.save(path, save)
+	_check(SaveData.digest(SafeFile.load_newest(path)) == SaveData.digest(save), "account: nor does saving it on the phone")
+	for f: String in [path, path + ".bak"]:
+		DirAccess.remove_absolute(f)
+	var played: String = SaveData.play_digest(save)
+	p.refresh("2026-12-23")
+	_check(SaveData.play_digest(SaveData.make(p, stats, "ANA", "boom")) == played, "account: a new day alone is not playing")
+	p.coins += 1
+	_check(SaveData.play_digest(SaveData.make(p, stats, "ANA", "boom")) != played, "account: a new Coin is")
+	sent["progress"].merge({"coins": "lots", "level": 99999, "trophies": -5, "owned": {"nobody": true, "boom": true}, "daily": [{"id": "gone", "progress": 0, "done": false}], "mastery": {"boom": "x"}}, true)
+	sent["fighter"] = "nobody"
+	good = SaveData.clean(sent)
+	back = PlayerProgress.from_dict(good["progress"])
+	back.refresh("2026-12-22")
+	_check(back.coins == PlayerProgress.create().coins and back.level == EconomyCatalog.MAX_LEVEL and back.trophies == 0 and not back.owned.has("nobody") and back.owned.has("boom") and back.daily.size() == EconomyCatalog.DAILY_COUNT and good["fighter"] == "", "account: anything this app can't use is left out")
+	_check(SaveData.clean({}).is_empty() and SaveData.clean({"format": 1, "progress": 4}).is_empty() and SaveData.is_newer_format({"format": SaveData.FORMAT + 1}), "account: a damaged or newer save is recognised")
+	_check(AccountProtocol.encode([1, "sync", {"save": save}]).size() < AccountProtocol.MAX_REQUEST / 2, "account: a save fits in one message")

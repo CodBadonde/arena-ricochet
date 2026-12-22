@@ -10,6 +10,7 @@ extends Node
 ##   tabs (walks the bottom tab bar and shoots each screen), fighters (all 36 on the title screen),
 ##   idle (the title screen's movement, then a tap on the crate),
 ##   rewards (every reward screen: after a match, on the title screen, season, shop, crate, back button),
+##   account (the account screen; needs `--account --account-server=127.0.0.1:7778` and a server running),
 ##   faces (token expressions, once there is art for them)
 
 var _dir: String = "user://shots"
@@ -715,3 +716,70 @@ func _do_traps() -> void:
 		await _wait(1.2)
 		await _shot("trap_picker_" + ("on" if on else "off"))
 	GameSettings.traps_on = true
+
+
+## Walks the account screen with real taps, against a real server.
+func _do_account() -> void:
+	_main.show_menu()
+	await _wait(3.0)
+	_main.open_settings()
+	await _wait(0.6)
+	var settings: Node = _main._settings_layer.get_child(0)
+	await _shot("account_0_settings")
+	await _tap(settings, "Account")
+	await _wait(1.0)
+	await _shot("account_1_main")
+	var popup: AccountPopup = settings.find_children("*", "AccountPopup", true, false)[0]
+	await _tap(popup, "Show")
+	await _wait(0.3)
+	await _shot("account_2_code")
+	var code: String = Account.code()
+	await _tap(popup, "NewCode")
+	await _wait(0.3)
+	await _shot("account_3_new_code")
+	await _tap(popup, "Confirm")
+	await _wait(2.0)
+	print("code changed ", Account.code() not in ["", code])
+	await _tap(popup, "Enter")
+	await _wait(0.3)
+	popup._typed = "AAAA-BBBB-CCCC-DDDD"
+	await _tap(popup, "Find")
+	await _wait(2.0)
+	await _shot("account_4_wrong_code")
+	popup._typed = AccountProtocol.pretty_code(Account.code()).to_lower()
+	await _tap(popup, "Find")
+	await _wait(2.0)
+	await _shot("account_5_found")
+	await _tap(popup, "UseAccount")
+	await _wait(2.5)
+	print("after using it -> settings open ", _main._settings_layer != null, ", ", (_main.current_screen().get_script() as Script).get_global_name())
+	_main.open_settings()
+	await _wait(0.6)
+	settings = _main._settings_layer.get_child(0)
+	await _tap(settings, "Account")
+	await _wait(0.5)
+	popup = settings.find_children("*", "AccountPopup", true, false)[0]
+	await _tap(popup, "Delete")
+	await _wait(0.3)
+	await _shot("account_6_delete")
+	_main._handle_back()
+	print("back from delete: page ", popup._page)
+	await _wait(0.2)
+	await _tap(popup, "Delete")
+	await _wait(0.3)
+	await _tap(popup, "Confirm")
+	await _wait(2.0)
+	await _shot("account_7_deleted")
+	_main._handle_back()
+	await _wait(0.2)
+	print("back: popup open ", is_instance_valid(popup), ", settings open ", _main._settings_layer != null)
+	_main.close_settings()
+	var other: Dictionary = Account.local_save()
+	other["progress"]["coins"] = 12400
+	other["progress"]["level"] = 14
+	Account.choice = {"rev": 2, "save": other, "saved_at": int(Time.get_unix_time_from_system()) - 9000}
+	Account._set_state(Account.State.CHOICE)
+	await _wait(0.5)
+	await _shot("account_8_choice")
+	Account.choice = {}
+	_main._handle_back()
