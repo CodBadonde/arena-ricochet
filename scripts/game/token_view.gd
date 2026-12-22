@@ -338,8 +338,11 @@ func _draw() -> void:
 	draw_circle(Vector2(3, 6), r * 1.06, Color(0, 0, 0, 0.18))
 	# Accent rim
 	draw_arc(Vector2.ZERO, r + 3.0, 0.0, TAU, 48, Color(accent, 0.9), 5.0, true)
-	if body.sweeping:
-		_draw_sweep(r)
+	# Hitting harder than normal for the rest of this flight (power block, Blink, Swerve)
+	if body.flight_power > 1.05 and not body.at_rest:
+		var flare: float = 0.5 + 0.5 * sin(_time * 18.0)
+		draw_circle(Vector2.ZERO, r + 16.0 + 5.0 * flare, Color(1.0, 0.55, 0.1, 0.35))
+		draw_arc(Vector2.ZERO, r + 12.0 + 5.0 * flare, 0.0, TAU, 56, Color(1.0, 0.75, 0.2, 0.95), 7.0, true)
 	# Ready ring. With steady power it fills as the token settles: full = full damage
 	if show_ready and body.alive and GameSettings.tuning.steady_power and body.steady < 1.0 and (body.at_rest or body.knocked):
 		var w: float = 11.0 if is_player else 5.0
@@ -353,23 +356,6 @@ func _draw() -> void:
 	if _settle_pop > 0.0:
 		draw_arc(Vector2.ZERO, r + 15.0 + 50.0 * (1.0 - _settle_pop), 0.0, TAU, 56, Color(UiKit.ACCENT, _settle_pop), 10.0 * _settle_pop + 2.0, true)
 	_draw_status(r)
-
-
-## Curling: two brooms scrub the floor ahead of the token, over streaks of frost.
-func _draw_sweep(r: float) -> void:
-	var dir: Vector2 = body.velocity.normalized()
-	if dir == Vector2.ZERO:
-		return
-	var side: Vector2 = dir.orthogonal()
-	for i: int in 7:
-		var off: float = (i - 3) * r * 0.32
-		var slide: float = fmod(_time * 5.0 + i * 0.37, 1.0)
-		var from: Vector2 = side * off + dir * (r * 1.9 - r * 3.4 * slide)
-		draw_line(from, from - dir * r * 0.8, Color(0.75, 0.96, 1.0, 0.8 * (1.0 - slide)), 5.0, true)
-	draw_arc(Vector2.ZERO, r + 12.0, dir.angle() - 1.1, dir.angle() + 1.1, 24, Color(SweepButton.ICE, 0.9), 9.0, true)
-	for s: float in [-1.0, 1.0]:
-		var at: Vector2 = dir * (r + 40.0) + side * s * (r * 0.55 + 16.0 * sin(_time * 34.0 + s))
-		SweepButton.draw_broom(self, at, r * 1.7, s * 0.45, Color.WHITE)
 
 
 ## Ability states that other players need to read at a glance.

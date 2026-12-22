@@ -197,11 +197,6 @@ func send_emote(index: int) -> void:
 		_put([NetProtocol.C_EMOTE, index])
 
 
-func send_sweep(held: bool) -> void:
-	if is_welcomed:
-		_put([NetProtocol.C_SWEEP, held])
-
-
 func send_ability() -> void:
 	if is_welcomed:
 		_put([NetProtocol.C_ABILITY])

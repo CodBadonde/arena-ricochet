@@ -302,3 +302,16 @@ The Android export loaded `default_tuning.tres` with `abilities = null` (the edi
 - **Countdown:** the arena dims around a light on your own token.
 **Alternatives considered:** A minimum wait before launching (feels like lag); steady power without recovery (a full-strength answer after a knock took about 2.6 s instead of 1); swiping to sweep (fights the aiming thumb).
 **Consequences:** Network protocol version 5. Every number is in `SimTuning` and `AbilityTuning`; the hidden test tools can switch each rule off. Results in [BALANCE.md](BALANCE.md).
+
+## D-047: No sweeping, even start zones, simpler arenas
+**Date:** 2026-12-22 · **Status:** Accepted, supersedes the sweeping, vine and tablet parts of D-046 and D-045, and the spawn pads of D-039 · **Decided by:** Conor after playing 0.1.81; numbers by Claude
+**Context:** Conor was not sure about sweeping, found the arenas too complicated (including floor circles that do nothing), and asked for symmetrical, evenly parted start zones and a countdown that lightens to normal by "1". The one-second wait felt okay and stays.
+**Decision:**
+- **Sweeping is gone** everywhere: button, sound, lesson, bots and network message.
+- **Countdown:** dark at 3, fading steadily, normal view when the count shows 1.
+- **Start zones:** 2 west and east; 4 add north and south; 8 add one between each. 3, 5, 6 and 7 are mirrored left and right and as evenly parted as the arena allows. Shuffled every match, the same online.
+- **Arenas:** solid cover plus one mirrored pair of the same power-up. The spawn pads are gone. Vines heal instead of slowing, and tablets make the flight hit harder, so every object on the floor is worth going for.
+- **Bots** no longer always pick the same target or wall when two are equally good; it made one start zone win too often.
+- **Online:** when you are knocked away just as you launch, your token now slides to the right place instead of jumping.
+**Alternatives considered:** A close 3-player triangle, which is more even in distance, but the north start won 42% to 45% of bot matches; the wide one gives 36%.
+**Consequences:** Network protocol version 6. The carved rings in Stone Ruins, Ice Temple and Lava Forge are part of the paintings, so they stay until Conor repaints those floors (prompt in the art brief). Results in [BALANCE.md](BALANCE.md).

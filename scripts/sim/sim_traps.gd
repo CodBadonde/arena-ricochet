@@ -4,10 +4,11 @@ extends RefCounted
 ## they are; this decides what they do to tokens. Solid ones (tablet, crystal)
 ## are ordinary obstacles in the layout with their own bounce, so aiming, bots
 ## and paint already know them. Pads react when a moving token rolls onto them:
-##   vine    slows tokens while they are on it
+##   vine    heals the token that rolls over it, then rests
 ##   gear    kicks a token on faster in the direction it is going
 ##   vortex  one of a pair: out of the other pad, same speed and direction
-## Nothing here is random and nothing deals damage.
+## A tablet makes the rest of the flight hit harder. Nothing here is random and
+## nothing deals damage by itself.
 
 const VINE: String = "vine"
 const GEAR: String = "gear"
@@ -17,7 +18,7 @@ const CRYSTAL: String = "crystal"
 
 var world: SimWorld
 var list: Array[Dictionary]
-## Match time at which each trap works again (gear and vortex rest after use).
+## Match time at which each trap works again (pads rest after use).
 var _ready_at: PackedFloat32Array = PackedFloat32Array()
 
 
@@ -41,6 +42,8 @@ func mark_used(index: int) -> void:
 	if index < 0 or index >= list.size():
 		return
 	match String(list[index]["kind"]):
+		VINE:
+			_ready_at[index] = world.match_time + world.tuning.vine_rest
 		GEAR:
 			_ready_at[index] = world.match_time + world.tuning.gear_rest
 		VORTEX:
@@ -73,11 +76,12 @@ func solid_bounce(solid: Dictionary, fallback: float) -> float:
 	return fallback
 
 
-func grip_mult(body: SimBody) -> float:
-	for i: int in list.size():
-		if list[i]["kind"] == VINE and _covers(i, body.position):
-			return world.tuning.vine_grip
-	return 1.0
+## A token bounced off a solid trap at `speed`.
+func on_solid_hit(body: SimBody, solid: Dictionary, speed: float) -> void:
+	if String(solid.get("trap", "")) != TABLET or speed < world.tuning.tablet_min_speed or body.flight_power >= world.tuning.tablet_power:
+		return
+	body.flight_power = world.tuning.tablet_power
+	world.trap_used.emit(TABLET, int(solid["index"]), body, body.position)
 
 
 ## Called after every small move. A pad only reacts at the moment a token rolls
@@ -108,6 +112,10 @@ func _enter(index: int, body: SimBody) -> bool:
 		return false
 	match String(list[index]["kind"]):
 		VINE:
+			if body.health >= body.max_health:
+				return false  # leave it for someone who needs it
+			body.health = minf(body.max_health, body.health + world.tuning.vine_heal)
+			mark_used(index)
 			world.trap_used.emit(VINE, index, body, body.position)
 		GEAR:
 			var speed: float = body.speed()
@@ -138,14 +146,6 @@ func open_vortex_at(p: Vector2) -> int:
 		if list[i]["kind"] == VORTEX and is_ready(i) and _covers(i, p):
 			return i
 	return -1
-
-
-## True if a straight roll from `a` to `b` crosses a pad of this kind.
-func crosses(kind: String, a: Vector2, b: Vector2) -> bool:
-	for t: Dictionary in list:
-		if t["kind"] == kind and Geometry2D.get_closest_point_to_segment(t["c"], a, b).distance_to(t["c"]) < float(t["r"]):
-			return true
-	return false
 
 
 func _covers(index: int, p: Vector2) -> bool:

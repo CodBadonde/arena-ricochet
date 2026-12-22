@@ -9,9 +9,10 @@ const SIZES: Dictionary = {
 	SimTraps.TABLET: 134.0, SimTraps.CRYSTAL: 154.0,
 }
 
-## Glow under pads you can roll over, so they stand apart from the spawn pads.
+## Glow under pads you can roll over, and power blocks, so they stand apart from the floor.
 const GLOW: Dictionary = {
 	SimTraps.VINE: Color(0.45, 1.0, 0.4), SimTraps.GEAR: Color(1.0, 0.75, 0.25), SimTraps.VORTEX: Color(0.72, 0.45, 1.0),
+	SimTraps.TABLET: Color(1.0, 0.6, 0.15),
 }
 
 var world: SimWorld

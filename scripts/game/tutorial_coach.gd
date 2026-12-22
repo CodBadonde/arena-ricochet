@@ -97,8 +97,6 @@ func _process(delta: float) -> void:
 	_robot.scale = Vector2.ONE * (1.0 + 0.012 * sin(_time * 2.4) + 0.10 * _cheer)
 	_keep_player_alive()
 	_keep_card_off_player()
-	if game.player != null and game.player.sweeping and not game.paused:
-		_feed("sweep", delta)
 	if _waiting > 0.0:
 		_waiting -= delta
 		if _waiting <= 0.0:
@@ -255,10 +253,6 @@ func _draw_guide() -> void:
 				var r: float = dummy.radius * game.get_viewport().get_canvas_transform().get_scale().x
 				_guide.draw_arc(at, r + 18.0 + 10.0 * pulse, 0.0, TAU, 48, Color(UiKit.DANGER, 0.9), 6.0, true)
 				_draw_label(at + Vector2(0, -r - 70.0), "TARGET", UiKit.DANGER)
-		"sweep":
-			_draw_button_hint(game._hud.sweep_button_rect(), "HOLD!", pulse)
-			if player.at_rest and not game._aim.active:
-				_draw_finger(player, Vector2(game.layout.bounds.end.x, player.position.y))
 		"ability":
 			_draw_button_hint(game._hud.ability_button_rect(), "TAP!", pulse)
 

@@ -447,7 +447,7 @@ func _arena_page() -> Control:
 		trait_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		box.add_child(trait_label)
 		if layout != null:
-			var trap_label := UiKit.label("Trap: " + layout.trap_text(), 21, UiKit.GOOD)
+			var trap_label := UiKit.label("Power-ups: " + layout.trap_text(), 21, UiKit.GOOD)
 			trap_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			trap_label.visible = GameSettings.traps_on
 			trap_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -465,7 +465,7 @@ func _arena_page() -> Control:
 	summary.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	summary.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	bottom.add_child(summary)
-	var traps: Button = UiKit.button(_traps_text(), func() -> void: pass, 260)
+	var traps: Button = UiKit.button(_traps_text(), func() -> void: pass, 340)
 	traps.pressed.connect(func() -> void:
 		GameSettings.traps_on = not GameSettings.traps_on
 		traps.text = _traps_text()
@@ -482,7 +482,7 @@ func _arena_page() -> Control:
 
 
 func _traps_text() -> String:
-	return "TRAPS: ON" if GameSettings.traps_on else "TRAPS: OFF"
+	return "POWER-UPS: ON" if GameSettings.traps_on else "POWER-UPS: OFF"
 
 
 func _summary() -> String:

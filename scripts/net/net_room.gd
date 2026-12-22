@@ -100,7 +100,6 @@ func rejoin(old_peer: int, new_peer: int) -> bool:
 	var body: SimBody = world.get_body(int(m["body"]))
 	_bots.erase(body.id)
 	body.is_bot = false
-	world.set_sweep(body.id, false)
 	var mine: Dictionary = _setup.duplicate(true)
 	mine["you"] = body.id
 	mine["resume"] = {"snapshot": snapshot(true), "paint": _paint_owners()}
@@ -124,7 +123,6 @@ func _paint_owners() -> PackedByteArray:
 func _hand_to_bot(body_id: int) -> void:
 	_bots[body_id] = BotBrain.new(world, body_id, _rng.randi())
 	world.get_body(body_id).is_bot = true
-	world.set_sweep(body_id, false)
 
 
 ## A phone left for good. In a match its fighter is handed to a bot.
@@ -180,6 +178,7 @@ func start(bots: int) -> bool:
 	var tuning: SimTuning = _server_tuning()
 	var layout: ArenaLayout = ArenaLayout.by_id(arena_id)
 	layout.enable_traps()
+	layout.use_starts(members.size() + bots)
 	world = SimWorld.new(layout, tuning)
 	world.rng.seed = _rng.randi()
 	var spawn_order: Array = range(layout.spawns.size())
@@ -277,15 +276,6 @@ func launch(peer: int, dir: Variant, power: Variant) -> bool:
 func use_ability(peer: int) -> bool:
 	var body: SimBody = _body_of(peer)
 	return body != null and world.use_ability(body.id)
-
-
-## The sweep button went down or up (D-046).
-func sweep(peer: int, held: Variant) -> bool:
-	var body: SimBody = _body_of(peer)
-	if body == null or typeof(held) != TYPE_BOOL:
-		return false
-	world.set_sweep(body.id, held)
-	return true
 
 
 ## Shown to everyone in the room. Refused while on cooldown or knocked out.

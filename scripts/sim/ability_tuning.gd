@@ -14,7 +14,7 @@ extends Resource
 	"rammer": 13.0, "dash": 8.0, "spike": 14.0, "volt": 15.0, "blaze": 15.0, "frost": 16.0,
 	"toxic": 14.0, "robo": 22.0, "gravity": 17.0, "boom": 18.0, "shadow": 16.0, "magnet": 15.0,
 	"champ": 18.0, "saw": 14.0, "quake": 15.0, "spore": 16.0, "tide": 10.0, "void": 6.0,
-	"fang": 15.0, "steam": 14.0, "pharaoh": 15.0, "storm": 10.0, "thorn": 15.0, "disco": 16.0, "draco": 18.0, "jester": 12.0, "candy": 14.0, "shogun": 15.0, "alien": 15.0, "knight": 17.0, "hive": 16.0, "chilli": 15.0, "wizard": 12.0, "biker": 9.0, "target": 15.0, "shark": 17.0,
+	"fang": 15.0, "steam": 14.0, "pharaoh": 15.0, "storm": 10.0, "thorn": 15.0, "disco": 16.0, "draco": 18.0, "jester": 10.0, "candy": 14.0, "shogun": 15.0, "alien": 17.0, "knight": 17.0, "hive": 16.0, "chilli": 15.0, "wizard": 12.0, "biker": 7.0, "target": 15.0, "shark": 17.0,
 }
 
 @export_group("Rammer: Stampede")
@@ -48,7 +48,7 @@ extends Resource
 @export var burn_dps: float = 2.2
 
 @export_group("Frost: Deep Freeze")
-@export var freeze_time: float = 1.5
+@export var freeze_time: float = 2.0
 ## Floor grip while frozen (1 = normal, lower slides further).
 @export var freeze_grip: float = 0.12
 
@@ -80,8 +80,8 @@ extends Resource
 @export var well_dps: float = 5.0
 
 @export_group("Boom: Detonate")
-@export var boom_radius: float = 180.0
-@export var boom_damage: float = 14.0
+@export var boom_radius: float = 210.0
+@export var boom_damage: float = 11.0
 @export var boom_push: float = 1100.0
 @export var boom_self_damage: float = 6.0
 
@@ -106,7 +106,7 @@ extends Resource
 
 @export_group("Saw: Buzzsaw")
 @export var buzz_time: float = 3.0
-@export var grind_dps: float = 14.0
+@export var grind_dps: float = 18.0
 
 @export_group("Quake: Shockwave")
 @export var quake_radius: float = 260.0
@@ -127,7 +127,7 @@ extends Resource
 @export var current_push: float = 2800.0
 @export var current_drift: float = 300.0
 ## Damage per second to enemies caught in it (overlaps don't stack).
-@export var current_dps: float = 7.0
+@export var current_dps: float = 9.0
 
 @export_group("Void: Blink")
 @export var blink_distance: float = 250.0
@@ -174,7 +174,7 @@ extends Resource
 @export_group("Jester: Switcheroo")
 @export var swap_range: float = 700.0
 ## Seconds the other one can't launch.
-@export var swap_stun: float = 0.8
+@export var swap_stun: float = 1.1
 
 @export_group("Candy: Bubblegum")
 @export var gum_time: float = 4.0
@@ -201,8 +201,8 @@ extends Resource
 @export var swarm_dps: float = 2.2
 
 @export_group("Chilli: Hot Feet")
-@export var hot_time: float = 4.0
-@export var hot_launch: float = 1.15
+@export var hot_time: float = 3.5
+@export var hot_launch: float = 1.1
 ## Stop threshold multiplier (higher = stops sooner).
 @export var hot_stop: float = 5.0
 ## Steady power fills this much faster.
@@ -210,12 +210,12 @@ extends Resource
 
 @export_group("Wizard: Rewind")
 @export var rewind_seconds: float = 3.0
-@export var rewind_heal: float = 3.0
+@export var rewind_heal: float = 5.0
 
 @export_group("Biker: Swerve")
 @export var swerve_range: float = 900.0
 ## Damage multiplier for the rest of that flight.
-@export var swerve_power: float = 1.25
+@export var swerve_power: float = 1.4
 
 @export_group("Target: Airstrike")
 @export var strike_range: float = 1000.0

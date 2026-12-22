@@ -2,11 +2,10 @@ class_name StartBeacon
 extends Node2D
 ## "This one is you" at the countdown (D-046): the arena dims except for a pool
 ## of light around the player's token, with a light beam, rings closing in and a
-## bouncing arrow. Bursts outward and fades on GO.
+## bouncing arrow. It all fades steadily and is gone by the time the count shows 1 (D-047).
 
 const POOL: float = 330.0
-const DIM: float = 0.55
-const FADE: float = 0.45
+const DIM: float = 0.85
 
 var body: SimBody
 var accent: Color = Color.WHITE
@@ -14,7 +13,8 @@ var accent: Color = Color.WHITE
 var area: Vector2 = Vector2(1920, 1080)
 
 var _time: float = 0.0
-var _out: float = -1.0  # seconds since GO, -1 while counting
+## How much of the effect is left: 1 at the start of the count, 0 = normal view.
+var strength: float = 1.0
 var _pool: GradientTexture2D
 var _font: Font
 
@@ -34,27 +34,18 @@ func _ready() -> void:
 	_pool.height = 256
 
 
-## GO: open up and disappear.
-func finish() -> void:
-	if _out < 0.0:
-		_out = 0.0
-
-
 func _process(delta: float) -> void:
 	_time += delta
-	if _out >= 0.0:
-		_out += delta
-		if _out >= FADE:
-			queue_free()
-			return
+	if strength <= 0.0:
+		queue_free()
+		return
 	queue_redraw()
 
 
 func _draw() -> void:
 	var c: Vector2 = body.position
 	var r: float = body.radius
-	var k: float = clampf(_out / FADE, 0.0, 1.0) if _out >= 0.0 else 0.0
-	var a: float = (1.0 - k) * minf(1.0, _time * 4.0)
+	var a: float = strength * minf(1.0, _time * 6.0)
 	# Dim everything but a pool of light
 	var dark := Color(0, 0, 0.03, DIM * a)
 	var far: float = area.x * 1.5
@@ -69,12 +60,10 @@ func _draw() -> void:
 		draw_polygon(PackedVector2Array([c + Vector2(-w, 0), c + Vector2(w, 0), c + Vector2(w * 0.5, -1300), c + Vector2(-w * 0.5, -1300)]),
 			PackedColorArray([Color(accent, 0.24 * a), Color(accent, 0.24 * a), Color(accent, 0.0), Color(accent, 0.0)]))
 	draw_circle(c, r * 1.7, Color(accent, 0.22 * a))
-	# Rings closing in on the token (and one bursting out on GO)
+	# Rings closing in on the token
 	for i: int in 3:
 		var t: float = fmod(_time * 0.9 + i / 3.0, 1.0)
 		draw_arc(c, lerpf(POOL * 0.95, r + 16.0, t * t), 0.0, TAU, 72, Color(accent, a * t), 5.0 + 9.0 * t, true)
-	if k > 0.0:
-		draw_arc(c, lerpf(r, POOL * 1.5, k), 0.0, TAU, 72, Color(1, 1, 1, 1.0 - k), 16.0 * (1.0 - k) + 2.0, true)
 	# Turning target marks
 	for i: int in 4:
 		var from: float = _time * 1.6 + TAU * i / 4.0
@@ -89,9 +78,11 @@ func _draw() -> void:
 	draw_colored_polygon(arrow, Color(UiKit.ACCENT, a))
 	arrow.append(arrow[0])
 	draw_polyline(arrow, Color(0, 0, 0, 0.8 * a), 6.0, true)
+	if up > 0.0:
+		return  # the token's own YOU label is on this side already
 	var text: String = "YOU"
 	var px: int = 64
 	var w2: float = _font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
-	var at := Vector2(c.x - w2 / 2.0, tip.y + (up * 104.0 + (54.0 if up > 0.0 else 0.0)))
+	var at := Vector2(c.x - w2 / 2.0, tip.y - 104.0)
 	draw_string_outline(_font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, px, 16, Color(0, 0, 0, 0.9 * a))
 	draw_string(_font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, px, Color(1, 1, 1, a))

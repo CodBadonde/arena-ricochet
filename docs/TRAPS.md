@@ -2,7 +2,7 @@
 
 **Status: step 1 of the build order is in the game (D-045); steps 2 and 3 wait for the two art sheets.** Issue #19.
 
-Twin Shrines (D-046) reuses the gear springs. Built: vine pads, gear springs, scarab tablets, vortex pads, and ice crystals that bounce but don't shatter. Nothing breaks yet, so the "power decides" and "breaking pays" rules below apply from step 2. Conor's copy with one mock-up per arena: [Arena traps plan](https://claude.ai/artifact/C7AkFHxht759mbBEJWmiC8). If Conor changes something there, update this file.
+Twin Shrines (D-046) reuses the gear springs. Built: healing springs (the vine pads), gear springs, power blocks (the scarab tablets), vortex pads, and ice crystals that bounce but don't shatter. **Since D-047 each arena has exactly one mirrored pair, all of them good for you, and players see them as "power-ups".** Nothing breaks yet, so the "power decides" and "breaking pays" rules below apply from step 2. Conor's copy with one mock-up per arena: [Arena traps plan](https://claude.ai/artifact/C7AkFHxht759mbBEJWmiC8). If Conor changes something there, update this file.
 
 ![Mock-ups of all five arenas](screenshots/traps/mockups.jpg)
 
@@ -14,7 +14,7 @@ Traps are made from Conor's 18 painted floor objects in `assets/props/`. All num
 - **Breaking pays.** Smashing a crate or urn gives 15% ability charge; in Capture it also splashes the smasher's paint.
 - **Traps never KO.** Trap damage leaves at least 1 HP.
 - **Boost ceiling.** A trap never pushes a token past a full-power launch (the larger of 2600 px/s and its own full launch speed).
-- **Fair positions.** Layouts have 180° rotational symmetry and stay clear of spawn pads. Nothing is random.
+- **Fair positions.** One pair per arena, mirrored left and right, clear of every start spot (D-047). Nothing is random.
 - **Aim preview** includes block bounces and vortex exits.
 - **On by default**, with a switch in match setup.
 
@@ -24,19 +24,19 @@ Traps are made from Conor's 18 painted floor objects in `assets/props/`. All num
 |---|---|---|---|
 | Stone Ruins | `stone_crate` x2 | Breaks after 2 hits | damaged, broken |
 | Stone Ruins | `stone_block` x2 | Solid cover, crumbles after 3 hits | damaged, broken |
-| Stone Ruins | `vine_pad` x2 | Slows tokens rolling over it | none |
+| Stone Ruins | `vine_pad` x2 | Heals 10 if you are hurt, then rests 8 s (slowed tokens before D-047) | none |
 | Ice Temple | `ice_crystal` x2 | Bounce 1.15; shatters on the 4th hit, regrows after 10 s once the spot is clear | damaged, broken |
 | Ice Temple | `ice_crate` x4 | Slides when hit and hurts whoever it runs into; cracks on its first hard bump, shatters on the next | damaged, broken |
 | Lava Forge | `lava_crate` x2 | Solid hit lights a 1 s fuse, then a burst pushes nearby tokens away | about to blow, broken |
 | Lava Forge | `lava_pad` x2 | Cold, 1 s warning glow, burns tokens on it for 2 s, repeats | cooled version |
 | Lava Forge | `gear_pad` x2 | Speed x1.25 in the current direction; 3 s rest after use | none |
 | Desert Temple | `desert_urn` x4 | Bursts on 1 hit, leaves a sand patch that slows for 6 s | broken, sand patch |
-| Desert Temple | `desert_tablet` x2 | Unbreakable, bounce 1.0 (no speed lost) | none |
+| Desert Temple | `desert_tablet` x2 | Unbreakable, bounce 1.0 (no speed lost), and the rest of that flight hits 30% harder | none |
 | Sunken Ruins | `vortex_pad` x2 | Linked pair, same exit speed and direction; closed 2 s after use | none |
 | Sunken Ruins | `sunken_crate` x2 | Breaks after 3 hits; last hitter gets a full ability charge | damaged, broken |
 | Sunken Ruins | `sunken_block` x2 | Solid cover, crumbles after 3 hits | damaged, broken |
 
-`stone_pad`, `ice_pad`, `desert_pad`, `sunken_pad` and `lava_rune` stay as spawn pads (D-039).
+`stone_pad`, `ice_pad`, `desert_pad`, `sunken_pad` and `lava_rune` were spawn pads (D-039) until D-047 removed them: circles on the floor that did nothing looked like something to use.
 
 The nine older sci-fi traps in `assets/traps/` (saw wheel, mine, hazard canister, bounce pad, tesla coil, acid grate, turret, black hole, scrap pile) don't match these temples. Proposal: keep them for a future industrial arena.
 

@@ -26,8 +26,11 @@ const EASE_TICKS: float = 7.0
 ## Differences from the server up to this many pixels are ignored.
 const TOLERANCE: float = 3.0
 const VELOCITY_TOLERANCE: float = 40.0
-## A correction bigger than this (a teleport) snaps instead of sliding.
+## A step in the path bigger than this is a teleport, so it isn't drawn as a slide.
 const SNAP_DIST: float = 260.0
+## A correction bigger than this snaps. Below it (you were knocked away just as
+## you launched) the token slides quickly to where the server has it.
+const MAX_SLIDE: float = 700.0
 ## How quickly a correction is blended away, per second.
 const BLEND: float = 12.0
 ## Give up if the server has not confirmed the launch this long after it should have (ticks).
@@ -102,15 +105,12 @@ func _load_state(data: PackedFloat32Array, zones: Array[Dictionary]) -> void:
 	var me: SimBody = _sim.get_body(_you)
 	NetProtocol.unpack_body(me, data)
 	me.health = 1000000.0  # only the server deals damage
+	# Still hurt as far as a healing spring is concerned, or not
+	var real: SimBody = _world.get_body(_you)
+	me.max_health = 2000000.0 if real.health < real.max_health else 1000000.0
 	me.alive = true
 	_sim.abilities.zones.assign(zones.duplicate(true))
 	_sim.traps.copy_state(_world.traps, me)
-
-
-## The sweep button changed: the flight from here on is worked out again, so
-## the glide shows at once. The server's snapshots settle any difference.
-func set_sweep(held: bool) -> void:
-	_sim.set_sweep(_you, held)
 
 
 ## The private copy of your fighter, for what the token shows mid-flight.
@@ -160,7 +160,7 @@ func stop(true_position: Vector2) -> void:
 	if not active:
 		return
 	error = _at(_shown) + error - true_position
-	if error.length() > SNAP_DIST:
+	if error.length() > MAX_SLIDE:
 		error = Vector2.ZERO
 	active = false
 
@@ -211,7 +211,7 @@ func correct(tick: int, data: PackedFloat32Array, zones: Array[Dictionary]) -> v
 	_load_state(data, zones)
 	_known = k
 	error += before - _at(_shown)
-	if error.length() > SNAP_DIST:
+	if error.length() > MAX_SLIDE:
 		error = Vector2.ZERO
 
 
