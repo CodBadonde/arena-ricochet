@@ -14,6 +14,7 @@ extends Node
 ##   idle (the title screen's movement, then a tap on the crate),
 ##   rewards (every reward screen: after a match, on the title screen, season, shop, crate, back button),
 ##   account (the account screen; needs `--account --account-server=127.0.0.1:7778` and a server running),
+##   reminders (the notification question and its settings; D-065),
 ##   tumble (the daily side game, played with real touches: intro, aiming, smashes, results),
 ##   faces (token expressions, once there is art for them)
 
@@ -99,6 +100,31 @@ func _do_home() -> void:
 	await _shot("home_rewards")
 	GameSettings.play_mode = ""
 	GameSettings.player_character = before
+
+
+func _do_reminders() -> void:
+	Reminders.demo = true
+	GameSettings.reminder_asks = 0
+	_main._show_loading(_main._make_menu)
+	var ask: ReminderAsk = null
+	while ask == null:
+		await _wait(0.2)
+		for n: Node in get_tree().get_nodes_in_group("popup"):
+			if n is ReminderAsk:
+				ask = n
+	await _wait(1.0)
+	await _shot("reminders_ask")
+	await _tap(_main.current_screen(), "NotNow")
+	await _wait(2.0)
+	print("after NOT NOW: menu %s, asks again today %s" % [_main.current_screen() is MainMenu, Reminders.should_ask()])
+	_main.open_settings()
+	await _wait(1.0)
+	var row: Control = _main._settings_layer.find_children("*", "ScrollContainer", true, false)[0]
+	(row as ScrollContainer).scroll_vertical = 1000
+	await _wait(0.3)
+	await _shot("reminders_settings")
+	_main.close_settings()
+	Reminders.demo = false
 
 
 ## Presses every button on the title screen with a real tap and prints where it

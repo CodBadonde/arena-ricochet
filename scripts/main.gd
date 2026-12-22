@@ -61,9 +61,16 @@ func _ready() -> void:
 func _show_loading(first: Callable) -> void:
 	var loading := LoadingScreen.new()
 	loading.theme = UiKit.theme()
-	loading.finished.connect(func() -> void:
+	var go_on: Callable = func() -> void:
 		_set_screen(first)
-		Online.resume_saved_match())
+		Online.resume_saved_match()
+	loading.finished.connect(func() -> void:
+		if Reminders.should_ask():
+			var ask := ReminderAsk.new()
+			ask.closed.connect(go_on)
+			loading.add_child(ask)
+		else:
+			go_on.call())
 	_set_screen_now(loading)
 
 

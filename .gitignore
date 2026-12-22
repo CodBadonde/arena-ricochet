@@ -33,3 +33,8 @@ Thumbs.db
 
 # Game server private keys (docs/ONLINE.md)
 *.key
+
+# The reminders library, built from tools/android/reminders
+/addons/reminders.aar
+/tools/android/reminders/build/
+/tools/android/reminders/.gradle/

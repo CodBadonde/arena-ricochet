@@ -26,6 +26,7 @@ Sound="*res://scripts/autoload/sound.gd"
 Haptics="*res://scripts/autoload/haptics.gd"
 Online="*res://scripts/autoload/online.gd"
 Account="*res://scripts/autoload/account.gd"
+Reminders="*res://scripts/autoload/reminders.gd"
 
 [display]
 

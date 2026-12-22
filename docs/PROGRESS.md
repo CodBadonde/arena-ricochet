@@ -19,6 +19,26 @@ Template:
 
 ---
 
+## 2026-12-22: Phone notifications
+**By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** #99, its own PR (contains #100 and #98)
+
+**Done**
+- On first launch the coach asks to turn on notifications, before the tutorial. TURN ON brings up Android's own question. NOT NOW is asked once more, three days later at the earliest.
+- A reminder when the daily challenges have reset, at the hour you last played (between 10:00 and 20:00). Mondays name the week's free heroes, and there is one before a season ends and one when the next starts.
+- One a day at most, only on days you haven't opened the game: every day for a week, then day 14 and day 30, then silence.
+- SETTINGS has NOTIFICATIONS with two switches, and a button to turn them on if the phone blocks them. Developer tools have TEST NOTIFICATION.
+- The Android build now uses Gradle, because reminders need a little Java (docs/ANDROID_BUILD.md). It checks that the APK really contains them.
+- Checked: unit checks, the Java part against real Android code on the build server, and pictures of both screens. Not on a phone yet.
+
+**Decisions** (also add to DECISIONS.md)
+- D-065.
+
+**Next up**
+- Conor's phone check: the question, and one real reminder.
+
+**Blockers / questions for Conor**
+- None.
+
 ## 2026-12-22: Red dots on everything that needs attention
 **By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** #97, its own PR (contains #98)
 

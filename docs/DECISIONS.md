@@ -500,3 +500,15 @@ The Android export loaded `default_tuning.tres` with `abilities = null` (the edi
 - PROGRESS gets a SEASON button, so the dot on that tab leads somewhere.
 **Alternatives considered:** Numbers instead of dots (MISSIONS had one; it can't say whether it counts Drops or challenges).
 **Consequences:** Anything new to collect must be added to `Attention`.
+
+## D-065: Reminders planned on the phone
+**Date:** 2026-12-22 · **Status:** Accepted · **Decided by:** Conor (notifications, asked for on first install, daily challenge reset), Claude (how, texts and timing)
+**Context:** Conor wants notifications like the top games: ask on first install, then a daily reminder that challenges have reset. There is no server yet.
+**Decision:**
+- The phone plans its own reminders. `ReminderPlan` (pure rules, tested) decides texts and days, the `Reminders` autoload hands them over, and a small Java library (`tools/android/reminders`) sets the alarm and shows them. No Firebase, no data leaves the phone.
+- Challenges reset at midnight, but the reminder comes at the hour the player last played, from 10:00 to 20:00. Android may be up to an hour late; exact alarms need a permission meant for clocks and calendars.
+- One a day at most, never on a day the game was opened, and fewer the longer someone stays away (days 1 to 7, 14, 30).
+- Our own page asks before Android's question, on first launch. Android lets a game ask only twice, so NOT NOW on our page keeps that chance.
+- Nothing depends on the app's name or ID.
+**Alternatives considered:** Firebase push (needs an account, a server and a privacy entry; worth it later for things the phone can't know, such as a friend's invite); a ready-made plugin (more than we need, and one more thing to keep up with Godot versions); asking after the first match or first reward, which Google's guidelines and one studio's published test favour, but Conor asked for first install.
+**Consequences:** The Android export uses Gradle, so builds need the build template and `tools/android/build_reminders.sh` first. iPhone needs its own small library later.

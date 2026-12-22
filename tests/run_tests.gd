@@ -46,6 +46,7 @@ func _initialize() -> void:
 	_test_tumble_every_day()
 	_test_tumble_pay()
 	_test_season_dates_and_ranks()
+	_test_reminder_plan()
 	_test_trophies_from_matches()
 	_test_season_pass_rewards()
 	_test_attention()
@@ -729,6 +730,38 @@ func _test_season_dates_and_ranks() -> void:
 				or SeasonCatalog.rank_name(step[1] - 1) != SeasonCatalog.rank_name(t):
 			ok = false
 	_check(ok, "every Trophy count sits inside its own rank step")
+
+
+func _test_reminder_plan() -> void:
+	var p: PlayerProgress = PlayerProgress.create()
+	p.refresh("2026-12-22")  # a Tuesday
+	var plan: Array[Dictionary] = ReminderPlan.build("2026-12-22", 18, p, true, true)
+	_check(plan.size() == ReminderPlan.DAYS.size(), "reminders: one for each planned day")
+	_check(plan[0]["at"] == "2026-12-23T18:00:00", "reminders: the first is tomorrow, never today")
+	_check(plan[-1]["at"] == "2027-01-21T18:00:00", "reminders: dates run over the end of the year")
+	var days: Dictionary = {}
+	var clean: bool = true
+	for r: Dictionary in plan:
+		days[String(r["at"]).left(10)] = true
+		if "{" in r["title"] + r["text"] or r["title"] == "" or r["text"] == "":
+			clean = false
+	_check(days.size() == plan.size(), "reminders: never two on one day")
+	_check(clean, "reminders: every text is filled in")
+	_check(plan[0]["channel"] == ReminderPlan.DAILY and "150 Coins" in plan[0]["text"], "reminders: the usual one is about daily challenges")
+	_check(plan[5]["at"].begins_with("2026-12-28") and plan[5]["channel"] == ReminderPlan.EVENTS, "reminders: Monday is about the new free heroes")
+	_check(ReminderPlan.build("2026-12-22", 2, p, true, true)[0]["at"].ends_with("T10:00:00"), "reminders: not before 10:00")
+	_check(ReminderPlan.build("2026-12-22", 23, p, true, true)[0]["at"].ends_with("T20:00:00"), "reminders: not after 20:00")
+	_check(ReminderPlan.build("2026-12-22", 18, p, false, false).is_empty(), "reminders: both switches off means none")
+	var daily: Array[Dictionary] = ReminderPlan.build("2026-12-22", 18, p, true, false)
+	_check(daily.size() == plan.size() and daily.all(func(r: Dictionary) -> bool: return r["channel"] == ReminderPlan.DAILY), "reminders: events off leaves the daily ones")
+	var events: Array[Dictionary] = ReminderPlan.build("2027-01-16", 18, p, false, true)
+	_check("ends tomorrow" in events[0]["title"] and events[0]["at"].begins_with("2027-01-18"), "reminders: a season's last days")
+	_check(events[1]["title"] == "Season 2 has started" and events[1]["at"].begins_with("2027-01-20"), "reminders: a new season")
+	for id: String in CharacterRoster.ids():
+		p.owned[id] = true
+	_check(ReminderPlan.build("2026-12-22", 18, p, true, true).all(func(r: Dictionary) -> bool: return not "free" in r["title"]), "reminders: no free heroes for a player who owns them all")
+	p.drops_pending = 1
+	_check("Drop" in ReminderPlan.build("2026-12-22", 18, p, true, true)[0]["title"], "reminders: an unopened Drop comes first")
 
 
 func _test_trophies_from_matches() -> void:

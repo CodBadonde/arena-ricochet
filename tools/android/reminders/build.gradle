@@ -1,0 +1,25 @@
+// Only tests the reminders library: `gradle -p tools/android/reminders test`.
+// The library itself is built by tools/android/build_reminders.sh.
+plugins { id 'java' }
+
+repositories {
+    mavenCentral()
+    google()
+}
+
+dependencies {
+    implementation 'org.robolectric:robolectric:4.16'
+    testImplementation 'junit:junit:4.13.2'
+}
+
+sourceSets {
+    main.java.srcDirs = ['java']
+    test.java.srcDirs = ['test']
+}
+
+test {
+    testLogging {
+        events 'passed', 'failed'
+        exceptionFormat 'full'
+    }
+}
