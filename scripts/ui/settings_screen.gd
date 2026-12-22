@@ -168,6 +168,16 @@ func _build_dev_rows(list: VBoxContainer) -> void:
 	tools.add_child(reset_progress)
 	tools.add_child(status)
 	list.add_child(tools)
+	var season_tools := HBoxContainer.new()
+	season_tools.add_theme_constant_override("separation", 16)
+	season_tools.add_child(UiKit.button("+100 TROPHIES", func() -> void:
+		PlayerProfile.debug_add_trophies(100)
+		status.text = "Rank: %s" % SeasonCatalog.rank_name(PlayerProfile.data.trophies), 340))
+	season_tools.add_child(UiKit.button("+5 PASS TIERS", func() -> void:
+		var p: PlayerProgress = PlayerProfile.data
+		PlayerProfile.debug_add_xp(SeasonCatalog.total_xp(mini(p.pass_tier() + 5, SeasonCatalog.PASS_TIERS)) - p.pass_xp)
+		status.text = "Season tier: %d" % p.pass_tier(), 340))
+	list.add_child(season_tools)
 
 
 

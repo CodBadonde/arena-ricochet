@@ -780,10 +780,11 @@ func _rewards(report: Dictionary) -> Control:
 	var breakdown := UiKit.label("  •  ".join(parts), 20, UiKit.TEXT_DIM)
 	breakdown.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	col.add_child(breakdown)
+	col.add_child(SeasonResult.new(report))
 
 	# Everything else this match unlocked
 	var events: Array[String] = []
-	for key: String in ["level_rewards", "challenges", "achievements"]:
+	for key: String in ["rank_rewards", "level_rewards", "challenges", "achievements"]:
 		for line: String in report[key]:
 			events.append(line)
 	if not events.is_empty():

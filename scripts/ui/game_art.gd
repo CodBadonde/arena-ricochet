@@ -84,8 +84,8 @@ static func ui(name: String) -> Texture2D:
 
 ## Conor's painted avatar border (round 2 art, D-039) for a border cosmetic id.
 ## "border_none" is the Classic border; "border_wall" is painted as Ricochet;
-## per-character mastery borders ("m8_<id>") share one white frame that
-## border_tint() colours with the character's accent.
+## per-character mastery borders ("m8_<id>") and season borders share one white
+## frame that border_tint() colours.
 const BORDER_ART: Dictionary = {
 	"border_none": "classic", "border_steel": "steel", "border_ice": "ice",
 	"border_lava": "lava", "border_neon": "neon", "border_gold": "gold",
@@ -95,7 +95,8 @@ const BORDER_ART: Dictionary = {
 
 
 static func frame_for_border(border_id: String) -> Texture2D:
-	var key: String = "mastery" if border_id.begins_with("m8_") else String(BORDER_ART.get(border_id, "classic"))
+	var tinted: bool = border_id.begins_with("m8_") or SeasonCatalog.is_season_item(border_id)
+	var key: String = "mastery" if tinted else String(BORDER_ART.get(border_id, "classic"))
 	var tex: Texture2D = _load("res://assets/ui/borders/border_%s.png" % key)
 	return tex if tex != null else ui("frame_gold")
 
@@ -105,6 +106,8 @@ static func frame_for_border(border_id: String) -> Texture2D:
 static func border_tint(border_id: String) -> Color:
 	if border_id.begins_with("m8_"):
 		return CharacterRoster.accent(border_id.trim_prefix("m8_")).lightened(0.15)
+	if SeasonCatalog.is_season_item(border_id):
+		return SeasonCatalog.border_color(border_id).lightened(0.15)
 	return Color.WHITE
 
 

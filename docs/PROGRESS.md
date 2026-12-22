@@ -19,6 +19,47 @@ Template:
 
 ---
 
+## 2026-12-22: Ranks, victory screen, tokens and trap plan in one build
+**By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** #67 replaces #61, #62, #63 and #65
+
+**Done**
+- Merged the three pieces below into one pull request, so there is one download and one merge.
+- Results screen: the trophies row sits under the Coin details. Checked at 2340x1080 and 1920x1080, everything fits.
+- Tests: 651 checks pass, online smoke test passes.
+
+**Decisions** (also add to DECISIONS.md)
+- None new. D-041, D-042 and D-044 (Proposed) come from the merged work.
+
+**Next up**
+- Conor tests and merges #67. Online readiness builds on it.
+
+**Blockers / questions for Conor**
+- See the three entries below.
+
+---
+
+## 2026-12-22: Ranks and a free season pass
+**By:** Claude (Conor's main account) · **Milestone:** M5 · **PRs/Issues:** #64
+
+**Done**
+- **Ranks:** Trophies for every normal match, six ranks from Bronze to Champion, shown on the title screen, the results screen and a new RANK page.
+- **Season pass:** 50 free tiers with Coins, Gems, Drops, a Rare or Epic fighter of your choice, a title and a border. The paid track is visible but locked: nothing can be bought.
+- **Season end:** pays Coins and a title for your best rank, hands over unclaimed rewards, and shows a summary once.
+- Leaving a live match costs the Trophies for last place; the pause menu warns first.
+- Hidden test tools: +100 TROPHIES and +5 PASS TIERS.
+- 569 checks pass. Simulated pace: a regular player finishes the pass on day 23, a casual one reaches tier 29.
+
+**Decisions** (also add to DECISIONS.md)
+- D-042: rank and season rules, all numbers in `scripts/data/season_catalog.gd`.
+
+**Next up**
+- Worldwide leaderboard and rank matchmaking once online accounts exist; the paid track once Play purchases work.
+
+**Blockers / questions for Conor**
+- Optional art: six painted rank badges and a season 1 border. The current ones are drawn in code or tinted.
+
+---
+
 ## 2026-12-22: Arena traps plan
 **By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** #19
 

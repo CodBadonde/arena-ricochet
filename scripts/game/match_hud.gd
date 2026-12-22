@@ -233,6 +233,11 @@ func open_pause_menu() -> void:
 	var title := UiKit.label("PAUSED", 64, UiKit.ACCENT)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(title)
+	var cost: int = game.leave_change()
+	if cost < 0:
+		var warn := UiKit.label("Leaving now costs %d Trophies" % -cost, 28, UiKit.DANGER, 4)
+		warn.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		box.add_child(warn)
 	box.add_child(UiKit.button("RESUME", close_pause_menu, 460))
 	if game.is_online():
 		# Online the match keeps going on the server; leaving hands your fighter to a bot
