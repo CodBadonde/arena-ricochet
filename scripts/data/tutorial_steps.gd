@@ -22,8 +22,8 @@ const DUMMY_FINAL_HEALTH: float = 0.5
 const PLAYER_FLOOR: float = 0.35
 const PLAYER_REFILL: float = 0.7
 ## The first battle: the other starter heroes, on Easy, with this share of their
-## health. An Easy bot in the player's seat wins about 70% of these, a Normal one 95%.
-const FIRST_BATTLE_HEALTH: float = 0.6
+## health. An Easy bot in the player's seat wins about 85% of these, a Normal one nearly all.
+const FIRST_BATTLE_HEALTH: float = 0.5
 
 ## "goal" is the short line that stays up once the card is closed.
 const STEPS: Array[Dictionary] = [

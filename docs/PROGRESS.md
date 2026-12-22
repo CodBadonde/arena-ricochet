@@ -24,7 +24,7 @@ Template:
 
 **Done**
 - The tutorial card closes on a tap (Conor's idea) or when you start aiming, and leaves a slim goal line on the top wall. The dummy only starts fighting once the last card is closed.
-- SKIP is a small button under pause. It used to cover a corner of the arena where the dummy ended up.
+- SKIP is a small button under pause. The old one covered a corner of the arena where the dummy ended up.
 - The tutorial leads straight into an easy first battle instead of the full match setup page. Winning gives a Drop, and usually level 2 with a new hero.
 - The notification question now comes after that first battle, not before the game has been seen.
 - Every screen says "hero"; before it was hero, fighter and character.

@@ -547,8 +547,8 @@ The Android export loaded `default_tuning.tres` with `abilities = null` (the edi
 **Context:** Conor found the tutorial card in the way when finishing the battle. Played as a new player, the game also asked about notifications before showing anything, hid the dummy under the card and the SKIP button, and went from the tutorial to the full match setup page and Normal bots. Bot against bot, an average player wins about 18% of those.
 **Decision:**
 - The tutorial card closes on a tap, or on the touch that starts an aim. A slim goal line stays on the top wall and opens the card again. The dummy of the last step waits until the card is closed. SKIP sits under pause, on the wall.
-- A player with no finished battles goes from the tutorial (finished or skipped) straight into a first battle: the other three starter heroes on Easy with 60% health, in Stone Ruins. It pays and counts like any other. REMATCH stays easy until it is won.
+- A player with no finished battles goes from the tutorial (finished or skipped) straight into a first battle: the other three starter heroes on Easy with half health, in Stone Ruins. It pays and counts like any other. REMATCH stays easy until it is won.
 - The notification question comes on the title screen after the first battle, not on first launch (changes D-065).
 - Everything on screen says "hero", never "fighter" or "character".
 **Alternatives considered:** Closing the card by itself after some seconds (people read at different speeds); two opponents (just as winnable, but not what a match looks like); setting all early matches to Easy (hidden, and wrong when real players join).
-**Consequences:** An Easy bot in the player's seat wins about 70% of first battles, a Normal one about 95%. A win gives the day's first Drop and usually level 2 with its new hero, so the first rewards come within minutes.
+**Consequences:** An Easy bot in the player's seat wins about 85% of first battles, a Normal one nearly all. A win gives the day's first Drop and usually level 2 with its new hero, so the first rewards come within minutes.

@@ -126,7 +126,11 @@ func _run() -> void:
 				await _shot("t4_ability_used")
 		await _wait(0.4)
 		elapsed += 1.0
-	await _wait(3.0)
+	for i: int in 40:  # the last knockout plays out first
+		if game._coach._complete_shown:
+			break
+		await _wait(0.25)
+	await _wait(1.0)
 	await _shot("t6_complete")
 	Reminders.demo = true
 	GameSettings.reminder_asks = 0
@@ -144,7 +148,7 @@ func _run() -> void:
 			await _shot("f2_battle")
 		await _wait(0.5)
 		t += 0.5
-	await _wait(3.6)
+	await _wait(6.5)
 	await _shot("f3_results")
 	print("first battle: won %s in %d s" % [game.player_won(), roundi(game.world.match_time)])
 	game.exit_requested.emit("menu")
