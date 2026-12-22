@@ -34,7 +34,7 @@ Template:
 - R1: live server (#75), then real-network tests (#76). Work that needs no server: rewards on the server (#77).
 
 **Blockers / questions for Conor**
-- Buy the server; choose the store account type; list 15 to 20 testers; say which tools made the art (#85).
+- Buy the server; open a personal Google Play account (Conor chose personal); list 15 to 20 testers; say which tools made the art (#85).
 - This repo is public. Decide whether to make it private before marketing starts.
 
 ---

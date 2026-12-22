@@ -19,7 +19,7 @@ The return targets are roughly the top quarter of mobile games in [GameAnalytics
 
 - Live server with daily backups and monitoring (#75), then tests on real mobile networks (#76)
 - Fighter and start-spot balance finished; no big rule changes after this
-- Store account type chosen and opened (Conor)
+- Personal Google Play account opened (Conor chose personal, 2026-12-22)
 
 ## R2: Ready for strangers
 
