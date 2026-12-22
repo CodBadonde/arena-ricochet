@@ -100,6 +100,7 @@ func _make_menu() -> Node:
 	menu.settings_pressed.connect(open_settings)
 	menu.progress_pressed.connect(show_progress)
 	menu.shop_pressed.connect(show_shop)
+	menu.season_pressed.connect(show_season)
 	menu.online_pressed.connect(show_online_fighter.bind(true))
 	menu.fighter_pressed.connect(show_select)
 	return menu
@@ -122,6 +123,13 @@ func show_select() -> void:
 func show_progress() -> void:
 	_set_screen(func() -> Node:
 		var screen := ProgressScreen.new()
+		screen.back_requested.connect(show_menu)
+		return screen)
+
+
+func show_season(tab: int = SeasonScreen.Tab.PASS) -> void:
+	_set_screen(func() -> Node:
+		var screen := SeasonScreen.new(tab)
 		screen.back_requested.connect(show_menu)
 		return screen)
 
@@ -260,7 +268,7 @@ func _handle_back() -> void:
 		show_menu()
 	elif _screen is LoadingScreen:
 		pass  # nothing to go back to yet
-	elif _screen is ProgressScreen or _screen is ShopScreen:
+	elif _screen is ProgressScreen or _screen is ShopScreen or _screen is SeasonScreen:
 		show_menu()
 	else:
 		get_tree().quit()

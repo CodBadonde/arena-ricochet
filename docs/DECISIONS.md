@@ -243,3 +243,15 @@ The Android export loaded `default_tuning.tres` with `abilities = null` (the edi
 - **Fighter of the day:** one unowned Coin fighter, same price as always, no discount or countdown pressure.
 - **Developer tools:** physics sliders and test tools need 7 taps on the version number in Settings. They must still be removed for the store release (D-024).
 **Consequences:** Phones on older builds cannot join newer ones (version check). Emote art adds about 6 MB. The tuning resource is unchanged.
+
+## D-042: Ranks by Trophies and the free season pass, on the device
+**Date:** 2026-12-22 · **Status:** Accepted · **Decided by:** Conor ("Ranks and season pass is great addition. We should add"), Claude (numbers and rules)
+**Decision:**
+- **Numbers live in `SeasonCatalog`**, state and rules in `PlayerProgress` (pure, tested). The simulation knows nothing about them (D-004).
+- **Seasons:** 30 days each, season 1 began 2026-12-21. A season only ever moves forwards, so changing the phone's clock back does nothing.
+- **Trophies:** the top half of a match gains, the bottom half loses. A win pays 8 in a 1v1 up to 20 with 8 fighters; Easy bots pay half, Hard bots a quarter more. Losses grow with rank and are zero in Bronze. You can't fall out of a rank during a season. Private rooms don't count. Leaving a live match counts as last place (the pause menu says so); leaving after a knockout counts your real place.
+- **Ranks:** Bronze, Silver, Gold, Platinum, Diamond, Champion. Coins the first time you reach each one, Coins at season end for your best rank, and a dated title from Gold up. Trophies above 300 are halved for the next season.
+- **Season pass:** 50 tiers filled by the same XP as the account level, free rewards claimed by tapping. Anything unclaimed is handed over when the season ends. After tier 50, 500 Coins every 3,000 XP.
+- **Paid track:** shown locked as "planned", with no price and no way to buy. It never contains Drops (a paid Drop is a loot box, D-020).
+- **No leaderboard yet.** Ranks are saved on the phone and the RANK page says so; no invented players.
+**Consequences:** Trophies are earned mostly against bots and can be edited on the phone, so they must restart (or be re-checked) when accounts move to a server. The season border reuses the white mastery border with a tint until Conor paints one. `NetRoom` now tells phones whether a match is a quick match; the protocol version is unchanged.

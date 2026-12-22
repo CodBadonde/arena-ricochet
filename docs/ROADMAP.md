@@ -74,7 +74,7 @@ Started early at Conor's request (premium feel): SFX, music, haptics, screen tra
 ## M5: Competitive features ⏳
 
 - Player accounts and statistics
-- Ranked matchmaking and leaderboards
+- Ranks (Trophies) and a free season pass: first version done on the device (D-042). Needs accounts: rank matchmaking, worldwide leaderboard. Needs Play billing: the paid track
 - Further candidates from the long-term vision (characters, cosmetics, hazards, power-ups, teams, seasons), prioritised later
 - Economy and progression (draft plan in `docs/ECONOMY.md`, D-020 Proposed): server wallet with M2, Play billing with M3, seasons and Pass here
 

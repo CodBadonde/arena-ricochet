@@ -2,7 +2,7 @@ extends Node
 ## Debug-only: screenshots chosen screens quickly, one group at a time, so
 ## several can run side by side. Run (needs a display, e.g. xvfb-run):
 ##   godot --path . --resolution 2340x1080 -- --ui-tour --screens=menu,shop --shots=/tmp/shots
-## Screens: menu drop shop progress settings match capture emotes results online
+## Screens: menu drop shop progress season leave settings match capture emotes results online
 
 var _dir: String = "user://shots"
 var _main: Node
@@ -105,6 +105,70 @@ func _do_progress() -> void:
 		(_main.current_screen() as ProgressScreen).show_tab(i)
 		await _wait(0.4)
 		await _shot("progress_%d" % i)
+
+
+func _do_season() -> void:
+	var p: PlayerProgress = PlayerProfile.data
+	p.trophies = 372
+	p.season_best = 372
+	p.best_trophies = 372
+	p.season_matches = 40
+	p.pass_xp = 0
+	PlayerProfile.debug_add_xp(SeasonCatalog.total_xp(26) + 200)
+	for t: int in range(1, 23):
+		PlayerProfile.claim_tier(t)
+	_main.show_menu()
+	await _wait(2.5)
+	await _shot("season_menu")
+	_main.show_season()
+	await _wait(1.8)
+	await _shot("season_pass")
+	var screen: SeasonScreen = _main.current_screen()
+	# Drag the track with a finger, starting on a card
+	var before: int = screen._track.scroll_horizontal
+	Input.emulate_mouse_from_touch = true
+	_touch(Vector2(1300, 600), true)
+	for i: int in 10:
+		var e := InputEventScreenDrag.new()
+		e.index = 0
+		e.position = Vector2(1300 - 40 * (i + 1), 600)
+		e.relative = Vector2(-40, 0)
+		Input.parse_input_event(e)
+		await _wait(0.03)
+	_touch(Vector2(900, 600), false)
+	await _wait(0.5)
+	print("pass track moved by finger: ", before, " -> ", screen._track.scroll_horizontal)
+	screen._track.scroll_horizontal = 99999
+	await _wait(0.3)
+	await _shot("season_pass_end")
+	screen._claim(p.unclaimed_tiers())
+	await _wait(0.6)
+	var popup: FighterPickPopup = get_tree().root.find_children("*", "FighterPickPopup", true, false)[0]
+	popup._pick("alien")
+	await _wait(0.3)
+	await _shot("season_pick")
+	popup._confirm()
+	print("picked fighter owned: ", p.is_owned("alien"), ", picks left ", p.fighter_picks)
+	screen.show_tab(SeasonScreen.Tab.RANK)
+	await _wait(0.5)
+	await _shot("season_rank")
+	p.refresh("2027-01-25")
+	_main.show_menu()
+	await _wait(2.0)
+	await _shot("season_end")
+
+
+## Pause menu warning, and Trophies when you leave a match early.
+func _do_leave() -> void:
+	var p: PlayerProgress = PlayerProfile.data
+	p.trophies = 372
+	var game: Match = await _start(3, "dash")
+	game._hud.open_pause_menu()
+	await _wait(0.5)
+	await _shot("leave_warning")
+	game.exit_requested.emit("menu")
+	print("trophies after leaving: ", p.trophies)
+	await _wait(1.0)
 
 
 func _do_settings() -> void:

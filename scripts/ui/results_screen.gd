@@ -701,6 +701,8 @@ func _rewards(report: Dictionary) -> Control:
 	row.add_theme_constant_override("separation", 26)
 	col.add_child(row)
 
+	col.add_child(SeasonResult.new(report))
+
 	# Coins with the breakdown underneath
 	var coins := VBoxContainer.new()
 	coins.add_theme_constant_override("separation", 0)
@@ -749,7 +751,7 @@ func _rewards(report: Dictionary) -> Control:
 
 	# Everything else this match unlocked, on one line
 	var events: Array[String] = []
-	for key: String in ["level_rewards", "challenges", "achievements"]:
+	for key: String in ["rank_rewards", "level_rewards", "challenges", "achievements"]:
 		for line: String in report[key]:
 			events.append(line)
 	if not events.is_empty():

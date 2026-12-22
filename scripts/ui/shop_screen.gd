@@ -281,6 +281,8 @@ func _build_items(type: String) -> void:
 				how = "COINS"
 		elif id.begins_with("m"):
 			how = "MASTERY REWARD"
+		elif SeasonCatalog.is_season_item(id):
+			how = "SEASON REWARD"
 		var h := UiKit.label(how, 18, UiKit.TEXT_DIM)
 		h.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		box.add_child(h)
