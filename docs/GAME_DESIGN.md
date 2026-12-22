@@ -138,6 +138,8 @@ Neon Foundry was removed at Conor's request (D-013). The camera zooms to fill th
 
 **Traps (planned, art ready, #19):** saw wheel, mine, hazard canister, bounce pad, tesla coil, acid grate, turret, black hole, scrap pile.
 
+**Traps from the painted floor objects (D-044, Proposed, not built):** two or three types per arena, see [TRAPS.md](TRAPS.md).
+
 ## 8. Visual direction
 
 - Clean, colourful, modern arcade aesthetic.
