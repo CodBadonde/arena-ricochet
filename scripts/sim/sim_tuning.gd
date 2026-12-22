@@ -115,6 +115,27 @@ extends Resource
 ## Seconds of freeze per 10 damage on big hits.
 @export var hit_stop: float = 0.03
 @export var screen_shake: float = 1.0
+## Damage in one hit that counts as a SMASH (about 1 hit in 15:
+## a settled full-power hit does about 16) and as a crushing one.
+@export var smash_damage: float = 11.0
+@export var crush_damage: float = 18.0
+## Seconds the picture freezes on your own smashes and crushing hits.
+@export var smash_freeze: float = 0.08
+@export var crush_freeze: float = 0.13
+## Farthest a knocked out token flies (px), and on the last knockout of a match.
+@export var ko_fling: float = 260.0
+@export var finale_fling: float = 420.0
+## The last knockout (presentation only, D-068): freeze, slow motion at
+## `finale_slow` speed, then `finale_ramp` seconds back to full speed.
+@export var finale_freeze: float = 0.16
+@export var finale_slow: float = 0.22
+@export var finale_slow_time: float = 0.65
+@export var finale_ramp: float = 0.5
+## How far the camera moves in on the knockout, and on the winner.
+@export var finale_zoom: float = 1.4
+@export var winner_zoom: float = 1.75
+## Seconds the winner is on screen before the results.
+@export var winner_time: float = 2.2
 ## World units of wall art kept visible above and below the playable floor by
 ## the match camera (presentation only; D-029).
 @export var camera_edge_margin: float = 24.0

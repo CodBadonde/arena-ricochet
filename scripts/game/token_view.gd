@@ -12,6 +12,9 @@ extends Node2D
 const KO_HOLD: float = 0.3
 const KO_SPIN: float = 0.6
 
+## A knocked out token has finished flying and is gone.
+signal vanished(at: Vector2)
+
 var body: SimBody
 var is_player: bool = false
 var accent: Color = Color.WHITE
@@ -20,8 +23,12 @@ var accent: Color = Color.WHITE
 const JUMP_DIST: float = 400.0
 var prev_position: Vector2 = Vector2.ZERO
 var show_ready: bool = true
+## Name and health bar.
+var show_tag: bool = true
 ## Screen height the HUD covers at the top; names stay below it.
 var top_inset: float = 0.0
+## Below 1 in slow motion (set by Match).
+var speed_scale: float = 1.0
 
 var _squash_node: Node2D
 var _sprite: Sprite2D
@@ -49,6 +56,9 @@ var _shown_health: float = 1.0
 var _ghost_health: float = 1.0
 var _ghost_hold: float = 0.0
 var _death_t: float = -1.0
+var _death_rate: float = 1.0
+var _fling: Vector2 = Vector2.ZERO  # where a knocked out token flies to, from where it was hit
+var _win_t: float = -1.0  # seconds since the winner's moment began
 var _launch_pop: float = 0.0
 var _settle_pop: float = 0.0
 var _aim_power: float = 0.0
@@ -149,6 +159,14 @@ func on_won() -> void:
 	_face.on_won()
 
 
+## The winner's moment (D-068): the token swells up and hops on the spot.
+func celebrate() -> void:
+	_win_t = 0.0
+	_face.on_won()
+	_trail.clear_points()
+	z_index = 8
+
+
 ## Fully settled: the next launch hits at full strength (D-046).
 func on_settled() -> void:
 	_settle_pop = 1.0
@@ -160,8 +178,13 @@ func on_ability() -> void:
 	_flash_color = Color(accent.r * 2.5, accent.g * 2.5, accent.b * 2.5)
 
 
-func on_eliminated() -> void:
+## `fling` is how far the last hit throws it before it is gone. `rate` above 1 gets
+## it over with sooner, so the slow motion of the last knockout shows all of it.
+func on_eliminated(fling: Vector2 = Vector2.ZERO, rate: float = 1.0) -> void:
+	z_index = 7 if rate > 1.0 else 0  # over the sparks
 	_death_t = 0.0
+	_death_rate = rate
+	_fling = fling
 	_face.on_eliminated()
 	_trail.clear_points()
 
@@ -176,6 +199,7 @@ func set_aim(dir: Vector2, power: float) -> void:
 func _process(delta: float) -> void:
 	if body == null:
 		return
+	delta *= speed_scale
 	_time += delta
 	var frac: float = Engine.get_physics_interpolation_fraction()
 	if prev_position.distance_to(body.position) > JUMP_DIST:
@@ -226,6 +250,13 @@ func _process(delta: float) -> void:
 	_squash_node.scale = Vector2(stretch, 1.0 / sqrt(stretch)) * breathe
 	_sprite.rotation = _spin - axis
 	_squash_node.position = Vector2(randf_range(-1, 1), randf_range(-1, 1)) * _shake * 10.0
+	if _win_t >= 0.0:
+		_win_t += delta
+		var k: float = clampf(_win_t / 0.45, 0.0, 1.0) - 1.0
+		var grown: float = 1.0 + 0.6 * (1.0 + 2.7 * k * k * k + 1.7 * k * k)  # overshoots, then settles
+		var hop: float = absf(sin(maxf(0.0, _win_t - 0.45) * 6.0)) * exp(-maxf(0.0, _win_t - 0.45) * 0.9)
+		_squash_node.scale *= grown
+		_squash_node.position.y -= 34.0 * hop
 
 	var mod: Color = Color.WHITE.lerp(_flash_color, _flash)
 	var ratio: float = body.health_ratio()
@@ -317,23 +348,34 @@ func _update_trail(speed: float) -> void:
 
 
 func _animate_death(delta: float) -> void:
-	_death_t += delta
+	_death_t += delta * _death_rate
 	var hold: float = KO_HOLD if _strip != null else 0.0
 	var t: float = clampf((_death_t - hold) / KO_SPIN, 0.0, 1.0)
 	_spin += delta * 18.0
 	_sprite.rotation = _spin
+	if _fling != Vector2.ZERO:
+		var gone: float = clampf(_death_t / (hold + KO_SPIN), 0.0, 1.0)
+		position += _fling * (1.0 - (1.0 - gone) * (1.0 - gone))
+		if speed_scale > 0.0:
+			_trail.add_point(position)
+			while _trail.get_point_count() > 14:
+				_trail.remove_point(0)
 	_squash_node.rotation = 0.0
 	if hold > 0.0:
 		_squash_node.position = Vector2(randf_range(-1, 1), randf_range(-1, 1)) * 7.0 * (1.0 - t)
 		_update_face(delta, 0.0, Color(1, 1, 1, 1.0 - t * t))
+	if _death_rate > 1.0:  # the last knockout: stay whole for most of the flight
+		t = t * t * t
 	var s: float = (1.0 + 0.35 * sin(t * PI)) * (1.0 - t)
 	_squash_node.scale = Vector2.ONE * maxf(0.0, s)
 	_sprite.self_modulate = (Color(3, 3, 3).lerp(Color.WHITE, clampf(_death_t / hold, 0.0, 1.0)) if hold > 0.0 else Color(3, 3, 3)).lerp(Color(1, 1, 1, 0), t)
-	if _trail.get_point_count() > 0:
+	if _fling == Vector2.ZERO and _trail.get_point_count() > 0:
 		_trail.remove_point(0)
+	_trail.modulate.a = 1.0 - t
 	queue_redraw()
 	_overlay.queue_redraw()
 	if t >= 1.0:
+		vanished.emit(position)
 		visible = false
 		set_process(false)
 
@@ -344,6 +386,10 @@ func _draw() -> void:
 	if body == null or _death_t >= 0.0:
 		return
 	var r: float = body.radius
+	if _win_t >= 0.0:
+		var grown: float = _squash_node.scale.x
+		draw_circle(Vector2(0, 14), r * grown, Color(0, 0, 0, 0.4))
+		return
 	# Soft shadow
 	draw_circle(Vector2(5, 9), r * 1.02, Color(0, 0, 0, 0.35))
 	draw_circle(Vector2(3, 6), r * 1.06, Color(0, 0, 0, 0.18))
@@ -449,7 +495,7 @@ static func _health_frame() -> StyleBox:
 
 
 func _draw_overlay() -> void:
-	if body == null or _death_t >= 0.0:
+	if body == null or _death_t >= 0.0 or not show_tag:
 		return
 	var r: float = body.radius
 	var w: float = 96.0

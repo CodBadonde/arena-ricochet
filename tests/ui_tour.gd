@@ -16,6 +16,8 @@ extends Node
 ##   account (the account screen; needs `--account --account-server=127.0.0.1:7778` and a server running),
 ##   reminders (the notification question and its settings; D-065),
 ##   tumble (the daily side game, played with real touches: intro, aiming, smashes, results),
+##   epic (a smash, a knockout and the last knockout, shot moment by moment; D-068),
+##   epicloss, epictime (losing the last one; a match that ends on the clock),
 ##   faces (token expressions, once there is art for them)
 
 var _dir: String = "user://shots"
@@ -40,6 +42,8 @@ func _wait(seconds: float) -> void:
 
 
 func _shot(name: String) -> void:
+	if DisplayServer.get_name() == "headless":
+		return
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_jpg("%s/%s.jpg" % [_dir, name], 0.9)
 	print("shot ", name)
@@ -738,6 +742,62 @@ func _do_emotes() -> void:
 	await _wait(0.5)
 	print("player emote shown: ", game._emote_view._live.has(game.player.id))
 	await _shot("emotes")
+
+
+## Puts everyone but the player and `target` out of the way, and hits `target`.
+func _ram(game: Match, target: SimBody, health: float) -> void:
+	var me: SimBody = game.player
+	var c: Vector2 = game.layout.bounds.get_center() + Vector2(-60, 230)
+	for b: SimBody in game.world.bodies:
+		b.velocity = Vector2.ZERO
+	me.position = c - Vector2(520, 0)
+	target.position = c
+	target.health = health
+	me.at_rest = true
+	me.steady = 1.0
+	game.world.launch(me.id, Vector2(1, 0.03), 1.0)
+
+
+func _moments(name: String, seconds: Array) -> void:
+	var at: float = 0.0
+	for s: float in seconds:
+		await _wait(s - at)
+		at = s
+		await _shot("%s_%03d" % [name, roundi(s * 100.0)])
+
+
+func _do_epic() -> void:
+	var game: Match = await _start(3, "rammer")
+	game.bots_active = false
+	var foes: Array[SimBody] = []
+	for b: SimBody in game.world.bodies:
+		if b != game.player:
+			foes.append(b)
+	_ram(game, foes[0], 100.0)
+	await _moments("smash", [0.22, 0.3, 0.45, 0.8, 1.5])
+	await _wait(1.0)
+	_ram(game, foes[0], 1.0)
+	await _moments("ko", [0.22, 0.35, 0.6, 1.0])
+	foes[1].health = 0.0
+	await _wait(1.5)
+	_ram(game, foes[2], 1.0)
+	await _moments("final", [0.22, 0.3, 0.5, 0.8, 1.2, 1.7, 2.0, 2.4, 3.0, 3.8, 5.5])
+
+
+func _do_epicloss() -> void:
+	var game: Match = await _start(1, "rammer")
+	game.bots_active = false
+	_ram(game, game.world.bodies[1], 100.0)
+	game.player.health = 1.0
+	await _moments("loss", [0.3, 0.8, 1.8, 2.6, 5.0])
+
+
+func _do_epictime() -> void:
+	GameSettings.paint_mode = GameSettings.PAINT_CAPTURE
+	var game: Match = await _start(3, "dash")
+	game.world.time_limit = game.world.match_time + 0.1
+	await _moments("time", [0.4, 0.9, 1.6, 2.4, 4.0])
+	GameSettings.paint_mode = GameSettings.PAINT_OFF
 
 
 func _do_results() -> void:

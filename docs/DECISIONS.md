@@ -529,3 +529,15 @@ The Android export loaded `default_tuning.tres` with `abilities = null` (the edi
 - Only the iron face of the wall picture is used, because the hall already shows the machine behind it.
 **Alternatives considered:** The whole wall picture (its gears would show twice); a hall for each arena (five times the art).
 **Consequences:** On squarish screens the hall fades to dark above and below.
+
+## D-068: Big hits, the last knockout and the winner's moment
+**Date:** 2026-12-22 · **Status:** Accepted · **Decided by:** Conor (battles should feel epic), Claude (how)
+**Context:** Every hit looked much alike, and a match stopped dead after the last knockout before jumping to the results.
+**Decision:**
+- Presentation only. Physics, damage, balance and the network protocol are unchanged. `BattleFeel` (pure rules, tested) decides sizes and timing; the numbers are in the tuning resource under Feel.
+- A hit of 11 or more damage is a SMASH, 18 or more is CRUSHED. In bot matches that is about 1 hit in 15 and 1 in 100. Only your own big hits freeze the picture for longer, so crowds don't stutter.
+- Slow motion comes only after the match is decided, about 1.3 seconds of it, and each phone plays it by itself. Online nobody can be put out of step, because there is nothing left to send. Mid-match knockouts keep the short slow-mo they had.
+- The winner's token, not a painted fighter, gets the spotlight in the arena.
+- Winning takes about 3.5 seconds from the last hit to the results, losing 3. It was 1.6. A tap skips it once the winner is on screen.
+**Alternatives considered:** Slowing the whole game with `Engine.time_scale` (a phone hosting a Wi-Fi match would slow everyone's server); slow motion just before the last hit (can't be known offline).
+**Consequences:** Anything new drawn on the arena floor should follow the `speed` that Match sets, or it will run at full speed in slow motion.

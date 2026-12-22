@@ -802,6 +802,65 @@ def music_tumble() -> np.ndarray:
     return music(122, 12, chords, lead_line, 0.9, [0, 2, 4, 2, 1, 2, 3, 2], True)
 
 
+# --- Battle moments ----------------------------------------------------------------
+
+battle_rng = np.random.default_rng(68)  # its own dice, so older sounds stay the same
+
+
+def battle_noise(dur: float) -> np.ndarray:
+    return battle_rng.uniform(-1, 1, int(dur * SR))
+
+
+def sfx_smash() -> np.ndarray:
+    """A big hit: a deep slam under a stone crack. Played on top of hit_heavy."""
+    d = 0.9
+    t = t_axis(d)
+    slam = np.sin(exp_sweep_phase(135, 34, d)) * env_exp(d, 0.2, 0.002)
+    crack = highpass_fast(battle_noise(d), 1200) * env_exp(d, 0.03)
+    rubble = lowpass(battle_noise(d), 250 + 3500 * np.exp(-t / 0.08)) * env_exp(d, 0.18, 0.002)
+    out = soft_clip(slam * 1.6 + crack * 0.6 + rubble * 0.9, 2.4)
+    return normalize(fade_out(simple_reverb(out, 0.2, 0.6), 0.1), 0.9)
+
+
+def sfx_ko_final() -> np.ndarray:
+    """The last knockout: a huge slam, then a long falling rumble for the slow motion."""
+    d = 2.4
+    t = t_axis(d)
+    slam = np.sin(exp_sweep_phase(120, 24, d)) * env_exp(d, 0.55, 0.002)
+    second = np.concatenate([np.zeros(int(0.09 * SR)), np.sin(exp_sweep_phase(85, 26, 1.4)) * env_exp(1.4, 0.4)])
+    blast = lowpass(battle_noise(d), 160 + 7000 * np.exp(-t / 0.12)) * env_exp(d, 0.7, 0.002)
+    drop = np.sin(exp_sweep_phase(620, 48, d)) * env_exp(d, 0.7, 0.05) * 0.3
+    ring = sum(np.sin(2 * np.pi * f * t) * a for f, a in ((196, 0.5), (293, 0.3), (467, 0.2))) * env_exp(d, 0.8, 0.01) * 0.3
+    out = soft_clip(mix(slam * 1.6, second * 0.9, blast, drop, ring), 2.0)
+    return normalize(fade_out(simple_reverb(out, 0.3, 0.9), 0.4), 0.92)
+
+
+def sfx_triumph() -> np.ndarray:
+    """The winner's moment: two drum hits, then a held brass chord that opens up."""
+    n = int(3.4 * SR)
+    out = np.zeros(n)
+    for at, gain in ((0.0, 0.7), (0.16, 0.7), (0.32, 1.0)):
+        drum = np.sin(exp_sweep_phase(130, 48, 0.7)) * env_exp(0.7, 0.2) + lp2(battle_noise(0.7), 900) * env_exp(0.7, 0.05) * 0.6
+        place(out, drum, at, gain)
+
+    def brass(notes: list[float], dur: float) -> np.ndarray:
+        t = t_axis(dur)
+        x = np.zeros(len(t))
+        for f in notes:
+            vib = 1 + 0.004 * np.sin(2 * np.pi * 5.2 * t) * np.clip(t / 0.6, 0, 1)
+            for detune in (0.997, 1.0, 1.004):
+                x += saw(2 * np.pi * np.cumsum(f * detune * vib) / SR)
+        x = lowpass(x / (len(notes) * 3), 500 + 3600 * np.clip(t / 0.12, 0, 1) * np.exp(-t / 1.6))
+        return x * adsr(len(t), 0.02, 0.15, 0.75, min(0.9, dur * 0.4))
+
+    place(out, brass([196.0, 293.7, 392.0], 0.15), 0.0, 1.0)
+    place(out, brass([220.0, 329.6, 440.0], 0.15), 0.16, 1.0)
+    place(out, brass([130.8, 261.6, 392.0, 523.3, 659.3], 2.7), 0.32, 1.5)
+    for i, f in enumerate((1046.5, 1318.5, 1568.0, 2093.0)):
+        place(out, bell(f, 1.6, 0.5), 0.42 + i * 0.09, 0.14)
+    return normalize(fade_out(simple_reverb(soft_clip(out, 1.3), 0.28, 0.9), 0.4), 0.88)
+
+
 SFX = {
     "ui_click": sfx_ui_click,
     "ui_back": sfx_ui_back,
@@ -835,6 +894,9 @@ SFX = {
     "ab_magic": sfx_ab_magic,
     "ab_shield": sfx_ab_shield,
     "ab_wind": sfx_ab_wind,
+    "smash": sfx_smash,
+    "ko_final": sfx_ko_final,
+    "triumph": sfx_triumph,
     "tt_land": sfx_tt_land,
     "tt_pop": sfx_tt_pop,
     "tt_tumble": sfx_tt_tumble,
