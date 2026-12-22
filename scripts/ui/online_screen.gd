@@ -67,6 +67,9 @@ func _ready() -> void:
 	Online.lobby_changed.connect(_show_lobby)
 	_show_lobby(Online.lobby)
 	_default_status()
+	if Online.lost_message != "":
+		_on_failed(Online.lost_message)
+		Online.lost_message = ""
 	UiKit.animate_in(main, 0.05, Vector2(0, 40))
 
 

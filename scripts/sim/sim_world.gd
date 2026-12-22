@@ -42,6 +42,13 @@ var abilities: SimAbilities
 ## Deterministic randomness for abilities (Disco's Groove).
 var rng := RandomNumberGenerator.new()
 
+## Box around each wall capsule and circle, grown by the token radius: a quick
+## "can't be touching" test before the exact one. Server load depends on this.
+var _capsule_boxes: Array[Rect2] = []
+var _circle_boxes: Array[Rect2] = []
+var _box_radius: float = -1.0
+var _settled: PackedVector2Array = PackedVector2Array()  # where each resting body was last checked against walls
+
 var _last_hitter: Dictionary = {}
 var _last_hit_bank: Dictionary = {}  # victim id -> was the last hit a bank shot
 
@@ -64,6 +71,7 @@ func add_body(character_id: String, is_bot: bool, display_name: String, spawn_in
 	body.radius = tuning.token_radius
 	_apply_character(body)
 	bodies.append(body)
+	_settled.append(Vector2.INF)
 	return body
 
 
@@ -265,12 +273,25 @@ func _collide_bodies() -> void:
 
 
 func _collide_static(body: SimBody) -> void:
+	# A body that hasn't moved since its last check can't have hit anything new
+	if body.velocity == Vector2.ZERO:
+		if _settled[body.id] == body.position:
+			return
+		_settled[body.id] = body.position
 	var r: float = body.radius
+	if r != _box_radius:
+		_make_boxes(r)
 	var wall_bounce: float = _wall_bounce()
-	for cap: Dictionary in layout.capsules:
+	for i: int in _capsule_boxes.size():
+		if not _capsule_boxes[i].has_point(body.position):
+			continue
+		var cap: Dictionary = layout.capsules[i]
 		var closest: Vector2 = Geometry2D.get_closest_point_to_segment(body.position, cap["a"], cap["b"])
 		_resolve_against_point(body, closest, r + float(cap["r"]), wall_bounce, false)
-	for circ: Dictionary in layout.circles:
+	for i: int in _circle_boxes.size():
+		if not _circle_boxes[i].has_point(body.position):
+			continue
+		var circ: Dictionary = layout.circles[i]
 		var bounce: float = tuning.bumper_bounce if circ["bumper"] else wall_bounce
 		_resolve_against_point(body, circ["c"], r + float(circ["r"]), bounce, bool(circ["bumper"]))
 	var rect: Rect2 = layout.bounds
@@ -282,6 +303,17 @@ func _collide_static(body: SimBody) -> void:
 		_bounce_bounds(body, Vector2.DOWN, Vector2(body.position.x, rect.position.y + r))
 	elif body.position.y > rect.end.y - r:
 		_bounce_bounds(body, Vector2.UP, Vector2(body.position.x, rect.end.y - r))
+
+
+func _make_boxes(radius: float) -> void:
+	_box_radius = radius
+	_capsule_boxes.clear()
+	_circle_boxes.clear()
+	for cap: Dictionary in layout.capsules:
+		var a: Vector2 = cap["a"]
+		_capsule_boxes.append(Rect2(a, Vector2.ZERO).expand(cap["b"]).grow(float(cap["r"]) + radius + 1.0))
+	for circ: Dictionary in layout.circles:
+		_circle_boxes.append(Rect2(circ["c"], Vector2.ZERO).grow(float(circ["r"]) + radius + 1.0))
 
 
 func _resolve_against_point(body: SimBody, point: Vector2, min_dist: float, bounce: float, bumper: bool) -> void:

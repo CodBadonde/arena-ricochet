@@ -1,6 +1,7 @@
 extends SceneTree
 ## Headless simulation tests. Run with:
 ##   godot --headless --path . -s res://tests/run_tests.gd
+##   godot --headless --path . -s res://tests/run_tests.gd -- --online   (only the online tests)
 ## Exits with code 1 if any test fails.
 
 var _failures: int = 0
@@ -8,6 +9,10 @@ var _count: int = 0
 
 
 func _initialize() -> void:
+	if "--online" in OS.get_cmdline_user_args():
+		_online_tests()
+		_finish()
+		return
 	_test_launch_moves_and_stops()
 	_test_no_launch_while_moving()
 	_test_head_on_beats_glancing()
@@ -45,14 +50,31 @@ func _initialize() -> void:
 	_test_round2_art_complete()
 	_test_emote_art_complete()
 	_test_emote_rules()
-	_test_net_emotes()
 	_test_shop_fighter_of_the_day()
 	_test_tutorial_steps()
 	_test_tutorial_hit_is_reachable()
+	_online_tests()
+	_finish()
+
+
+func _online_tests() -> void:
 	_test_net_protocol()
+	_test_net_emotes()
 	_test_net_room_rules()
 	_test_net_mirror_matches_server(NetProtocol.MODE_ELIMINATION)
 	_test_net_mirror_matches_server(NetProtocol.MODE_CAPTURE)
+	_test_net_zones()
+	_test_net_security_rules()
+	_test_net_rejoin(NetProtocol.MODE_ELIMINATION)
+	_test_net_rejoin(NetProtocol.MODE_CAPTURE)
+	_test_net_abandoned_room()
+	_test_predicted_wall_flight()
+	_test_predicted_hit_waits()
+	_test_predicted_launch_refused()
+	_test_predicted_match_stays_true()
+
+
+func _finish() -> void:
 	print("%d checks, %d failed" % [_count, _failures])
 	quit(1 if _failures > 0 else 0)
 
@@ -1116,3 +1138,227 @@ func _test_shop_fighter_of_the_day() -> void:
 			_check(false, "fighter of the day can be bought (%s)" % id)
 	_check(picks.size() > 5, "fighter of the day changes (%d different in 28 days)" % picks.size())
 	_check(EconomyCatalog.featured("2026-12-01", func(_id: String) -> bool: return true) == "", "no fighter of the day once everything is owned")
+
+
+# --- Real servers (D-043): packed zones, encryption rules, rejoin, instant launches ------
+
+func _test_net_zones() -> void:
+	var w := _world(2)
+	w.abilities._add_zone("swarm", Vector2(300, 400), 60.0, 5.0, w.bodies[1])["target"] = 0
+	w.abilities._add_zone("current", Vector2(500, 600), 40.0, 2.0, w.bodies[0])["dir"] = Vector2.UP
+	_check(NetProtocol.unpack_zones(NetProtocol.pack_zones(w.abilities.zones)) == w.abilities.zones, "net: ability zones survive packing")
+
+
+func _test_net_security_rules() -> void:
+	for a: String in ["127.0.0.1", "192.168.1.20", "10.0.0.4", "172.20.1.1", "localhost"]:
+		_check(NetSecurity.is_local(a), "net security: %s is a local address" % a)
+	for a: String in ["8.8.8.8", "172.32.0.1", "192.169.1.1", "play.example.com", "10.evil.com", "127.0.0.1.evil.com"]:
+		_check(not NetSecurity.is_local(a) and not NetSecurity.client_options(a).is_unsafe_client(),
+			"net security: %s must prove who it is" % a)
+	_check(NetSecurity.make_token().length() == 32 and NetSecurity.make_token() != NetSecurity.make_token(), "net security: tickets are long and random")
+
+
+## A phone and a server with `delay` ticks each way between them (120 ms round
+## trip at 4). Player 1 against bots that `still` keeps from acting.
+class LagLink:
+	var room: NetRoom
+	var mirror: NetMirror
+	var delay: int
+	var tick: int = 0
+	var connected: bool = true
+	var to_phone: Array = []
+	var to_server: Array = []
+
+	func _init(p_room: NetRoom, p_delay: int) -> void:
+		room = p_room
+		delay = p_delay
+
+	func step() -> void:
+		tick += 1
+		while not to_server.is_empty() and int(to_server[0][0]) <= tick:
+			var cmd: Array = to_server.pop_front()[1]
+			if not room.launch(1, cmd[0], cmd[1]):
+				to_phone.append([tick + delay, [NetProtocol.S_REFUSED, cmd[2]]])
+		room.step(1.0 / 60.0)
+		for item: Array in room.take_outbox():
+			if connected:
+				to_phone.append([tick + delay, item[2]])
+		while not to_phone.is_empty() and int(to_phone[0][0]) <= tick:
+			var msg: Array = to_phone.pop_front()[1]
+			match int(msg[0]):
+				NetProtocol.S_START:
+					mirror = NetMirror.new(msg[1])
+				NetProtocol.S_SNAPSHOT:
+					mirror.on_snapshot(msg)
+				NetProtocol.S_EVENTS:
+					mirror.on_events(msg)
+				NetProtocol.S_OVER:
+					mirror.on_over(msg)
+				NetProtocol.S_REFUSED:
+					mirror.on_refused(msg)
+		if mirror != null:
+			mirror.update(1.0 / 60.0)
+
+	func launch(dir: Vector2, power: float) -> void:
+		to_server.append([tick + delay, [dir, power, mirror.predict_launch(dir, power, 2.0 * delay / 60.0)]])
+
+
+func _lag_link(spots: Array[Vector2], delay: int = 4, still: bool = true) -> LagLink:
+	var room := NetRoom.new("LAGGY", 77)
+	room.arena_id = "stone_ruins"
+	room.add_member(1, "ANA", "rammer")
+	room.start(maxi(1, spots.size() - 1))
+	if still:
+		room._bots.clear()
+	for i: int in spots.size():
+		room.world.bodies[i].position = spots[i]
+	var link := LagLink.new(room, delay)
+	for _i: int in 240:
+		link.step()
+	return link
+
+
+func _test_predicted_wall_flight() -> void:
+	var link: LagLink = _lag_link([Vector2(300, 860), Vector2(1600, 250)])
+	var me: SimBody = link.mirror.player()
+	var walls: Array[int] = [0, 0]  # [phone, server]
+	var launches: Array[int] = [0]
+	link.mirror.world.wall_hit.connect(func(_b: SimBody, _p: Vector2, _n: Vector2, _s: float, _u: bool) -> void: walls[0] += 1)
+	link.room.world.wall_hit.connect(func(_b: SimBody, _p: Vector2, _n: Vector2, _s: float, _u: bool) -> void: walls[1] += 1)
+	link.mirror.world.launched.connect(func(_b: SimBody) -> void: launches[0] += 1)
+	var from: Vector2 = me.position
+	link.launch(Vector2.DOWN.rotated(0.35), 1.0)
+	link.step()
+	link.step()
+	_check(me.position.distance_to(from) > 25.0 and link.room.world.bodies[0].at_rest,
+		"net launch: you move at once (%.0f px in 2 ticks) before the server has even heard" % me.position.distance_to(from))
+	var biggest: float = 0.0
+	var last: Vector2 = me.position
+	for _i: int in 420:
+		link.step()
+		biggest = maxf(biggest, me.position.distance_to(last))
+		last = me.position
+	_check(biggest <= 60.0, "net launch: no jumps on the way (biggest step %.0f px)" % biggest)
+	_check(walls[1] > 0 and walls[0] == walls[1], "net launch: each wall hit shows exactly once (%d/%d)" % [walls[0], walls[1]])
+	_check(launches[0] == 1, "net launch: the launch shows exactly once")
+	_check(me.at_rest and me.position.distance_to(link.room.world.bodies[0].position) < 1.0, "net launch: you stop where the server says")
+
+
+func _test_predicted_hit_waits() -> void:
+	var link: LagLink = _lag_link([Vector2(400, 860), Vector2(800, 860)])
+	var me: SimBody = link.mirror.player()
+	var foe: SimBody = link.mirror.world.bodies[1]
+	var hits: Array[float] = []
+	link.mirror.world.impact.connect(func(a: SimBody, b: SimBody, _p: Vector2, _s: float, _da: float, _db: float) -> void:
+		hits.append(a.position.distance_to(b.position)))
+	var deepest: float = INF
+	link.launch(Vector2.RIGHT, 1.0)
+	for _i: int in 300:
+		link.step()
+		if hits.is_empty():
+			deepest = minf(deepest, me.position.distance_to(foe.position))
+	_check(hits.size() >= 1 and hits[0] < 150.0, "net launch: a hit lands with both fighters touching (%.0f px apart)" % (hits[0] if not hits.is_empty() else -1.0))
+	_check(deepest >= 70.0, "net launch: you never slide through someone while waiting for the server (closest %.0f px)" % deepest)
+	_check(me.position.distance_to(link.room.world.bodies[0].position) < 1.0 and is_equal_approx(foe.health, link.room.world.bodies[1].health),
+		"net launch: after a hit the phone ends exactly where the server does")
+
+
+func _test_predicted_launch_refused() -> void:
+	var link: LagLink = _lag_link([Vector2(400, 860), Vector2(1600, 250)], 6)
+	var me: SimBody = link.mirror.player()
+	# Knocked away on the server an instant before the launch gets there
+	link.room.world.bodies[0].velocity = Vector2(0, -700)
+	link.room.world.bodies[0].at_rest = false
+	link.launch(Vector2.RIGHT, 1.0)
+	for _i: int in 300:
+		link.step()
+	_check(me.position.distance_to(link.room.world.bodies[0].position) < 1.0 and me.at_rest and link.room.world.bodies[0].launches == 0,
+		"net launch: a refused launch slides back to the server's position")
+
+
+## A whole match with delay: the player launches whenever it can. The phone must
+## agree with the server at the end and never show a second launch as possible too early.
+func _test_predicted_match_stays_true() -> void:
+	var link: LagLink = _lag_link([Vector2(400, 860), Vector2(1600, 250), Vector2(1000, 860)], 5, false)
+	var me: SimBody = link.mirror.player()
+	var sent: int = 0
+	var worst: float = 0.0
+	var last: Vector2 = me.position
+	for _i: int in 60 * 90:
+		if link.mirror.over:
+			break
+		if link.mirror.world.can_launch(me):
+			var foe: SimBody = link.mirror.world.bodies[1] if link.mirror.world.bodies[1].alive else link.mirror.world.bodies[2]
+			link.launch(foe.position - me.position, 0.9)
+			sent += 1
+		link.step()
+		worst = maxf(worst, me.position.distance_to(last))
+		last = me.position
+	var srv: SimBody = link.room.world.bodies[0]
+	_check(link.mirror.over and sent > 3, "net launch: a full laggy match finishes (%d launches)" % sent)
+	_check(me.launches == srv.launches and me.position.distance_to(srv.position) < 1.0 and me.placement == srv.placement,
+		"net launch: phone and server agree after a full match")
+	_check(worst < 170.0, "net launch: no big jumps in a full match (biggest step %.0f px)" % worst)
+
+
+func _test_net_rejoin(mode: int) -> void:
+	var label: String = "capture" if mode == NetProtocol.MODE_CAPTURE else "elimination"
+	var room := NetRoom.new("AGAIN", 31)
+	room.mode = mode
+	room.arena_id = "stone_ruins"
+	room.add_member(1, "ANA", "rammer")
+	room.add_member(2, "BEN", "boom")
+	_check(not room.rejoin(1, 9), "net rejoin (%s): nothing to come back to before the start" % label)
+	room.start(2)
+	for _i: int in 600:
+		room.step(1.0 / 60.0)
+	_check(room.drop_member(1) and room.world.bodies[0].is_bot and not 1 in Array(room.peers()), "net rejoin (%s): a bot covers a lost phone" % label)
+	for _i: int in 300:
+		room.step(1.0 / 60.0)
+	room.take_outbox()
+	_check(room.state == NetRoom.State.PLAYING and not room.rejoin(77, 9), "net rejoin (%s): a stranger gets no seat" % label)
+	_check(room.rejoin(1, 9) and not room.world.bodies[0].is_bot, "net rejoin (%s): the phone gets its fighter back" % label)
+	var mirror: NetMirror = null
+	var steps: int = 0
+	while (mirror == null or not mirror.over) and steps < 60 * 240:
+		steps += 1
+		for item: Array in room.take_outbox():
+			var to: PackedInt32Array = item[0]
+			if not to.is_empty() and not 9 in Array(to):
+				continue
+			var msg: Array = NetProtocol.decode(NetProtocol.encode(item[2]))
+			match int(msg[0]):
+				NetProtocol.S_START:
+					mirror = NetMirror.new(msg[1])
+					_check(mirror.you == 0 and mirror.world.running and mirror.player().position.distance_to(room.world.bodies[0].position) < 1.0,
+						"net rejoin (%s): the phone starts from the match as it is now" % label)
+				NetProtocol.S_SNAPSHOT:
+					mirror.on_snapshot(msg)
+				NetProtocol.S_EVENTS:
+					mirror.on_events(msg)
+				NetProtocol.S_OVER:
+					mirror.on_over(msg)
+		mirror.update(1.0 / 60.0)
+		room.step(1.0 / 60.0)
+	var same: bool = mirror.over
+	for b: SimBody in room.world.bodies:
+		var m: SimBody = mirror.world.get_body(b.id)
+		same = same and m.placement == b.placement and is_equal_approx(m.damage_dealt, b.damage_dealt)
+	_check(same, "net rejoin (%s): same result on phone and server" % label)
+	if mode == NetProtocol.MODE_CAPTURE:
+		_check(mirror.world.paint.owners == room.world.paint.owners, "net rejoin (capture): the floor paint is complete")
+
+
+func _test_net_abandoned_room() -> void:
+	var room := NetRoom.new("EMPTY", 8)
+	room.add_member(1, "ANA", "rammer")
+	room.start(1)
+	room._bots.clear()  # so the match can't end by itself
+	room.drop_member(1)
+	room._bots.clear()
+	for _i: int in int(NetProtocol.ABANDONED_AFTER * 60.0) - 60:
+		room.step(1.0 / 60.0)
+	_check(room.state == NetRoom.State.PLAYING, "net rejoin: an empty match waits a while")
+	for _i: int in 120:
+		room.step(1.0 / 60.0)
+	_check(room.state == NetRoom.State.CLOSED, "net rejoin: then it closes")
