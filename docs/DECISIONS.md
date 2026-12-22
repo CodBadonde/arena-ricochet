@@ -423,3 +423,12 @@ The Android export loaded `default_tuning.tres` with `abilities = null` (the edi
 - Accounts are off until `AccountProtocol.SERVER` is set. Until then nothing is created or sent.
 **Alternatives considered:** Google sign-in now (needs Conor's Google Play or Cloud account; can be added as a second way into the same account); email and password (more personal data, resets to run); Firebase or similar (a second service and bill); merging two saves (can duplicate spent Coins).
 **Consequences:** A player who loses both the phone and the code loses the account until Google sign-in exists. The server's accounts folder needs daily backups. Rewards are still worked out on the phone, so a leaderboard and purchases need server-side rewards first (D-020).
+
+## D-058: Release in six stages, each with a test
+**Date:** 2026-12-22 · **Status:** Proposed (awaiting Conor) · **Decided by:** Claude, after Conor asked for a full roadmap to release that makes money
+**Decision:**
+- Stages R1 to R6 in [RELEASE_PLAN.md](RELEASE_PLAN.md), each with its own GitHub milestone. A stage opens when the test before it is passed.
+- A small release in two or three countries, for at least two monthly seasons, before Android worldwide. Android first, iPhone after.
+- No paid adverts at scale until a new player earns back more than they cost.
+**Alternatives considered:** Launching worldwide as soon as the shop works (quicker, but a first impression can't be repeated); both stores at once (twice the store work before we know if players stay).
+**Consequences:** Server-side rewards, safety tools and store requirements now come before new content. The dates assume no fixed launch date or budget, because none has been set.

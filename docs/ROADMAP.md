@@ -2,6 +2,8 @@
 
 Each milestone below matches a GitHub milestone. Issues are the unit of work. A milestone is done when its **exit criteria** are met, not just when its issues are closed.
 
+**Getting to release:** M0 to M5 below are the building blocks. The path from here to the stores, with dates, tests and marketing, is stages R1 to R6 in [RELEASE_PLAN.md](RELEASE_PLAN.md) (D-058, Proposed). **Next stage: R1, Switch it on.**
+
 Status key: ✅ done · 🔄 in progress · ⏳ not started
 
 ## M0: Project setup ✅

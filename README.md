@@ -32,6 +32,7 @@ Everything about this project lives in this repository. Start here:
 | Document | What it is |
 |---|---|
 | [docs/GAME_DESIGN.md](docs/GAME_DESIGN.md) | Game design document: the full concept, controls, damage, multiplayer, arenas, visuals |
+| [docs/RELEASE_PLAN.md](docs/RELEASE_PLAN.md) | The stages from today to release, marketing included |
 | [docs/ROADMAP.md](docs/ROADMAP.md) | Milestones from prototype to competitive features, with exit criteria |
 | [docs/PROGRESS.md](docs/PROGRESS.md) | Running log of every work session: what was done, what is next |
 | [docs/DECISIONS.md](docs/DECISIONS.md) | Decision log: what was decided, why, and what was rejected |

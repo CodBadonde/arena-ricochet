@@ -19,6 +19,26 @@ Template:
 
 ---
 
+## 2026-12-22: Full plan to release
+**By:** Claude (Conor's main account) · **Milestone:** R1 to R6 (new) · **PRs/Issues:** #75 to #87, its own PR (contains #74)
+
+**Done**
+- Wrote [RELEASE_PLAN.md](RELEASE_PLAN.md): six stages from today to worldwide release, the test for each, marketing, and the store rules to respect.
+- Made GitHub milestones R1 to R6 and issues for everything known in R1, R2 and the start of R3.
+- No game code changed.
+
+**Decisions** (also add to DECISIONS.md)
+- D-058 (Proposed).
+
+**Next up**
+- R1: live server (#75), then real-network tests (#76). Work that needs no server: rewards on the server (#77).
+
+**Blockers / questions for Conor**
+- Buy the server; choose the store account type; list 15 to 20 testers; say which tools made the art (#85).
+- This repo is public. Decide whether to make it private before marketing starts.
+
+---
+
 ## 2026-12-22: Player accounts, ready for the server
 **By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** #73, its own PR (contains #72)
 
