@@ -262,7 +262,7 @@ func _build_achievements() -> void:
 		var badge: TextureRect = GameArt.rect(GameArt.achievement_badge(a["id"]), Vector2(104, 104))
 		badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		if t == 0:
-			badge.modulate = Color(0.45, 0.47, 0.55, 0.85)
+			badge.modulate = Color(0.6, 0.62, 0.7, 0.9)
 		row.add_child(badge)
 		var text := VBoxContainer.new()
 		text.size_flags_horizontal = Control.SIZE_EXPAND_FILL

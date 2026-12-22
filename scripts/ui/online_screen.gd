@@ -14,6 +14,7 @@ const MODES: Array[String] = ["ELIMINATION", "CAPTURE"]
 var _name_edit: LineEdit
 var _server_edit: LineEdit
 var _code_edit: LineEdit
+var _you: Control
 var _home: VBoxContainer
 var _lobby: VBoxContainer
 var _status: Label
@@ -49,7 +50,8 @@ func _ready() -> void:
 	cols.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	cols.add_theme_constant_override("separation", 32)
 	main.add_child(cols)
-	cols.add_child(_build_you())
+	_you = _build_you()
+	cols.add_child(_you)
 	var right := VBoxContainer.new()
 	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	cols.add_child(right)
@@ -335,6 +337,7 @@ func _show_lobby(info: Dictionary) -> void:
 	_home.visible = info.is_empty()
 	_lobby.visible = not info.is_empty()
 	if info.is_empty():
+		_you.visible = true
 		for s: SeatCard in _seats:
 			s.set_player({})
 		return
@@ -345,6 +348,8 @@ func _show_lobby(info: Dictionary) -> void:
 	var seat_count: int = maxi(NetProtocol.QUICK_SEATS, players.size()) if queue else NetProtocol.MAX_PLAYERS
 	var bot_seats: int = 0
 	_host_row.visible = hosting
+	# You already have a seat, and the art behind leaves its middle free for this
+	_you.visible = not queue
 	_on_status("")
 	if queue:
 		var wait: int = ceili(float(info.get("wait", 0.0)))

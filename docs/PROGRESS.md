@@ -19,6 +19,26 @@ Template:
 
 ---
 
+## 2026-12-22: Brassworks arena, painted badges, Season 1 border and app icon
+**By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** combined PR (contains #67)
+
+**Done**
+- New arena, Brassworks (Conor's steampunk floor). The gears are only floor; the blocks at top and bottom centre are solid.
+- Twin Shrines has Conor's final floor.
+- Painted rank badges, achievement badges, Season 1 border, and matchmaking background behind the online screens.
+- Layered Android app icon.
+
+**Decisions** (also add to DECISIONS.md)
+- D-049. Network protocol version 7: everyone needs this build to play together.
+
+**Next up**
+- Art still to come: 36 victory poses, skins.
+
+**Blockers / questions for Conor**
+- Is the name Brassworks OK?
+
+---
+
 ## 2026-12-22: Title screen built around your fighter
 **By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** part of the combined PR
 

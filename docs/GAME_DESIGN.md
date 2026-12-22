@@ -142,13 +142,14 @@ Chosen on the MODE step of the match setup as **ELIMINATION / PAINT BRAWL / CAPT
 | Stone Ruins | Open floor with chamfered corners and one large solid stone ring in the centre |
 | Ice Temple | Slippery floor (70% grip), chamfered corners, a solid diamond of ice blocks in the centre that deflects shots at 45 degrees |
 | Lava Forge, Desert Temple, Sunken Ruins | One big block in the middle each: diamond, square, octagon (D-025) |
-| Twin Shrines | Open middle between two square shrines, so the centre is a crossroads instead of cover (D-046). Art adapted from Desert Temple |
+| Twin Shrines | Open middle between two square shrines, so the centre is a crossroads instead of cover (D-046) |
+| Brassworks | Rounded corners, a block pushing in from the top and bottom centre, open middle. The painted gears are only floor. Own start zones (D-049) |
 
 Neon Foundry was removed at Conor's request (D-013). The camera zooms to fill the screen (D-014).
 
 **Traps (planned, art ready, #19):** saw wheel, mine, hazard canister, bounce pad, tesla coil, acid grate, turret, black hole, scrap pile.
 
-**Power-ups (D-044, D-045, D-047):** each arena has solid cover in the middle (Twin Shrines: one shrine each side) and one matching pair, mirrored left and right. Healing springs give 10 health if you are hurt, then rest 8 s (Stone Ruins). Crystals bounce you 15% faster (Ice Temple). Gears speed you up 25% (Lava Forge, Twin Shrines). Power blocks make the rest of that flight hit 30% harder (Desert Temple). Paired vortexes carry you across (Sunken Ruins). Nothing else on the floor is an object: no start pads. On by default, POWER-UPS button in match setup, always on online, off in the tutorial. Breakable objects wait for art; see [TRAPS.md](TRAPS.md).
+**Power-ups (D-044, D-045, D-047):** each arena has solid cover in the middle (Twin Shrines: one shrine each side; Brassworks: one block top and bottom) and one matching pair, mirrored left and right. Healing springs give 10 health if you are hurt, then rest 8 s (Stone Ruins). Crystals bounce you 15% faster (Ice Temple). Gears speed you up 25% (Lava Forge, Twin Shrines). Power blocks make the rest of that flight hit 30% harder (Desert Temple). Paired vortexes carry you across (Sunken Ruins, Brassworks). Nothing else on the floor is an object: no start pads. On by default, POWER-UPS button in match setup, always on online, off in the tutorial. Breakable objects wait for art; see [TRAPS.md](TRAPS.md).
 
 ## 8. Visual direction
 

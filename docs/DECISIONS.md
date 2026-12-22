@@ -326,6 +326,19 @@ The Android export loaded `default_tuning.tres` with `abilities = null` (the edi
 **Alternatives considered:** Spinning every token whole (faces unreadable while sliding); never spinning (loses the feel of a sliding stone).
 **Consequences:** Presentation only, nothing in the simulation or network protocol. Adds about 5 MB. The old single tokens in `assets/characters` stay as a fallback.
 
+## D-049: Brassworks arena, painted badges and app icon
+**Date:** 2026-12-22 · **Status:** Accepted, supersedes the drawn rank shields of D-042 and the generated Twin Shrines floor of D-046 · **Decided by:** Conor (painted the art; "the gears are just art on the floor, they do nothing"), Claude (name, start zones, power-up, where each piece goes)
+**Decision:**
+- **Brassworks** is the seventh arena: rounded corners and a solid block at top and bottom centre. The painted gears are floor. Its power-up is a pair of linked vortexes in the hubs of the two big gears; speed gears would look like the painted ones that do nothing.
+- **Its own start zones,** because the blocks stand where the usual north and south starts are. 2: west and east. 4: one in each quarter. 8: two rows of four. All mirrored and as evenly parted as the rest (D-047).
+- **Twin Shrines** uses Conor's painted floor, traced to the same collision shape as before.
+- **Badges:** the six rank badges replace the drawn shield, with the division pips on a small plate below. Platinum is tinted teal, because it looked like Silver when small. Each achievement has its own badge, dark until the first tier.
+- **Season 1 border** is painted; later seasons use the tinted frame until they get their own (`border_season_<n>.png`).
+- **Matchmaking background** is behind every online screen.
+- **App icon** is a layered Android icon, plus a one-colour version for phones that tint icons.
+**Alternatives considered:** Speed gears in Brassworks (see above); starts at north and south below the blocks (only 400 apart, facing each other).
+**Consequences:** Network protocol version 7. Everything was cut by `tools/art/import_round3.py`. The two new floors use lossy import, about 0.6 MB each instead of 3.
+
 ## D-051: Title screen built around your fighter
 **Date:** 2026-12-22 · **Status:** Accepted, supersedes the title screen part of D-040 · **Decided by:** Conor (the middle is too empty, bring things in, look at top apps), Claude (how)
 **Context:** Everything sat in two groups at the sides with an empty arena between them, and the fighter was a small card near the right edge. Brawl Stars and Free Fire both put the player's character in the centre, the profile top left, and the shop on the left; their play button is the largest thing at the bottom.
