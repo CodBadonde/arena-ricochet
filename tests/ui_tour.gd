@@ -502,9 +502,9 @@ func _do_touches() -> void:
 		await _wait(0.9)
 		await _shot("touches_closed" + tag)
 		await _tap(popup, "Skip")
-		await _shot("touches_skip" + tag)
-		popup._close()
+		popup._close()  # before the slow screenshot: this is the second half of a double tap
 		print("touches: a double tap leaves the prize up ", not popup.is_queued_for_deletion(), ", left ", p.drops_pending)
+		await _shot("touches_skip" + tag)
 		await _wait(0.6)
 		await _shot("touches_skipped" + tag)
 		await _tap(popup, "OpenAll")
