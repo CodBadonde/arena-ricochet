@@ -19,6 +19,25 @@ Template:
 
 ---
 
+## 2026-12-22: Title screen built around your fighter
+**By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** part of the combined PR
+
+**Done**
+- Your main fighter stands big in the middle of the title screen; tap it to change fighter.
+- PLAY and PLAY ONLINE moved to the bottom right, under the thumb. Logo, daily challenges, SHOP and PROGRESS on the left.
+- Everything sits further in from the edges on wide phones. Checked at S25 Ultra shape, 16:9 and tablet.
+
+**Decisions** (also add to DECISIONS.md)
+- D-051.
+
+**Next up**
+- Conor to look at it on his phone.
+
+**Blockers / questions for Conor**
+- None.
+
+---
+
 ## 2026-12-22: Conor's new tokens with six faces
 **By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** PR #67 (contains #69)
 

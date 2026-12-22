@@ -6,6 +6,7 @@ extends Node
 ##   traps (every arena with its traps, plus the arena picker), podiums (all 36 on the results podium),
 ##   rules (countdown beacon, steady ring, idle warning; D-046, D-047),
 ##   arenas (every arena right after GO with 8 fighters), starts (one arena with 2 to 8 fighters),
+##   home (title screen with wide and thin fighters; checks that taps land where they should),
 ##   faces (token expressions, once there is art for them)
 
 var _dir: String = "user://shots"
@@ -66,6 +67,39 @@ func _do_menu() -> void:
 	_main.show_menu()
 	await _wait(2.0)
 	await _shot("menu_drop")
+
+
+## The title screen with awkwardly shaped fighters, then a real tap on the
+## fighter, CHANGE, PLAY and PLAY ONLINE.
+func _do_home() -> void:
+	var before: String = GameSettings.player_character
+	for id: String in ["draco", "biker", "wizard", "shark", "dash"]:
+		GameSettings.player_character = id
+		_main.show_menu()
+		await _wait(2.0)
+		await _shot("home_" + id)
+	GameSettings.player_character = before
+	var view: Vector2 = get_viewport().get_visible_rect().size
+	for target: String in ["", "CHANGE", "PLAY", "PLAY ONLINE", "SHOP", "PROGRESS"]:
+		_main.show_menu()
+		await _wait(2.0)
+		var menu: Node = _main.current_screen()
+		var pos: Vector2 = view * Vector2(0.5, 0.5)
+		for b: Node in menu.find_children("*", "Button", true, false):
+			if target != "" and (b as Button).text == target:
+				pos = (b as Button).get_global_rect().get_center()
+		for down: bool in [true, false]:
+			var e := InputEventMouseButton.new()
+			e.button_index = MOUSE_BUTTON_LEFT
+			e.position = get_viewport().get_screen_transform() * pos
+			e.global_position = e.position
+			e.pressed = down
+			Input.parse_input_event(e)
+			await _wait(0.1)
+		await _wait(1.5)
+		var now: Node = _main.current_screen()
+		print("tap ", target if target != "" else "fighter", " -> ",
+			"NOTHING HAPPENED" if now is MainMenu else (now.get_script() as Script).get_global_name())
 
 
 func _do_drop() -> void:

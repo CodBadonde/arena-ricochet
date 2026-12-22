@@ -325,3 +325,14 @@ The Android export loaded `default_tuning.tres` with `abilities = null` (the edi
 - The health cards at the side show the new tokens too.
 **Alternatives considered:** Spinning every token whole (faces unreadable while sliding); never spinning (loses the feel of a sliding stone).
 **Consequences:** Presentation only, nothing in the simulation or network protocol. Adds about 5 MB. The old single tokens in `assets/characters` stay as a fallback.
+
+## D-051: Title screen built around your fighter
+**Date:** 2026-12-22 · **Status:** Accepted, supersedes the title screen part of D-040 · **Decided by:** Conor (the middle is too empty, bring things in, look at top apps), Claude (how)
+**Context:** Everything sat in two groups at the sides with an empty arena between them, and the fighter was a small card near the right edge. Brawl Stars and Free Fire both put the player's character in the centre, the profile top left, and the shop on the left; their play button is the largest thing at the bottom.
+**Decision:**
+- Your main (D-019) stands full size in the middle, and tapping it opens the fighter select.
+- PLAY is the biggest button, bottom right where the right thumb rests, with PLAY ONLINE above it. The logo, daily challenges, SHOP and PROGRESS are on the left.
+- The layout is at most 1,960 units wide, so wide phones get space at the sides instead of a gap in the middle.
+- The battle behind is darker, and a shade under the top bar keeps names and health bars from showing through the Coins.
+**Alternatives considered:** Only moving the two groups closer together (still nothing to look at in the middle); PLAY in the centre under the fighter (covers the art, further from the thumb).
+**Consequences:** Presentation only. `--ui-tour --screens=home` shows differently shaped fighters and checks that taps land.
