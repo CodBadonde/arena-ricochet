@@ -7,7 +7,7 @@ extends RefCounted
 ## server owns the simulation and sends back snapshots and events.
 
 ## Bump when packets change shape. Phones on a different version are refused.
-const VERSION: int = 11  # 2: emotes; 3: encryption, rejoin, launch replies, packed zones (D-043); 4: traps; 5: steady power; 6: start zones and power-ups (D-047); 7: Brassworks (D-049), breakables (D-050); 8: balance and 3-player starts (D-059); 9: balance, round two (D-060); 10: arena votes in quick matches (D-061); 11: player looks (D-062)
+const VERSION: int = 12  # 2: emotes; 3: encryption, rejoin, launch replies, packed zones (D-043); 4: traps; 5: steady power; 6: start zones and power-ups (D-047); 7: Brassworks (D-049), breakables (D-050); 8: balance and 3-player starts (D-059); 9: balance, round two (D-060); 10: arena votes in quick matches (D-061); 11: player looks (D-062); 12: Dash (D-072)
 const DEFAULT_PORT: int = 7777
 ## Largest packet a phone may send. Anything bigger is dropped.
 const MAX_CLIENT_PACKET: int = 512

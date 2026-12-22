@@ -7,7 +7,7 @@ extends RefCounted
 
 const CHARACTERS: Array[Dictionary] = [
 	{"id": "rammer", "name": "RAMMER", "color": Color("f4c430"), "tagline": "Head first. Every time.", "power": 4, "speed": 2, "weight": 4, "toughness": 2, "role": "Bruiser"},
-	{"id": "dash", "name": "DASH", "color": Color("29b6f6"), "tagline": "Gone before you blink.", "power": 2, "speed": 4, "weight": 2, "toughness": 4, "role": "Speedster"},
+	{"id": "dash", "name": "DASH", "color": Color("29b6f6"), "tagline": "Gone before you blink.", "power": 3, "speed": 4, "weight": 2, "toughness": 3, "role": "Speedster"},
 	{"id": "spike", "name": "SPIKE", "color": Color("e53935"), "tagline": "Don't touch. Seriously.", "power": 3, "speed": 2, "weight": 3, "toughness": 4, "role": "Counter"},
 	{"id": "volt", "name": "VOLT", "color": Color("ffd740"), "tagline": "Fully charged, always.", "power": 3, "speed": 4, "weight": 2, "toughness": 3, "role": "Striker"},
 	{"id": "blaze", "name": "BLAZE", "color": Color("ff7a1a"), "tagline": "Leaves the arena scorched.", "power": 4, "speed": 3, "weight": 2, "toughness": 3, "role": "Zoner"},

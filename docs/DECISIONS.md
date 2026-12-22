@@ -578,3 +578,14 @@ The Android export loaded `default_tuning.tres` with `abilities = null` (the edi
 - A skin listed in SkinCatalog stays out of the game until its three art files exist.
 **Alternatives considered:** Gems only (nobody could buy one before release); skins that recolour trails and paint too (hides who is who); waiting for drawn skins before building (nothing to test).
 **Consequences:** Once Gems are on sale, Coin prices for EPIC and LEGENDARY need a second look, as they compete with purchases. The server trusts the phone about which skins are owned until rewards are worked out there (#77).
+
+## D-072: Finishing touches: crates, the finished week, Dash, less motion
+**Date:** 2026-12-22 · **Status:** Accepted · **Decided by:** Claude (on the list Conor was offered; easy to undo)
+**Context:** Every crate took three taps and a wait. The bonus for all five weekly challenges was one line in a list. Dash, a starter, won 38% of simulated 1v1s. Opening a crate flashed the whole screen almost white.
+**Decision:**
+- Crates: SKIP goes straight to the prize, OPEN ALL opens every waiting Drop and adds up the prizes, and a tap lands a prize that is still arriving. The odds are still on screen before any of them. For 0.45 s after opening nothing closes the prize, so a double tap can't lose it.
+- The finished week gets its own page (kind "weekly" in RewardReveal). The amount is unchanged.
+- Dash is 3/4/2/3 (was 2/4/2/4) and Nitro boosts to 80% of full launch speed (was 70%).
+- Full-screen flashes are weaker and tinted. Settings has "Reduce motion and flashes": no shake, camera moves, full-screen flashes, flying Coins or confetti, and screens fade. Slow motion stays.
+**Alternatives considered:** For Dash, a shorter cooldown (no gain) or a harder Nitro hit (hardly any); 90% Nitro speed (56% of 1v1s, too strong). Following the phone's own animation setting: battery savers switch that too, so the game would lose its effects without the player asking.
+**Consequences:** Network protocol version 12. New full-screen flashes, shakes and slides must check `GameSettings.reduced_motion`; `UiKit.animate_in` already does. Results in [BALANCE.md](BALANCE.md).

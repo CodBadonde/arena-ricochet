@@ -17,6 +17,7 @@ extends Node
 ##   reminders (the notification question and its settings; D-065),
 ##   tumble (the daily side game, played with real touches: intro, aiming, smashes, results),
 ##   epic (a smash, a knockout and the last knockout, shot moment by moment; D-068),
+##   touches (crate SKIP and OPEN ALL, the finished week, then all of it with reduced motion; D-072),
 ##   epicloss, epictime (losing the last one; a match that ends on the clock),
 ##   rarity (the roster by rarity, owned and locked),
 ##   faces (token expressions, once there is art for them)
@@ -484,6 +485,70 @@ func _do_drop() -> void:
 	await _wait(1.6)
 	await _shot("drop_4_prize")
 	popup._close()
+
+
+## Crate SKIP and OPEN ALL with real taps, the finished week, reduced motion.
+func _do_touches() -> void:
+	var p: PlayerProgress = PlayerProfile.data
+	for still: bool in [false, true]:
+		var tag: String = "_still" if still else ""
+		GameSettings.reduced_motion = still
+		_main.show_menu()
+		await _wait(0.2)
+		await _shot("touches_wipe" + tag)
+		await _wait(1.6)
+		p.drops_pending = 4
+		var popup := DropPopup.new()
+		_main.current_screen()._root.add_child(popup)
+		await _wait(0.9)
+		await _shot("touches_closed" + tag)
+		await _tap(popup, "Skip")
+		popup._close()  # before the slow screenshot: this is the second half of a double tap
+		print("touches: a double tap leaves the prize up ", not popup.is_queued_for_deletion(), ", left ", p.drops_pending)
+		await _shot("touches_skip" + tag)
+		await _wait(0.6)
+		await _shot("touches_skipped" + tag)
+		await _tap(popup, "OpenAll")
+		await _wait(0.6)
+		await _shot("touches_all" + tag)
+		print("touches: all opened, left ", p.drops_pending, ", landed ", popup._arriving.is_empty())
+		popup._close()
+		await _wait(0.3)
+		p.drops_pending = 1
+		popup = DropPopup.new()
+		_main.current_screen()._root.add_child(popup)
+		await _wait(0.8)
+		for i: int in 3:
+			popup._tap()
+			await _wait(0.05)
+		await _shot("touches_flash" + tag)
+		await _wait(0.1)
+		popup._finish_arriving()
+		await _shot("touches_landed" + tag)
+		await _wait(0.5)
+		popup._close()
+		await _wait(0.3)
+		var week: Array[Dictionary] = [{"kind": "weekly", "amount": EconomyCatalog.WEEKLY_SET_BONUS}, {"kind": "rank", "trophies": 120, "amount": 100}]
+		RewardReveal.open(_main.current_screen(), week)
+		await _wait(0.75)
+		await _shot("touches_week_early" + tag)
+		await _wait(1.6)
+		await _shot("touches_week" + tag)
+		_reveal()._skip()
+		await _wait(0.5)
+		await _shot("touches_week_tiles" + tag)
+		_reveal()._close("")
+		await _wait(0.4)
+	_main.open_settings()
+	await _wait(0.6)
+	(_main._settings_layer.find_children("*", "ScrollContainer", true, false)[0] as ScrollContainer).scroll_vertical = 620
+	await _wait(0.3)
+	await _shot("touches_settings")
+	_main.close_settings()
+	GameSettings.reduced_motion = true
+	await _do_epic()
+	GameSettings.reduced_motion = false
+	GameSettings.save_settings()
 
 
 func _reveal() -> RewardReveal:

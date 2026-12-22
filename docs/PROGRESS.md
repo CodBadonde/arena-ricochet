@@ -19,6 +19,25 @@ Template:
 
 ---
 
+## 2026-12-22: Finishing touches
+**By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** #107, built on #105, goes to main in the combined PR with skins and rarities
+
+**Done**
+- Crates have SKIP and OPEN ALL, and a tap lands a prize that is still flying in.
+- Finishing all five weekly challenges gets its own page: they tick off one by one, then the bonus lands.
+- Dash wins half of simulated 1v1s (was 38%), and about as many 4-player battles as before.
+- Softer flashes, and a "Reduce motion and flashes" switch in Settings.
+- Checked: unit checks, simulated battles, and pictures of every new screen with the switch on and off. Not on a phone yet.
+
+**Decisions** (also add to DECISIONS.md)
+- D-072.
+
+**Next up**
+- Conor's phone check: does Dash feel right in a 1v1?
+
+**Blockers / questions for Conor**
+- None.
+
 ## 2026-12-22: Hero skins
 **By:** Claude (Conor's main account) · **Milestone:** R3 · **PRs/Issues:** #106, one PR (contains #105 and what it contains, and the hero tiers)
 

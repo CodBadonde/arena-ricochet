@@ -285,7 +285,9 @@ static func add_press_feedback(b: BaseButton) -> void:
 
 
 ## Slides and fades `c` in from `offset` after `delay` (screen entrance animation).
-static func animate_in(c: CanvasItem, delay: float, offset: Vector2 = Vector2(0, 40), time: float = 0.45) -> void:
+static func animate_in(c: CanvasItem, delay: float, offset: Vector2 = Vector2(0, 40), time: float = 0.45) -> Tween:
+	if GameSettings.reduced_motion:
+		offset = Vector2.ZERO
 	c.modulate.a = 0.0
 	var tw: Tween = c.create_tween()
 	tw.tween_interval(delay)
@@ -298,6 +300,7 @@ static func animate_in(c: CanvasItem, delay: float, offset: Vector2 = Vector2(0,
 		tw.parallel().tween_property(ctl, "modulate:a", 1.0, time * 0.6)
 	else:
 		tw.tween_property(c, "modulate:a", 1.0, time)
+	return tw
 
 
 ## A vertical gradient as a texture (for backdrops and vignettes).

@@ -990,6 +990,24 @@ func _test_economy_daily_cap_and_drops() -> void:
 	_check(p.coins + p.gems >= before or reward["label"].ends_with("XP") or reward["label"].begins_with("TITLE"), "Drop reward is paid")
 	_check(reward.get("kind", "") in ["coins", "gems", "xp", "item"] and (reward["kind"] == "item" or int(reward["amount"]) > 0),
 		"Drop reward says what it is and how much, for the opening")
+	# Several at once: one prize of each kind, adding up to what was paid
+	p = PlayerProgress.create()
+	p.drops_pending = 60
+	var coins_from: int = p.coins
+	var prizes: Array[Dictionary] = []
+	var bonus: int = 0
+	while p.drops_pending > 0:
+		var was: int = p.coins
+		prizes.append(p.open_drop(rng))
+		if prizes[-1]["kind"] != "coins":  # level and achievement Coins
+			bonus += p.coins - was
+		else:
+			bonus += p.coins - was - int(prizes[-1]["amount"])
+	var merged: Array[Dictionary] = PlayerProgress.merge_drops(prizes)
+	var coin_prize: Dictionary = merged.filter(func(r: Dictionary) -> bool: return r["kind"] == "coins")[0]
+	_check(merged.size() <= 4 and int(coin_prize["amount"]) == p.coins - coins_from - bonus and coin_prize["label"] == "%d COINS" % coin_prize["amount"],
+		"OPEN ALL adds prizes of a kind together")
+	_check(int(merged[0]["odds"]) >= int(merged[-1]["odds"]), "the rarest prize comes last")
 	p.record_match(_summary(true, 0), "2026-12-22")
 	_check(p.wins_today == 1 and p.match_coins_today < EconomyCatalog.DAILY_MATCH_COIN_CAP, "daily counters reset on a new day")
 
@@ -1031,6 +1049,19 @@ func _test_economy_challenges() -> void:
 	_check(p.daily.all(func(c: Dictionary) -> bool: return c["done"]), "daily challenges complete")
 	_check(p.weekly.filter(func(c: Dictionary) -> bool: return c["done"]).size() >= 2, "weekly challenges progress")
 	_check(p.coins > coins_before, "challenges pay Coins")
+	# The fifth weekly challenge pays the bonus and queues its page, once (D-072)
+	for c: Dictionary in p.weekly:
+		c["done"] = c["id"] != "w_kos"
+	p.weekly_bonus_claimed = false
+	p.unseen.clear()
+	var last: Dictionary = p.weekly.filter(func(c: Dictionary) -> bool: return not c["done"])[0]
+	last["progress"] = 19
+	var paid: Dictionary = p.record_match(_summary(false, 1), "2026-12-21")
+	var pages: Callable = func() -> int: return p.unseen.filter(func(r: Dictionary) -> bool: return r["kind"] == "weekly").size()
+	_check(p.weekly_bonus_claimed and pages.call() == 1 and paid["challenges"][-1].begins_with("ALL WEEKLY"), "finishing the week pays the bonus and gets a page")
+	p.record_match(_summary(false, 1), "2026-12-21")
+	_check(pages.call() == 1, "the weekly bonus comes once")
+	_check(PlayerProgress.merge_rewards([{"kind": "weekly", "amount": 200}] as Array[Dictionary])[-1] == {"kind": "coins", "amount": 200}, "its Coins count in the YOU GOT list")
 	p.refresh("2026-12-28")
 	_check(p.weekly.all(func(c: Dictionary) -> bool: return not c["done"]), "weekly challenges reset on Monday")
 

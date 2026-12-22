@@ -91,6 +91,8 @@ func _ready() -> void:
 	for row: Dictionary in GameSettings.TUNING_UI:
 		if row.get("key", "") in PLAYER_ROWS:
 			list.add_child(_make_slider(row))
+	list.add_child(_make_check("reduced_motion", "Reduce motion and flashes", func() -> bool: return GameSettings.reduced_motion,
+		func(v: bool) -> void: GameSettings.reduced_motion = v))
 	list.add_child(_make_check("show_emotes", "Show other players' emotes", func() -> bool: return GameSettings.show_emotes,
 		func(v: bool) -> void: GameSettings.show_emotes = v))
 

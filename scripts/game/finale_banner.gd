@@ -70,6 +70,7 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
-	var h: float = size.y * BAR * ease(_bars, 0.4)
+	# With reduced motion the camera stays put, so bars could hide the winner
+	var h: float = 0.0 if GameSettings.reduced_motion else size.y * BAR * ease(_bars, 0.4)
 	draw_rect(Rect2(0, 0, size.x, h), Color.BLACK)
 	draw_rect(Rect2(0, size.y - h, size.x, h), Color.BLACK)
