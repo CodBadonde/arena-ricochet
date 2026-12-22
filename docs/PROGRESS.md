@@ -19,6 +19,22 @@ Template:
 
 ---
 
+## 2026-12-22: Gameplay review of build 0.1.79
+**By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** reviews PR #63
+
+**Done**
+- Reviewed fun, skill, balance, traps, match length and fairness with about 19,000 bot matches. Results: [GAMEPLAY_REVIEW.md](GAMEPLAY_REVIEW.md). No game code changed.
+- Main finding: launching fast beats aiming well. "Steady power" (damage grows from 30% to 100% over one second at rest) fixed most of it in a throwaway copy.
+
+**Decisions** (also add to DECISIONS.md)
+- None. The review lists proposals for Conor to pick from.
+
+**Next up**
+- Conor picks what to build, and does the flick test in the review.
+
+**Blockers / questions for Conor**
+- Build steady power behind a switch so both versions can be compared?
+
 ## 2026-12-21: Round 2 art + tutorial + online in one build
 **By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** #56, #57, #58 (superseded by this PR)
 
