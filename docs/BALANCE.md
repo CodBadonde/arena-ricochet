@@ -115,7 +115,7 @@ Median match length in seconds, Normal bots, 40 matches each, all Rammer
 | Desert Temple (tablets) | 32 / 35 | 35 / 37 | 41 / not run |
 | Sunken Ruins (vortexes) | 32 / 37 | 38 / 40 | 44 / not run |
 
-## Steady power, recovery and sweeping (D-046)
+## Steady power, recovery and sweeping (D-046, before sweeping was removed)
 
 Bots, all six arenas with traps. "Masher" fires at full power the moment it can,
 with sloppy aim; "careful" aims well and waits.
@@ -132,3 +132,24 @@ with sloppy aim; "careful" aims well and waits.
 
 Capture was checked again with `ko_pace`: at 50% damage a skilled knockout-only
 player finishes inside 45 s 61% of the time in 1v1 and 22% against three (67% and 25% before).
+
+## Start zones, and life without sweeping (D-047)
+
+The same fighter in every start zone, Normal bots, all six arenas with power-ups,
+480 matches per player count. Give or take 4 points in small matches, 3 in big ones.
+
+| Players | Fair | Wins per start zone |
+|---|---|---|
+| 2 | 50% | 48, 52 |
+| 3 | 33% | north 36, the other two 32 |
+| 4 | 25% | 21 to 29 |
+| 5 | 20% | 18 to 23 |
+| 6 | 17% | 16 to 19 |
+| 7 | 14% | 13 to 16 |
+| 8 | 12.5% | 11 to 16 |
+
+With 3 players the north start does best where a big block sits in the middle
+(Desert Temple about half), because the two southern starts see each other first.
+That is the least even count; the shuffle spreads it over matches.
+
+Average match length is 51 to 54 s for 2 to 8 players, about the same as with sweeping.

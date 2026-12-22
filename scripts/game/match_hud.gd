@@ -18,7 +18,6 @@ var _player_out_shown: bool = false
 var _message_tween: Tween
 var _pause: Button
 var _ability: AbilityButton
-var _sweep: SweepButton
 var _emote: EmoteButton
 var _connection: Label
 
@@ -52,12 +51,6 @@ func _ready() -> void:
 	_ability.body = game.player
 	_root.add_child(_ability)
 
-	# Hold to sweep, above the ability for the same thumb (D-046)
-	_sweep = SweepButton.new()
-	_sweep.world = game.world
-	_sweep.body = game.player
-	_root.add_child(_sweep)
-
 	# Emotes: bottom-right, in reach of the other thumb (D-040)
 	_emote = EmoteButton.new()
 	_emote.character_id = game.player.character_id
@@ -78,9 +71,10 @@ func _ready() -> void:
 	_center_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(_center_label)
 
-	_hint = UiKit.label("Touch anywhere, pull back to aim, release to launch. Hold SWEEP while sliding to go further", 30, UiKit.TEXT, 10)
+	_hint = UiKit.label("Touch anywhere, pull back to aim, release to launch. Round button = your ability", 30, UiKit.TEXT, 10)
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	UiKit.place(_hint, Vector2(0.5, 1.0), Vector2(-700, -150), Vector2(1400, 50))
+	# Over the bottom wall, below whoever starts at the south
+	UiKit.place(_hint, Vector2(0.5, 1.0), Vector2(-700, -62), Vector2(1400, 50))
 	_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(_hint)
 	# The tutorial coach explains instead; coming back to a running match needs no reminder
@@ -137,19 +131,6 @@ func ability_hit(screen_pos: Vector2) -> bool:
 ## Where the ability button is on screen (the tutorial points at it).
 func ability_button_rect() -> Rect2:
 	return _ability.get_global_rect()
-
-
-func sweep_hit(screen_pos: Vector2) -> bool:
-	return _sweep != null and _sweep.hit(screen_pos) and not is_overlay_open()
-
-
-func sweep_held(held: bool) -> void:
-	_sweep.held = held
-
-
-## Where the sweep button is on screen (the tutorial points at it).
-func sweep_button_rect() -> Rect2:
-	return _sweep.get_global_rect()
 
 
 func ability_pressed() -> void:
@@ -242,10 +223,6 @@ func _keep_buttons_over_arena() -> void:
 	var d: float = 172.0
 	var ability_x: float = maxf(12.0, side / 2.0 - d / 2.0)
 	UiKit.place(_ability, Vector2(0.0, 1.0), Vector2(ability_x, -d - 44.0), Vector2(d, d + 34.0))
-	var s: float = 156.0
-	var above: float = d + 44.0 if _ability.visible else 44.0
-	UiKit.place(_sweep, Vector2(0.0, 1.0), Vector2(maxf(12.0, side / 2.0 - s / 2.0), -above - s - 44.0), Vector2(s, s + 26.0))
-	_sweep.modulate.a = move_toward(_sweep.modulate.a, 0.4 if _fighter_under(_sweep.get_global_rect()) else 1.0, 0.08)
 	var e: float = 132.0
 	UiKit.place(_emote, Vector2(1.0, 1.0), Vector2(-maxf(12.0, side / 2.0 - e / 2.0) - e, -e - 30.0), Vector2(e, e))
 	UiKit.place(_pause, Vector2(1.0, 0.0), Vector2(-side / 2.0 - 48.0, 14), Vector2(96, 96))
@@ -326,8 +303,7 @@ func show_results() -> void:
 	_results_shown = true
 	_clear_overlay()
 	_ability.body = null
-	_sweep.body = null
-	for c: CanvasItem in [_status, _feed, _timer, _hint, _pause, _center_label, _ability, _sweep, _emote]:
+	for c: CanvasItem in [_status, _feed, _timer, _hint, _pause, _center_label, _ability, _emote]:
 		c.hide()
 	var results := ResultsScreen.new(game.world, game.player)
 	results.choice_made.connect(func(target: String) -> void: game.exit_requested.emit(target))

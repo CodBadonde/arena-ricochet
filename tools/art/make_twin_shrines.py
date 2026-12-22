@@ -15,6 +15,13 @@ def paste(img,xy,feather):
 # open the middle: mirrored paving over the old shadow, then the carved square motif
 patch=src.crop(b(128,192,541,708)); paste(patch,(528,192),6)
 strip=src.crop(b(128,192,267,708)).transpose(Image.FLIP_LEFT_RIGHT); paste(strip,(933,192),6)
+# plain slabs over the carved square, so only things that matter stand out (D-047)
+slab=src.crop(b(312,585,538,815)); slab=slab.resize(b(290,276),Image.LANCZOS); paste(slab,(655,312),7)
+# plain tiles over the six blue diamonds, copied from the tile beside each one
+for cx in(294,693,1305):
+    for cy in(230,673):
+        side=-68 if cx>800 else 66
+        tile=base.crop(b(cx+side-34,cy-32,cx+side+34,cy+32)); paste(tile,(cx-34,cy-32),4)
 def grade(im,mul,sat,gamma):
     a=np.asarray(im,dtype=np.float32)/255
     l=(a@np.array([.3,.59,.11],dtype=np.float32))[...,None]

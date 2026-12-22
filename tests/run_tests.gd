@@ -60,14 +60,14 @@ func _initialize() -> void:
 	_test_shop_fighter_of_the_day()
 	_test_tutorial_steps()
 	_test_tutorial_hit_is_reachable()
-	_test_gear_and_vine()
+	_test_gear_and_spring()
 	_test_vortex()
 	_test_solid_traps()
 	_test_bots_use_vortex()
 	_test_net_traps()
+	_test_start_spots()
 	_test_steady_power()
 	_test_knock_recovery()
-	_test_sweeping()
 	_test_idling()
 	_test_trophies_need_a_fight()
 	_test_volt_duel()
@@ -87,7 +87,7 @@ func _online_tests() -> void:
 	_test_net_rejoin(NetProtocol.MODE_ELIMINATION)
 	_test_net_rejoin(NetProtocol.MODE_CAPTURE)
 	_test_net_abandoned_room()
-	_test_net_sweep()
+	_test_net_starts()
 	_test_predicted_wall_flight()
 	_test_predicted_hit_waits()
 	_test_predicted_launch_refused()
@@ -142,8 +142,11 @@ func _test_trap_layout(id: String) -> void:
 	for t: Dictionary in layout.traps:
 		var turned: Vector2 = layout.size - Vector2(t["c"])
 		fair = fair and layout.traps.any(func(o: Dictionary) -> bool: return turned.distance_to(o["c"]) < 1.0)
-		for s: Vector2 in layout.spawns:
-			clear = clear and s.distance_to(t["c"]) > 46.0 + 100.0
+		for count: int in range(2, 9):
+			for s: Vector2 in ArenaLayout.start_spots(count):
+				clear = clear and s.distance_to(t["c"]) > 46.0 + 100.0
+		var mirrored := Vector2(layout.size.x - Vector2(t["c"]).x, Vector2(t["c"]).y)
+		fair = fair and layout.traps.any(func(o: Dictionary) -> bool: return mirrored.distance_to(o["c"]) < 1.0)
 		_check(ResourceLoader.exists("res://assets/props/%s.png" % t["art"]), "%s trap art exists" % id)
 	_check(fair, "%s traps are the same turned upside down" % id)
 	_check(clear, "%s traps keep clear of spawns" % id)
@@ -174,7 +177,7 @@ func _roll_over(w: SimWorld, trap: int, speed: float) -> float:
 	return b.speed()
 
 
-func _test_gear_and_vine() -> void:
+func _test_gear_and_spring() -> void:
 	var w := _trap_world("lava_forge")
 	var cap: float = w.traps.speed_ceiling(w.bodies[0])
 	var boosted: float = _roll_over(w, 0, 1500.0)
@@ -186,8 +189,14 @@ func _test_gear_and_vine() -> void:
 	_run(w, w.tuning.gear_rest + 0.1)
 	_check(_roll_over(w, 0, cap + 800.0) > cap, "gear never slows a faster token down")
 	var v := _trap_world("stone_ruins")
-	var slowed: float = _roll_over(v, 0, 1500.0)
-	_check(slowed < resting * 0.8, "vines slow a token down (%.0f vs %.0f)" % [slowed, resting])
+	var b: SimBody = v.bodies[0]
+	_roll_over(v, 0, 1500.0)
+	_check(v.traps.is_ready(0), "a spring waits for someone who is hurt")
+	b.health = 50.0
+	_roll_over(v, 0, 1500.0)
+	_check(is_equal_approx(b.health, 50.0 + v.tuning.vine_heal) and not v.traps.is_ready(0), "a healing spring heals once, then rests")
+	_roll_over(v, 0, 1500.0)
+	_check(is_equal_approx(b.health, 50.0 + v.tuning.vine_heal), "a resting spring does nothing")
 
 
 func _test_vortex() -> void:
@@ -230,6 +239,9 @@ func _test_solid_traps() -> void:
 		var ratio: float = b.speed() / before[0]
 		if id == "desert_temple":
 			_check(ratio > 0.96 and ratio <= 1.001, "tablet bounce loses no speed (%.2f)" % ratio)
+			_check(is_equal_approx(b.flight_power, w.tuning.tablet_power), "bouncing off a power block makes the flight hit harder")
+			_run_until_rest(w, b)
+			_check(is_equal_approx(b.flight_power, 1.0), "the power block wears off when you stop")
 		else:
 			_check(ratio > 1.1, "crystal bounce adds speed (%.2f)" % ratio)
 			b.position = c - Vector2(0, 200)
@@ -369,7 +381,10 @@ func _test_paint_mask(layout: ArenaLayout) -> void:
 func _test_spawns_clear(layout: ArenaLayout) -> void:
 	var clear: bool = layout.spawns.size() >= 8
 	var r: float = SimTuning.new().token_radius
-	for p: Vector2 in layout.spawns:
+	var spots: Array[Vector2] = []
+	for count: int in range(2, 9):
+		spots.append_array(ArenaLayout.start_spots(count))
+	for p: Vector2 in spots:
 		if not layout.bounds.grow(-r).has_point(p):
 			clear = false
 		for cap: Dictionary in layout.capsules:
@@ -379,7 +394,7 @@ func _test_spawns_clear(layout: ArenaLayout) -> void:
 		for circ: Dictionary in layout.circles:
 			if p.distance_to(circ["c"]) < float(circ["r"]) + r:
 				clear = false
-	_check(clear, "%s: 8 spawns, all clear of walls and obstacles" % layout.display_name)
+	_check(clear, "%s: every start spot is clear of walls and obstacles" % layout.display_name)
 
 
 func _test_arena_ids_round_trip() -> void:
@@ -1197,26 +1212,23 @@ func _test_character_art_complete() -> void:
 ## D-038: the tutorial's steps finish on the right events, in order.
 func _test_tutorial_steps() -> void:
 	var t := TutorialSteps.new(true)
-	_check(t.total() == 6 and t.number() == 1 and t.current_id() == "aim", "tutorial starts on aiming, 6 steps")
+	_check(t.total() == 5 and t.number() == 1 and t.current_id() == "aim", "tutorial starts on aiming, 5 steps")
 	_check(not t.notify("wall", 900.0) and not t.notify("damage", 50.0), "aim step ignores walls and hits")
 	_check(t.notify("launch") and t.current_id() == "bounce", "a launch finishes the aim step")
 	_check(not t.notify("wall", 900.0), "bounce step needs a launch made during it")
 	t.notify("launch")
 	_check(not t.notify("wall", TutorialSteps.MIN_BOUNCE_SPEED - 1.0), "a gentle wall nudge is not a bounce")
-	_check(t.notify("wall", 900.0) and t.current_id() == "sweep", "a real wall bounce finishes the bounce step")
-	_check(not t.notify("sweep", 0.1) and not t.notify("launch"), "a quick dab at the button doesn't finish the sweep step")
-	_check(t.notify("sweep", TutorialSteps.SWEEP_SECONDS) and t.current_id() == "hit", "holding sweep moves on to the hit step")
+	_check(t.notify("wall", 900.0) and t.current_id() == "hit", "a real wall bounce finishes the bounce step")
 	_check(not t.notify("damage", 1.0), "a tiny bump doesn't finish the hit step")
 	_check(t.notify("damage", TutorialSteps.HIT_DAMAGE) and t.current_id() == "ability", "enough damage finishes the hit step")
-	_check(t.notify("ability") and t.current_id() == "win" and t.number() == 6, "using the ability moves on to the final fight")
+	_check(t.notify("ability") and t.current_id() == "win" and t.number() == 5, "using the ability moves on to the final fight")
 	_check(not t.notify("launch") and t.notify("won") and t.done(), "winning the match completes the tutorial")
 	var off := TutorialSteps.new(false)
 	off.notify("launch")
 	off.notify("launch")
 	off.notify("wall", 900.0)
-	off.notify("sweep", 1.0)
 	off.notify("damage", 10.0)
-	_check(off.total() == 5 and off.current_id() == "win" and off.number() == 5, "with abilities off the ability step is skipped")
+	_check(off.total() == 4 and off.current_id() == "win" and off.number() == 4, "with abilities off the ability step is skipped")
 	for cid: String in CharacterRoster.ids():
 		if TutorialSteps.dummy_for(cid) == cid:
 			_check(false, "tutorial dummy differs from player %s" % cid)
@@ -1651,6 +1663,9 @@ func _test_predicted_traps() -> void:
 		var pad: Vector2 = ArenaLayout.TRAPS[arena]["at"][0] * 1.2
 		var link: LagLink = _lag_link([pad - Vector2(150, 0), Vector2(1500, 900)], 5, true, arena)
 		var me: SimBody = link.mirror.player()
+		link.room.world.bodies[0].health = 50.0  # a healing spring only works on the hurt
+		for _i: int in 20:
+			link.step()
 		var used: Array[int] = [0, 0, -1, -1]  # uses and first tick: [phone, server, phone, server]
 		for side: int in 2:
 			var w: SimWorld = link.mirror.world if side == 0 else link.room.world
@@ -1737,7 +1752,7 @@ func _test_net_abandoned_room() -> void:
 	_check(room.state == NetRoom.State.CLOSED, "net rejoin: then it closes")
 
 
-# --- Steady power, sweeping and idling (D-046) ---------------------------------------
+# --- Steady power and idling (D-046) ---------------------------------------
 
 func _lone_world() -> SimWorld:
 	var w := SimWorld.new(ArenaLayout.arena_07(), SimTuning.new())
@@ -1804,28 +1819,6 @@ func _test_knock_recovery() -> void:
 	_check(times[1] < times[0] * 0.75, "knock: you stop sooner and can answer (%.2f s vs %.2f s)" % [times[1], times[0]])
 
 
-func _test_sweeping() -> void:
-	var reach: Array[float] = []
-	for held: bool in [false, true]:
-		var w: SimWorld = _lone_world()
-		w.bodies[1].position = Vector2(1500, 200)
-		w.set_sweep(0, held)
-		_check(not w.bodies[0].sweeping, "sweep: nothing happens at rest")
-		w.launch(0, Vector2.RIGHT, 0.45)
-		w.step(1.0 / 60.0)
-		_check(w.bodies[0].sweeping == held, "sweep: holding before the launch starts it")
-		_run_until_rest(w, w.bodies[0])
-		reach.append(w.bodies[0].position.x - 300.0)
-		_check(not w.bodies[0].sweeping, "sweep: stops with the token")
-	_check(reach[1] > reach[0] * 1.2, "sweep: goes further (%d vs %d)" % [reach[1], reach[0]])
-	var w3: SimWorld = _lone_world()
-	w3.launch(0, Vector2.RIGHT, 0.4)
-	w3.set_sweep(0, true)
-	w3.knock(w3.bodies[0])
-	w3.step(1.0 / 60.0)
-	_check(not w3.bodies[0].sweeping, "sweep: not while you're being knocked about")
-
-
 func _test_idling() -> void:
 	var w: SimWorld = _lone_world()
 	var a: SimBody = w.bodies[0]
@@ -1876,18 +1869,29 @@ func _test_twin_shrines() -> void:
 	_check(w.bodies[0].damage_dealt > 0.0, "Twin Shrines: the middle is open, top to bottom")
 
 
-func _test_net_sweep() -> void:
-	var room := NetRoom.new("SWEEP", 8)
+func _test_net_starts() -> void:
+	var room := NetRoom.new("START", 8)
 	room.add_member(1, "ANA", "rammer")
-	room.start(1)
-	_check(not room.sweep(1, "yes") and not room.sweep(9, true), "net sweep: junk and strangers are refused")
-	_check(room.sweep(1, true), "net sweep: a held button is accepted")
-	var held: int = 0
-	for b: SimBody in room.world.bodies:
-		held += 1 if b.sweep_held else 0
-	_check(held == 1, "net sweep: it holds only that player's sweep")
-	room.drop_member(1)
-	held = 0
-	for b: SimBody in room.world.bodies:
-		held += 1 if b.sweep_held else 0
-	_check(held == 0, "net sweep: a dropped player lets go")
+	room.add_member(2, "BEN", "boom")
+	room.start(0)
+	var spots: Array[Vector2] = ArenaLayout.start_spots(2)
+	var seen: Array[Vector2] = [room.world.bodies[0].position, room.world.bodies[1].position]
+	_check(spots.has(seen[0]) and spots.has(seen[1]) and seen[0] != seen[1], "net starts: two players start west and east")
+
+
+func _test_start_spots() -> void:
+	for count: int in range(2, 9):
+		var spots: Array[Vector2] = ArenaLayout.start_spots(count)
+		var ok: bool = spots.size() == count
+		var shortest: float = INF
+		var longest: float = 0.0
+		for p: Vector2 in spots:
+			var near: Array[float] = []
+			for q: Vector2 in spots:
+				if p != q:
+					near.append(p.distance_to(q))
+			near.sort()
+			shortest = minf(shortest, near[0])
+			longest = maxf(longest, near[0])
+			ok = ok and spots.any(func(o: Vector2) -> bool: return o.distance_to(Vector2(1920.0 - p.x, p.y)) < 1.0)
+		_check(ok and longest / shortest < 1.2, "%d start zones: mirrored, with the nearest rival about equally far for all (%d to %d)" % [count, shortest, longest])

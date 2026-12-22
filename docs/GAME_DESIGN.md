@@ -43,13 +43,13 @@ The objective is to collide with opponents, inflict damage through physical impa
 - Complete stop: speed below the stop threshold snaps to zero immediately.
 - Aiming is allowed while moving (shown as "WAIT"), but a launch only fires once stopped.
 
-**Steady power, recovery and sweeping (D-046)**
+**Steady power and recovery (D-046, D-047)**
 
 - **Steady power:** a launch fired the moment you stop does 20% damage, growing to 100% after one second at rest. The ring around your token shows it filling; gold and a click mean full. The first launch of a match is always full.
 - **Recovery:** a token knocked by someone else grips the floor twice as hard, so it stops sooner, and it already settles (at half speed) while it slides.
-- **Sweeping:** hold the SWEEP button with the other thumb while your own launch is sliding, and the token keeps its speed for up to 0.8 s per launch: further, faster, harder. It can be held before launching, and works while lining up the next shot. It does nothing while you are being knocked about.
 - **Sitting still:** after 8 s of not launching when you could, you lose 6 health a second (with a warning 3 s before).
-- **Finding yourself:** at the countdown the arena dims around a pool of light on your token, with a beam, rings and an arrow.
+- **Finding yourself:** at the start of the countdown the arena is mostly dark around a pool of light on your token, with a beam, rings and an arrow. It lightens steadily and is back to normal when the count shows 1.
+- **Start zones:** mirrored and evenly parted. 2 players start west and east; 4 add north and south; 8 add one between each. Odd numbers have one at the north. Who gets which is shuffled every match.
 
 Still open for the prototype review: preview length and bounce preview (skill ceiling), power curve.
 
@@ -148,7 +148,7 @@ Neon Foundry was removed at Conor's request (D-013). The camera zooms to fill th
 
 **Traps (planned, art ready, #19):** saw wheel, mine, hazard canister, bounce pad, tesla coil, acid grate, turret, black hole, scrap pile.
 
-**Traps from the painted floor objects (D-044, D-045):** one type per arena is in: vine pads slow you (Stone Ruins), crystals bounce you 15% faster (Ice Temple), gears speed you up 25% (Lava Forge), scarab tablets bounce with no speed lost (Desert Temple), paired vortexes carry you across (Sunken Ruins). On by default, TRAPS button in match setup, always on online, off in the tutorial. Breakable ones wait for art; see [TRAPS.md](TRAPS.md).
+**Power-ups (D-044, D-045, D-047):** each arena has solid cover in the middle (Twin Shrines: one shrine each side) and one matching pair, mirrored left and right. Healing springs give 10 health if you are hurt, then rest 8 s (Stone Ruins). Crystals bounce you 15% faster (Ice Temple). Gears speed you up 25% (Lava Forge, Twin Shrines). Power blocks make the rest of that flight hit 30% harder (Desert Temple). Paired vortexes carry you across (Sunken Ruins). Nothing else on the floor is an object: no start pads. On by default, POWER-UPS button in match setup, always on online, off in the tutorial. Breakable objects wait for art; see [TRAPS.md](TRAPS.md).
 
 ## 8. Visual direction
 

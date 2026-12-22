@@ -27,15 +27,15 @@ var wall_bounce_scale: float = 1.0
 ## The middle is open floor instead of one big block (for the picker card).
 var open_middle: bool = false
 
-## Trap kinds and places per arena, in the art's 1600 x 900 space. Every layout
-## is the same when turned 180 degrees and stays clear of the spawn pads.
+## Trap kinds and places per arena, in the art's 1600 x 900 space. One kind per
+## arena, one each side, mirrored (D-047), clear of every start spot.
 const TRAPS: Dictionary = {
-	"stone_ruins": {"kind": "vine", "art": "vine_pad", "name": "Vine pads", "at": [Vector2(470, 640), Vector2(1130, 260)]},
+	"stone_ruins": {"kind": "vine", "art": "vine_pad", "name": "Healing springs", "at": [Vector2(400, 450), Vector2(1200, 450)]},
 	"ice_temple": {"kind": "crystal", "art": "ice_crystal", "name": "Bouncy crystals", "at": [Vector2(400, 450), Vector2(1200, 450)]},
 	"lava_forge": {"kind": "gear", "art": "gear_pad", "name": "Speed gears", "at": [Vector2(400, 450), Vector2(1200, 450)]},
-	"desert_temple": {"kind": "tablet", "art": "desert_tablet", "name": "Bank-shot tablets", "at": [Vector2(400, 450), Vector2(1200, 450)]},
+	"desert_temple": {"kind": "tablet", "art": "desert_tablet", "name": "Power blocks", "at": [Vector2(400, 450), Vector2(1200, 450)]},
 	"sunken_ruins": {"kind": "vortex", "art": "vortex_pad", "name": "Linked vortexes", "at": [Vector2(390, 450), Vector2(1210, 450)]},
-	"twin_shrines": {"kind": "gear", "art": "gear_pad", "name": "Speed gears", "at": [Vector2(640, 640), Vector2(960, 260)]},
+	"twin_shrines": {"kind": "gear", "art": "gear_pad", "name": "Speed gears", "at": [Vector2(640, 450), Vector2(960, 450)]},
 }
 ## How close a token's centre must come to a pad's centre to set it off.
 const PAD_RADIUS: Dictionary = {"vine": 78.0, "gear": 60.0, "vortex": 50.0}
@@ -53,6 +53,40 @@ const ARENAS: Array[Dictionary] = [
 	{"id": "sunken_ruins", "name": "SUNKEN RUINS", "short": "OCEAN"},
 	{"id": "twin_shrines", "name": "TWIN SHRINES", "short": "TWINS"},
 ]
+
+
+## Start spots for `count` fighters (D-047), mirrored and evenly parted on a ring
+## round the arena. 2: west and east. 4: north and south as
+## well. 8: one between each of those. Odd numbers have one at the north.
+static func start_spots(count: int) -> Array[Vector2]:
+	const N := Vector2(800, 150)
+	const S := Vector2(800, 750)
+	const W := Vector2(180, 450)
+	const E := Vector2(1420, 450)
+	var spots: Array[Vector2] = []
+	match clampi(count, 2, 8):
+		2:
+			spots = [W, E]
+		3:
+			spots = [N, Vector2(1420, 750), Vector2(180, 750)]
+		4:
+			spots = [N, S, W, E]
+		5:
+			spots = [N, Vector2(1420, 210), Vector2(1112, 750), Vector2(488, 750), Vector2(180, 210)]
+		6:
+			spots = [W, E, Vector2(558, 150), Vector2(1042, 150), Vector2(1042, 750), Vector2(558, 750)]
+		7:
+			spots = [N, Vector2(1243, 150), Vector2(1420, 556), Vector2(1021, 750), Vector2(579, 750), Vector2(180, 556), Vector2(357, 150)]
+		_:
+			spots = [N, S, W, E, Vector2(417, 150), Vector2(1183, 750), Vector2(1183, 150), Vector2(417, 750)]
+	for i: int in spots.size():
+		spots[i] *= 1.2  # art space to world
+	return spots
+
+
+## Call before adding bodies; spawn indexes then run from 0 to count - 1.
+func use_starts(count: int) -> void:
+	spawns = start_spots(count)
 
 
 ## Adds this arena's traps. Call before giving the layout to a SimWorld.
@@ -74,7 +108,7 @@ func enable_traps() -> void:
 			var h: float = TABLET_HALF - TABLET_CORNER
 			var corners: Array[Vector2] = [Vector2(-h, -h), Vector2(h, -h), Vector2(h, h), Vector2(-h, h)]
 			for i: int in 4:
-				capsules.append({"a": c + corners[i], "b": c + corners[(i + 1) % 4], "r": TABLET_CORNER, "trap": kind})
+				capsules.append({"a": c + corners[i], "b": c + corners[(i + 1) % 4], "r": TABLET_CORNER, "trap": kind, "index": traps.size()})
 		traps.append(trap)
 
 
@@ -145,11 +179,7 @@ static func arena_02() -> ArenaLayout:
 		layout.capsules.append({"a": s[0] * ART_SCALE, "b": s[1] * ART_SCALE, "r": s[2] * ART_SCALE})
 	# Raised stone ring (solid, not a bumper)
 	layout.circles.append({"c": Vector2(800, 450) * ART_SCALE, "r": 178.0 * ART_SCALE, "bumper": false})
-	for p: Vector2 in [
-		Vector2(800, 150), Vector2(800, 750), Vector2(170, 450), Vector2(1430, 450),
-		Vector2(220, 190), Vector2(1380, 710), Vector2(1380, 190), Vector2(220, 710),
-	]:
-		layout.spawns.append(p * ART_SCALE)
+	layout.use_starts(8)
 	return layout
 
 
@@ -178,11 +208,7 @@ static func arena_03() -> ArenaLayout:
 	]
 	for s: Array in segs:
 		layout.capsules.append({"a": s[0] * ART_SCALE, "b": s[1] * ART_SCALE, "r": s[2] * ART_SCALE})
-	for p: Vector2 in [
-		Vector2(800, 150), Vector2(800, 750), Vector2(180, 450), Vector2(1420, 450),
-		Vector2(230, 200), Vector2(1370, 700), Vector2(1370, 200), Vector2(230, 700),
-	]:
-		layout.spawns.append(p * ART_SCALE)
+	layout.use_starts(8)
 	return layout
 
 
@@ -211,7 +237,7 @@ static func arena_04() -> ArenaLayout:
 		[Vector2(800, 596), Vector2(628, 440), 24.0],
 	]
 	_add_capsules(layout, segs, ART_SCALE)
-	_add_spawns(layout, ART_SCALE)
+	layout.use_starts(8)
 	return layout
 
 
@@ -240,7 +266,7 @@ static func arena_05() -> ArenaLayout:
 		[Vector2(634, 610), Vector2(634, 286), 22.0],
 	]
 	_add_capsules(layout, segs, ART_SCALE)
-	_add_spawns(layout, ART_SCALE)
+	layout.use_starts(8)
 	return layout
 
 
@@ -270,7 +296,7 @@ static func arena_06() -> ArenaLayout:
 		var b: Vector2 = CENTER + Vector2.from_angle(deg_to_rad(22.5 + 45.0 * (i + 1))) * CORNER_RADIUS
 		segs.append([a, b, 22.0])
 	_add_capsules(layout, segs, ART_SCALE)
-	_add_spawns(layout, ART_SCALE)
+	layout.use_starts(8)
 	return layout
 
 
@@ -299,19 +325,10 @@ static func arena_07() -> ArenaLayout:
 		for i: int in 4:
 			segs.append([corners[i], corners[(i + 1) % 4], 15.0])
 	_add_capsules(layout, segs, ART_SCALE)
-	_add_spawns(layout, ART_SCALE)
+	layout.use_starts(8)
 	return layout
 
 
 static func _add_capsules(layout: ArenaLayout, segs: Array, art_scale: float) -> void:
 	for s: Array in segs:
 		layout.capsules.append({"a": s[0] * art_scale, "b": s[1] * art_scale, "r": s[2] * art_scale})
-
-
-## Shared spawn ring for the 1600 x 900 traced arenas (top, bottom, sides, corners).
-static func _add_spawns(layout: ArenaLayout, art_scale: float) -> void:
-	for p: Vector2 in [
-		Vector2(800, 150), Vector2(800, 750), Vector2(180, 450), Vector2(1420, 450),
-		Vector2(230, 200), Vector2(1370, 700), Vector2(1370, 200), Vector2(230, 700),
-	]:
-		layout.spawns.append(p * art_scale)

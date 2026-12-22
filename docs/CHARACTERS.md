@@ -37,15 +37,15 @@ P = Power, S = Speed, W = Weight, T = Toughness (1 to 5). Every character has 12
 | <img src="../assets/characters/thorn.png" width="48" alt="Thorn"> | **Thorn** | Trapper | 3 | 2 | 3 | 4 | Brambles (15 s) |
 | <img src="../assets/characters/disco.png" width="48" alt="Disco"> | **Disco** | Disruptor | 2 | 4 | 2 | 4 | Groove (16 s) |
 | <img src="../assets/characters/draco.png" width="48" alt="Draco"> | **Draco** | Juggernaut | 4 | 2 | 4 | 2 | Dragon Scales (18 s) |
-| <img src="../assets/characters/jester.png" width="48" alt="Jester"> | **Jester** | Trickster | 3 | 3 | 2 | 4 | Switcheroo (12 s) |
+| <img src="../assets/characters/jester.png" width="48" alt="Jester"> | **Jester** | Trickster | 3 | 3 | 2 | 4 | Switcheroo (10 s) |
 | <img src="../assets/characters/candy.png" width="48" alt="Candy"> | **Candy** | Bouncer | 2 | 4 | 3 | 3 | Bubblegum (14 s) |
 | <img src="../assets/characters/shogun.png" width="48" alt="Shogun"> | **Shogun** | Blade | 5 | 3 | 2 | 2 | Iaido (15 s) |
-| <img src="../assets/characters/alien.png" width="48" alt="Alien"> | **Alien** | Abductor | 2 | 3 | 2 | 5 | Tractor Beam (15 s) |
+| <img src="../assets/characters/alien.png" width="48" alt="Alien"> | **Alien** | Abductor | 2 | 3 | 2 | 5 | Tractor Beam (17 s) |
 | <img src="../assets/characters/knight.png" width="48" alt="Knight"> | **Knight** | Defender | 3 | 2 | 4 | 3 | Bulwark (17 s) |
 | <img src="../assets/characters/hive.png" width="48" alt="Hive"> | **Hive** | Harasser | 1 | 5 | 2 | 4 | Swarm (16 s) |
 | <img src="../assets/characters/chilli.png" width="48" alt="Chilli"> | **Chilli** | Tempo | 3 | 4 | 2 | 3 | Hot Feet (15 s) |
 | <img src="../assets/characters/wizard.png" width="48" alt="Wizard"> | **Wizard** | Escape artist | 3 | 3 | 1 | 5 | Rewind (12 s) |
-| <img src="../assets/characters/biker.png" width="48" alt="Biker"> | **Biker** | Hunter | 3 | 5 | 3 | 1 | Swerve (9 s) |
+| <img src="../assets/characters/biker.png" width="48" alt="Biker"> | **Biker** | Hunter | 3 | 5 | 3 | 1 | Swerve (7 s) |
 | <img src="../assets/characters/target.png" width="48" alt="Target"> | **Target** | Artillery | 2 | 2 | 4 | 4 | Airstrike (15 s) |
 | <img src="../assets/characters/shark.png" width="48" alt="Shark"> | **Shark** | Finisher | 4 | 4 | 2 | 2 | Frenzy (17 s) |
 
@@ -138,7 +138,7 @@ Power ●●●●○ · Speed ●●●○○ · Weight ●●○○○ · Toug
 
 Power ●●○○○ · Speed ●●●○○ · Weight ●●●○○ · Toughness ●●●●○
 
-**Deep Freeze** (Armed launch, 16 s cooldown): The first enemy your next launch hits is frozen for 1.5 s: they cannot launch and slide with no friction, so they fly much further.
+**Deep Freeze** (Armed launch, 16 s cooldown): The first enemy your next launch hits is frozen for 2 s: they cannot launch and slide with no friction, so they fly much further.
 
 - **Play it:** Freeze them, then knock them into a wall, hazard or another enemy.
 - **Beat it:** Don't stop near walls or hazards when he is armed.
@@ -182,7 +182,7 @@ Power ●●○○○ · Speed ●●●○○ · Weight ●●●●○ · Toug
 
 Power ●●●●● · Speed ●●●○○ · Weight ●●○○○ · Toughness ●●○○○
 
-**Detonate** (Instant, 18 s cooldown): Explode: 14 damage and a big knockback to everyone close by. Costs you 6 health.
+**Detonate** (Instant, 18 s cooldown): Explode: 11 damage and a big knockback to everyone close by (a wider blast than before). Costs you 6 health.
 
 - **Play it:** Fly into a crowd and blow up mid-flight.
 - **Beat it:** Keep your distance. Fragile, so trade hits with him.
@@ -226,7 +226,7 @@ Power ●●●○○ · Speed ●●○○○ · Weight ●●●●● · Toug
 
 Power ●●●●○ · Speed ●●●○○ · Weight ●●●○○ · Toughness ●●○○○
 
-**Buzzsaw** (Instant, 14 s cooldown): For 3 s, glancing hits count as full head-on hits, and staying in contact grinds 14 damage per second.
+**Buzzsaw** (Instant, 14 s cooldown): For 3 s, glancing hits count as full head-on hits, and staying in contact grinds 18 damage per second.
 
 - **Play it:** Skim past enemies instead of needing a perfect head-on line.
 - **Beat it:** Avoid him for 3 s; low toughness.
@@ -259,7 +259,7 @@ Power ●○○○○ · Speed ●●●○○ · Weight ●●●○○ · Toug
 
 Power ●●●○○ · Speed ●●●●○ · Weight ●●●○○ · Toughness ●●○○○
 
-**Riptide** (Armed launch, 10 s cooldown): Your next launch leaves a water current along its path for 4 s. Anything in it is pushed along your direction of travel and takes 7 damage per second.
+**Riptide** (Armed launch, 10 s cooldown): Your next launch leaves a water current along its path for 4 s. Anything in it is pushed along your direction of travel and takes 9 damage per second.
 
 - **Play it:** Wash enemies into hazards or into each other.
 - **Beat it:** Don't stop on his lane.
@@ -358,7 +358,7 @@ Power ●●●●○ · Speed ●●○○○ · Weight ●●●●○ · Toug
 
 Power ●●●○○ · Speed ●●●○○ · Weight ●●○○○ · Toughness ●●●●○
 
-**Switcheroo** (Instant, 12 s cooldown): Swap places with the nearest enemy, keeping each other's speed. They cannot launch for 0.8 s; you are fully settled.
+**Switcheroo** (Instant, 10 s cooldown): Swap places with the nearest enemy, keeping each other's speed. They cannot launch for 1.1 s; you are fully settled.
 
 - **Play it:** Swap an attacker into the path of a hit, or out of a trap.
 - **Beat it:** Stay far from him when you are in danger.
@@ -391,7 +391,7 @@ Power ●●●●● · Speed ●●●○○ · Weight ●●○○○ · Toug
 
 Power ●●○○○ · Speed ●●●○○ · Weight ●●○○○ · Toughness ●●●●●
 
-**Tractor Beam** (Instant, 15 s cooldown): The nearest enemy takes 3 damage and is held for 1.5 s. Hold someone still, then line up your own shot.
+**Tractor Beam** (Instant, 17 s cooldown): The nearest enemy takes 3 damage and is held for 1.5 s. Hold someone still, then line up your own shot.
 
 - **Play it:** Hold someone in place for a teammate of chaos or your own shot.
 - **Beat it:** Keep your distance; range is limited.
@@ -424,7 +424,7 @@ Power ●○○○○ · Speed ●●●●● · Weight ●●○○○ · Toug
 
 Power ●●●○○ · Speed ●●●●○ · Weight ●●○○○ · Toughness ●●●○○
 
-**Hot Feet** (Instant, 15 s cooldown): For 4 s you launch 15% faster, come to a stop much sooner and settle twice as fast, so you can launch again quickly.
+**Hot Feet** (Instant, 15 s cooldown): For 3.5 s you launch 10% faster, come to a stop much sooner and settle twice as fast, so you can launch again quickly.
 
 - **Play it:** Fire off several quick shots in a row.
 - **Beat it:** Wait for it to end; average stats otherwise.
@@ -435,7 +435,7 @@ Power ●●●○○ · Speed ●●●●○ · Weight ●●○○○ · Toug
 
 Power ●●●○○ · Speed ●●●○○ · Weight ●○○○○ · Toughness ●●●●●
 
-**Rewind** (Instant, 12 s cooldown): Jump back to where you were 3 s ago, stopped, fully settled and 3 health better off.
+**Rewind** (Instant, 12 s cooldown): Jump back to where you were 3 s ago, stopped, fully settled and 5 health better off.
 
 - **Play it:** Launch in deep, then rewind to safety.
 - **Beat it:** Lightest character: punish him before he rewinds.
@@ -446,7 +446,7 @@ Power ●●●○○ · Speed ●●●○○ · Weight ●○○○○ · Toug
 
 Power ●●●○○ · Speed ●●●●● · Weight ●●●○○ · Toughness ●○○○○
 
-**Swerve** (Mid-flight, 9 s cooldown): Tap while moving to turn straight toward the nearest enemy, keeping your speed and hitting 25% harder.
+**Swerve** (Mid-flight, 7 s cooldown): Tap while moving to turn straight toward the nearest enemy, keeping your speed and hitting 40% harder.
 
 - **Play it:** Launch fast anywhere, then swerve into a target.
 - **Beat it:** Lowest health: one good hit hurts.
@@ -478,7 +478,7 @@ Power ●●●●○ · Speed ●●●●○ · Weight ●●○○○ · Toug
 - Every character has exactly 12 stat points (four stats from 1 to 5). Robo is the 3/3/3/3 baseline.
 - Nobody is best at everything: high POWER or SPEED is paid for with low WEIGHT or TOUGHNESS.
 - Strong abilities have longer cooldowns (Robo 22 s, Boom and Champ 18 s); small ones are shorter (Dash and Void 8 s).
-- Every ability is visible to opponents (glow, spikes, cloud, trail) and has a clear counter. No hidden one-shot kills: the biggest single burst is Boom at 14 damage.
+- Every ability is visible to opponents (glow, spikes, cloud, trail) and has a clear counter. No hidden one-shot kills: the biggest single burst is Boom at 11 damage.
 - No ability lets you launch again before you stop. The core rule stays: being stopped is the vulnerable moment, and several abilities (Spike, Toxic, Quake, Magnet repel) are about defending it.
 - All effects are plain simulation (forces, damage, timers), so the server can run them later for online play (D-004). Shadow's Vanish is the one that needs care online: the server hides him from other clients.
 - First wave (18): 4 control (Frost, Gravity, Magnet, Tide), 4 hitters (Rammer, Volt, Saw, Shadow), 3 tanks (Toxic, Quake, Spore), 3 zone/burst (Blaze, Boom, Champ), 4 mobility/utility (Dash, Void, Spike, Robo).
@@ -487,55 +487,50 @@ Power ●●●●○ · Speed ●●●●○ · Weight ●●○○○ · Toug
 
 ### Balance sims
 
-After D-046 (steady power, sweeping, lower damage) all 36 were run again: Normal bots, all six arenas with traps, 140 duels and about 130 four-player matches each. Fair is 50% and 25%; give or take 8 points on every number. Before the changes below, duels ran from 24% (Void) to 85% (Volt, once his duel bolt worked at full strength) and four-player from 9% to 41%.
+After D-047 (no sweeping, new start zones and power-ups) all 36 were run again: Normal bots, all six arenas with power-ups, 140 duels and about 130 four-player matches each. Fair is 50% and 25%; give or take 8 points on every number.
 
 `balance_sim.gd -- 30 characters:1` gives a quicker version. Bots don't play like people (they under-use speed and mobility), so treat this as a check that nobody runs away with it.
 
 | Character | Duel win | 4-player win |
 |---|:-:|:-:|
-| Alien | 62% | 28% |
-| Biker | 55% | 8% |
-| Blaze | 64% | 27% |
-| Boom | 66% | 19% |
-| Candy | 49% | 29% |
-| Champ | 53% | 21% |
-| Chilli | 56% | 18% |
-| Dash | 42% | 21% |
-| Disco | 54% | 31% |
-| Draco | 58% | 22% |
-| Epic | 53.5 | 22.9 |
-| Fang | 54% | 29% |
-| Frost | 39% | 24% |
+| Alien | 61% | 34% |
+| Biker | 57% | 10% |
+| Blaze | 59% | 27% |
+| Boom | 63% | 15% |
+| Candy | 51% | 31% |
+| Champ | 60% | 12% |
+| Chilli | 68% | 21% |
+| Dash | 36% | 22% |
+| Disco | 59% | 35% |
+| Draco | 52% | 24% |
+| Fang | 54% | 28% |
+| Frost | 32% | 20% |
 | Gravity | 32% | 39% |
-| Hive | 49% | 27% |
-| Jester | 34% | 18% |
-| Knight | 52% | 33% |
-| Legend | 50.7 | 22.5 |
-| Magnet | 51% | 19% |
-| Pharaoh | 39% | 29% |
-| Quake | 52% | 26% |
-| Rammer | 61% | 17% |
-| Rare | 47.3 | 27.8 |
-| Road | 48.3 | 25.8 |
-| Robo | 50% | 29% |
-| Saw | 51% | 18% |
-| Shadow | 44% | 24% |
-| Shark | 59% | 14% |
-| Shogun | 71% | 14% |
-| Spike | 56% | 31% |
-| Spore | 29% | 38% |
-| Starter | 52.5 | 24.6 |
-| Steam | 54% | 17% |
-| Storm | 36% | 29% |
-| Target | 61% | 31% |
-| Thorn | 51% | 31% |
-| Tide | 46% | 17% |
-| Toxic | 50% | 41% |
-| Void | 34% | 22% |
-| Volt | 48% | 20% |
-| Wizard | 39% | 38% |
+| Hive | 51% | 31% |
+| Jester | 37% | 27% |
+| Knight | 63% | 30% |
+| Magnet | 48% | 22% |
+| Pharaoh | 39% | 25% |
+| Quake | 59% | 28% |
+| Rammer | 51% | 13% |
+| Robo | 62% | 24% |
+| Saw | 34% | 10% |
+| Shadow | 36% | 16% |
+| Shark | 61% | 16% |
+| Shogun | 56% | 21% |
+| Spike | 52% | 31% |
+| Spore | 29% | 30% |
+| Steam | 53% | 16% |
+| Storm | 33% | 38% |
+| Target | 52% | 34% |
+| Thorn | 49% | 30% |
+| Tide | 56% | 18% |
+| Toxic | 51% | 41% |
+| Void | 41% | 22% |
+| Volt | 54% | 19% |
+| Wizard | 49% | 37% |
 
-Watch in playtests: Shogun, Boom and Blaze in duels; Toxic, Gravity, Spore and Wizard in crowds. Biker (8% in crowds), Shark and Shogun die fast in crowds; Spore, Gravity, Void and Jester lose most duels.
+Watch in playtests: Chilli, Knight, Boom and Robo in duels; Toxic, Gravity, Storm and Wizard in crowds. Biker, Saw, Champ and Rammer rarely win in crowds; Spore, Gravity, Frost, Storm and Saw lose most duels.
 
 
 ## Decisions (Conor approved the recommendations)

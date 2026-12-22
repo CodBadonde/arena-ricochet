@@ -7,7 +7,7 @@ extends RefCounted
 ## server owns the simulation and sends back snapshots and events.
 
 ## Bump when packets change shape. Phones on a different version are refused.
-const VERSION: int = 5  # 2: emotes; 3: encryption, rejoin, launch replies, packed zones (D-043); 4: traps; 5: steady power and sweeping (D-046)
+const VERSION: int = 6  # 2: emotes; 3: encryption, rejoin, launch replies, packed zones (D-043); 4: traps; 5: steady power; 6: start zones and power-ups (D-047)
 const DEFAULT_PORT: int = 7777
 ## Largest packet a phone may send. Anything bigger is dropped.
 const MAX_CLIENT_PACKET: int = 512
@@ -52,8 +52,8 @@ const ROOM_LINGER: float = 20.0
 const ABANDONED_AFTER: float = 60.0
 ## How long a phone keeps trying to get back into its match (seconds).
 const REJOIN_WINDOW: float = 45.0
-## Launch, ability, emote and sweep commands accepted per second per phone.
-const MAX_COMMANDS_PER_SEC: int = 16
+## Launch, ability and emote commands accepted per second per phone.
+const MAX_COMMANDS_PER_SEC: int = 12
 
 const CODE_ALPHABET: String = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 const CODE_LENGTH: int = 5
@@ -69,7 +69,6 @@ const C_LAUNCH: int = 7         # [C_LAUNCH, dir: Vector2, power: float, seq: in
 const C_ABILITY: int = 8        # [C_ABILITY]
 const C_CHARACTER: int = 9      # [C_CHARACTER, character_id]
 const C_EMOTE: int = 10         # [C_EMOTE, index] (see Emotes)
-const C_SWEEP: int = 11         # [C_SWEEP, held: bool]
 
 # Server → phone
 const S_WELCOME: int = 101      # [S_WELCOME, peer_id, token, resumed: bool]
@@ -91,7 +90,7 @@ const STATE_FIELDS: Array[String] = [
 	"shell_time", "buzz_time", "vanish_time", "repair_left", "stun_time", "freeze_time",
 	"burn_time", "slam_time", "attract_time", "curse_time", "glide_time", "groove_time",
 	"scales_time", "gum_time", "bulwark_time", "leak_time", "hot_time", "frenzy_time",
-	"steady", "flight_power", "own_flight", "knocked", "sweeping", "sweep_left", "idle_time",
+	"steady", "flight_power", "knocked", "idle_time",
 	"placement",
 ]
 ## Match statistics, sent every STATS_EVERY snapshots and with the result.

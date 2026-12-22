@@ -38,6 +38,28 @@ Template:
 
 ---
 
+## 2026-12-22: Simpler arenas, even start zones, no sweeping
+**By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** PR #69 (contains #63)
+
+**Done**
+- Sweeping removed everywhere. Settling for one second (steady power) stays.
+- Countdown: dark around your token at 3, fading to the normal view by 1.
+- Even, mirrored start zones for 2 to 8 players, offline and online.
+- One mirrored pair of power-ups per arena; the floor pads that did nothing are gone. Vines now heal, tablets now power up your hit.
+- Fighters and start zones checked again with bots; nine fighters adjusted.
+- Fixed online: your token could jump when knocked just as you launched.
+
+**Decisions** (also add to DECISIONS.md)
+- D-047. Network protocol version 6.
+
+**Next up**
+- Conor plays it, and repaints three floors without the carved rings if he agrees (art brief).
+
+**Blockers / questions for Conor**
+- None.
+
+---
+
 ## 2026-12-22: Steady power, sweeping, fighter balance and Twin Shrines
 **By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** PR #69 (contains #63)
 

@@ -38,7 +38,6 @@ const TUNING_UI: Array[Dictionary] = [
 	{"key": "steady_power", "label": "Steady power (settle for full damage)", "bool": true},
 	{"key": "steady_time", "label": "Settling time (s)", "min": 0.3, "max": 3.0, "step": 0.1},
 	{"key": "knock_grip", "label": "Recovery after a knock (1 = off)", "min": 1.0, "max": 4.0, "step": 0.1},
-	{"key": "sweep_time", "label": "Sweep per launch (s, 0 = off)", "min": 0.0, "max": 3.0, "step": 0.1},
 	{"key": "idle_limit", "label": "Sitting still before losing health (s, 0 = off)", "min": 0.0, "max": 20.0, "step": 1.0},
 	{"section": "Characters"},
 	{"key": "character_stats", "label": "Character stats (off = all equal)", "bool": true},

@@ -280,11 +280,5 @@ func send_emote(index: int) -> void:
 	client.send_emote(index)
 
 
-func send_sweep(held: bool) -> void:
-	if mirror != null:
-		mirror.predict_sweep(held)
-	client.send_sweep(held)
-
-
 func send_ability() -> void:
 	client.send_ability()

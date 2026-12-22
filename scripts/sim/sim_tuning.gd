@@ -61,12 +61,6 @@ extends Resource
 ## Hits slower than this (head-on speed) don't count as a knock.
 @export var knock_speed: float = 250.0
 
-@export_group("Sweeping")
-## Seconds of sweeping per launch. 0 = no sweeping.
-@export var sweep_time: float = 0.8
-## Floor grip multiplier while sweeping (lower keeps more speed).
-@export var sweep_grip: float = 0.1
-
 @export_group("Idling")
 ## Seconds a token may sit still when it could launch before it starts losing
 ## health. 0 = never.
@@ -77,8 +71,9 @@ extends Resource
 @export var idle_warning: float = 3.0
 
 @export_group("Traps")
-## Slowdown multiplier while rolling over a vine pad.
-@export var vine_grip: float = 4.0
+## Health from rolling over a healing spring, and its rest in seconds.
+@export var vine_heal: float = 10.0
+@export var vine_rest: float = 8.0
 ## Speed multiplier from a gear spring (never past a full-power launch).
 @export var gear_boost: float = 1.25
 @export var gear_rest: float = 3.0
@@ -86,6 +81,9 @@ extends Resource
 @export var vortex_rest: float = 2.0
 ## Restitution off a scarab tablet (1 = no speed lost).
 @export var tablet_bounce: float = 1.0
+## Damage multiplier for the rest of a flight that bounced off one.
+@export var tablet_power: float = 1.3
+@export var tablet_min_speed: float = 200.0
 ## Restitution off an ice crystal (above 1 adds speed, same limit as the gear).
 @export var crystal_bounce: float = 1.15
 

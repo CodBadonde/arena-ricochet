@@ -92,6 +92,7 @@ static func run_batch(layout_fn: Callable, tuning: SimTuning, count: int, matche
 	var layout: ArenaLayout = null
 	for m: int in matches:
 		layout = layout_fn.call()
+		layout.use_starts(count)
 		var w := SimWorld.new(layout, tuning)
 		var spawn_order: Array[int] = []
 		for i: int in layout.spawns.size():
@@ -338,6 +339,7 @@ func _character_report(levels: Array[int]) -> void:
 ## Plays one all-bot match with the given characters and returns the world.
 static func play_match(layout_fn: Callable, tuning: SimTuning, characters: Array[String], seed_value: int) -> SimWorld:
 	var layout: ArenaLayout = layout_fn.call()
+	layout.use_starts(characters.size())
 	var w := SimWorld.new(layout, tuning)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value * 7919

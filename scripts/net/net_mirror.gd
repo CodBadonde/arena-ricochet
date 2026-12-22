@@ -46,8 +46,9 @@ func _init(p_setup: Dictionary) -> void:
 	var tuning: SimTuning = base.duplicate() as SimTuning if base != null else SimTuning.new()
 	if bool(setup.get("traps", false)):
 		layout.enable_traps()
-	world = SimWorld.new(layout, tuning)
 	var list: Array = setup.get("bodies", [])
+	layout.use_starts(list.size())
+	world = SimWorld.new(layout, tuning)
 	list.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a["id"]) < int(b["id"]))
 	for entry: Dictionary in list:
 		world.add_body(str(entry["character"]), bool(entry["bot"]), str(entry["name"]), int(entry["spawn"]))
@@ -132,12 +133,6 @@ func predict_launch(dir: Vector2, power: float, round_trip: float) -> int:
 	return _predictor.seq
 
 
-func predict_sweep(held: bool) -> void:
-	world.set_sweep(you, held)
-	if _predictor != null:
-		_predictor.set_sweep(held)
-
-
 func on_refused(msg: Array) -> void:
 	if msg.size() >= 2 and _predictor != null:
 		_predictor.refuse(int(msg[1]), _server_position)
@@ -170,11 +165,9 @@ func _apply_prediction(dt: float) -> void:
 		me.velocity = _predictor.velocity
 		me.at_rest = false
 		var flying: SimBody = _predictor.body()
-		me.own_flight = flying.own_flight
 		me.knocked = flying.knocked
-		me.sweeping = flying.sweeping
-		me.sweep_left = flying.sweep_left
 		me.steady = flying.steady
+		me.flight_power = flying.flight_power
 		me.idle_time = 0.0
 
 

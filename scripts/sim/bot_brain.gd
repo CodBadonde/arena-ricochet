@@ -4,9 +4,9 @@ extends RefCounted
 ## issues the same launch commands a player would (D-004).
 
 const LEVELS: Array[Dictionary] = [
-	{"name": "Easy", "aim_error_deg": 13.0, "react_min": 1.0, "react_max": 2.2, "banks": false, "steady": 0.6, "sweep": 0.2},
-	{"name": "Normal", "aim_error_deg": 6.0, "react_min": 0.5, "react_max": 1.4, "banks": true, "steady": 0.75, "sweep": 0.5},
-	{"name": "Hard", "aim_error_deg": 2.5, "react_min": 0.2, "react_max": 0.7, "banks": true, "steady": 0.9, "sweep": 0.85},
+	{"name": "Easy", "aim_error_deg": 13.0, "react_min": 1.0, "react_max": 2.2, "banks": false, "steady": 0.6},
+	{"name": "Normal", "aim_error_deg": 6.0, "react_min": 0.5, "react_max": 1.4, "banks": true, "steady": 0.75},
+	{"name": "Hard", "aim_error_deg": 2.5, "react_min": 0.2, "react_max": 0.7, "banks": true, "steady": 0.9},
 ]
 
 var body_id: int
@@ -36,8 +36,6 @@ func update(dt: float) -> void:
 		if world.can_use_ability(body) and rng.randf() < ABILITY_EAGERNESS[clampi(world.tuning.bot_difficulty, 0, 2)]:
 			if _ability_makes_sense(body):
 				world.use_ability(body_id)
-		# Sweep to reach (and hit harder) someone further down the lane
-		world.set_sweep(body_id, body.own_flight and rng.randf() < float(level()["sweep"]) and _enemy_ahead(body, 200.0, 1400.0))
 	if not world.can_launch(body):
 		_wait = -1.0
 		return
@@ -73,8 +71,11 @@ func choose_shot(body: SimBody) -> Dictionary:
 		if other != body and not other.is_hidden():
 			targets.append(other)
 	# Prefer close and weakened targets
-	targets.sort_custom(func(x: SimBody, y: SimBody) -> bool:
-		return _target_score(body, x) < _target_score(body, y))
+	var scores: Dictionary = {}
+	for t: SimBody in targets:
+		# A little random, or equally far rivals would always lose to the same one (D-047)
+		scores[t.id] = _target_score(body, t) * rng.randf_range(0.9, 1.1)
+	targets.sort_custom(func(x: SimBody, y: SimBody) -> bool: return scores[x.id] < scores[y.id])
 
 	var best: Dictionary = {}
 	for t: SimBody in targets.slice(0, 3):
@@ -94,9 +95,6 @@ func choose_shot(body: SimBody) -> Dictionary:
 	else:
 		dir = best["dir"]
 		power = clampf(0.5 + best["length"] / 1700.0, 0.55, 1.0)
-		var end: Vector2 = body.position + Vector2(best["dir"]) * float(best["length"])
-		if world.traps.crosses(SimTraps.VINE, body.position, end):
-			power = minf(1.0, power + 0.2)  # vines eat speed, so hit harder
 	var err: float = deg_to_rad(level()["aim_error_deg"])
 	if world.abilities.in_enemy_zone(body, "cloud"):
 		err += deg_to_rad(8.0)  # Spore's cloud hides the aim line
@@ -134,6 +132,7 @@ func _plan_to(me: SimBody, t: SimBody) -> Dictionary:
 	]
 	var normals: Array[Vector2] = [Vector2.RIGHT, Vector2.LEFT, Vector2.DOWN, Vector2.UP]
 	var best: Dictionary = {}
+	var best_score: float = INF
 	for i: int in mirrors.size():
 		var m: Vector2 = mirrors[i]
 		var to_m: Vector2 = m - me.position
@@ -146,7 +145,9 @@ func _plan_to(me: SimBody, t: SimBody) -> Dictionary:
 		var second: Dictionary = world.cast_circle(bounce_pt + leg2.normalized() * 10.0, leg2, leg2.length(), r, me)
 		if second["hit"] and second["body"] == t:
 			var total: float = to_m.length()
-			if best.is_empty() or total < best["length"]:
+			var score: float = total * rng.randf_range(0.9, 1.1)  # no favourite wall
+			if score < best_score:
+				best_score = score
 				best = {"dir": to_m.normalized(), "length": total}
 	return best
 

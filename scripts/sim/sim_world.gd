@@ -163,9 +163,7 @@ func launch(body_id: int, direction: Vector2, power: float) -> bool:
 	body.at_rest = false
 	body.flight_power = steady_damage(body)
 	body.steady = 0.0
-	body.own_flight = true
 	body.knocked = false
-	body.sweep_left = tuning.sweep_time
 	body.idle_time = 0.0
 	body.launches += 1
 	body.flight_bounces = 0
@@ -184,16 +182,6 @@ func steady_damage(body: SimBody) -> float:
 ## Someone else's hit or blast took over this token's movement.
 func knock(body: SimBody) -> void:
 	body.knocked = true
-	body.own_flight = false
-	body.sweeping = false
-
-
-## Holds or releases the sweep button. Holding it before launching is fine: the
-## sweep starts with the launch.
-func set_sweep(body_id: int, held: bool) -> void:
-	var body: SimBody = get_body(body_id)
-	if body != null:
-		body.sweep_held = held
 
 
 ## True once a token is losing health for not launching.
@@ -201,7 +189,7 @@ func is_idling(body: SimBody) -> bool:
 	return tuning.idle_limit > 0.0 and body.idle_time > tuning.idle_limit
 
 
-## Settling, sweeping and idling, once per step (D-046).
+## Settling and idling, once per step (D-046).
 func _update_stance(dt: float) -> void:
 	for body: SimBody in bodies:
 		if not body.alive:
@@ -209,9 +197,6 @@ func _update_stance(dt: float) -> void:
 		if body.at_rest or body.knocked:
 			var rate: float = abilities.steady_rate(body) * (1.0 if body.at_rest else tuning.knock_settle)
 			body.steady = minf(1.0, body.steady + dt * rate / maxf(0.01, tuning.steady_time))
-		body.sweeping = body.sweep_held and body.own_flight and body.sweep_left > 0.0
-		if body.sweeping:
-			body.sweep_left = maxf(0.0, body.sweep_left - dt)
 		if can_launch(body):
 			body.idle_time += dt
 			if is_idling(body):
@@ -249,7 +234,7 @@ func _integrate(h: float) -> void:
 		if speed <= 0.0:
 			continue
 		speed = minf(speed, tuning.max_speed)
-		var new_speed: float = tuning.apply_slowdown(speed, h, layout.floor_grip * abilities.grip_mult(body) * traps.grip_mult(body) * _stance_grip(body))
+		var new_speed: float = tuning.apply_slowdown(speed, h, layout.floor_grip * abilities.grip_mult(body) * _stance_grip(body))
 		body.velocity = body.velocity / speed * new_speed
 		body.position += body.velocity * h
 		abilities.on_moved(body)
@@ -258,10 +243,8 @@ func _integrate(h: float) -> void:
 			_paint_at(body)
 
 
-## Sweeping keeps speed; a knocked token digs in. Freezing and gliding still slide.
+## A knocked token digs in. Freezing and gliding still slide.
 func _stance_grip(body: SimBody) -> float:
-	if body.sweeping:
-		return tuning.sweep_grip
 	if body.knocked and body.freeze_time <= 0.0 and body.glide_time <= 0.0:
 		return tuning.knock_grip
 	return 1.0
@@ -286,9 +269,7 @@ func _update_rest() -> void:
 		elif speed <= stop:
 			body.velocity = Vector2.ZERO
 			body.at_rest = true
-			body.own_flight = false
 			body.knocked = false
-			body.sweeping = false
 			body.flight_power = 1.0
 			abilities.on_stopped(body)
 			stopped.emit(body)
@@ -364,7 +345,10 @@ func _collide_static(body: SimBody) -> void:
 			continue
 		var cap: Dictionary = layout.capsules[i]
 		var closest: Vector2 = Geometry2D.get_closest_point_to_segment(body.position, cap["a"], cap["b"])
+		var before: Vector2 = body.velocity
 		_resolve_against_point(body, closest, r + float(cap["r"]), traps.solid_bounce(cap, wall_bounce), false)
+		if cap.has("trap") and body.velocity != before:
+			traps.on_solid_hit(body, cap, before.length())
 	for i: int in _circle_boxes.size():
 		if not _circle_boxes[i].has_point(body.position):
 			continue

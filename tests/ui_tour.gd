@@ -4,7 +4,8 @@ extends Node
 ##   godot --path . --resolution 2340x1080 -- --ui-tour --screens=menu,shop --shots=/tmp/shots
 ## Screens: menu drop shop progress season leave settings match capture emotes results online
 ##   traps (every arena with its traps, plus the arena picker), podiums (all 36 on the results podium),
-##   rules (countdown beacon, steady ring, sweeping while aiming, idle warning; D-046),
+##   rules (countdown beacon, steady ring, idle warning; D-046, D-047),
+##   arenas (every arena right after GO with 8 fighters), starts (one arena with 2 to 8 fighters),
 ##   faces (token expressions, once there is art for them)
 
 var _dir: String = "user://shots"
@@ -370,35 +371,35 @@ func _do_online() -> void:
 func _do_rules() -> void:
 	GameSettings.arena_id = "twin_shrines"
 	GameSettings.opponent_count = 7
+	var before: Node = _main.current_screen()
 	_main.start_match()
-	await _wait(1.3)
-	await _shot("rules_1_countdown")
+	while _main.current_screen() == before or not _main.current_screen() is Match:
+		await get_tree().process_frame
 	var game: Match = _main.current_screen() as Match
+	for left: float in [2.9, 2.2, 1.6, 1.1]:
+		while game._countdown > left:
+			await get_tree().process_frame
+		await _shot("rules_count_%.1f" % left)
 	while game.countdown_active():
 		await _wait(0.05)
-	await _shot("rules_2_go")
 	game.bots_active = false
 	var p: SimBody = game.player
 	p.position = Vector2(300, 900)
 	p.velocity = Vector2.ZERO
 	await _wait(0.5)
-	var sweep: Vector2 = game._hud.sweep_button_rect().get_center()
 	var stick := Vector2(1750, 760)
-	_touch(sweep, true, 1)
 	_touch(stick, true, 0)
 	await _wait(0.05)
 	_drag(stick + Vector2(-240, 0))
 	await _wait(0.2)
 	_touch(stick + Vector2(-240, 0), false, 0)
 	await _wait(0.12)
-	# The next shot is lined up with one thumb while the other sweeps
+	# The next shot is lined up while still rolling
 	_touch(stick, true, 0)
 	await _wait(0.05)
 	_drag(stick + Vector2(-140, 160))
 	await _wait(0.2)
-	await _shot("rules_3_sweep_and_aim")
-	print("sweeping ", p.sweeping, "  aiming ", game._aim.active)
-	_touch(sweep, false, 1)
+	await _shot("rules_3_aim_ahead")
 	while not p.at_rest:
 		await get_tree().process_frame
 	await _wait(0.45)
@@ -412,6 +413,30 @@ func _do_rules() -> void:
 	await _shot("rules_6_idle_warning")
 
 
+func _do_arenas() -> void:
+	for entry: Dictionary in ArenaLayout.ARENAS:
+		GameSettings.arena_id = entry["id"]
+		await _start_still(7)
+		await _shot("arena_%s" % entry["id"])
+
+
+func _do_starts() -> void:
+	GameSettings.arena_id = "stone_ruins"
+	for others: int in range(1, 8):
+		await _start_still(others)
+		await _shot("starts_%d" % (others + 1))
+
+
+## A match just after GO, before anyone has moved.
+func _start_still(others: int) -> void:
+	GameSettings.opponent_count = others
+	_main.start_match()
+	await _wait(1.0)  # past the wipe
+	var game: Match = _main.current_screen() as Match
+	game.bots_active = false
+	await _wait(3.4)
+
+
 func _do_traps() -> void:
 	for entry: Dictionary in ArenaLayout.ARENAS:
 		var id: String = entry["id"]
@@ -420,7 +445,7 @@ func _do_traps() -> void:
 		game.bots_active = false
 		var b: SimBody = game.player
 		var trap: Vector2 = game.layout.traps[0]["c"]
-		b.position = trap + Vector2(-190, 60 if id in ["ice_temple", "desert_temple"] else 0)
+		b.position = trap + Vector2(-190 if trap.x > 600.0 else 190, 60 if id in ["ice_temple", "desert_temple"] else 0)
 		b.velocity = Vector2.ZERO
 		await _wait(0.6)
 		var centre := Vector2(1750, 760)
