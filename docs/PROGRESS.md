@@ -25,7 +25,7 @@ Template:
 **Done**
 - Merged the three pieces below into one pull request, so there is one download and one merge.
 - Results screen: the trophies row sits under the Coin details. Checked at 2340x1080 and 1920x1080, everything fits.
-- Tests: 651 checks pass, online smoke test passes.
+- Tests: 615 checks pass, online smoke test passes.
 
 **Decisions** (also add to DECISIONS.md)
 - None new. D-041, D-042 and D-044 (Proposed) come from the merged work.
@@ -78,23 +78,23 @@ Template:
 
 ---
 
-## 2026-12-22: Victory screen fixed, tokens show expressions
+## 2026-12-22: Victory screen fixed, token expressions prepared
 **By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** #66, builds on PR #62
 
 **Done**
 - **Victory screen:** podiums 2 and 3 stand right beside 1, the shadows are gone, and every fighter has its soles on the stone. All 36 are lined up by body and feet instead of by picture (`CharacterRoster.POSE_ANCHORS`), checked by screenshot. The menu and fighter select use the same centring.
 - VICTORY and MVP lettering runs along the slant of its painted sign, clear of the star. YOU and MVP sit side by side. Rewards text gets full-width lines.
-- **Token expressions:** determined when aiming and launching, laughing after winning a hit or the match, shocked when hit or knocked out, worried below 30% health. Otherwise the painted token is unchanged. The face stays upright while the stone spins. Works online with no protocol change. Faces are cut from the emote sheets by `tools/art/make_token_faces.py`.
+- **Token expressions:** built, then switched off at Conor's request because he is getting new token art. Tokens look and move as before. The code wakes up when `assets/token_faces` has art.
 - `--ui-tour` has two new screens: `podiums` (all 36) and `faces`.
 
 **Decisions** (also add to DECISIONS.md)
-- D-041: tokens stay curling stones and show expressions; podium anchors.
+- D-041: tokens stay curling stones, expressions wait for new art; podium anchors.
 
 **Next up**
-- Conor plays it on the phone: are the faces easy to read at token size, and do they change too often?
+- Fit Conor's new token art when it arrives.
 
 **Blockers / questions for Conor**
-- Optional art, only if the current faces are not enough: a dizzy knocked-out face per fighter (36). Knock-outs use the shocked face for now.
+- New token art: one picture per expression (launching, landing a hit, being hit, low health, knocked out).
 
 ---
 

@@ -2,6 +2,8 @@
 # emote sheets: assets/emotes/<id>.webp -> assets/token_faces/<id>.webp.
 #   python3 tools/art/make_token_faces.py
 # Each strip has 4 discs in TokenFaces order: laugh, angry, cry, shock.
+# Not used right now: Conor is making new token art. Running this turns the
+# expressions back on with faces cut from the emotes.
 # Not part of the game build (tools/ is not exported).
 import os, re
 import numpy as np

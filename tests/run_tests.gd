@@ -1217,7 +1217,6 @@ func _test_emote_rules() -> void:
 
 func _test_token_faces() -> void:
 	for id: String in CharacterRoster.ids():
-		_check(ResourceLoader.exists("res://assets/token_faces/%s.webp" % id), "%s has token expressions" % id)
 		var anchor: Vector2 = CharacterRoster.POSE_ANCHORS.get(id, Vector2.ZERO)
 		_check(anchor.x > 0.3 and anchor.x < 0.7 and anchor.y > 0.85 and anchor.y <= 1.0, "%s has a podium anchor" % id)
 	var f := TokenFace.new()

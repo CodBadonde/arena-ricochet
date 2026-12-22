@@ -3,7 +3,8 @@ extends Node2D
 ## Draws and animates one character token. Reads SimBody state; never changes it.
 ## All animation is procedural: roll-spin, squash and stretch, idle breathing,
 ## impact wobble, hit flash, ready ring, low-health pulse and elimination.
-## Expressions (D-041) pop over the painted face and stay upright while the
+## Expressions (D-041) are off until assets/token_faces has art for the fighter;
+## without it the token looks and moves exactly as painted. With it, they pop over the painted face and stay upright while the
 ## stone spins underneath; TokenFace decides which one shows.
 
 ## Expression disc size as a share of the token's width (covers the painted face).
@@ -294,15 +295,17 @@ func _update_trail(speed: float) -> void:
 
 func _animate_death(delta: float) -> void:
 	_death_t += delta
-	var t: float = clampf((_death_t - KO_HOLD) / KO_SPIN, 0.0, 1.0)
+	var hold: float = KO_HOLD if _face_sprite.texture != null else 0.0
+	var t: float = clampf((_death_t - hold) / KO_SPIN, 0.0, 1.0)
 	_spin += delta * 18.0
 	_sprite.rotation = _spin
 	_squash_node.rotation = 0.0
-	_squash_node.position = Vector2(randf_range(-1, 1), randf_range(-1, 1)) * 7.0 * (1.0 - t)
-	_update_face(delta, 0.0, Color(1, 1, 1, 1.0 - t * t))
+	if hold > 0.0:
+		_squash_node.position = Vector2(randf_range(-1, 1), randf_range(-1, 1)) * 7.0 * (1.0 - t)
+		_update_face(delta, 0.0, Color(1, 1, 1, 1.0 - t * t))
 	var s: float = (1.0 + 0.35 * sin(t * PI)) * (1.0 - t)
 	_squash_node.scale = Vector2.ONE * maxf(0.0, s)
-	_sprite.self_modulate = Color(3, 3, 3).lerp(Color.WHITE, clampf(_death_t / KO_HOLD, 0.0, 1.0)).lerp(Color(1, 1, 1, 0), t)
+	_sprite.self_modulate = (Color(3, 3, 3).lerp(Color.WHITE, clampf(_death_t / hold, 0.0, 1.0)) if hold > 0.0 else Color(3, 3, 3)).lerp(Color(1, 1, 1, 0), t)
 	if _trail.get_point_count() > 0:
 		_trail.remove_point(0)
 	queue_redraw()
