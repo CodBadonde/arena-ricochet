@@ -153,3 +153,7 @@ With 3 players the north start does best where a big block sits in the middle
 That is the least even count; the shuffle spreads it over matches.
 
 Average match length is 51 to 54 s for 2 to 8 players, about the same as with sweeping.
+
+Brassworks (D-049) has its own start zones. Same test, 320 matches each for 3 and 4 players
+(give or take 5 points), 60 for the rest: with 4 players 22 to 28%; with 3 the north start wins 26%
+and the two southern ones 33% and 41%. No start stood out at 2, 5, 6, 7 or 8. Matches last 43 to 53 s.
