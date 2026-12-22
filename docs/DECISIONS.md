@@ -244,14 +244,14 @@ The Android export loaded `default_tuning.tres` with `abilities = null` (the edi
 - **Developer tools:** physics sliders and test tools need 7 taps on the version number in Settings. They must still be removed for the store release (D-024).
 **Consequences:** Phones on older builds cannot join newer ones (version check). Emote art adds about 6 MB. The tuning resource is unchanged.
 
-## D-041: Tokens stay curling stones and show expressions; podium fighters stand by body, not picture
-**Date:** 2026-12-22 · **Status:** Accepted · **Decided by:** Conor (no full-body fighters in the arena, tokens react to what happens; victory screen notes), Claude (how)
+## D-041: Tokens stay curling stones, expressions wait for new art; podium fighters stand by body, not picture
+**Date:** 2026-12-22 · **Status:** Accepted · **Decided by:** Conor (no full-body fighters in the arena; tokens will react to what happens, but "shouldn't change yet as I'll get new token art"; victory screen notes), Claude (how)
 **Decision:**
-- The arena keeps the round tokens. `TokenFace` (pure, tested) picks an expression: angry when aiming or launching, laugh after winning a hit or the match, shock when hit or knocked out, cry below 30% health, otherwise the painted face. Damage under 1.5 points causes no reaction, so poison does not flicker.
-- Art is reused from the emote sheets: `tools/art/make_token_faces.py` cuts `assets/token_faces/<id>.webp` (4 discs). The disc covers the painted face and handle while it shows and stays upright while the stone spins.
+- The arena keeps the round tokens exactly as painted for now.
+- `TokenFace` (pure, tested) already picks an expression: angry when aiming or launching, laugh after winning a hit or the match, shock when hit or knocked out, cry below 30% health. It shows nothing until `assets/token_faces/<id>.webp` exists. A version cut from the emote sheets was tried in test builds 0.1.75 and 0.1.76 and taken out; `tools/art/make_token_faces.py` can recreate it.
 - It is presentation only (D-004): nothing in the simulation or network protocol changed.
 - `CharacterRoster.POSE_ANCHORS` holds where each pose stands (body centre, soles). The podium and `HeroStage` use it. New pose art needs a new anchor.
-**Consequences:** About 2 MB more art. A dedicated knocked-out face would need new art from Conor.
+**Consequences:** When Conor's token art arrives, the disc layout in `TokenView` may need adapting to it.
 
 ## D-042: Ranks by Trophies and the free season pass, on the device
 **Date:** 2026-12-22 · **Status:** Accepted · **Decided by:** Conor ("Ranks and season pass is great addition. We should add"), Claude (numbers and rules)
@@ -271,3 +271,14 @@ The Android export loaded `default_tuning.tres` with `abilities = null` (the edi
 **Decision:** Two or three trap types per arena, as listed in [TRAPS.md](TRAPS.md): breakable crates, blocks, urns and chests, bouncing crystals, a sliding frozen crate, a bursting ember crate, magma plates, gear springs, scarab tablets, vines and paired vortex pads. Hit speed decides whether things break, breaking gives ability charge, traps never knock anyone out, and nothing is random. The five spawn pads keep their job. The sci-fi traps wait for a future industrial arena.
 **Alternatives considered:** Using the sci-fi traps now (clashes with the temple arenas); health or random power-up drops from crates (luck decides matches); traps that can KO (takes the win away from players).
 **Consequences:** 17 new art pieces on two sheets. Trap state must be synced online. D-040 to D-043 are used by work in other open branches.
+
+## D-043: Instant launches, reconnect, encryption and server capacity
+**Date:** 2026-12-22 · **Status:** Accepted (hosting provider: Proposed) · **Decided by:** Conor (asked for online work that needs no server account), Claude (how)
+**Decision:**
+- **Instant launches:** `NetPredictor` runs your own flight on the phone in a private `SimWorld` and plays it at 60 to 100% speed until the server's flight has caught up. Every snapshot corrects it. Hits, damage and KOs are never predicted; the body waits at the contact point. The server answers a launch it can't allow with `S_REFUSED` and the body slides back. Chosen over full rollback of all fighters, which would show hits that then un-happen.
+- **Reconnect:** each phone gets a random 128-bit ticket in the welcome. A phone lost mid-match keeps its seat while a bot plays, and gets the whole match state back when it returns with the ticket, even if the server hasn't noticed the old connection is dead. The phone retries for 45 s and saves the ticket, so closing the app also works (3 minutes). A match with nobody connected closes after 60 s. LEAVE MATCH gives the seat up.
+- **Encryption:** DTLS always on. Internet servers must match the certificate shipped in the app (or a public certificate authority until one is shipped). Wi-Fi hosts are encrypted but not verified. No unencrypted fallback.
+- **Protection:** 30 packets a second per phone, 5 s to say hello, a "server full" message.
+- **Capacity:** rooms run on all cores; wall checks skip walls out of reach and bodies that haven't moved (24 seeded matches gave bit-identical results, so balance is unchanged). Default limit 100 players per server, 16 when a phone hosts. Measurements in docs/ONLINE.md.
+- **Hosting (Proposed):** OVHcloud VPS-1, UK. Conor to confirm and buy.
+**Consequences:** `NetProtocol.VERSION` is 3; older builds can't connect. The server's private key must be backed up and never committed. Ability presses still take a round trip. In Capture your own paint appears just behind you during the catch-up. CI's two-phone match now runs through a 120 ms lossy connection and cuts one phone off for 9 seconds.

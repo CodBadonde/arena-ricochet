@@ -48,6 +48,15 @@ func mark_used(index: int) -> void:
 			_ready_at[int(list[index]["pair"])] = _ready_at[index]
 
 
+## Takes over which traps are resting from another copy of the match, and
+## counts pads under `body` as already entered (launch prediction, D-043).
+func copy_state(other: SimTraps, body: SimBody) -> void:
+	body.on_pads = 0
+	on_launch(body)
+	for i: int in list.size():
+		_ready_at[i] = world.match_time + other.rest_left(i)
+
+
 ## The fastest a trap may make this token: its own full-power launch, or the
 ## standard one if that is higher.
 func speed_ceiling(body: SimBody) -> float:

@@ -12,6 +12,10 @@ func _ready() -> void:
 	if is_server_build():
 		_run_server()
 		return
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--load-clients="):
+			add_child(load("res://tests/load_clients.gd").new())  # tools/net/load_test.sh
+			return
 	get_tree().root.theme = UiKit.theme()
 	# Every button in the app gets the same squash, click sound and haptic tick
 	get_tree().node_added.connect(func(n: Node) -> void:
@@ -40,13 +44,19 @@ func _ready() -> void:
 	elif "--net-bot" in args:
 		add_child(load("res://tests/net_bot.gd").new())
 	Online.match_ready.connect(_start_online_match)
+	Online.match_lost.connect(func(text: String) -> void:
+		Online.lost_message = text
+		if _screen is Match and (_screen as Match).is_online():
+			show_online())
 
 
 ## Key art and a loading bar while the menu art loads, then the first screen.
 func _show_loading(first: Callable) -> void:
 	var loading := LoadingScreen.new()
 	loading.theme = UiKit.theme()
-	loading.finished.connect(func() -> void: _set_screen(first))
+	loading.finished.connect(func() -> void:
+		_set_screen(first)
+		Online.resume_saved_match())
 	_set_screen_now(loading)
 
 
@@ -65,6 +75,13 @@ func _run_server() -> void:
 			port = int(arg.trim_prefix("--port="))
 	var server := NetServer.new()
 	server.name = "NetServer"
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--max-players="):
+			server.max_players = clampi(int(arg.trim_prefix("--max-players=")), 2, 4000)
+		elif arg.begins_with("--tls-dir="):
+			server.tls_dir = arg.trim_prefix("--tls-dir=")
+		elif arg.begins_with("--stats="):
+			server.stats_every = float(arg.trim_prefix("--stats="))
 	add_child(server)
 	if server.start(port) != OK:
 		get_tree().quit(1)
@@ -158,6 +175,9 @@ func show_online_fighter(from_menu: bool = false) -> void:
 ## The server started a match this phone is in: Online already holds its mirror.
 func _start_online_match() -> void:
 	if Online.mirror == null:
+		return
+	if _screen is Match and (_screen as Match).is_online() and (_screen as Match).net.code == Online.mirror.code:
+		(_screen as Match).resume_online(Online.mirror)  # back after a lost connection
 		return
 	var mirror: NetMirror = Online.mirror
 	_set_screen(func() -> Node:

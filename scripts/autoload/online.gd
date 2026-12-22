@@ -8,6 +8,17 @@ signal status_changed(text: String)
 signal lobby_changed(info: Dictionary)
 signal match_ready
 signal failed(text: String)
+## The connection dropped mid-match and we are trying to get back in (D-043).
+signal reconnecting_changed(active: bool)
+## Couldn't get back into the match.
+signal match_lost(text: String)
+
+const SESSION_PATH: String = "user://online_session.cfg"
+## Seconds between tries, and how long each may take.
+const RETRY_EVERY: float = 1.0
+const RETRY_TIMEOUT: float = 4.0
+## A saved ticket older than this isn't worth trying after an app restart.
+const SAVED_SESSION_AGE: float = 180.0
 
 var client: NetClient
 ## Only set while this phone hosts a server.
@@ -16,6 +27,13 @@ var local_server: NetServer
 var mirror: NetMirror
 var lobby: Dictionary = {}
 var last_error: String = ""
+## Why we were sent back to the ONLINE screen; it shows this once.
+var lost_message: String = ""
+var reconnecting: bool = false
+
+var _rejoin_clock: float = 0.0
+var _retry_in: float = 0.0
+var _silent: bool = false  # trying a saved ticket at app start: no messages
 
 
 func _ready() -> void:
@@ -23,10 +41,18 @@ func _ready() -> void:
 	client.name = "NetClient"
 	add_child(client)
 	client.connected.connect(func() -> void: status_changed.emit("Connected"))
-	client.connection_failed.connect(_on_failed)
-	client.disconnected.connect(func() -> void:
-		lobby = {}
-		_on_failed("Lost connection to the server"))
+	client.connection_failed.connect(func(text: String) -> void:
+		if reconnecting:
+			_retry_in = RETRY_EVERY
+		else:
+			_on_failed(text))
+	client.disconnected.connect(_on_disconnected)
+	client.welcomed.connect(func() -> void:
+		if reconnecting and not client.resumed:
+			_give_up("That match is over"))
+	client.launch_refused.connect(func(msg: Array) -> void:
+		if mirror != null:
+			mirror.on_refused(msg))
 	client.server_error.connect(_on_failed)
 	client.lobby_changed.connect(func(info: Dictionary) -> void:
 		lobby = info
@@ -40,7 +66,95 @@ func _ready() -> void:
 			mirror.on_events(msg))
 	client.match_finished.connect(func(msg: Array) -> void:
 		if mirror != null:
-			mirror.on_over(msg))
+			mirror.on_over(msg)
+			_forget_session())
+
+
+# --- Lost connections (D-043) ---------------------------------------------------------
+
+func _on_disconnected() -> void:
+	lobby = {}
+	if reconnecting:
+		_retry_in = RETRY_EVERY
+	elif mirror != null and not mirror.is_ending() and not is_hosting():
+		_start_reconnecting()
+	else:
+		_on_failed("Lost connection to the server")
+
+
+func _start_reconnecting() -> void:
+	reconnecting = true
+	_rejoin_clock = 0.0
+	_retry_in = 0.0
+	reconnecting_changed.emit(true)
+
+
+func _process(delta: float) -> void:
+	if not reconnecting:
+		return
+	_rejoin_clock += delta
+	if _rejoin_clock > NetProtocol.REJOIN_WINDOW:
+		_give_up("Could not reconnect. A bot is playing on for you.")
+	elif not client.is_active():
+		_retry_in -= delta
+		if _retry_in <= 0.0:
+			_retry_in = RETRY_EVERY
+			client.connect_timeout = RETRY_TIMEOUT
+			client.connect_to(client.address, client.port)
+
+
+func _stop_reconnecting() -> void:
+	if reconnecting:
+		reconnecting = false
+		client.connect_timeout = NetClient.CONNECT_TIMEOUT
+		reconnecting_changed.emit(false)
+
+
+func _give_up(text: String) -> void:
+	var silent: bool = _silent
+	_silent = false
+	_stop_reconnecting()
+	_forget_session()
+	if not client.is_welcomed:
+		client.close()
+	if not silent:
+		mirror = null
+		match_lost.emit(text)
+
+
+## The ticket is kept on the phone too, so a match survives the app being closed.
+func _save_session() -> void:
+	if is_hosting():
+		return
+	var cfg := ConfigFile.new()
+	cfg.set_value("session", "address", client.address)
+	cfg.set_value("session", "port", client.port)
+	cfg.set_value("session", "token", client.session_token)
+	cfg.set_value("session", "time", Time.get_unix_time_from_system())
+	cfg.save(SESSION_PATH)
+
+
+func _forget_session() -> void:
+	if FileAccess.file_exists(SESSION_PATH):
+		DirAccess.remove_absolute(SESSION_PATH)
+
+
+## Called once when the app has started: goes straight back into a match that
+## was still running when the app closed. Says nothing if there is none.
+func resume_saved_match() -> void:
+	var cfg := ConfigFile.new()
+	if client.is_active() or cfg.load(SESSION_PATH) != OK:
+		return
+	_forget_session()
+	if absf(Time.get_unix_time_from_system() - float(cfg.get_value("session", "time", 0.0))) > SAVED_SESSION_AGE:
+		return
+	client.player_name = player_name()
+	client.character = GameSettings.player_character
+	client.session_token = str(cfg.get_value("session", "token", ""))
+	client.address = str(cfg.get_value("session", "address", ""))
+	client.port = int(cfg.get_value("session", "port", NetProtocol.DEFAULT_PORT))
+	_silent = true
+	_start_reconnecting()
 
 
 func _on_failed(text: String) -> void:
@@ -51,6 +165,9 @@ func _on_failed(text: String) -> void:
 func _on_match_started(setup: Dictionary) -> void:
 	mirror = NetMirror.new(setup)
 	lobby = {}
+	_silent = false
+	_stop_reconnecting()
+	_save_session()
 	match_ready.emit()
 
 
@@ -60,6 +177,11 @@ func request(address: String, command: Array) -> void:
 	if host == "":
 		_on_failed("Type the server address first")
 		return
+	if reconnecting:  # playing something new beats going back
+		_silent = false
+		_stop_reconnecting()
+		client.close()
+		client.session_token = ""
 	client.player_name = player_name()
 	client.character = GameSettings.player_character
 	if not client.is_connected_to(host, NetProtocol.DEFAULT_PORT):
@@ -82,6 +204,7 @@ func host_here() -> bool:
 		return true
 	local_server = NetServer.new()
 	local_server.name = "LocalServer"
+	local_server.max_players = NetProtocol.PHONE_MAX_PEERS
 	add_child(local_server)
 	if local_server.start(NetProtocol.DEFAULT_PORT) != OK:
 		local_server.queue_free()
@@ -133,13 +256,24 @@ func local_addresses() -> Array[String]:
 
 ## Leaves the current room or queue but keeps the connection.
 func leave() -> void:
+	_silent = false
+	if reconnecting:
+		client.close()
+	_stop_reconnecting()
+	_forget_session()
 	client.leave()
 	lobby = {}
 	mirror = null
 
 
 func send_launch(dir: Vector2, power: float) -> void:
-	client.send_launch(dir, power)
+	var seq: int = mirror.predict_launch(dir, power, client.round_trip()) if mirror != null else 0
+	client.send_launch(dir, power, seq)
+
+
+## True while a match is on but nothing has come from the server for a moment.
+func is_stalled() -> bool:
+	return reconnecting or (mirror != null and not mirror.is_ending() and mirror.silence > 1.5)
 
 
 func send_emote(index: int) -> void:

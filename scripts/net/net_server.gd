@@ -10,14 +10,23 @@ signal log_line(text: String)
 var port: int = NetProtocol.DEFAULT_PORT
 var rooms: Dictionary = {}  # code -> NetRoom
 ## peer id -> {"name", "character", "hello": bool, "room": String, "queue": int (mode or -1),
-## "queued_at": float, "budget": float}
+## "queued_at": float, "budget": float (commands), "packets": float (any packet),
+## "since": float, "token": String}
 var peers: Dictionary = {}
+## Tickets for getting back into a match: token -> {"peer": int, "room": String}.
+var sessions: Dictionary = {}
+var max_players: int = NetProtocol.MAX_PEERS
+## Folder with the server's key and certificate, made on first start.
+var tls_dir: String = "user://tls"
+## Print a line of load figures every this many seconds (0 = never).
+var stats_every: float = 0.0
 
 var _enet: ENetMultiplayerPeer
 var _rng := RandomNumberGenerator.new()
 var _clock: float = 0.0
 var _lobby_clock: float = 0.0
 var _kick: Array[int] = []
+var _stats := NetStats.new()
 
 
 func start(p_port: int = NetProtocol.DEFAULT_PORT, bind_address: String = "*") -> Error:
@@ -25,14 +34,21 @@ func start(p_port: int = NetProtocol.DEFAULT_PORT, bind_address: String = "*") -
 	port = p_port
 	_enet = ENetMultiplayerPeer.new()
 	_enet.set_bind_ip(bind_address)
-	var err: Error = _enet.create_server(port, NetProtocol.MAX_PEERS, NetProtocol.CHANNEL_COUNT)
+	var err: Error = _enet.create_server(port, max_players + NetProtocol.FULL_HEADROOM, NetProtocol.CHANNEL_COUNT)
 	if err != OK:
 		_log("could not listen on port %d (error %d)" % [port, err])
 		_enet = null
 		return err
+	var tls: TLSOptions = NetSecurity.server_options(tls_dir)
+	err = _enet.host.dtls_server_setup(tls) if tls != null else ERR_CANT_OPEN
+	if err != OK:
+		_log("encryption could not start with the key in %s (error %d)" % [tls_dir, err])
+		_enet.close()
+		_enet = null
+		return err
 	_enet.peer_connected.connect(_on_peer_connected)
 	_enet.peer_disconnected.connect(_on_peer_disconnected)
-	_log("listening on UDP port %d, protocol v%d" % [port, NetProtocol.VERSION])
+	_log("listening on UDP port %d, encrypted, protocol v%d, up to %d players" % [port, NetProtocol.VERSION, max_players])
 	return OK
 
 
@@ -46,6 +62,7 @@ func stop() -> void:
 		_enet = null
 	rooms.clear()
 	peers.clear()
+	sessions.clear()
 
 
 func _exit_tree() -> void:
@@ -56,6 +73,7 @@ func _physics_process(delta: float) -> void:
 	if _enet == null:
 		return
 	_clock += delta
+	_stats.begin_tick()
 	_enet.poll()
 	while _enet != null and _enet.get_available_packet_count() > 0:
 		var sender: int = _enet.get_packet_peer()
@@ -64,32 +82,82 @@ func _physics_process(delta: float) -> void:
 	for peer: int in peers:
 		var info: Dictionary = peers[peer]
 		info["budget"] = minf(float(NetProtocol.MAX_COMMANDS_PER_SEC), float(info["budget"]) + delta * NetProtocol.MAX_COMMANDS_PER_SEC)
+		info["packets"] = minf(float(NetProtocol.MAX_PACKETS_PER_SEC), float(info["packets"]) + delta * NetProtocol.MAX_PACKETS_PER_SEC)
+		if not info["hello"] and _clock - float(info["since"]) > NetProtocol.HELLO_TIMEOUT and not peer in _kick:
+			_kick.append(peer)
 	_update_queues(delta)
 	var step: float = 1.0 / NetProtocol.TICK_RATE
-	for code: String in rooms.keys():
+	var codes: Array = rooms.keys()
+	var running: Array = rooms.values()
+	# Rooms share nothing, so a busy server steps them on all its processor cores
+	if running.size() > 1:
+		var work: Callable = func(i: int) -> void: _step_room(running[i], step)
+		var task: int = WorkerThreadPool.add_group_task(work, running.size(), -1, true, "rooms")
+		WorkerThreadPool.wait_for_group_task_completion(task)
+	elif running.size() == 1:
+		_step_room(running[0], step)
+	for code: String in codes:
 		var room: NetRoom = rooms[code]
-		room.step(step)
 		_send_outbox(room)
 		if room.state == NetRoom.State.CLOSED:
-			rooms.erase(code)
-			_log("room %s closed" % code)
+			_close_room(code)
 	for peer: int in _kick:
 		if _enet != null and peers.has(peer):
 			_enet.disconnect_peer(peer)
 	_kick.clear()
+	_stats.end_tick()
+	if stats_every > 0.0 and _stats.elapsed() >= stats_every and _enet != null:
+		print("[stats] ", _stats.report(peers.size(), rooms.size(), _enet.host))
+
+
+## Runs on a worker thread: touches only this room.
+func _step_room(room: NetRoom, step: float) -> void:
+	room.step(step)
+	room.encode_outbox()
+
+
+func _close_room(code: String) -> void:
+	rooms.erase(code)
+	for token: String in sessions.keys():
+		var s: Dictionary = sessions[token]
+		if s["room"] == code:
+			s["room"] = ""
+			if int(s["peer"]) == 0:
+				sessions.erase(token)
+	for peer: int in peers:
+		if peers[peer]["room"] == code:
+			peers[peer]["room"] = ""
+	_log("room %s closed" % code)
 
 
 # --- Connections ---------------------------------------------------------------------
 
 func _on_peer_connected(peer: int) -> void:
 	peers[peer] = {"name": "PLAYER", "character": "rammer", "hello": false, "room": "", "queue": -1,
-		"queued_at": 0.0, "budget": float(NetProtocol.MAX_COMMANDS_PER_SEC)}
+		"queued_at": 0.0, "budget": float(NetProtocol.MAX_COMMANDS_PER_SEC),
+		"packets": float(NetProtocol.MAX_PACKETS_PER_SEC), "since": _clock, "token": ""}
+	_enet.get_peer(peer).set_timeout(32, NetProtocol.DROP_MIN_MS, NetProtocol.DROP_MAX_MS)
 	_log("peer %d connected (%d online)" % [peer, peers.size()])
 
 
 func _on_peer_disconnected(peer: int) -> void:
-	_leave_room(peer)
+	if not peers.has(peer):
+		return
+	var info: Dictionary = peers[peer]
+	var token: String = info["token"]
+	var room: NetRoom = rooms.get(info["room"], null)
+	if room != null and room.drop_member(peer) and sessions.has(token):
+		# Lost mid-match: keep the seat, a bot plays until the phone is back
+		sessions[token] = {"peer": 0, "was": peer, "room": room.code}
+		_log("peer %d dropped out of room %s, seat kept" % [peer, room.code])
+	else:
+		_leave_room(peer)
+		sessions.erase(token)
+	if room != null:
+		_send_outbox(room)
 	peers.erase(peer)
+	if int(info["queue"]) >= 0:
+		_send_queue_state()
 	_log("peer %d left (%d online)" % [peer, peers.size()])
 
 
@@ -104,7 +172,7 @@ func _send_bytes(targets: PackedInt32Array, channel: int, bytes: PackedByteArray
 	_enet.transfer_mode = (MultiplayerPeer.TRANSFER_MODE_UNRELIABLE_ORDERED
 		if channel == NetProtocol.CHANNEL_SNAPSHOT else MultiplayerPeer.TRANSFER_MODE_RELIABLE)
 	for peer: int in targets:
-		if peers.has(peer):
+		if peers.has(peer) and _enet.get_peer(peer).is_active():
 			_enet.set_target_peer(peer)
 			_enet.put_packet(bytes)
 
@@ -114,7 +182,7 @@ func _send_outbox(room: NetRoom) -> void:
 		var targets: PackedInt32Array = item[0]
 		if targets.is_empty():
 			targets = room.peers()
-		_send_bytes(targets, int(item[1]), NetProtocol.encode(item[2]))
+		_send_bytes(targets, int(item[1]), item[2] if item[2] is PackedByteArray else NetProtocol.encode(item[2]))
 
 
 func _error(peer: int, text: String) -> void:
@@ -130,6 +198,9 @@ func _handle(peer: int, bytes: PackedByteArray) -> void:
 	if msg.is_empty():
 		return
 	var info: Dictionary = peers[peer]
+	if float(info["packets"]) < 1.0:
+		return
+	info["packets"] = float(info["packets"]) - 1.0
 	var kind: int = msg[0]
 	if kind == NetProtocol.C_HELLO:
 		_hello(peer, info, msg)
@@ -145,7 +216,8 @@ func _handle(peer: int, bytes: PackedByteArray) -> void:
 			if room == null:
 				return
 			if kind == NetProtocol.C_LAUNCH and msg.size() >= 3:
-				room.launch(peer, msg[1], msg[2])
+				if not room.launch(peer, msg[1], msg[2]) and msg.size() >= 4 and typeof(msg[3]) == TYPE_INT:
+					_send(peer, NetProtocol.CHANNEL_RELIABLE, [NetProtocol.S_REFUSED, msg[3]])
 			elif kind == NetProtocol.C_ABILITY:
 				room.use_ability(peer)
 			elif kind == NetProtocol.C_EMOTE and msg.size() >= 2:
@@ -199,11 +271,57 @@ func _hello(peer: int, info: Dictionary, msg: Array) -> void:
 		_error(peer, "This server runs a different version of the game. Update the app.")
 		_kick.append(peer)
 		return
+	if info["hello"]:
+		return
+	var token: String = str(msg[4]) if msg.size() > 4 else ""
+	if _resume(peer, info, token):
+		return
+	if _welcomed_players() >= max_players:
+		_error(peer, "The server is full right now. Try again in a minute.")
+		_kick.append(peer)
+		return
 	info["hello"] = true
+	info["token"] = NetSecurity.make_token()
+	sessions[info["token"]] = {"peer": peer, "was": peer, "room": ""}
 	info["name"] = NetProtocol.clean_name(msg[2] if msg.size() > 2 else "")
 	var cid: String = str(msg[3]) if msg.size() > 3 else ""
 	info["character"] = cid if CharacterRoster.ids().has(cid) else "rammer"
-	_send(peer, NetProtocol.CHANNEL_RELIABLE, [NetProtocol.S_WELCOME, peer])
+	_send(peer, NetProtocol.CHANNEL_RELIABLE, [NetProtocol.S_WELCOME, peer, info["token"], false])
+
+
+## A phone with a ticket for a match that is still going gets its fighter back,
+## even if the server hasn't noticed yet that its old connection is dead.
+func _resume(peer: int, info: Dictionary, token: String) -> bool:
+	if not sessions.has(token):
+		return false
+	var session: Dictionary = sessions[token]
+	var old: int = int(session["was"])
+	var code: String = str(peers[old]["room"]) if peers.has(old) else str(session["room"])
+	var room: NetRoom = rooms.get(code, null)
+	if room == null or not room.rejoin(old, peer):
+		return false
+	if peers.has(old):
+		var before: Dictionary = peers[old]
+		info["name"] = before["name"]
+		before["room"] = ""
+		before["token"] = ""
+		_kick.append(old)
+	info["hello"] = true
+	info["token"] = token
+	info["room"] = code
+	sessions[token] = {"peer": peer, "was": peer, "room": code}
+	_send(peer, NetProtocol.CHANNEL_RELIABLE, [NetProtocol.S_WELCOME, peer, token, true])
+	_send_outbox(room)
+	_log("peer %d is back in room %s" % [peer, code])
+	return true
+
+
+func _welcomed_players() -> int:
+	var n: int = 0
+	for peer: int in peers:
+		if peers[peer]["hello"]:
+			n += 1
+	return n
 
 
 func _arena_ok(arena: String) -> bool:

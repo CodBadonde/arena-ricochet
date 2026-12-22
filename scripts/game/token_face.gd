@@ -2,8 +2,9 @@ class_name TokenFace
 extends RefCounted
 ## Which expression a token shows right now (D-041). Pure rules with no nodes,
 ## so they can be tested; TokenView draws the result.
-## Art: assets/token_faces/<character>.webp, a strip of discs in this order,
-## cut from the emote sheets by tools/art/make_token_faces.py.
+## Switched off for now: Conor is making new token art. A fighter's expressions
+## turn on when assets/token_faces/<character>.webp exists, a strip of discs in
+## the order below.
 
 const NONE: int = -1  # the painted token as it is
 const LAUGH: int = 0

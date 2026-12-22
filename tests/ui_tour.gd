@@ -3,7 +3,8 @@ extends Node
 ## several can run side by side. Run (needs a display, e.g. xvfb-run):
 ##   godot --path . --resolution 2340x1080 -- --ui-tour --screens=menu,shop --shots=/tmp/shots
 ## Screens: menu drop shop progress season leave settings match capture emotes results online
-##   traps (every arena with its traps, plus the arena picker), podiums (all 36 on the results podium), faces (every token expression)
+##   traps (every arena with its traps, plus the arena picker), podiums (all 36 on the results podium),
+##   faces (token expressions, once there is art for them)
 
 var _dir: String = "user://shots"
 var _main: Node
@@ -335,8 +336,8 @@ func _do_traps() -> void:
 		var trap: Vector2 = game.layout.traps[0]["c"]
 		b.position = trap + Vector2(-190, 60 if id in ["ice_temple", "desert_temple"] else 0)
 		b.velocity = Vector2.ZERO
-		await _wait(3.4)
-		var centre := Vector2(500, 700)
+		await _wait(0.6)
+		var centre := Vector2(1750, 760)
 		_touch(centre, true)
 		await _wait(0.05)
 		_drag(centre + (b.position - trap - (Vector2(0, 30) if b.position.y != trap.y else Vector2.ZERO)).normalized() * 170.0)
@@ -348,9 +349,7 @@ func _do_traps() -> void:
 	GameSettings.arena_id = "sunken_ruins"
 	for on: bool in [true, false]:
 		GameSettings.traps_on = on
-		var setup := MatchSetup.new(MatchSetup.Step.ARENA)
-		add_child(setup)
+		_main.show_setup(MatchSetup.Step.ARENA)
 		await _wait(1.2)
 		await _shot("trap_picker_" + ("on" if on else "off"))
-		setup.queue_free()
 	GameSettings.traps_on = true

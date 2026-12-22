@@ -9,6 +9,11 @@ const SIZES: Dictionary = {
 	SimTraps.TABLET: 134.0, SimTraps.CRYSTAL: 154.0,
 }
 
+## Glow under pads you can roll over, so they stand apart from the spawn pads.
+const GLOW: Dictionary = {
+	SimTraps.VINE: Color(0.45, 1.0, 0.4), SimTraps.GEAR: Color(1.0, 0.75, 0.25), SimTraps.VORTEX: Color(0.72, 0.45, 1.0),
+}
+
 var world: SimWorld
 
 var _sprites: Array[Sprite2D] = []
@@ -45,8 +50,21 @@ func solid_at(point: Vector2) -> int:
 	return -1
 
 
+func _draw() -> void:
+	for i: int in _sprites.size():
+		var kind: String = world.layout.traps[i]["kind"]
+		if not GLOW.has(kind) or not world.traps.is_ready(i):
+			continue
+		var c: Vector2 = world.layout.traps[i]["c"]
+		var r: float = float(SIZES[kind]) * 0.5
+		var a: float = 0.3 + 0.12 * sin(_time * 3.0)
+		draw_circle(c, r + 14.0, Color(GLOW[kind], a * 0.5))
+		draw_arc(c, r + 10.0, 0.0, TAU, 56, Color(GLOW[kind], a + 0.25), 5.0, true)
+
+
 func _process(delta: float) -> void:
 	_time += delta
+	queue_redraw()
 	for i: int in _sprites.size():
 		var s: Sprite2D = _sprites[i]
 		var kind: String = world.layout.traps[i]["kind"]

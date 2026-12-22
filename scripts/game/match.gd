@@ -161,6 +161,8 @@ func _build() -> void:
 		v.setup(b, b == player)
 		v.show_ready = not attract
 		views[b.id] = v
+		if not b.alive:  # already out when we came back to a running online match
+			v.on_eliminated()
 
 	world.launched.connect(_on_launched)
 	world.impact.connect(_on_impact)
@@ -188,7 +190,7 @@ func _build() -> void:
 		_joystick = JoystickView.new()
 		_joystick.accent = _aim.accent
 		_joystick_layer.add_child(_joystick)
-		_countdown = COUNTDOWN_TIME if net == null else net.countdown
+		_countdown = COUNTDOWN_TIME if net == null else (0.0 if world.running else net.countdown)
 		_hud = MatchHud.new()
 		_hud.game = self
 		add_child(_hud)
@@ -306,6 +308,12 @@ func _teardown() -> void:
 	_last_count = -1
 	paused = false
 	_aim_touch = -1
+
+
+## Back in the match after a lost connection: rebuilt from the server's state.
+func resume_online(mirror: NetMirror) -> void:
+	net = mirror
+	restart()
 
 
 func restart() -> void:

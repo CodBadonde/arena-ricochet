@@ -19,6 +19,7 @@ var _message_tween: Tween
 var _pause: Button
 var _ability: AbilityButton
 var _emote: EmoteButton
+var _connection: Label
 
 
 func _ready() -> void:
@@ -75,13 +76,23 @@ func _ready() -> void:
 	UiKit.place(_hint, Vector2(0.5, 1.0), Vector2(-700, -150), Vector2(1400, 50))
 	_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(_hint)
-	_hint.visible = not game.tutorial  # the tutorial coach explains instead
+	# The tutorial coach explains instead; coming back to a running match needs no reminder
+	_hint.visible = not game.tutorial and not (game.is_online() and game.world.running)
 
 	_feed = VBoxContainer.new()
 	_feed.alignment = BoxContainer.ALIGNMENT_BEGIN
 	UiKit.place(_feed, Vector2(0.5, 0.0), Vector2(-450, 96), Vector2(900, 200))
 	_feed.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(_feed)
+
+	_connection = UiKit.label("RECONNECTING…", 54, UiKit.ACCENT, 14)
+	_connection.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	UiKit.place(_connection, Vector2(0.5, 0.5), Vector2(-600, 90), Vector2(1200, 80))
+	_connection.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_connection.hide()
+	_root.add_child(_connection)
+	if game.is_online() and not game.player.alive and not game.world.finished:
+		_show_player_out.call_deferred()  # came back to a match we are already out of
 
 	_debug = UiKit.label("", 22, UiKit.TEXT, 6)
 	UiKit.place(_debug, Vector2(0.0, 1.0), Vector2(300, -260), Vector2(500, 120))
@@ -91,6 +102,7 @@ func _ready() -> void:
 
 func _process(_delta: float) -> void:
 	_status.queue_redraw()
+	_connection.visible = game.is_online() and not _results_shown and Online.is_stalled()
 	_keep_buttons_over_arena()
 	if _timer.visible:
 		var left: float = game.world.time_left()

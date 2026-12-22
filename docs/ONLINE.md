@@ -7,7 +7,9 @@
 - **Picking a fighter.** ONLINE opens its own fighter select first (CONFIRM goes to the lobby). CHANGE in the lobby brings it back without leaving your room or queue; the room list updates for everyone.
 - **Finding a match.** QUICK MATCH puts you in a queue. As soon as 4 people are waiting, or after 8 seconds, a match starts and bots fill the empty seats. CREATE ROOM gives a 5-letter code (like `K7QXM`); friends type it and JOIN; the host picks how many bots and presses START.
 - **Emotes (D-040).** The phone sends "emote 3"; the server checks the wait and tells everyone. Bots answer too.
-- **If someone drops**, a bot takes over their fighter so the match carries on.
+- **If someone loses their connection**, a bot plays for them and their seat is kept. The phone shows RECONNECTING and keeps trying for 45 seconds, then drops them back into the match as it is now. This also works if the app was closed and opened again within 3 minutes. If someone chooses LEAVE MATCH, the bot keeps the fighter.
+- **Launches feel instant.** Your own fighter flies the moment you let go, even on a slow connection. The phone works out the flight (walls and all) with the same rules as the server and plays it slightly slow until the server's version catches up. Hits are never guessed: if you reach someone first, your fighter waits at the point of contact until the server says what happened.
+- **Everything is encrypted**, and the app refuses an internet server that can't prove it is ours.
 - **Without paying for hosting** you can already play online: with no server address set, your phone becomes the server by itself. Friends on the same Wi-Fi type the address shown under **WI-FI PLAY**. Or run the server on a computer (below).
 
 ## What is built (and what is not yet)
@@ -16,11 +18,11 @@
 |---|---|
 | Headless server (`-- --server`), server pack in every test build | Hosting box on the internet (needs Conor's account) |
 | Quick match (Elimination or Capture), private rooms with join codes, bots fill seats | Skill-based matchmaking, regions |
-| Server runs physics, damage, abilities, floor paint and results | Own-fighter prediction (instant launch feel on slow connections) |
-| Snapshot interpolation, event replay, Capture paint sync | Encryption (DTLS) and accounts; server-side wallet (D-020) |
-| Version check, input checks, command rate limit, packet size limit | Reconnect to a running match |
-| Bot replaces a player who drops; spectate after a KO | Spectating a match you didn't play in |
-| Unit tests + a real two-phone smoke test in CI | Load testing many rooms |
+| Server runs physics, damage, abilities, floor paint and results; own launches show at once | Instant ability presses (still one round trip) |
+| Snapshot interpolation, event replay, Capture paint sync | Accounts; server-side wallet (D-020) |
+| Version check, input checks, command rate limit, packet size limit | Built-in default server address (one line once the server exists) |
+| Encryption (DTLS); reconnect to a running match; spectate after a KO | Spectating a match you didn't play in |
+| Unit tests + a real two-phone smoke test in CI | Load test on the real box; several servers side by side |
 
 Online matches always use the default physics (`resources/default_tuning.tres`). The PHYSICS SETTINGS sliders only change offline games.
 
@@ -35,19 +37,52 @@ Online matches always use the default physics (`resources/default_tuning.tres`).
 ```
 godot --headless --path . -- --server            # server on UDP port 7777
 godot --path . -- --net-bot --name=ANA           # an app window that plays by itself
-tools/net/smoke_test.sh path/to/godot            # server + 2 headless phones, checks both see the same winner
+tools/net/smoke_test.sh path/to/godot            # server + 2 headless phones on a bad connection, one cut off mid-match
 ```
 
 `--net-bot` also takes `--room=create|join --code-file=FILE`, `--shots=DIR` (screenshots), `--fighter=ID`, `--addr=IP`.
+
+## How many players one server holds (measured 2026-12-22)
+
+`tools/net/load_test.sh <godot> <players>` runs a server and simulated phones: real encrypted connections that play quick match over and over (2/3 Elimination, 1/3 Capture, mostly 4 fighters per match). Server and phones shared one 4-core 2.8 GHz Xeon cloud machine; in the pinned runs the server only got the cores listed.
+
+| Server cores | Players | Matches at once | Work per tick (limit 16.7 ms) | Verdict |
+|---|---|---|---|---|
+| 1 | 60 | 15 | 6 to 8 ms | comfortable |
+| 1 | 100 | 25 | 11 to 14 ms | full speed, near the limit |
+| 2 | 160 | 40 | 14 to 15 ms | full speed, near the limit |
+| 4, shared with the phones | 160 | 40 | 10 to 12 ms | full speed |
+
+- Nobody was disconnected and every run held 60 steps a second once everyone was in.
+- **The default limit is 100 players** (`--max-players=N`), which leaves room to spare on 2 cores. Cheap plans share their processor with other customers, so run the test against the real box before raising it. Player 101 is told the server is full.
+- Matches of 8 cost about twice as much as matches of 4.
+- Traffic is about 17 kB/s per player, roughly 60 MB per hour of play. 100 players around the clock would be about 4.5 TB a month.
+- Memory is about 100 MB. The processor is what runs out.
+- `--stats=60` prints these figures every minute on a live server. `rate` falling below 60 means it is overloaded.
+
+## Which host (prices checked 2026-12-22)
+
+**Recommendation: [OVHcloud VPS-1 in the UK](https://www.ovhcloud.com/en-gb/vps/vps-uk/)**, £3.31 a month plus VAT (£3.97 with VAT): 2 cores, 4 GB, unlimited traffic, protection against flood attacks included. VPS-2 (4 cores, 8 GB) is £6.29 (£7.55 with VAT) when more is needed. The page doesn't say whether that price needs a longer commitment, so check at checkout.
+
+| Provider | Closest 2-core, 4 GB plan | Included traffic | Notes |
+|---|---|---|---|
+| [OVHcloud](https://www.ovhcloud.com/en-gb/vps/vps-uk/) | £3.31 + VAT | unlimited | UK data centre, anti-DDoS included |
+| [Hetzner CX23](https://www.hetzner.com/cloud/cost-optimized) | €5.99 + VAT | 20 TB | shown as unavailable; Germany or Finland, no UK |
+| [Hetzner CPX22](https://www.hetzner.com/cloud/regular-performance) | €16.99 to €19.99 + VAT | 20 TB | also shown as unavailable |
+| [Vultr](https://www.vultr.com/pricing/) | $20 | 3 TB | London; pay by the hour |
+| [DigitalOcean](https://www.digitalocean.com/pricing/droplets) | $24 | 4 TB | London |
+| [Akamai (Linode)](https://www.akamai.com/cloud/pricing/cpu) | $24 | 4 TB | London not confirmed on the price page |
 
 ## Putting the server on the internet (next step, needs Conor)
 
 Every test build release now includes `arena-ricochet-server-0.1.N.pck`. It runs on the stock Godot 4.8 Linux binary.
 
-1. **Conor:** create an account with a small cloud provider in your name (for example Hetzner Cloud or DigitalOcean; their smallest server, roughly £5 to £10 a month, is plenty for testing), Ubuntu 24.04, and share access (an SSH key or a provider API token stored as a GitHub secret, never in the repo).
+1. **Conor:** create an account with the provider in your name (see the comparison above), pick the UK and Ubuntu 24.04, and share access (an SSH key or a provider API token stored as a GitHub secret, never in the repo).
 2. Open **UDP port 7777** in the provider's firewall.
 3. Install the server with Docker (`server/Dockerfile`) or systemd (`server/arena-ricochet.service`).
-4. Put the server's address in the app (later: a built-in default and a domain name, e.g. `play.<domain>`).
+4. Trust it: on first start the server makes its own key and certificate in `--tls-dir`. Copy **`server.crt`** (public) into the repo as `resources/net/server.crt`; the app then only talks to that server. **`server.key`** is secret: it stays on the server, with one backup kept by Conor. Losing it means every player has to update the app.
+5. Run `tools/net/load_test.sh` style clients against it (`-- --load-clients=50 --addr=...`) and set `--max-players`.
+6. Put the server's address in the app (later: a built-in default and a domain name, e.g. `play.<domain>`).
 
 When there are many players, the same server pack can run on a game-server host such as Edgegap that starts servers near players and charges per match.
 
@@ -64,9 +99,13 @@ OnlineScreen ─ Online (autoload) ─ NetClient ──UDP/ENet──▶ peers, 
                Match + views (unchanged signals)
 ```
 
-- `scripts/net/net_protocol.gd`: message ids, constants, body packing. Bump `VERSION` whenever packets change (now 2: emotes).
+- `scripts/net/net_protocol.gd`: message ids, constants, body packing. Bump `VERSION` whenever packets change (now 4: traps).
 - `scripts/net/net_room.gd`: one match on the server, no sockets (unit-tested).
-- `scripts/net/net_server.gd`: ENet host, lobby, rooms, rate limits.
+- `scripts/net/net_server.gd`: ENet host, lobby, rooms, rate limits, seats kept for lost phones (`sessions`). Rooms are stepped on worker threads, so `NetRoom.step` must touch only its own room.
+- `scripts/net/net_security.gd`: DTLS options. Local addresses are encrypted but not checked (another phone can't have a known certificate); all others must match `resources/net/server.crt`, or the phone's certificate authorities if that file is missing.
+- `scripts/net/net_predictor.gd`: your own launch, shown at once and corrected by every snapshot.
+- `scripts/net/net_stats.gd`: the `--stats` line.
+- `tools/net/lag_proxy.py`: a bad connection on demand (delay, jitter, loss, cut one phone off).
 - `scripts/net/net_client.gd`: phone connection.
 - `scripts/net/net_mirror.gd`: phone copy of the match; drives the normal `SimWorld` signals so `Match` and every view work unchanged.
 - `scripts/autoload/online.gd`: keeps the connection across screens, hosts a server inside the app.
