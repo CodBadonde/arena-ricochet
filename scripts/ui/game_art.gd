@@ -157,6 +157,16 @@ static func avatar(character_id: String, border_id: String, size: float) -> Cont
 	return holder
 
 
+## The same avatar for screens that paint themselves.
+static func draw_avatar(on: CanvasItem, look: Dictionary, box: Rect2) -> void:
+	var border_id: String = String(look.get("border", PlayerLook.NO_BORDER))
+	var tex: Texture2D = portrait(String(look.get("avatar", EconomyCatalog.STARTERS[0])))
+	var full: Vector2 = tex.get_size()
+	var side: float = minf(full.x, full.y)
+	on.draw_texture_rect_region(tex, box.grow(-box.size.x * 0.17), Rect2((full - Vector2(side, side)) / 2.0, Vector2(side, side)))
+	on.draw_texture_rect(frame_for_border(border_id), box, false, border_tint(border_id))
+
+
 ## The painted card frame for a character rarity ("STARTER", "ROAD", "RARE",
 ## "EPIC", "LEGENDARY"); null if missing.
 static func card_frame(rarity: String) -> Texture2D:

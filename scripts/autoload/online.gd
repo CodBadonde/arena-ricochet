@@ -148,7 +148,7 @@ func resume_saved_match() -> void:
 	_forget_session()
 	if absf(Time.get_unix_time_from_system() - float(cfg.get_value("session", "time", 0.0))) > SAVED_SESSION_AGE:
 		return
-	client.player_name = player_name()
+	client.set_profile(player_name(), PlayerLook.of(PlayerProfile.data))
 	client.character = GameSettings.player_character
 	client.session_token = str(cfg.get_value("session", "token", ""))
 	client.address = str(cfg.get_value("session", "address", ""))
@@ -182,7 +182,7 @@ func request(address: String, command: Array) -> void:
 		_stop_reconnecting()
 		client.close()
 		client.session_token = ""
-	client.player_name = player_name()
+	client.set_profile(player_name(), PlayerLook.of(PlayerProfile.data))
 	client.character = GameSettings.player_character
 	if not client.is_connected_to(host, NetProtocol.DEFAULT_PORT):
 		status_changed.emit("Connecting to %s…" % host)

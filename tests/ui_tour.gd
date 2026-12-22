@@ -587,6 +587,61 @@ func _do_results() -> void:
 	GameSettings.paint_mode = GameSettings.PAINT_OFF
 
 
+## Other players' avatars, borders and titles in the lobby and on the results.
+func _do_looks() -> void:
+	var people: Array = [
+		["PLAYER8077", "rammer", {"avatar": "toxic", "border": "border_gold", "title": "m5_toxic"}],
+		["MIDNIGHT MOOSE", "volt", {"avatar": "dash", "border": "border_season_1", "title": "title_rank_1_champion"}],
+		["BEN", "boom", {"avatar": "boom", "border": "m8_boom", "title": "m10_boom"}],
+		["CAL", "tide", {"avatar": "frost", "border": "border_none", "title": ""}],
+	]
+	_main.show_online()
+	await _wait(1.5)
+	var screen: OnlineScreen = _main.current_screen()
+	var players: Array = []
+	for i: int in people.size():
+		players.append({"peer": i + 1, "name": people[i][0], "character": people[i][1], "look": people[i][2], "host": i == 0})
+	Online.client.peer_id = 1
+	screen._show_lobby({"code": "K4XZS", "mode": 0, "players": players, "you_host": true})
+	await _wait(1.0)
+	await _shot("looks_room")
+	screen._show_lobby({"queue": true, "mode": 0, "players": players.slice(0, 2), "wait": 5.0})
+	await _wait(1.0)
+	await _shot("looks_queue")
+	Online.client.peer_id = 0
+	var layer := CanvasLayer.new()
+	layer.layer = 50
+	add_child(layer)
+	for bots: int in [1, 4]:
+		var world := SimWorld.new(ArenaLayout.arena_03(), SimTuning.new())
+		var looks: Dictionary = {}
+		for i: int in people.size() + bots:
+			var bot: bool = i >= people.size()
+			var cid: String = CharacterRoster.ids()[20 + i] if bot else people[i][1]
+			var b: SimBody = world.add_body(cid, bot, CharacterRoster.display_name(cid) if bot else people[i][0], i)
+			b.placement = [2, 1, 3, 4, 5, 6, 7, 8][i]
+			b.damage_dealt = 300.0 - 30.0 * b.placement
+			if not bot:
+				looks[b.id] = people[i][2]
+		world.winner = world.bodies[1]
+		if bots == 4:
+			world.start_capture()  # one more column
+		PlayerProfile.last_report = {}
+		_main.show_menu()
+		var results := ResultsScreen.new(world, world.bodies[0], looks)
+		layer.add_child(results)
+		await _wait(2.6)
+		await _shot("looks_results_%d" % bots)
+		for t: Node in results.find_children("*", "Button", true, false):
+			if (t as Button).text == "SCOREBOARD":
+				(t as Button).button_pressed = true
+				(t as Button).pressed.emit()
+		await _wait(1.5)
+		await _shot("looks_board_%d" % bots)
+		results.queue_free()
+	layer.queue_free()
+
+
 ## Every fighter on the podium, three at a time (12 shots).
 func _do_podiums() -> void:
 	var ids: Array[String] = CharacterRoster.ids()

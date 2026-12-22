@@ -387,6 +387,7 @@ func _show_lobby(info: Dictionary) -> void:
 		if i < players.size():
 			var p: Dictionary = players[i]
 			seat.set_player({"name": str(p.get("name", "")), "character": str(p.get("character", "")),
+				"look": PlayerLook.clean(p.get("look", {})),
 				"host": bool(p.get("host", false)), "you": int(p.get("peer", -1)) == Online.client.peer_id})
 		elif i < players.size() + bot_seats:
 			seat.set_player({"name": "BOT", "bot": true})

@@ -32,6 +32,12 @@ func _ready() -> void:
 			_addr = arg.trim_prefix("--addr=")
 		elif arg.begins_with("--name="):
 			PlayerProfile.data.player_name = arg.trim_prefix("--name=")
+		elif arg.begins_with("--look="):  # avatar,border,title
+			var ids: PackedStringArray = arg.trim_prefix("--look=").split(",")
+			PlayerProfile.data.owned[ids[0]] = true
+			PlayerProfile.data.avatar = ids[0]
+			PlayerProfile.data.border = ids[1]
+			PlayerProfile.data.title = ids[2]
 		elif arg.begins_with("--shots="):
 			_shots = arg.trim_prefix("--shots=")
 			DirAccess.make_dir_recursive_absolute(_shots)
@@ -108,6 +114,9 @@ func _play(game: Match) -> void:
 			var me: SimBody = game.player
 			print("[net-bot] match over: winner=%s me=%s place=%d" % [
 				world.winner.display_name if world.winner != null else "none", me.display_name, me.placement])
+			for id: int in game.looks():
+				var look: Dictionary = game.looks()[id]
+				print("[net-bot] look %s=%s,%s,%s" % [world.get_body(id).display_name, look["avatar"], look["border"], look["title"]])
 		elif _clock - _results_clock > 6.0:
 			get_tree().quit(0)
 		return

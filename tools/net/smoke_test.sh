@@ -14,10 +14,10 @@ SERVER=$!
 python3 tools/net/lag_proxy.py --listen=7777 --to=$PORT --delay=60 --jitter=10 --loss=1 --cut-client=2 --cut=14:9 > "$LOG/proxy.log" 2>&1 &
 PROXY=$!
 sleep 3
-"$GODOT" --headless --path . -- --net-bot --name=ANA --fighter=rammer --quit-after=150 > "$LOG/a.log" 2>&1 &
+"$GODOT" --headless --path . -- --net-bot --name=ANA --fighter=rammer --look=toxic,m8_toxic,m5_toxic --quit-after=150 > "$LOG/a.log" 2>&1 &
 A=$!
 sleep 1
-"$GODOT" --headless --path . -- --net-bot --name=BEN --fighter=boom --quit-after=150 > "$LOG/b.log" 2>&1 &
+"$GODOT" --headless --path . -- --net-bot --name=BEN --fighter=boom --look=frost,border_gold,title_rank_1_gold --quit-after=150 > "$LOG/b.log" 2>&1 &
 B=$!
 wait $A; RA=$?
 wait $B; RB=$?
@@ -32,6 +32,11 @@ WB=$(grep -o "winner=[^ ]*" "$LOG/b.log")
 if [ $RA -ne 0 ] || [ $RB -ne 0 ] || [ -z "$WA" ] || [ "$WA" != "$WB" ]; then
   echo "FAIL: exit codes $RA/$RB, results '$WA' vs '$WB'"; exit 1
 fi
+for LINE in "look ANA=toxic,m8_toxic,m5_toxic" "look BEN=frost,border_gold,title_rank_1_gold"; do
+  if ! grep -q "$LINE" "$LOG/a.log" || ! grep -q "$LINE" "$LOG/b.log"; then
+    echo "FAIL: both phones should have '$LINE'"; exit 1
+  fi
+done
 grep -q "is back in room" "$LOG/server.log" || { echo "FAIL: the phone that lost its connection did not get back in"; cat "$LOG/proxy.log"; exit 1; }
 grep -q "quick match .*: 2 players" "$LOG/server.log" || { echo "FAIL: the two phones were not matched together"; exit 1; }
 echo "PASS: one phone reconnected mid-match and both saw $WA"

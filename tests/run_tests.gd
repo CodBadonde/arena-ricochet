@@ -89,6 +89,7 @@ func _initialize() -> void:
 func _online_tests() -> void:
 	_test_net_protocol()
 	_test_net_emotes()
+	_test_player_looks()
 	_test_net_room_rules()
 	_test_net_mirror_matches_server(NetProtocol.MODE_ELIMINATION)
 	_test_net_mirror_matches_server(NetProtocol.MODE_CAPTURE)
@@ -1489,6 +1490,36 @@ func _test_net_protocol() -> void:
 		"net: player names are never empty or too long")
 	_check(NetProtocol.valid_mode(99) == NetProtocol.MODE_ELIMINATION and NetProtocol.valid_mode(2) == NetProtocol.MODE_CAPTURE,
 		"net: unknown modes fall back to Elimination")
+
+
+## Avatars, borders and titles reach the other phones, and only real ones (D-062).
+func _test_player_looks() -> void:
+	for id: String in ["border_gold", "m8_toxic", "border_season_1"]:
+		_check(PlayerLook.is_known(id, "border") and not PlayerLook.is_known(id, "title"), "look: %s is a border" % id)
+	for entry: Dictionary in EconomyCatalog.ITEMS:
+		_check(PlayerLook.is_known(entry["id"], entry["type"]), "look: %s can be shown to others" % entry["id"])
+	for id: String in ["m5_toxic", "m10_toxic", SeasonCatalog.pass_title(1), SeasonCatalog.rank_title(2, 5)]:
+		_check(PlayerLook.is_known(id, "title"), "look: %s is a title" % id)
+	for id: String in ["", "title_season_RUDE", "title_rank_1_rude", "title_rank_RUDE_gold", "m5_nobody", "title_season_1_2", "title_season_-1"]:
+		_check(not PlayerLook.is_known(id, "title"), "look: '%s' is refused as a title" % id)
+	var none: Dictionary = {"avatar": EconomyCatalog.STARTERS[0], "border": "border_none", "title": ""}
+	for bad: Variant in [null, 5, [], {"avatar": 3, "border": [], "title": {}}, {"avatar": "../x", "border": "res://x", "title": "HELLO"}]:
+		_check(PlayerLook.clean(bad) == none, "look: %s falls back to the plain look" % str(bad))
+	var look: Dictionary = {"avatar": "toxic", "border": "m8_toxic", "title": "title_rank_1_champion"}
+	_check(PlayerLook.clean(look) == look, "look: a real look is passed on unchanged")
+	_check(PlayerLook.of(PlayerProgress.create()) == PlayerLook.clean(PlayerLook.of(PlayerProgress.create())), "look: a new player's look is valid")
+	var hello: Array = [NetProtocol.C_HELLO, NetProtocol.VERSION, "WWWWWWWWWWWWWW", "alien", "f".repeat(32), look]
+	_check(NetProtocol.encode(hello).size() < NetProtocol.MAX_CLIENT_PACKET, "look: the hello message fits in a packet")
+	var room := NetRoom.new("LOOKS", 5)
+	room.add_member(1, "ANA", "rammer", look)
+	room.add_member(2, "BEN", "boom", none)
+	_check(room.lobby_info()["players"][0]["look"] == look, "look: the lobby shows it")
+	room.start(1)
+	for item: Array in room.take_outbox():
+		if int(item[2][0]) == NetProtocol.S_START and int(item[0][0]) == 2:
+			var mirror := NetMirror.new(item[2][1])
+			_check(mirror.looks.size() == 2 and mirror.looks[mirror.you] == none and mirror.looks.values().has(look),
+				"look: the other phone has everyone's look, and none for the bot")
 
 
 func _test_net_room_rules() -> void:

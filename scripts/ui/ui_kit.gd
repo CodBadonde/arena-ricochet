@@ -132,6 +132,14 @@ static func _button_box(fill: Color, lip: Color, rim: Color, pressed: bool = fal
 	return sb
 
 
+## The largest font size up to `from` at which `text` fits in `width`.
+static func fit_size(text: String, from: int, width: float, smallest: int = 14) -> int:
+	var fs: int = from
+	while fs > smallest and font().get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > width:
+		fs -= 1
+	return fs
+
+
 ## Rounded flat box with a border (shared helper for custom styles).
 static func box(color: Color, radius: int, border: Color, border_w: int) -> StyleBoxFlat:
 	return _box(color, radius, border, border_w)

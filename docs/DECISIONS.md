@@ -466,3 +466,13 @@ The Android export loaded `default_tuning.tres` with `abilities = null` (the edi
 - The player has a name, avatar, border and title of their own, on a PROFILE screen. Any owned fighter's portrait can be the avatar; free-week fighters can't. Name and avatar are in `PlayerProgress`, so they move with the account. Existing players keep their name and start with their current fighter as avatar; new players are named PLAYER and four digits.
 **Alternatives considered:** Starting at once with a mode button beside BATTLE! (one tap fewer, but it is what Conor missed); one queue per arena (would spread few players too thin).
 **Consequences:** Network protocol version 10. Other players don't see avatars, borders or titles yet.
+
+## D-062: Other players see your avatar, border and title
+**Date:** 2026-12-22 · **Status:** Accepted · **Decided by:** Conor (what), Claude (how)
+**Context:** D-061 gave each player an avatar, border and title, but only they could see them. Conor asked for them in the lobbies and on the results.
+**Decision:**
+- Phones send ids (`PlayerLook`: avatar, border, title) with the hello, and again (`C_PROFILE`) if the profile changes while connected. The server passes them on in the lobby and in the match start message, so a phone that reconnects has them too.
+- The server only passes on ids the game knows; anything else becomes the plain look. Nobody can put their own text or pictures on other screens this way.
+- Lobby seats and the podium show avatar, border, name and title on one plate (`NamePlate`), with the fighter above. The scoreboard shows them too, plus the fighter played. Bots have no plate, so people and bots are easy to tell apart.
+**Alternatives considered:** Showing them during the match (the arena is busy enough); a server check that the player owns each item (needs rewards worked out on the server, which is planned).
+**Consequences:** Network protocol version 11. Until rewards are worked out on the server, a changed app could show an item its player hasn't earned. That gives no advantage in a match.

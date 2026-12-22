@@ -11,15 +11,18 @@ const MVP_EDGE := Color(1.0, 0.93, 0.65, 0.7)
 
 var world: SimWorld
 var player: SimBody
+## Body id -> avatar, border and title of the people in the match (PlayerLook).
+var looks: Dictionary
 
 var _t: float = 0.0
 var _drop_button: Button
 var _mvp: SimBody
 
 
-func _init(p_world: SimWorld, p_player: SimBody) -> void:
+func _init(p_world: SimWorld, p_player: SimBody, p_looks: Dictionary = {}) -> void:
 	world = p_world
 	player = p_player
+	looks = p_looks
 
 
 func _ready() -> void:
@@ -76,6 +79,7 @@ func _ready() -> void:
 	podium.ranked = ranked
 	podium.player = player
 	podium.mvp = _mvp
+	podium.looks = looks
 	podium.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	UiKit.full_rect(podium)
 	stage.add_child(podium)
@@ -153,7 +157,7 @@ func _banner(headline: String, col: Color, won: bool) -> Control:
 		# Conor's winged gold (victory) or cracked iron (defeat) banner (D-039)
 		var sign := Ribbon.new()
 		sign.setup(banner_art, headline, Ribbon.BANNER, 78, title_col, Color(0, 0, 0, 0.9), 18)
-		sign.custom_minimum_size = Vector2(900, 190)
+		sign.custom_minimum_size = Vector2(760, 190)  # the art may reach a little further
 		sign.art_width = 940.0
 		ribbon = sign
 	else:
@@ -276,12 +280,21 @@ func _summary(ranked: Array[SimBody]) -> Control:
 		mvp_row.alignment = BoxContainer.ALIGNMENT_CENTER
 		mvp_row.add_theme_constant_override("separation", 14)
 		mvp_row.add_child(_mvp_tag())
-		mvp_row.add_child(GameArt.rect(GameArt.portrait(_mvp.character_id), Vector2(56, 56)))
-		mvp_row.add_child(UiKit.label(_mvp.display_name, 30, CharacterRoster.accent(_mvp.character_id).lightened(0.3), 6))
+		mvp_row.add_child(_picture(_mvp, 72.0))
+		mvp_row.add_child(UiKit.label(_mvp.display_name, UiKit.fit_size(_mvp.display_name, 30, 250.0), CharacterRoster.accent(_mvp.character_id).lightened(0.3), 6))
 		mvp_row.add_child(UiKit.label("%d DMG  •  %d KOs" % [_mvp.damage_dealt, _mvp.eliminations], 22, UiKit.TEXT_DIM))
 		box.add_child(mvp_row)
 	box.add_child(_awards())
 	return box
+
+
+## A person's avatar in their border; a bot's fighter.
+func _picture(b: SimBody, side: float) -> Control:
+	var look: Dictionary = looks.get(b.id, {})
+	var out: Control = GameArt.rect(GameArt.portrait(b.character_id), Vector2(side, side)) if look.is_empty() \
+		else GameArt.avatar(look["avatar"], look["border"], side)
+	out.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	return out
 
 
 func _mvp_tag() -> Control:
@@ -341,15 +354,28 @@ func _standings(ranked: Array[SimBody]) -> Control:
 		cells.append(place)
 		var who := HBoxContainer.new()
 		who.add_theme_constant_override("separation", 10)
-		var icon := TextureRect.new()
-		icon.texture = GameArt.portrait(b.character_id)
-		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		icon.custom_minimum_size = Vector2(fs + 20, fs + 20)
-		who.add_child(icon)
-		var nm := UiKit.label(("YOU (%s)" % CharacterRoster.display_name(b.character_id)) if mine else b.display_name, fs, col)
+		var is_person: bool = looks.has(b.id)
+		who.add_child(_picture(b, fs + (36.0 if is_person else 20.0)))
+		var nm := UiKit.label(("YOU" if is_person else "YOU (%s)" % CharacterRoster.display_name(b.character_id)) if mine else b.display_name, fs, col)
 		if not mine:
 			nm.add_theme_color_override("font_color", CharacterRoster.accent(b.character_id).lightened(0.25))
-		who.add_child(nm)
+		if is_person:
+			# Who they are, then which fighter they played
+			var names := VBoxContainer.new()
+			names.alignment = BoxContainer.ALIGNMENT_CENTER
+			names.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			names.add_theme_constant_override("separation", -6)
+			nm.add_theme_font_size_override("font_size", UiKit.fit_size(nm.text, fs, 200.0 if with_paint else 260.0))
+			names.add_child(nm)
+			var title: String = PlayerLook.title_of(looks[b.id])
+			if title != "":
+				names.add_child(UiKit.label(title, 17, UiKit.ACCENT))
+			who.add_child(names)
+			var fighter: TextureRect = GameArt.rect(GameArt.portrait(b.character_id), Vector2(fs + 16, fs + 16))
+			fighter.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			who.add_child(fighter)
+		else:
+			who.add_child(nm)
 		cells.append(who)
 		var delay: float = 0.45 + row * 0.08
 		cells.append(_count_label(b.damage_dealt, col, delay, fs))
@@ -432,7 +458,7 @@ func _award_chip(title: String, b: SimBody, value: String) -> Control:
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", -2)
 	v.add_child(UiKit.label(title, 18, UiKit.ACCENT_2))
-	v.add_child(UiKit.label("YOU" if b == player else b.display_name, 26, accent.lightened(0.25)))
+	v.add_child(UiKit.label("YOU" if b == player else b.display_name, 26 if b == player else UiKit.fit_size(b.display_name, 26, 160.0), accent.lightened(0.25)))
 	v.add_child(UiKit.label(value, 22, UiKit.TEXT))
 	h.add_child(v)
 	return chip
@@ -512,6 +538,7 @@ class Podium extends Control:
 	var ranked: Array[SimBody] = []
 	var player: SimBody
 	var mvp: SimBody
+	var looks: Dictionary = {}
 	var _t: float = 0.0
 
 	func _process(delta: float) -> void:
@@ -568,6 +595,11 @@ class Podium extends Control:
 							draw_string_outline(font, Vector2(plate_c.x - bwid / 2.0, plate_c.y - bh * 0.1 + nfs * 0.36), str(idx + 1), HORIZONTAL_ALIGNMENT_CENTER, bwid, nfs, 6, Color(0, 0, 0, 0.6))
 							draw_string(font, Vector2(plate_c.x - bwid / 2.0, plate_c.y - bh * 0.1 + nfs * 0.36), str(idx + 1), HORIZONTAL_ALIGNMENT_CENTER, bwid, nfs, Color.WHITE)
 					var name_text: String = "YOU" if b == player else b.display_name
+					if looks.has(b.id):
+						var plate_h: float = 80.0
+						NamePlate.paint(self, Rect2(cx - w / 2.0 + 4.0, minf(plate_c.y + plate_r + 8.0, base_y + 24.0 - plate_h), w - 8.0, plate_h),
+							looks[b.id], name_text, UiKit.ACCENT if b == player else accent.lightened(0.35))
+						name_text = ""
 					var nlfs: int = 28 if name_text.length() <= 8 else 22
 					var ny: float = minf(plate_c.y + plate_r + nlfs + 18.0, base_y - 10.0)
 					draw_string_outline(font, Vector2(block.position.x, ny), name_text, HORIZONTAL_ALIGNMENT_CENTER, bw, nlfs, 9, Color(0, 0, 0, 0.92))

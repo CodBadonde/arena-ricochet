@@ -122,7 +122,7 @@ OnlineScreen ─ Online (autoload) ─ NetClient ──UDP/ENet──▶ peers, 
                Match + views (unchanged signals)
 ```
 
-- `scripts/net/net_protocol.gd`: message ids, constants, body packing. Bump `VERSION` whenever packets change (now 6: start zones and power-ups).
+- `scripts/net/net_protocol.gd`: message ids, constants, body packing. Bump `VERSION` whenever packets change (the history is beside the constant).
 - `scripts/net/net_room.gd`: one match on the server, no sockets (unit-tested).
 - `scripts/net/net_server.gd`: ENet host, lobby, rooms, rate limits, seats kept for lost phones (`sessions`). Rooms are stepped on worker threads, so `NetRoom.step` must touch only its own room.
 - `scripts/net/net_security.gd`: DTLS options. Local addresses are encrypted but not checked (another phone can't have a known certificate); all others must match `resources/net/server.crt`, or the phone's certificate authorities if that file is missing.

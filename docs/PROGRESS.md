@@ -19,6 +19,25 @@ Template:
 
 ---
 
+## 2026-12-22: Other players see your avatar, border and title
+**By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** #94, its own PR (contains #93)
+
+**Done**
+- Online lobby: every seat shows the player's avatar in its border, name and title, under the fighter they brought.
+- Results: the same on the podium, the scoreboard and the MVP line. The scoreboard also shows which fighter each person played. Bots look as before.
+- Changing your profile while still connected now reaches the server before your next match.
+- Results fit a 16:9 screen again: long names shrink instead of pushing the page off the edge.
+- Checked: unit checks, a two-player online match with a lost connection, and pictures at two screen sizes. Not on a phone yet.
+
+**Decisions** (also add to DECISIONS.md)
+- D-062. Network protocol version 11: everyone needs this build to play together.
+
+**Next up**
+- Google sign-in, once the app's name and ID are final.
+
+**Blockers / questions for Conor**
+- None.
+
 ## 2026-12-22: Choose your match, your own profile, centred headings
 **By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** its own PR (contains #92, and so #72, #74, #88 and #90)
 
