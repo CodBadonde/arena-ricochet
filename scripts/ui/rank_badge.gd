@@ -1,7 +1,7 @@
 class_name RankBadge
 extends Control
-## A rank's shield: drawn in the rank's colour with Conor's trophy on it, and
-## one pip per division (I, II, III). Dimmed for a rank not reached yet.
+## Conor's painted badge for a rank (D-049), with one pip per division (III, II,
+## I) on a small plate at its foot. Dimmed for a rank not reached yet.
 
 var trophies: int = 0
 var dimmed: bool = false
@@ -16,44 +16,20 @@ func _init(p_trophies: int, size_px: float, p_dimmed: bool = false) -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 
 
-static func _shield(c: Vector2, r: float) -> PackedVector2Array:
-	var pts := PackedVector2Array()
-	for p: Vector2 in [Vector2(0, -1.0), Vector2(0.45, -0.84), Vector2(0.86, -0.78), Vector2(0.84, 0.05),
-			Vector2(0.62, 0.52), Vector2(0, 1.0), Vector2(-0.62, 0.52), Vector2(-0.84, 0.05), Vector2(-0.86, -0.78), Vector2(-0.45, -0.84)]:
-		pts.append(c + p * r)
-	return pts
-
-
 func _draw() -> void:
 	var c: Vector2 = size / 2.0
-	var r: float = minf(size.x, size.y) * 0.48
-	var col: Color = SeasonCatalog.rank_color(trophies)
-	if dimmed:
-		col = col.lerp(Color("4a5568"), 0.6)
-	draw_colored_polygon(_shield(c + Vector2(0, r * 0.06), r), Color(0, 0, 0, 0.5))
-	draw_colored_polygon(_shield(c, r), col.lightened(0.35))
-	draw_colored_polygon(_shield(c, r * 0.9), col.darkened(0.45))
-	# Top half a little lighter, so the shield reads as metal and not a flat shape
-	var inner: PackedVector2Array = _shield(c, r * 0.8)
-	var shades := PackedColorArray()
-	for p: Vector2 in inner:
-		shades.append(col.darkened(0.05).lerp(col.darkened(0.5), clampf((p.y - c.y) / (r * 1.6) + 0.5, 0.0, 1.0)))
-	draw_polygon(inner, shades)
-	# Polygons have no smoothing of their own: soft lines hide the stepped edges
-	for edge: Array in [[_shield(c, r * 0.99), col.lightened(0.35)], [_shield(c, r * 0.9), col.darkened(0.45)]]:
-		var line: PackedVector2Array = edge[0]
-		line.append(line[0])
-		draw_polyline(line, edge[1], maxf(1.5, r * 0.025), true)
-	var trophy: Texture2D = GameArt.ui("trophy")
-	if trophy != null:
-		var w: float = r * 1.02
-		var h: float = w * trophy.get_height() / trophy.get_width()
-		draw_texture_rect(trophy, Rect2(c - Vector2(w / 2.0, h / 2.0 + r * 0.12), Vector2(w, h)), false,
-			Color(0.55, 0.55, 0.6, 0.8) if dimmed else Color.WHITE)
+	var side: float = minf(size.x, size.y)
+	var art: Texture2D = GameArt.rank_badge(SeasonCatalog.RANKS[SeasonCatalog.rank_index(trophies)]["id"])
+	if art != null:
+		draw_texture_rect(art, Rect2(c - Vector2.ONE * side / 2.0, Vector2.ONE * side), false,
+			Color(0.42, 0.45, 0.55, 0.75) if dimmed else Color.WHITE)
 	var d: int = SeasonCatalog.division(trophies)
 	if d < 0 or dimmed:
 		return
+	var gap: float = side * 0.14
+	var at := Vector2(c.x, c.y + side * 0.42)
+	var plate: StyleBoxFlat = UiKit.box(Color(0.04, 0.05, 0.09, 0.9), roundi(side * 0.07), Color(SeasonCatalog.rank_color(trophies), 0.9), maxi(1, roundi(side * 0.012)))
+	var half := Vector2(side * 0.24, side * 0.07)
+	draw_style_box(plate, Rect2(at - half, half * 2.0))
 	for i: int in SeasonCatalog.DIVISIONS:
-		var at: Vector2 = c + Vector2((i - 1) * r * 0.27, r * 0.56 + (r * 0.1 if i == 1 else 0.0))
-		draw_circle(at, r * 0.11, Color(0, 0, 0, 0.6), true, -1.0, true)
-		draw_circle(at, r * 0.08, Color.WHITE if i <= d else Color(1, 1, 1, 0.2), true, -1.0, true)
+		draw_circle(at + Vector2((i - 1) * gap, 0), side * 0.042, Color.WHITE if i <= d else Color(1, 1, 1, 0.22), true, -1.0, true)

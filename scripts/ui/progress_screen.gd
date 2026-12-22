@@ -258,14 +258,12 @@ func _build_achievements() -> void:
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 16)
 		card.add_child(row)
-		# Conor's trophy, tinted by the best tier earned (grey before bronze)
-		var trophy: TextureRect = GameArt.rect(GameArt.ui("trophy"), Vector2(76, 76))
-		trophy.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		# Conor's painted badge, dark until the first tier is earned
+		var badge: TextureRect = GameArt.rect(GameArt.achievement_badge(a["id"]), Vector2(104, 104))
+		badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		if t == 0:
-			trophy.modulate = Color(0.35, 0.35, 0.4, 0.8)
-		elif t < 3:
-			trophy.modulate = Color.WHITE.lerp(EconomyCatalog.TIER_COLORS[t - 1], 0.6)
-		row.add_child(trophy)
+			badge.modulate = Color(0.45, 0.47, 0.55, 0.85)
+		row.add_child(badge)
 		var text := VBoxContainer.new()
 		text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		text.add_theme_constant_override("separation", 4)

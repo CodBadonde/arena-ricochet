@@ -36,6 +36,8 @@ const TRAPS: Dictionary = {
 	"desert_temple": {"kind": "tablet", "art": "desert_tablet", "name": "Power blocks", "at": [Vector2(400, 450), Vector2(1200, 450)]},
 	"sunken_ruins": {"kind": "vortex", "art": "vortex_pad", "name": "Linked vortexes", "at": [Vector2(390, 450), Vector2(1210, 450)]},
 	"twin_shrines": {"kind": "gear", "art": "gear_pad", "name": "Speed gears", "at": [Vector2(640, 450), Vector2(960, 450)]},
+	# In the hubs of the two big painted gears, which are only floor
+	"brassworks": {"kind": "vortex", "art": "vortex_pad", "name": "Linked vortexes", "at": [Vector2(410, 450), Vector2(1190, 450)]},
 }
 ## How close a token's centre must come to a pad's centre to set it off.
 const PAD_RADIUS: Dictionary = {"vine": 78.0, "gear": 60.0, "vortex": 50.0}
@@ -52,13 +54,17 @@ const ARENAS: Array[Dictionary] = [
 	{"id": "desert_temple", "name": "DESERT TEMPLE", "short": "DESERT"},
 	{"id": "sunken_ruins", "name": "SUNKEN RUINS", "short": "OCEAN"},
 	{"id": "twin_shrines", "name": "TWIN SHRINES", "short": "TWINS"},
+	{"id": "brassworks", "name": "BRASSWORKS", "short": "BRASS"},
 ]
 
 
 ## Start spots for `count` fighters (D-047), mirrored and evenly parted on a ring
 ## round the arena. 2: west and east. 4: north and south as
 ## well. 8: one between each of those. Odd numbers have one at the north.
-static func start_spots(count: int) -> Array[Vector2]:
+## Brassworks has blocks standing at north and south, so it has its own spots.
+static func start_spots(count: int, arena_id: String = "") -> Array[Vector2]:
+	if arena_id == "brassworks":
+		return _brassworks_spots(count)
 	const N := Vector2(800, 150)
 	const S := Vector2(800, 750)
 	const W := Vector2(180, 450)
@@ -84,9 +90,33 @@ static func start_spots(count: int) -> Array[Vector2]:
 	return spots
 
 
+## Brassworks (D-049), in world units. 2: west and east. 4: one in each quarter.
+## 8: two rows of four, with the blocks between the middle ones. 6: west, east
+## and two in each row. Odd numbers have one below the top block.
+static func _brassworks_spots(count: int) -> Array[Vector2]:
+	const W := Vector2(240, 540)
+	const E := Vector2(1680, 540)
+	const N := Vector2(960, 350)
+	match clampi(count, 2, 8):
+		2:
+			return [W, E]
+		3:
+			return [N, Vector2(1640, 850), Vector2(280, 850)]
+		4:
+			return [Vector2(430, 270), Vector2(1490, 810), Vector2(1490, 270), Vector2(430, 810)]
+		5:
+			return [N, Vector2(1640, 250), Vector2(1334, 850), Vector2(586, 850), Vector2(280, 250)]
+		6:
+			return [W, E, Vector2(670, 210), Vector2(1250, 210), Vector2(1250, 870), Vector2(670, 870)]
+		7:
+			return [N, Vector2(1500, 230), Vector2(1680, 690), Vector2(1225, 870), Vector2(695, 870), Vector2(240, 690), Vector2(420, 230)]
+	return [Vector2(270, 250), Vector2(1650, 830), Vector2(730, 250), Vector2(1190, 830),
+		Vector2(1190, 250), Vector2(730, 830), Vector2(1650, 250), Vector2(270, 830)]
+
+
 ## Call before adding bodies; spawn indexes then run from 0 to count - 1.
 func use_starts(count: int) -> void:
-	spawns = start_spots(count)
+	spawns = start_spots(count, id)
 
 
 ## Adds this arena's traps. Call before giving the layout to a SimWorld.
@@ -148,6 +178,8 @@ static func by_id(arena_id: String) -> ArenaLayout:
 			return arena_06()
 		"twin_shrines":
 			return arena_07()
+		"brassworks":
+			return arena_08()
 	return by_id(String(ARENAS[randi() % ARENAS.size()]["id"]))
 
 
@@ -300,8 +332,7 @@ static func arena_06() -> ArenaLayout:
 	return layout
 
 
-## Arena 07 ("Twin Shrines"), art built from arena_05.jpg by
-## tools/art/make_twin_shrines.py. Two shrines stand at the sides and the middle
+## Arena 07 ("Twin Shrines"), traced from assets/arenas/arena_07.jpg. Two shrines stand at the sides and the middle
 ## is open, so the centre is a crossroads instead of cover (D-046).
 static func arena_07() -> ArenaLayout:
 	const ART_SCALE: float = 1.2
@@ -325,6 +356,41 @@ static func arena_07() -> ArenaLayout:
 		for i: int in 4:
 			segs.append([corners[i], corners[(i + 1) % 4], 15.0])
 	_add_capsules(layout, segs, ART_SCALE)
+	layout.use_starts(8)
+	return layout
+
+
+## Arena 08 ("Brassworks"), traced from assets/arenas/arena_08.jpg in world units.
+## Rounded corners, and one block pushing in from the top wall and one from the
+## bottom, so the floor is two halls joined by a wide gap. The big gears are
+## painted on the floor and do nothing (D-049).
+static func arena_08() -> ArenaLayout:
+	var layout := ArenaLayout.new()
+	layout.id = "brassworks"
+	layout.display_name = "BRASSWORKS"
+	layout.background_path = "res://assets/arenas/arena_08.jpg"
+	layout.open_middle = true
+	layout.bounds = Rect2(Vector2(130, 118), Vector2(1660, 847))
+	const BLOCK_R: float = 22.0
+	const CORNER_R: float = 86.0
+	var b: Rect2 = layout.bounds
+	var segs: Array = []
+	# Rounded corners, three straight pieces each
+	for corner: Array in [[b.position, 180.0], [Vector2(b.end.x, b.position.y), 270.0], [b.end, 0.0], [Vector2(b.position.x, b.end.y), 90.0]]:
+		var p: Vector2 = corner[0]
+		var c: Vector2 = p + (b.get_center() - p).sign() * CORNER_R
+		for i: int in 3:
+			var from: Vector2 = c + Vector2.from_angle(deg_to_rad(float(corner[1]) + 30.0 * i)) * (CORNER_R + 8.0)
+			var to: Vector2 = c + Vector2.from_angle(deg_to_rad(float(corner[1]) + 30.0 * (i + 1))) * (CORNER_R + 8.0)
+			segs.append([from, to, 8.0])
+	# The two blocks: [wall side, inner side]
+	for ys: Array in [[b.position.y, 249.0 - BLOCK_R], [b.end.y, 831.0 + BLOCK_R]]:
+		var left: float = 844.0 + BLOCK_R
+		var right: float = 1076.0 - BLOCK_R
+		segs.append([Vector2(left, ys[0]), Vector2(left, ys[1]), BLOCK_R])
+		segs.append([Vector2(left, ys[1]), Vector2(right, ys[1]), BLOCK_R])
+		segs.append([Vector2(right, ys[1]), Vector2(right, ys[0]), BLOCK_R])
+	_add_capsules(layout, segs, 1.0)
 	layout.use_starts(8)
 	return layout
 

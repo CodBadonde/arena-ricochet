@@ -33,12 +33,12 @@ func _ready() -> void:
 	UiKit.full_rect(self)
 	theme = UiKit.theme()
 	var bg := TextureRect.new()
-	bg.texture = load(ArenaLayout.arena_02().background_path)
+	bg.texture = GameArt.ui("matchmaking")
 	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	UiKit.full_rect(bg)
 	add_child(bg)
-	add_child(UiKit.dim_layer(0.7))
+	add_child(UiKit.dim_layer(0.3))
 	var margin: MarginContainer = UiKit.safe_margin()
 	add_child(margin)
 	var main := VBoxContainer.new()

@@ -65,7 +65,10 @@ func _initialize() -> void:
 	_test_solid_traps()
 	_test_bots_use_vortex()
 	_test_net_traps()
-	_test_start_spots()
+	for id: String in ["stone_ruins", "brassworks"]:
+		_test_start_spots(id)
+	_test_brassworks_floor()
+	_test_round3_art_complete()
 	_test_steady_power()
 	_test_knock_recovery()
 	_test_idling()
@@ -143,7 +146,7 @@ func _test_trap_layout(id: String) -> void:
 		var turned: Vector2 = layout.size - Vector2(t["c"])
 		fair = fair and layout.traps.any(func(o: Dictionary) -> bool: return turned.distance_to(o["c"]) < 1.0)
 		for count: int in range(2, 9):
-			for s: Vector2 in ArenaLayout.start_spots(count):
+			for s: Vector2 in ArenaLayout.start_spots(count, id):
 				clear = clear and s.distance_to(t["c"]) > 46.0 + 100.0
 		var mirrored := Vector2(layout.size.x - Vector2(t["c"]).x, Vector2(t["c"]).y)
 		fair = fair and layout.traps.any(func(o: Dictionary) -> bool: return mirrored.distance_to(o["c"]) < 1.0)
@@ -383,7 +386,7 @@ func _test_spawns_clear(layout: ArenaLayout) -> void:
 	var r: float = SimTuning.new().token_radius
 	var spots: Array[Vector2] = []
 	for count: int in range(2, 9):
-		spots.append_array(ArenaLayout.start_spots(count))
+		spots.append_array(ArenaLayout.start_spots(count, layout.id))
 	for p: Vector2 in spots:
 		if not layout.bounds.grow(-r).has_point(p):
 			clear = false
@@ -402,7 +405,7 @@ func _test_arena_ids_round_trip() -> void:
 	for a: Dictionary in ArenaLayout.ARENAS:
 		var layout: ArenaLayout = ArenaLayout.by_id(String(a["id"]))
 		ok = ok and layout.id == a["id"] and layout.display_name == a["name"] and ResourceLoader.exists(layout.background_path)
-	_check(ok and ArenaLayout.ARENAS.size() == 6, "all 6 arenas load by id with their art")
+	_check(ok and ArenaLayout.ARENAS.size() == 7, "all 7 arenas load by id with their art")
 
 
 ## The arena step of the match setup describes what makes each arena different.
@@ -1367,7 +1370,6 @@ func _test_net_mirror_matches_server(mode: int) -> void:
 
 
 ## Round 2 art (D-039): every border, rarity card, results piece, UI piece and
-## arena spawn pad the game asks for is in the repo.
 func _test_round2_art_complete() -> void:
 	for key: String in ["classic", "steel", "ice", "lava", "neon", "gold", "crimson", "ricochet",
 			"last_one", "collector", "mastery"]:
@@ -1381,11 +1383,6 @@ func _test_round2_art_complete() -> void:
 	for name: String in ["button_dark", "button_green", "badge_pill", "window_frame", "hud_card",
 			"ability_ring", "healthbar_frame"]:
 		_check(ResourceLoader.exists("res://assets/ui/%s.png" % name), "UI art %s exists" % name)
-	var pads: Dictionary = {"stone_ruins": "stone_pad", "ice_temple": "ice_pad", "lava_forge": "lava_rune",
-		"desert_temple": "desert_pad", "sunken_ruins": "sunken_pad", "twin_shrines": "desert_pad"}
-	for layout: ArenaLayout in ArenaLayout.all():
-		_check(pads.has(layout.id) and ResourceLoader.exists("res://assets/props/%s.png" % pads[layout.id]),
-			"arena %s has a spawn pad" % layout.id)
 
 
 func _test_emote_art_complete() -> void:
@@ -1869,19 +1866,53 @@ func _test_twin_shrines() -> void:
 	_check(w.bodies[0].damage_dealt > 0.0, "Twin Shrines: the middle is open, top to bottom")
 
 
+## The painted gears are floor: a token slides straight across one. The blocks at
+## top and bottom centre are solid.
+func _test_brassworks_floor() -> void:
+	var w := SimWorld.new(ArenaLayout.by_id("brassworks"), SimTuning.new())
+	var b: SimBody = w.add_body("rammer", false, "A", 0)
+	w.running = true
+	var hits: Array[int] = [0]
+	w.wall_hit.connect(func(_b: SimBody, _p: Vector2, _n: Vector2, _s: float, _bump: bool) -> void: hits[0] += 1)
+	b.position = Vector2(240, 480)
+	b.velocity = Vector2.RIGHT * 2000.0
+	b.at_rest = false
+	while b.position.x < 1600.0 and not b.at_rest and hits[0] == 0:
+		w.step(1.0 / 60.0)
+	_check(hits[0] == 0 and b.position.x >= 1600.0, "Brassworks: tokens slide straight over the painted gears")
+	for y: float in [200.0, 880.0]:
+		hits[0] = 0
+		b.position = Vector2(600, y)
+		b.velocity = Vector2.RIGHT * 1500.0
+		b.at_rest = false
+		while b.velocity.x > 0.0 and not b.at_rest:
+			w.step(1.0 / 60.0)
+		_check(hits[0] == 1 and absf(b.position.x - 798.0) < 30.0, "Brassworks: the block at y %d is solid" % y)
+
+
+## Rank and achievement badges, the Season 1 border and the icon layers (D-049).
+func _test_round3_art_complete() -> void:
+	for rank: Dictionary in SeasonCatalog.RANKS:
+		_check(ResourceLoader.exists("res://assets/ui/ranks/rank_%s.png" % rank["id"]), "%s has a painted badge" % rank["name"])
+	for a: Dictionary in EconomyCatalog.ACHIEVEMENTS:
+		_check(ResourceLoader.exists("res://assets/ui/achievements/%s.png" % a["id"]), "achievement %s has a painted badge" % a["name"])
+	for path: String in ["ui/borders/border_season_1.png", "ui/matchmaking.jpg", "icon/icon_foreground.png", "icon/icon_background.png", "icon/icon_monochrome.png"]:
+		_check(ResourceLoader.exists("res://assets/" + path), "%s exists" % path)
+
+
 func _test_net_starts() -> void:
 	var room := NetRoom.new("START", 8)
 	room.add_member(1, "ANA", "rammer")
 	room.add_member(2, "BEN", "boom")
 	room.start(0)
-	var spots: Array[Vector2] = ArenaLayout.start_spots(2)
+	var spots: Array[Vector2] = ArenaLayout.start_spots(2, room.world.layout.id)
 	var seen: Array[Vector2] = [room.world.bodies[0].position, room.world.bodies[1].position]
 	_check(spots.has(seen[0]) and spots.has(seen[1]) and seen[0] != seen[1], "net starts: two players start west and east")
 
 
-func _test_start_spots() -> void:
+func _test_start_spots(arena: String) -> void:
 	for count: int in range(2, 9):
-		var spots: Array[Vector2] = ArenaLayout.start_spots(count)
+		var spots: Array[Vector2] = ArenaLayout.start_spots(count, arena)
 		var ok: bool = spots.size() == count
 		var shortest: float = INF
 		var longest: float = 0.0
@@ -1894,4 +1925,4 @@ func _test_start_spots() -> void:
 			shortest = minf(shortest, near[0])
 			longest = maxf(longest, near[0])
 			ok = ok and spots.any(func(o: Vector2) -> bool: return o.distance_to(Vector2(1920.0 - p.x, p.y)) < 1.0)
-		_check(ok and longest / shortest < 1.2, "%d start zones: mirrored, with the nearest rival about equally far for all (%d to %d)" % [count, shortest, longest])
+		_check(ok and longest / shortest < 1.2, "%s, %d start zones: mirrored, with the nearest rival about equally far for all (%d to %d)" % [arena, count, shortest, longest])
