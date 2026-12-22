@@ -256,7 +256,7 @@ func _reward_icon(reward: Dictionary) -> Control:
 		"drop":
 			return GameArt.rect(GameArt.ui("drop_closed"), px)
 		"border":
-			var holder: Control = GameArt.avatar(GameSettings.player_character, SeasonCatalog.pass_border(PlayerProfile.data.season), 110.0)
+			var holder: Control = GameArt.avatar(PlayerProfile.data.avatar_id(), SeasonCatalog.pass_border(PlayerProfile.data.season), 110.0)
 			holder.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 			return holder
 		"pick":

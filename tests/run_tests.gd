@@ -902,6 +902,12 @@ func _test_economy_level_road_and_unlocks() -> void:
 	_check(not p.buy("title_lucky"), "earned-only items can't be bought")
 	_check(p.equip("title_bumper_car") and p.title == "title_bumper_car", "equip an owned title")
 	_check(not p.equip("border_gold"), "can't equip an item you don't own")
+	_check(p.avatar_id() == EconomyCatalog.STARTERS[0], "a new player has a starter as avatar")
+	_check(p.set_avatar("volt") and p.avatar_id() == "volt", "an owned fighter can be the avatar")
+	_check(not p.set_avatar("gravity") and p.avatar_id() == "volt", "a locked fighter can't be the avatar")
+	p.player_name = "TESTER"
+	var copy: PlayerProgress = PlayerProgress.from_dict(p.to_dict())
+	_check(copy.player_name == "TESTER" and copy.avatar == "volt", "name and avatar are saved with the progress")
 
 
 func _test_economy_challenges() -> void:

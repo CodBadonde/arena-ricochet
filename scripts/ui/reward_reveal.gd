@@ -147,11 +147,11 @@ func _big_page(r: Dictionary) -> Control:
 			var col: Color = SeasonCatalog.rank_color(int(r["trophies"]))
 			return _item_page(r, "NEW RANK", badge, _name_of(r), UiKit.readable(col), "")
 		"border":
-			var frame: Control = GameArt.avatar(GameSettings.player_character, r["item"], 340.0)
+			var frame: Control = GameArt.avatar(PlayerProfile.data.avatar_id(), r["item"], 340.0)
 			frame.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 			return _item_page(r, "NEW BORDER", frame, _name_of(r), UiKit.readable(PlayerProgress.border_color(r["item"])), r["item"])
-	# A title has no picture: show it as others will see it, under your fighter
-	var who: Control = GameArt.avatar(GameSettings.player_character, PlayerProfile.data.border, 280.0)
+	# A title has no picture: show it as others will see it, under your avatar
+	var who: Control = GameArt.avatar(PlayerProfile.data.avatar_id(), PlayerProfile.data.border, 280.0)
 	who.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	return _item_page(r, "NEW TITLE", who, _name_of(r), UiKit.ACCENT, r["item"])
 
@@ -280,7 +280,7 @@ func _tile(r: Dictionary) -> Control:
 		"rank":
 			art = RankBadge.new(int(r["trophies"]), 140.0)
 		"border":
-			art = GameArt.avatar(GameSettings.player_character, r["item"], 140.0)
+			art = GameArt.avatar(PlayerProfile.data.avatar_id(), r["item"], 140.0)
 		"gems":
 			art = GameArt.rect(UiKit.gem_texture(), px)
 		"drop":

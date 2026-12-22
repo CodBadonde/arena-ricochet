@@ -455,3 +455,14 @@ The Android export loaded `default_tuning.tres` with `abilities = null` (the edi
 - **Toxic:** 2/3/3/4.
 **Alternatives considered:** Weaker acid for Toxic (hardly changed 4-player wins, lost duels); Stampede through every rival and less damage taken (too strong in duels).
 **Consequences:** Network protocol version 9. Dash still loses most duels. Frost and Shadow are now the weakest in 4-player matches, Target and Gravity the strongest; differences that small should be judged by people playing. Results in [BALANCE.md](BALANCE.md).
+
+## D-061: Choose the match before every battle, and a player profile
+**Date:** 2026-12-22 · **Status:** Accepted · **Decided by:** Conor (what), Claude (how)
+**Context:** BATTLE! started at once with the last settings (D-052), so Conor couldn't see how to pick a hero, arena or mode, or find paint. The top left showed the selected fighter as if it were the player.
+**Decision:**
+- BATTLE! opens `MatchSetup`, now one page instead of three steps (replaces D-029's steps): mode with its live window, arena, hero, and one start button. It serves solo, quick match and private room. REMATCH still starts straight away.
+- Capture is shown as PAINT CAPTURE.
+- A quick match takes an arena vote from each player and draws one. Players are only split by mode, so queues stay full.
+- The player has a name, avatar, border and title of their own, on a PROFILE screen. Any owned fighter's portrait can be the avatar; free-week fighters can't. Name and avatar are in `PlayerProgress`, so they move with the account. Existing players keep their name and start with their current fighter as avatar; new players are named PLAYER and four digits.
+**Alternatives considered:** Starting at once with a mode button beside BATTLE! (one tap fewer, but it is what Conor missed); one queue per arena (would spread few players too thin).
+**Consequences:** Network protocol version 10. Other players don't see avatars, borders or titles yet.

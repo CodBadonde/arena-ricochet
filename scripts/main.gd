@@ -1,6 +1,6 @@
 extends Node
 ## App entry point: switches between screens and hosts the settings overlay.
-## Screens: LoadingScreen → MainMenu → MatchSetup (mode, fighter, arena) → Match (→ results) → ...
+## Screens: LoadingScreen → MainMenu → MatchSetup (mode, arena, hero) → Match (→ results) → ...
 ## A brand-new player starts in the tutorial match instead of the menu (D-038).
 
 var _screen: Node
@@ -132,13 +132,12 @@ func show_menu() -> void:
 func _make_menu() -> Node:
 	Online.stop_hosting()  # a server inside the app only runs while you play online
 	var menu := MainMenu.new()
-	menu.battle_pressed.connect(start_match)
 	menu.setup_pressed.connect(show_setup)
 	menu.settings_pressed.connect(open_settings)
 	menu.missions_pressed.connect(show_progress)
 	menu.tab_picked.connect(go_tab)
 	menu.season_pressed.connect(show_season)
-	menu.online_pressed.connect(show_online)
+	menu.profile_pressed.connect(show_profile)
 	menu.fighter_pressed.connect(show_heroes)
 	return menu
 
@@ -164,13 +163,28 @@ func go_tab(id: String) -> void:
 				show_progress(ProgressScreen.LEVEL_ROAD)
 
 
-## The three-step path into a match, opened at `step` (MatchSetup.Step).
-func show_setup(step: int = MatchSetup.Step.MODE) -> void:
+## Mode, arena and hero on one screen, for whatever the title screen's picker
+## says: a solo battle, a quick match or a private room (D-061).
+func show_setup(step: int = MatchSetup.Step.MATCH) -> void:
 	_set_screen(func() -> Node:
 		var setup := MatchSetup.new(step)
-		setup.start_requested.connect(start_match)
+		setup.start_requested.connect(func(kind: String) -> void:
+			if kind == "solo":
+				start_match()
+			else:
+				show_online("quick" if kind == "online" else "create"))
+		setup.rooms_requested.connect(show_online)
 		setup.back_requested.connect(show_menu)
 		return setup)
+
+
+## Your name, avatar, border and title, and the account they are saved in.
+func show_profile() -> void:
+	_set_screen(func() -> Node:
+		var screen := ProfileScreen.new()
+		screen.back_requested.connect(show_menu)
+		screen.tab_picked.connect(go_tab)
+		return screen)
 
 
 ## Straight to the fighter step (results screen CHARACTERS button).
@@ -207,10 +221,10 @@ func show_season(tab: int = SeasonScreen.Tab.PASS) -> void:
 		return screen)
 
 
-func show_online(quick: bool = false) -> void:
+func show_online(action: String = "") -> void:
 	_set_screen(func() -> Node:
 		var screen := OnlineScreen.new()
-		screen.auto_quick = quick
+		screen.action = action
 		screen.back_requested.connect(func() -> void:
 			Online.leave()
 			show_menu())
@@ -348,7 +362,7 @@ func _handle_back() -> void:
 		show_menu()
 	elif _screen is LoadingScreen:
 		pass  # nothing to go back to yet
-	elif _screen is ProgressScreen or _screen is ShopScreen or _screen is SeasonScreen:
+	elif _screen is ProgressScreen or _screen is ShopScreen or _screen is SeasonScreen or _screen is ProfileScreen:
 		show_menu()
 	else:
 		get_tree().quit()

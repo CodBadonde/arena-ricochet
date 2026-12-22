@@ -20,15 +20,28 @@ func _ready() -> void:
 	_load()
 	data.refresh(today())
 	_keep_fighter_playable()
+	_fill_identity(GameSettings.online_name, GameSettings.player_character)
+	_save()
 
 
 ## Swaps in progress from an online save (Account).
 func replace(progress: PlayerProgress) -> void:
+	var before: PlayerProgress = data
 	data = progress
 	data.refresh(today())
 	last_report = {}
 	_keep_fighter_playable()
+	_fill_identity(before.player_name, before.avatar)
 	_save()
+
+
+## A name and a picture for players who haven't chosen any (and saves from
+## before there were any).
+func _fill_identity(old_name: String, old_avatar: String) -> void:
+	if data.player_name.strip_edges() == "":
+		data.player_name = old_name.strip_edges() if old_name.strip_edges() != "" else "PLAYER%04d" % _rng.randi_range(1000, 9999)
+	if data.avatar == "" and not data.set_avatar(old_avatar):
+		data.avatar = EconomyCatalog.STARTERS[0]
 
 
 func _keep_fighter_playable() -> void:
@@ -104,6 +117,17 @@ func equip(item_id: String) -> bool:
 	return _saved(data.equip(item_id))
 
 
+func set_avatar(id: String) -> bool:
+	return _saved(data.set_avatar(id))
+
+
+## An empty name keeps the old one.
+func rename(text: String) -> void:
+	if text.strip_edges() != "":
+		data.player_name = NetProtocol.clean_name(text)
+		_save()
+
+
 func reroll(index: int) -> bool:
 	return _saved(data.reroll(index, _rng))
 
@@ -133,10 +157,12 @@ func debug_add_xp(amount: int) -> void:
 
 
 func debug_reset() -> void:
+	var old_name: String = data.player_name
 	data = PlayerProgress.create()
 	data.refresh(today())
 	last_report = {}
 	_keep_fighter_playable()
+	_fill_identity(old_name, "")
 	_saved(true)
 
 

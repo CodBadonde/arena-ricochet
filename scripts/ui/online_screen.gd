@@ -9,10 +9,9 @@ extends Control
 signal back_requested
 signal fighter_requested
 
-const MODES: Array[String] = ["ELIMINATION", "CAPTURE"]
-
-## BATTLE! with ONLINE picked on the title screen: go straight into the queue.
-var auto_quick: bool = false
+## What to do on arrival, from the match setup (D-061): "quick" joins the queue,
+## "create" opens a room, "" shows the choices.
+var action: String = ""
 
 var _name_edit: LineEdit
 var _server_edit: LineEdit
@@ -28,7 +27,6 @@ var _seats: Array[SeatCard] = []
 var _host_row: HBoxContainer
 var _bots_label: Label
 var _wifi: Control
-var _mode: int = NetProtocol.MODE_ELIMINATION
 var _bots: int = 2
 var _last_info: Dictionary = {}
 
@@ -76,8 +74,11 @@ func _ready() -> void:
 		_on_failed(Online.lost_message)
 		Online.lost_message = ""
 	UiKit.animate_in(main, 0.05, Vector2(0, 40))
-	if auto_quick:
-		_quick_match.call_deferred()
+	match action:
+		"quick":
+			_quick_match.call_deferred()
+		"create":
+			_create_room.call_deferred()
 
 
 func _edit(text: String, placeholder: String) -> LineEdit:
@@ -120,9 +121,9 @@ func _build_you() -> Control:
 	var cap := UiKit.label("YOUR NAME", 20, UiKit.TEXT_DIM)
 	cap.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(cap)
-	_name_edit = _edit(GameSettings.online_name, Online.player_name())
+	_name_edit = _edit(PlayerProfile.data.player_name, "YOUR NAME")
 	_name_edit.max_length = 14
-	_name_edit.text_changed.connect(func(t: String) -> void: GameSettings.online_name = t)
+	_name_edit.text_changed.connect(PlayerProfile.rename)
 	box.add_child(_name_edit)
 	return card
 
@@ -145,11 +146,11 @@ func _build_home() -> VBoxContainer:
 	var tab_row := HBoxContainer.new()
 	tab_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	tab_row.add_theme_constant_override("separation", 20)
-	var tabs: Array[Button] = UiKit.tabs(MODES, func(i: int) -> void:
-		_mode = NetProtocol.MODE_CAPTURE if i == 1 else NetProtocol.MODE_ELIMINATION, 380)
+	var tabs: Array[Button] = UiKit.tabs(MatchSetup.MODES.map(func(m: Dictionary) -> String: return m["name"]),
+		func(i: int) -> void: GameSettings.paint_mode = MatchSetup.MODES[i]["mode"], 380)
 	for t: Button in tabs:
 		tab_row.add_child(t)
-	tabs[0].button_pressed = true
+	tabs[1 if _mode() == NetProtocol.MODE_CAPTURE else 0].button_pressed = true
 	quick_box.add_child(tab_row)
 	var quick: Button = UiKit.primary_button("QUICK MATCH", _quick_match, 780, UiKit.GOOD)
 	quick.custom_minimum_size.y = 150
@@ -255,12 +256,17 @@ func _go(command: Array) -> void:
 		Online.request(address, command)
 
 
+## The mode picked last, here or in the match setup.
+func _mode() -> int:
+	return NetProtocol.MODE_CAPTURE if GameSettings.paint_mode == GameSettings.PAINT_CAPTURE else NetProtocol.MODE_ELIMINATION
+
+
 func _quick_match() -> void:
-	_go([NetProtocol.C_QUICK, _mode])
+	_go([NetProtocol.C_QUICK, _mode(), GameSettings.arena_id])
 
 
 func _create_room() -> void:
-	_go([NetProtocol.C_CREATE, _mode, GameSettings.arena_id])
+	_go([NetProtocol.C_CREATE, _mode(), GameSettings.arena_id])
 
 
 func _join_room() -> void:
@@ -346,7 +352,7 @@ func _show_lobby(info: Dictionary) -> void:
 		for s: SeatCard in _seats:
 			s.set_player({})
 		return
-	var mode_name: String = MODES[1] if int(info.get("mode", 0)) == NetProtocol.MODE_CAPTURE else MODES[0]
+	var mode_name: String = MatchSetup.mode_name(GameSettings.PAINT_CAPTURE if int(info.get("mode", 0)) == NetProtocol.MODE_CAPTURE else GameSettings.PAINT_OFF)
 	var players: Array = info.get("players", [])
 	var queue: bool = info.get("queue", false)
 	var hosting: bool = info.get("you_host", false)

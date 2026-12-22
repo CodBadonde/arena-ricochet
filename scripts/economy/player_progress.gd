@@ -17,6 +17,11 @@ var owned: Dictionary = {}  # character id -> true
 var items: Dictionary = {}  # item id -> true
 var title: String = "title_rookie"
 var border: String = "border_none"
+## Who the player is, apart from the fighter they play (D-061): the name others
+## see and the picture, any owned fighter's portrait. Empty until PlayerProfile
+## fills them in.
+var player_name: String = ""
+var avatar: String = ""
 var mastery: Dictionary = {}  # character id -> points
 var counters: Dictionary = {}  # lifetime stats for achievements
 var achievements: Dictionary = {}  # achievement id -> tiers claimed (0..3)
@@ -55,6 +60,7 @@ const SAVE_KEYS: Array[String] = [
 	"match_coins_today", "drops_pending", "week", "weekly", "weekly_bonus_claimed",
 	"trophies", "season_best", "best_trophies", "season_matches", "season", "pass_xp",
 	"pass_claimed", "pass_bonuses", "fighter_picks", "season_report", "unseen",
+	"player_name", "avatar",
 ]
 
 
@@ -209,6 +215,19 @@ func equip(item_id: String) -> bool:
 		border = item_id
 	else:
 		title = item_id
+	return true
+
+
+## The picture to show: a new player's is the first starter.
+func avatar_id() -> String:
+	return avatar if is_owned(avatar) else EconomyCatalog.STARTERS[0]
+
+
+## Any fighter you own can be your picture; a free-week fighter can't.
+func set_avatar(id: String) -> bool:
+	if not is_owned(id):
+		return false
+	avatar = id
 	return true
 
 

@@ -480,15 +480,23 @@ static func safe_margin() -> MarginContainer:
 	return margin
 
 
-## The standard screen header: BACK, a title, and the wallet on the right.
-static func screen_header(title_text: String, on_back: Callable) -> HBoxContainer:
-	var header := HBoxContainer.new()
-	var back: Button = with_sound(button("BACK", on_back, 200), "ui_back")
-	header.add_child(back)
+## The standard screen header: BACK, the wallet on the right, and a title in the
+## middle of the screen whatever the width of the two sides.
+static func screen_header(title_text: String, on_back: Callable, short_wallet: bool = false) -> Control:
+	var header := MarginContainer.new()  # lays its children over each other
 	var title := label(title_text, 58, ACCENT, 14)
+	title.name = "Title"
 	title.add_theme_color_override("font_outline_color", Color("2a1300"))
-	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	header.add_child(title)
-	header.add_child(WalletBar.new())
+	var sides := HBoxContainer.new()
+	sides.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	sides.add_child(with_sound(button("BACK", on_back, 200), "ui_back"))
+	var gap := Control.new()
+	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	sides.add_child(gap)
+	sides.add_child(WalletBar.new(short_wallet))
+	header.add_child(sides)
 	return header

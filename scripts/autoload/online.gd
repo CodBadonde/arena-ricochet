@@ -194,8 +194,7 @@ func request(address: String, command: Array) -> void:
 
 
 func player_name() -> String:
-	var n: String = GameSettings.online_name.strip_edges()
-	return NetProtocol.clean_name(n if n != "" else CharacterRoster.display_name(GameSettings.player_character))
+	return NetProtocol.clean_name(PlayerProfile.data.player_name)
 
 
 ## Starts a game server inside the app. Other phones on the same Wi-Fi can join.

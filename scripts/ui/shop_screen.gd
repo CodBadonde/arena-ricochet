@@ -248,7 +248,7 @@ func _fighter_card(id: String) -> Control:
 
 func _build_items(type: String) -> void:
 	var p: PlayerProgress = PlayerProfile.data
-	_note("Shown on your fighter card on the home screen. The best ones are earned, never sold.")
+	_note("Part of your profile. Tap your avatar on the title screen to change it. The best ones are earned, never sold.")
 	var grid := _grid(4 if type == "border" else 3)
 	var ids: Array[String] = []
 	for entry: Dictionary in EconomyCatalog.items_of(type):
@@ -332,9 +332,9 @@ func _build_gems() -> void:
 	_note("No loot boxes: everything in the shop shows exactly what you get.")
 
 
-## The player's fighter portrait inside the border's painted frame (D-039).
+## The player's avatar inside the border's painted frame (D-039).
 func _border_preview(id: String, _tint: Color) -> Control:
-	var holder: Control = GameArt.avatar(GameSettings.player_character, id, 170.0)
+	var holder: Control = GameArt.avatar(PlayerProfile.data.avatar_id(), id, 170.0)
 	holder.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	return holder
 

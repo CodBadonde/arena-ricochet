@@ -7,7 +7,7 @@ extends RefCounted
 ## server owns the simulation and sends back snapshots and events.
 
 ## Bump when packets change shape. Phones on a different version are refused.
-const VERSION: int = 9  # 2: emotes; 3: encryption, rejoin, launch replies, packed zones (D-043); 4: traps; 5: steady power; 6: start zones and power-ups (D-047); 7: Brassworks (D-049), breakables (D-050); 8: balance and 3-player starts (D-059); 9: balance, round two (D-060)
+const VERSION: int = 10  # 2: emotes; 3: encryption, rejoin, launch replies, packed zones (D-043); 4: traps; 5: steady power; 6: start zones and power-ups (D-047); 7: Brassworks (D-049), breakables (D-050); 8: balance and 3-player starts (D-059); 9: balance, round two (D-060); 10: arena votes in quick matches (D-061)
 const DEFAULT_PORT: int = 7777
 ## Largest packet a phone may send. Anything bigger is dropped.
 const MAX_CLIENT_PACKET: int = 512
@@ -60,7 +60,7 @@ const CODE_LENGTH: int = 5
 
 # Phone → server
 const C_HELLO: int = 1          # [C_HELLO, version, name, character_id, token] (token "" or from an earlier welcome)
-const C_QUICK: int = 2          # [C_QUICK, mode]
+const C_QUICK: int = 2          # [C_QUICK, mode, arena_id] (a vote: one player's choice is drawn)
 const C_CREATE: int = 3         # [C_CREATE, mode, arena_id]
 const C_JOIN: int = 4           # [C_JOIN, code]
 const C_START: int = 5          # [C_START, bots] (room host only)

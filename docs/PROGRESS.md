@@ -19,6 +19,29 @@ Template:
 
 ---
 
+## 2026-12-22: Choose your match, your own profile, centred headings
+**By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** its own PR (contains #92, and so #72, #74, #88 and #90)
+
+**Done**
+- BATTLE! opens one screen with mode, arena and hero side by side, for SOLO, ONLINE and PRIVATE MATCH. Your last choices are remembered, so a returning player taps once more to start.
+- The paint mode is now called PAINT CAPTURE. The title screen shows the mode and arena you have picked, and tapping that opens the same screen.
+- Quick matches can be PAINT CAPTURE and use your arena. With several players, each votes and one vote is drawn.
+- Top left of the title screen is the player, not the fighter: tap it for PROFILE, to change name, avatar (any fighter you own), border and title. The account button is there too.
+- Headings are in the middle of the screen everywhere.
+- Fixed: on HEROES, long ability texts pushed the hero's role under the tabs.
+- Checked: 964 unit checks, online and account tests, and a script that taps every button. Not on a phone yet.
+
+**Decisions** (also add to DECISIONS.md)
+- D-061. Network protocol version 10: everyone needs this build to play together.
+
+**Next up**
+- Show avatars, borders and titles to other players in lobbies and results.
+
+**Blockers / questions for Conor**
+- None.
+
+---
+
 ## 2026-12-22: Six more fighters balanced
 **By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** #91, its own PR (contains #90)
 

@@ -7,6 +7,8 @@ extends Node
 ##   rules (countdown beacon, steady ring, idle warning; D-046, D-047),
 ##   arenas (every arena right after GO with 8 fighters), starts (one arena with 2 to 8 fighters),
 ##   home (title screen with wide and thin fighters, and rewards waiting), taps (every title screen button),
+##   setup (BATTLE! for solo, private and online), profile (avatar, border and title),
+##   heroes (the roster, and that every card fits above the tabs),
 ##   tabs (walks the bottom tab bar and shoots each screen), fighters (all 36 on the title screen),
 ##   idle (the title screen's movement, then a tap on the crate),
 ##   rewards (every reward screen: after a match, on the title screen, season, shop, crate, back button),
@@ -104,7 +106,7 @@ func _do_taps() -> void:
 	PlayerProfile.data.drops_pending = 1
 	PlayerProfile.data.pass_claimed = {}
 	PlayerProfile.data.pass_xp = 0
-	for steps: String in ["Count", "Home", "Drop", "Fighter", "Heroes", "Missions", "ViewAll", "Shop", "Progress", "Rank", "Season", "ModeNote", "Gear",
+	for steps: String in ["Count", "Home", "Drop", "Fighter", "Heroes", "Missions", "ViewAll", "Shop", "Progress", "Rank", "Season", "Profile", "ModeNote", "Gear",
 			"Solo>Battle", "Private>Battle", "Online>Battle"]:
 		_main.show_menu()
 		await _wait(1.8)
@@ -120,10 +122,88 @@ func _do_taps() -> void:
 			text += " settings %s, popup %s, list open %s" % [_main._settings_layer != null,
 				not menu._root.find_children("*", "DropPopup", false, false).is_empty(), menu._show_missions]
 		print("tap ", steps, " -> ", text)
-		if steps == "Online>Battle":
-			await _shot("taps_online")
+		if now is MatchSetup:
+			text = ((now as MatchSetup)._title as Label).text
+			print("    ", text)
+
+
+## The match setup for each kind of battle: real taps on the mode, an arena and
+## the hero, then the start button, and what match that gives.
+func _do_setup() -> void:
+	for kind: String in ["solo", "private", "online"]:
+		GameSettings.play_mode = kind
+		GameSettings.paint_mode = GameSettings.PAINT_OFF
+		GameSettings.arena_id = "random"
+		GameSettings.player_character = "rammer"
+		_main.show_setup()
+		await _wait(2.0)
+		var setup: MatchSetup = _main.current_screen()
+		await _tap(setup, "Mode1")
+		await _tap(setup, "Arena_ice_temple")
+		await _wait(1.0)
+		await _shot("setup_" + kind)
+		await _tap(setup, "ChangeHero")
+		await _wait(1.0)
+		setup.fighter._select("dash", false)
+		if kind == "solo":
+			await _shot("setup_hero")
+		setup.fighter._on_start()
+		await _wait(1.0)
+		await _tap(setup, "Start")
+		await _wait(2.5)
+		var now: Node = _main.current_screen()
+		if now is OnlineScreen:
+			await _shot("setup_%s_lobby" % kind)
+			print("setup ", kind, " -> ", Online.lobby)
+			if kind == "private":
+				Online.leave()
+				continue
 			await _wait(NetProtocol.QUICK_WAIT + 3.0)
-			print("then -> ", (_main.current_screen().get_script() as Script).get_global_name())
+			now = _main.current_screen()
+		if not now is Match:
+			print("setup ", kind, " STUCK on ", (now.get_script() as Script).get_global_name())
+			continue
+		var game: Match = now as Match
+		print("setup ", kind, " -> match in ", game.layout.id, ", paint ", game.world.paint != null, ", as ", game.player.character_id)
+	GameSettings.play_mode = ""
+	GameSettings.paint_mode = GameSettings.PAINT_OFF
+
+
+## The profile: real taps on an avatar, a border, a title and a locked one.
+func _do_profile() -> void:
+	var p: PlayerProgress = PlayerProfile.data
+	for id: String in ["border_gold", "border_lava", "title_unstoppable", "border_season_1"]:
+		p.items[id] = true
+	_main.show_menu()
+	await _wait(1.8)
+	await _tap(_main.current_screen(), "Profile")
+	await _wait(1.8)
+	var screen: ProfileScreen = _main.current_screen()
+	await _tap(screen, "Pick_robo")
+	await _wait(0.4)
+	await _shot("profile_avatar")
+	screen.show_tab(1)
+	await _wait(0.4)
+	await _tap(screen, "Pick_border_gold")
+	await _wait(0.4)
+	await _shot("profile_border")
+	screen.show_tab(2)
+	await _wait(0.4)
+	await _tap(screen, "Pick_title_unstoppable")
+	await _tap(screen, "Pick_title_bank_shot")
+	await _wait(0.4)
+	await _shot("profile_title")
+	PlayerProfile.rename("CONOR")
+	print("profile: ", [p.avatar, p.border, p.title, p.player_name], " while playing ", GameSettings.player_character)
+	await _tap(screen, "Account")
+	await _wait(0.6)
+	await _shot("profile_account")
+	_main._handle_back()
+	await _wait(0.2)
+	print("back -> ", (_main.current_screen().get_script() as Script).get_global_name(), ", popups ", get_tree().get_nodes_in_group("popup").size())
+	_main._handle_back()
+	await _wait(2.0)
+	await _shot("profile_home")
 
 
 ## Walks the bottom tabs from screen to screen and prints where each one leads.
@@ -143,6 +223,23 @@ func _do_tabs() -> void:
 	await _tap(_main.current_screen(), "Progress")
 	await _wait(1.6)
 	print("tab Progress from season -> ", (_main.current_screen().get_script() as Script).get_global_name())
+
+
+## HEROES has the least height: every fighter's card must end above the tabs.
+func _do_heroes() -> void:
+	_main.show_heroes()
+	await _wait(1.8)
+	var screen: OnlineFighterScreen = _main.current_screen()
+	var bar: float = (screen.find_child("Home", true, false) as Control).get_global_rect().position.y
+	for id: String in CharacterRoster.ids():
+		screen.fighter._select(id, false)
+		await _wait(0.1)
+		var low: float = screen.fighter._start.get_global_rect().end.y
+		if low > bar:
+			print("tab bar covers the button for ", id, " by ", low - bar)
+	screen.fighter._select("rammer", false)
+	await _wait(0.5)
+	await _shot("heroes")
 
 
 func _do_idle() -> void:
@@ -709,13 +806,6 @@ func _do_traps() -> void:
 		await _wait(0.16)
 		await _shot("trap_%s_go" % id)
 	await _do_breakables()
-	GameSettings.arena_id = "sunken_ruins"
-	for on: bool in [true, false]:
-		GameSettings.traps_on = on
-		_main.show_setup(MatchSetup.Step.ARENA)
-		await _wait(1.2)
-		await _shot("trap_picker_" + ("on" if on else "off"))
-	GameSettings.traps_on = true
 
 
 ## Walks the account screen with real taps, against a real server.

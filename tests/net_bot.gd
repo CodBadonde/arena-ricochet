@@ -31,7 +31,7 @@ func _ready() -> void:
 		if arg.begins_with("--addr="):
 			_addr = arg.trim_prefix("--addr=")
 		elif arg.begins_with("--name="):
-			GameSettings.online_name = arg.trim_prefix("--name=")
+			PlayerProfile.data.player_name = arg.trim_prefix("--name=")
 		elif arg.begins_with("--shots="):
 			_shots = arg.trim_prefix("--shots=")
 			DirAccess.make_dir_recursive_absolute(_shots)

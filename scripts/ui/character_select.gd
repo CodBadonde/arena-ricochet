@@ -323,7 +323,7 @@ func _update_tile(id: String) -> void:
 
 func _build_card() -> Control:
 	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 12)
+	box.add_theme_constant_override("separation", 7)
 	box.alignment = BoxContainer.ALIGNMENT_CENTER
 
 	_tagline = UiKit.label("", 28, UiKit.TEXT, 6)
@@ -336,7 +336,7 @@ func _build_card() -> Control:
 	# Ability: the painted icon with its name, how to trigger it and what it does
 	var ability := HBoxContainer.new()
 	ability.add_theme_constant_override("separation", 18)
-	_ability_icon = GameArt.rect(null, Vector2(172, 172))
+	_ability_icon = GameArt.rect(null, Vector2(150, 150))
 	_ability_icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	ability.add_child(_ability_icon)
 	var ab_text := VBoxContainer.new()
