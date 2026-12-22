@@ -18,6 +18,7 @@ extends Node
 ##   tumble (the daily side game, played with real touches: intro, aiming, smashes, results),
 ##   epic (a smash, a knockout and the last knockout, shot moment by moment; D-068),
 ##   epicloss, epictime (losing the last one; a match that ends on the clock),
+##   rarity (the roster by rarity, owned and locked),
 ##   faces (token expressions, once there is art for them)
 
 var _dir: String = "user://shots"
@@ -1169,3 +1170,26 @@ func _do_account() -> void:
 	await _shot("account_8_choice")
 	Account.choice = {}
 	_main._handle_back()
+
+
+## The hero roster for someone part-way through: some heroes won, one
+## affordable, one locked by level.
+func _do_rarity() -> void:
+	var p: PlayerProgress = PlayerProfile.data
+	p.level = 8
+	p.xp = 300
+	p.coins = 4335
+	for id: String in ["champ", "tide", "blaze", "frost", "volt", "magnet"]:
+		p.owned[id] = true
+	GameSettings.player_character = "blaze"
+	_main.show_heroes()
+	await _wait(2.5)
+	await _shot("heroes_owned")
+	var select: CharacterSelect = (_main.current_screen() as OnlineFighterScreen).fighter
+	for id: String in ["draco", "toxic", "saw"]:
+		select._select(id, false)
+		await _wait(1.0)
+		await _shot("heroes_" + id)
+	select._grid_scroll.scroll_vertical = 100000
+	await _wait(0.5)
+	await _shot("heroes_end")
