@@ -19,6 +19,47 @@ Template:
 
 ---
 
+## 2026-12-22: Red dots on everything that needs attention
+**By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** #97, its own PR (contains #98)
+
+**Done**
+- A red dot leads from the title screen to the thing itself: bottom tab, then sub-tab, then the item. It goes as soon as the thing is done or collected.
+- MISSIONS: today's unfinished challenges, today's side game and Drops to open. PROGRESS: season rewards to claim and a free fighter to pick. Avatar and settings: only when the account needs a decision or the game needs an update.
+- PROGRESS has a SEASON button, because season rewards could only be reached from the title screen and the dot led nowhere.
+- The number on MISSIONS is now a plain dot like the rest. The Drop count is still on the crate and the OPEN button.
+- Fixed: a saved free pick with no fighter left to choose no longer shows as a reward for ever.
+- Checked: unit checks, and a script that follows the dots with real taps until none are left, at two screen shapes. Not on a phone yet.
+
+**Decisions** (also add to DECISIONS.md)
+- D-064.
+
+**Next up**
+- Conor's phone check of the dots and Token Tumble.
+
+**Blockers / questions for Conor**
+- Weekly challenges have no dot, because it would stay on most of the week. Say if you want one.
+
+## 2026-12-22: Token Tumble, the daily side game
+**By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** #96, its own PR
+
+**Done**
+- New daily side game on MISSIONS: a wall of fighter tokens comes in from the right, you fire from the left and bounce shots off the top and bottom. Three of the same fighter smash; whatever is left hanging tumbles for extra points.
+- Aim line with bounces, next token and swap, misses that move the wall in, points that grow with smashes in a row, and your own fighter as a charged shot that goes straight through.
+- The same wall for everyone each day, in one of five arenas. Tokens pull faces as things happen. Own music and four new sounds.
+- The first finished go of the day pays 50 Coins plus 25 for each star (at most 125). Later goes are for fun. MISSIONS shows a red number until today's go is played.
+- Checked: 1,035 unit checks, a script that plays whole goes with real touches at three screen shapes, and 160 computer-played goes to set the difficulty. Not on a phone yet.
+
+**Decisions** (also add to DECISIONS.md)
+- D-063.
+
+**Next up**
+- Tune the length, difficulty and Coins from Conor's play notes.
+
+**Blockers / questions for Conor**
+- Is it fun, and is a go the right length?
+
+---
+
 ## 2026-12-22: Other players see your avatar, border and title
 **By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** #94, its own PR (contains #93)
 

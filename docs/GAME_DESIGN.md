@@ -197,6 +197,7 @@ What is in the build now, on top of the table above:
 
 - **Loading (D-040):** the key art fills the screen from the first frame and stays at least 3 s with a tip and a loading bar.
 - **Main menu (D-052, D-054, D-055, D-061):** a torch-lit stone hall with your selected fighter standing big on the painted floor circle, breathing slightly, lit in their colour (tap for HEROES). Left: logo, BATTLE!, the SOLO / ONLINE / PRIVATE MATCH picker (ONLINE by default), the picked mode and arena, and the free Drop. Right: daily challenges, which fold away, and the season. Top: your avatar, name and title (tap for PROFILE), rank, level, Coins, Gems, settings. Bottom: tabs for HOME, HEROES, MISSIONS, SHOP, PROGRESS, which stay on all of those screens with the open one in gold. At most 2,060 units wide, so it stays clear of the edges on wide phones.
+- **Red dots (D-064):** a small red dot sits on the corner of anything to collect or finish today, on every step of the way to it: bottom tab, sub-tab, item. It goes when the thing is done.
 - **Match HUD (D-040):** on wide phones everything sits over the side walls: player chips down both sides, ability bottom-left, emotes bottom-right, pause and clock top-right. On 16:9 the chips are a row along the top.
 - **Emotes (D-040):** six faces per fighter (laugh, angry, cry, shock, thumbs up, salute) with a 2.5 s wait. Bots use them too.
 - **Match setup (D-061):** BATTLE! opens one page with mode (a live window shows it being played), arena and hero side by side, all remembered from last time, and one start button: FIGHT!, FIND MATCH or CREATE ROOM. Solo also has opponents, AI skill and power-ups. In a quick match the arena is a vote and one vote is drawn.
@@ -221,3 +222,7 @@ What is in the build now, on top of the table above:
 Possible additions after launch scope: multiple character types, skins and cosmetics, additional arenas, arena hazards, power-ups, team battles, ranked matchmaking, leaderboards, player statistics, seasonal competitions.
 
 Monetisation and progression (currencies, character unlocks, season pass, shop, challenges, achievements) are planned in [ECONOMY.md](ECONOMY.md) (draft, D-020 Proposed). Core rule: money buys looks and time, never match power.
+
+## Daily side game: Token Tumble (D-063)
+
+A quick single-player game on the MISSIONS screen. A wall of fighter tokens moves in from the right; fire tokens from the left, bouncing them off the top and bottom. Three or more of the same fighter smash, and anything left hanging tumbles. Clear the wall to win; if it reaches the line, the go is over. A new wall every day, the same for everyone. The first go each day pays Coins ([ECONOMY.md](ECONOMY.md)).

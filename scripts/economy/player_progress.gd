@@ -48,6 +48,10 @@ var pass_xp: int = 0  # this season
 var pass_claimed: Dictionary = {}  # tier -> true
 var pass_bonuses: int = 0  # Coin bonuses paid after the last tier
 var fighter_picks: int = 0  # free Rare or Epic fighters still to choose
+# The daily side game (TumbleCatalog, D-063)
+var tumble_today: int = 0  # best score today
+var tumble_paid: bool = false  # today's go has paid its Coins
+var tumble_best: int = 0  # best score ever
 ## What the last season paid out, until the player has seen it ({} = nothing).
 var season_report: Dictionary = {}
 ## Fighters, ranks, titles and borders already given that the player hasn't been
@@ -60,7 +64,7 @@ const SAVE_KEYS: Array[String] = [
 	"match_coins_today", "drops_pending", "week", "weekly", "weekly_bonus_claimed",
 	"trophies", "season_best", "best_trophies", "season_matches", "season", "pass_xp",
 	"pass_claimed", "pass_bonuses", "fighter_picks", "season_report", "unseen",
-	"player_name", "avatar",
+	"player_name", "avatar", "tumble_today", "tumble_paid", "tumble_best",
 ]
 
 
@@ -110,6 +114,8 @@ func refresh(date: String) -> void:
 		rerolls_used = 0
 		wins_today = 0
 		match_coins_today = 0
+		tumble_today = 0
+		tumble_paid = false
 		daily = []
 		var rng := RandomNumberGenerator.new()
 		rng.seed = hash(date + "/daily")
@@ -498,6 +504,21 @@ static func _advance(c: Dictionary, s: Dictionary) -> bool:
 		c["done"] = true
 		return true
 	return false
+
+
+# --- Daily side game --------------------------------------------------------------
+
+## Applies a finished go of TOKEN TUMBLE. Only the first of the day pays.
+func record_tumble(score: int, date: String) -> Dictionary:
+	refresh(date)
+	var report: Dictionary = {"coins": 0, "stars": TumbleCatalog.stars(score), "new_best": score > tumble_best}
+	if not tumble_paid:
+		tumble_paid = true
+		report["coins"] = TumbleCatalog.coins_for(score)
+		coins += int(report["coins"])
+	tumble_today = maxi(tumble_today, score)
+	tumble_best = maxi(tumble_best, score)
+	return report
 
 
 # --- Ranks ------------------------------------------------------------------------

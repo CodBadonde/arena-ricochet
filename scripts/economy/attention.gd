@@ -1,7 +1,7 @@
 class_name Attention
 extends RefCounted
 ## What gets a red dot (D-064): things to collect now, and today's challenges
-## until they are done. Every dot on the way to something asks here, so the tab,
+## and side game until they are done. Every dot on the way to something asks here, so the tab,
 ## the sub-tab and the item always agree. Long goals (weekly challenges,
 ## achievements, levels) have no dot: it would never go away.
 ## Something new to collect: add it to the screen it lives on.
@@ -10,6 +10,11 @@ extends RefCounted
 ## Today's challenges still to finish.
 static func dailies(p: PlayerProgress) -> int:
 	return p.daily.filter(func(c: Dictionary) -> bool: return not c["done"]).size()
+
+
+## Today's go of the side game, while it still pays.
+static func side_game(p: PlayerProgress) -> int:
+	return 0 if p.tumble_paid else 1
 
 
 static func drops(p: PlayerProgress) -> int:
@@ -30,7 +35,7 @@ static func season(p: PlayerProgress) -> int:
 static func tab(id: String, p: PlayerProgress) -> int:
 	match id:
 		"missions":
-			return dailies(p) + drops(p)
+			return dailies(p) + side_game(p) + drops(p)
 		"progress":
 			return season(p)
 	return 0

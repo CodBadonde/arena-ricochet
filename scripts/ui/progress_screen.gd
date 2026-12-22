@@ -6,6 +6,8 @@ extends Control
 signal back_requested
 signal tab_picked(id: String)
 signal season_requested
+## PLAY on the daily side game's card.
+signal tumble_requested
 
 const TABS: Array[String] = ["CHALLENGES", "LEVEL ROAD", "ACHIEVEMENTS", "MASTERY"]
 
@@ -107,6 +109,7 @@ static func _time_to_midnight() -> String:
 
 func _build_challenges() -> void:
 	var p: PlayerProgress = PlayerProfile.data
+	_content.add_child(_tumble_card())
 	var cols := HBoxContainer.new()
 	cols.add_theme_constant_override("separation", 30)
 	_content.add_child(cols)
@@ -157,6 +160,44 @@ func _build_challenges() -> void:
 		done, p.weekly.size(), EconomyCatalog.WEEKLY_SET_BONUS, "  (claimed)" if p.weekly_bonus_claimed else ""], 26, UiKit.ACCENT_2))
 	for c: Dictionary in p.weekly:
 		right.add_child(_challenge_row(c, EconomyCatalog.WEEKLY_COINS, -1))
+
+
+## The daily side game: today's fighters, what it pays and PLAY.
+func _tumble_card() -> Control:
+	var p: PlayerProgress = PlayerProfile.data
+	var day: int = TumbleCatalog.seed_of(PlayerProfile.today())
+	var card := PanelContainer.new()
+	var skin: LobbyBox = LobbyBox.make(Color("5a2f8cf5"), Color("241447f5"), UiKit.ACCENT if not p.tumble_paid else Color("8a76b8"), Vector2(20, 20), Vector2(26, 4))
+	if not p.tumble_paid:
+		skin.glow = Color(UiKit.ACCENT, 0.25)
+	card.add_theme_stylebox_override("panel", skin)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 22)
+	card.add_child(row)
+	var pile := TumblePile.new(TumbleCatalog.kinds(day))
+	row.add_child(pile)
+	var text := VBoxContainer.new()
+	text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	text.alignment = BoxContainer.ALIGNMENT_CENTER
+	text.add_theme_constant_override("separation", 0)
+	row.add_child(text)
+	text.add_child(UiKit.label(TumbleCatalog.NAME, 36, UiKit.ACCENT, 10))
+	text.add_child(UiKit.label("Match three to smash the wall. A new wall every day.", 22, UiKit.TEXT))
+	if p.tumble_paid:
+		text.add_child(UiKit.label("Coins earned today  •  best today %s  •  new wall in %s" % [UiKit.thousands(p.tumble_today), _time_to_midnight()], 22, UiKit.GOOD))
+	else:
+		var pays := HBoxContainer.new()
+		pays.add_child(UiKit.label("Today's first go pays up to", 22, UiKit.TEXT))
+		pays.add_child(UiKit.currency(TumbleCatalog.max_coins(), false, 24, UiKit.COIN))
+		text.add_child(pays)
+	var play := UiKit.primary_button("PLAY" if not p.tumble_paid else "PLAY AGAIN", func() -> void: tumble_requested.emit(), 320, UiKit.GOOD)
+	play.name = "Tumble"
+	play.custom_minimum_size.y = 88
+	play.add_theme_font_size_override("font_size", 38)
+	play.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	RedDot.put(play, func() -> bool: return Attention.side_game(PlayerProfile.data) > 0)
+	row.add_child(play)
+	return card
 
 
 func _challenge_row(c: Dictionary, reward: int, reroll_index: int) -> Control:
@@ -365,3 +406,23 @@ func _build_mastery() -> void:
 		var hi: int = EconomyCatalog.MASTERY_LEVELS[mini(lv, 9)]
 		box.add_child(UiKit.progress_bar(1.0 if lv >= 10 else float(points - lo) / float(maxi(1, hi - lo)), CharacterRoster.accent(id), 10))
 		grid.add_child(card)
+
+
+## Today's fighters in a small honeycomb, for the side game's card.
+class TumblePile extends Control:
+	var _ids: Array[String]
+
+	func _init(ids: Array[String]) -> void:
+		_ids = ids
+		custom_minimum_size = Vector2(262, 108)
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+
+	func _draw() -> void:
+		var across: float = 60.0
+		for i: int in 7:
+			var top: bool = i < 4
+			var at := Vector2(38.0 + (i if top else i - 4 + 0.5) * across, 28.0 if top else 28.0 + across * 0.87)
+			var strip: Texture2D = GameArt.token_faces(_ids[i % _ids.size()])
+			var cell := Vector2(across, across) / TokenFace.BODY_FILL
+			draw_texture_rect_region(strip, Rect2(at - cell / 2.0, cell), TokenFace.region(strip.get_size(), [0, 2, 3, 0, 1, 4, 2][i]))
