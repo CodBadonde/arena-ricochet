@@ -1,11 +1,11 @@
 class_name RewardReveal
 extends Control
 ## Shows what the player just got (D-056): a page for each fighter, rank, title
-## and border, then everything else as tiles. Every reward here is already paid
+## border and skin, then everything else as tiles. Every reward here is already paid
 ## and saved, so skipping, leaving or closing the app loses nothing.
 ##
 ## Rewards are dictionaries: {"kind": "fighter", "id"}, {"kind": "rank",
-## "trophies", "amount"}, {"kind": "title" | "border", "item"}, {"kind":
+## "trophies", "amount"}, {"kind": "title" | "border" | "skin", "item"}, {"kind":
 ## "coins" | "gems", "amount"} or {"kind": "drop", "amount"}. "why" is an
 ## optional line saying what earned it.
 
@@ -146,6 +146,11 @@ func _big_page(r: Dictionary) -> Control:
 			badge.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 			var col: Color = SeasonCatalog.rank_color(int(r["trophies"]))
 			return _item_page(r, "NEW RANK", badge, _name_of(r), UiKit.readable(col), "")
+		"skin":
+			var stage := HeroStage.new()
+			stage.custom_minimum_size = Vector2(760, 560)
+			stage.set_character(SkinCatalog.entry(r["item"])["hero"], true, r["item"])
+			return _item_page(r, "NEW SKIN", stage, _name_of(r), EconomyCatalog.RARITY_COLORS[SkinCatalog.rarity(r["item"])], "")
 		"border":
 			var frame: Control = GameArt.avatar(PlayerProfile.data.avatar_id(), r["item"], 340.0)
 			frame.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
@@ -279,6 +284,8 @@ func _tile(r: Dictionary) -> Control:
 			art = GameArt.rect(GameArt.portrait(r["id"]), px)
 		"rank":
 			art = RankBadge.new(int(r["trophies"]), 140.0)
+		"skin":
+			art = GameArt.rect(GameArt.portrait(SkinCatalog.entry(r["item"])["hero"], r["item"]), px)
 		"border":
 			art = GameArt.avatar(PlayerProfile.data.avatar_id(), r["item"], 140.0)
 		"gems":
@@ -304,6 +311,8 @@ static func _name_of(r: Dictionary) -> String:
 			return SeasonCatalog.RANKS[SeasonCatalog.rank_index(int(r["trophies"]))]["name"]
 		"title":
 			return PlayerProgress.title_text(r["item"])
+		"skin":
+			return SkinCatalog.display_name(r["item"])
 		"border":
 			return "%s BORDER" % PlayerProgress.border_name(r["item"])
 		"gems":

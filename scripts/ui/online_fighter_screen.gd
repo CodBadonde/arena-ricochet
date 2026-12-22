@@ -57,6 +57,7 @@ func _ready() -> void:
 
 func _confirm() -> void:
 	GameSettings.save_settings()
+	Online.client.set_profile(Online.player_name(), Online.my_look())
 	Online.client.set_character(GameSettings.player_character)
 	done.emit()
 

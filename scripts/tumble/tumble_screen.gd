@@ -418,7 +418,7 @@ func _on_finished() -> void:
 	stage.offset_top = 40
 	stage.offset_bottom = -30
 	_overlay.add_child(stage)
-	stage.set_character(_hero, true)
+	stage.set_character(_hero, true, PlayerProfile.skin_of(_hero))
 	var purse := PanelContainer.new()
 	purse.add_theme_stylebox_override("panel", LobbyBox.panel(Vector2(20, 6)))
 	purse.add_child(Purse.new(32, false))
@@ -603,7 +603,7 @@ class HeroButton extends Button:
 		draw_arc(at, 104.0, 0.0, TAU, 64, Color(1, 1, 1, 0.13), 15.0, true)
 		if _shown > 0.0:
 			draw_arc(at, 104.0, -PI / 2.0, -PI / 2.0 + TAU * _shown, 64, col, 15.0, true)
-		var strip: Texture2D = GameArt.token_faces(_id)
+		var strip: Texture2D = GameArt.token_faces(_id, PlayerProfile.skin_of(_id))
 		var px: float = 176.0 / TokenFace.BODY_FILL * (1.0 + (0.05 * beat if ready_now else 0.0))
 		draw_texture_rect_region(strip, Rect2(at - Vector2(px, px) / 2.0, Vector2(px, px)),
 			TokenFace.region(strip.get_size(), TokenFace.LAUNCH if ready_now else TokenFace.NORMAL), Color.WHITE if ready_now else Color(0.5, 0.52, 0.62))
@@ -636,7 +636,7 @@ class HowTo extends Control:
 		queue_redraw()
 
 	func _token(id: String, at: Vector2, face: int, across: float = 72.0, alpha: float = 1.0, turn: float = 0.0) -> void:
-		var strip: Texture2D = GameArt.token_faces(id)
+		var strip: Texture2D = GameArt.token_faces(id, PlayerProfile.skin_of(id) if id == _hero else "")
 		var cell := Vector2(across, across) / TokenFace.BODY_FILL
 		draw_set_transform(at, turn)
 		draw_texture_rect_region(strip, Rect2(-cell / 2.0, cell), TokenFace.region(strip.get_size(), face), Color(1, 1, 1, alpha))

@@ -110,7 +110,7 @@ func _build_you() -> Control:
 	stage.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	stage.clip_contents = true
 	box.add_child(stage)
-	stage.set_character(cid, false)
+	stage.set_character(cid, false, PlayerProfile.skin_of(cid))
 	var fighter := UiKit.label(CharacterRoster.display_name(cid), 50, accent.lightened(0.35), 12)
 	fighter.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(fighter)

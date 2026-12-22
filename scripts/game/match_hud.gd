@@ -33,6 +33,7 @@ func _ready() -> void:
 	_status = StatusStrip.new()
 	_status.world = game.world
 	_status.player = game.player
+	_status.looks = game.looks()
 	UiKit.full_rect(_status)
 	_status.visible = not game.tutorial
 	_status.mouse_filter = Control.MOUSE_FILTER_IGNORE

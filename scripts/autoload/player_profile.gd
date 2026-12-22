@@ -124,6 +124,19 @@ func equip(item_id: String) -> bool:
 	return _saved(data.equip(item_id))
 
 
+func buy_skin(id: String, with_gems: bool = false) -> bool:
+	return _saved(data.buy_skin(id, with_gems))
+
+
+func wear_skin(hero: String, id: String) -> bool:
+	return _saved(data.wear_skin(hero, id))
+
+
+## The skin a hero wears, "" for the original look.
+func skin_of(hero: String) -> String:
+	return data.skin_of(hero)
+
+
 func set_avatar(id: String) -> bool:
 	return _saved(data.set_avatar(id))
 

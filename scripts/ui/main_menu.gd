@@ -113,7 +113,7 @@ func _ask_which_save() -> bool:
 
 ## The fighter, title or border may have been switched in the reveal.
 func _after_reveal() -> void:
-	_stage.set_character(GameSettings.player_character)
+	_stage.set_character(GameSettings.player_character, true, PlayerProfile.skin_of(GameSettings.player_character))
 	_refresh()
 	_ask_reminders()
 
@@ -545,7 +545,7 @@ func _build_hero() -> void:
 	_stage.pose_height = 0.95
 	_stage.heroic = 0.1
 	_hero.add_child(_stage)
-	_stage.set_character(id, false)
+	_stage.set_character(id, false, PlayerProfile.skin_of(id))
 	_hero.add_sibling(_scene.front)  # motes that pass in front of the fighter
 
 	var shade := GameArt.rect(HeroStage._radial_texture())  # keeps the name readable over the lit floor

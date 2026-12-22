@@ -18,6 +18,7 @@ extends RefCounted
 ##   assets/ui/results/          podiums, medals, victory/defeat banners, MVP tag
 ##   assets/emotes/<id>.webp     six emote faces per character (D-040)
 ##   assets/token_faces/<id>.webp  token expressions, six per strip (D-041)
+##   assets/skins/               the same three pictures for each skin (SkinCatalog)
 ##   assets/props/               floor objects (spawn pads, crates, blocks)
 ## tools/art/ has the scripts that cut these from Conor's uploads.
 
@@ -30,13 +31,23 @@ static func _load(path: String) -> Texture2D:
 	return _cache[path]
 
 
-static func pose(id: String) -> Texture2D:
-	var tex: Texture2D = _load("res://assets/poses/%s.png" % id)
+## A piece of a skin's art ("pose", "portrait", "tokens"), or null to show the
+## hero as painted: no skin, another hero's skin, or art this build lacks.
+static func _skin_art(id: String, skin: String, part: String) -> Texture2D:
+	return _load(SkinCatalog.art_path(skin, part)) if SkinCatalog.fits(skin, id) else null
+
+
+static func pose(id: String, skin: String = "") -> Texture2D:
+	var tex: Texture2D = _skin_art(id, skin, "pose")
+	if tex == null:
+		tex = _load("res://assets/poses/%s.png" % id)
 	return tex if tex != null else CharacterRoster.texture(id)
 
 
-static func portrait(id: String) -> Texture2D:
-	var tex: Texture2D = _load("res://assets/portraits/%s.png" % id)
+static func portrait(id: String, skin: String = "") -> Texture2D:
+	var tex: Texture2D = _skin_art(id, skin, "portrait")
+	if tex == null:
+		tex = _load("res://assets/portraits/%s.png" % id)
 	return tex if tex != null else CharacterRoster.texture(id)
 
 
@@ -51,8 +62,20 @@ static func emotes(id: String) -> Texture2D:
 
 
 ## The character's token expressions (a strip, see TokenFace). Null if missing.
-static func token_faces(id: String) -> Texture2D:
-	return _load("res://assets/token_faces/%s.webp" % id)
+static func token_faces(id: String, skin: String = "") -> Texture2D:
+	var tex: Texture2D = _skin_art(id, skin, "tokens")
+	return tex if tex != null else _load("res://assets/token_faces/%s.webp" % id)
+
+
+## The token's round body with one expression, for buttons and cards. Null if missing.
+static func token_icon(id: String, skin: String = "", face: int = TokenFace.NORMAL) -> Texture2D:
+	var strip: Texture2D = token_faces(id, skin)
+	if strip == null:
+		return null
+	var icon := AtlasTexture.new()
+	icon.atlas = strip
+	icon.region = TokenFace.region(strip.get_size(), face)
+	return icon
 
 
 ## Art the menus show straight away, for LoadingScreen to load ahead of time.
@@ -67,6 +90,8 @@ static func preload_paths() -> Array[String]:
 	for id: String in CharacterRoster.ids():
 		out.append("res://assets/portraits/%s.png" % id)
 	out.append("res://assets/poses/%s.png" % GameSettings.player_character)
+	if PlayerProfile.skin_of(GameSettings.player_character) != "":
+		out.append(SkinCatalog.art_path(PlayerProfile.skin_of(GameSettings.player_character), "pose"))
 	for layout: Dictionary in ArenaLayout.ARENAS:
 		out.append(ArenaLayout.by_id(String(layout["id"])).background_path)
 	return out.filter(func(p: String) -> bool: return ResourceLoader.exists(p))

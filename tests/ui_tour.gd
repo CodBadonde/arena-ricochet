@@ -602,10 +602,80 @@ func _do_shop() -> void:
 	shop._scroll.scroll_vertical = 460
 	await _wait(0.3)
 	await _shot("shop_0b")
-	for i: int in [1, 2, 3]:
+	for i: int in [1, 2, 3, 4]:
 		shop.show_tab(i)
 		await _wait(0.4)
 		await _shot("shop_%d" % i)
+
+
+## Buys a skin in the shop, tries another on in HEROES, then wears them in battle,
+## on the results, in a lobby and in the side game.
+func _do_skins() -> void:
+	PlayerProfile.debug_add_coins(9000)
+	for id: String in ["skin_rammer_red_alert", "skin_robo_lime"]:
+		PlayerProfile.data.items.erase(id)
+	_main.show_shop()
+	await _wait(1.2)
+	var shop: ShopScreen = _main.current_screen()
+	shop.show_tab(1)
+	await _wait(0.4)
+	await _shot("skins_shop")
+	shop._open_skin("skin_rammer_red_alert")
+	await _wait(1.0)
+	await _shot("skins_popup")
+	(shop.find_child("BuyCoins", true, false) as Button).pressed.emit()
+	await _wait(1.2)
+	await _shot("skins_bought")
+	_reveal().handle_back()
+	await _wait(0.4)
+	await _shot("skins_shop_after")
+	GameSettings.player_character = "robo"
+	_main.show_heroes()
+	await _wait(1.8)
+	var heroes: CharacterSelect = (_main.current_screen() as OnlineFighterScreen).fighter
+	heroes._try_skin("skin_robo_lime")
+	await _wait(1.0)
+	await _shot("skins_try")
+	heroes._on_start()
+	await _wait(0.8)
+	await _shot("skins_try_popup")
+	(heroes.find_child("BuyCoins", true, false) as Button).pressed.emit()
+	await _wait(0.8)
+	_reveal().handle_back()
+	await _wait(0.6)
+	await _shot("skins_try_after")
+	heroes._select("rammer", true)
+	await _wait(0.8)
+	await _shot("skins_heroes_rammer")
+	_main.show_menu()
+	await _wait(1.5)
+	await _shot("skins_home")
+	_main.show_online()
+	await _wait(1.5)
+	var online: OnlineScreen = _main.current_screen()
+	var players: Array = []
+	for hero: String in ["rammer", "robo"]:
+		players.append({"peer": players.size() + 1, "name": hero.to_upper(), "character": hero, "look": PlayerLook.of(PlayerProfile.data, hero), "host": hero == "rammer"})
+	online._show_lobby({"code": "K4XZS", "mode": 0, "players": players, "you_host": true})
+	await _wait(1.0)
+	await _shot("skins_lobby")
+	await _start(3, "rammer")
+	await _shot("skins_battle")
+	var layer := CanvasLayer.new()
+	layer.layer = 50
+	add_child(layer)
+	var world := SimWorld.new(ArenaLayout.arena_03(), SimTuning.new())
+	for hero: String in ["rammer", "robo", "dash"]:
+		var b: SimBody = world.add_body(hero, hero != "rammer", hero.to_upper(), world.bodies.size())
+		b.placement = world.bodies.size()
+	world.winner = world.bodies[0]
+	layer.add_child(ResultsScreen.new(world, world.bodies[0], {0: PlayerLook.of(PlayerProfile.data, "rammer"), 1: PlayerLook.of(PlayerProfile.data, "robo")}))
+	await _wait(2.6)
+	await _shot("skins_results")
+	layer.queue_free()
+	_main.show_tumble()
+	await _wait(1.5)
+	await _shot("skins_tumble")
 
 
 func _do_progress() -> void:

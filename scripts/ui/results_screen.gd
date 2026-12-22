@@ -233,7 +233,7 @@ func _summary(ranked: Array[SimBody]) -> Control:
 	medal.custom_minimum_size = Vector2(110, 110)
 	medal.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	you.add_child(medal)
-	var portrait: TextureRect = GameArt.rect(GameArt.portrait(player.character_id), Vector2(120, 120))
+	var portrait: TextureRect = GameArt.rect(GameArt.portrait(player.character_id, _skin(player)), Vector2(120, 120))
 	you.add_child(portrait)
 	var who := VBoxContainer.new()
 	who.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -292,10 +292,14 @@ func _summary(ranked: Array[SimBody]) -> Control:
 	return box
 
 
+func _skin(b: SimBody) -> String:
+	return PlayerLook.skin_for(looks.get(b.id, {}), b.character_id)
+
+
 ## A person's avatar in their border; a bot's fighter.
 func _picture(b: SimBody, side: float) -> Control:
 	var look: Dictionary = looks.get(b.id, {})
-	var out: Control = GameArt.rect(GameArt.portrait(b.character_id), Vector2(side, side)) if look.is_empty() \
+	var out: Control = GameArt.rect(GameArt.portrait(b.character_id, _skin(b)), Vector2(side, side)) if look.is_empty() \
 		else GameArt.avatar(look["avatar"], look["border"], side)
 	out.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	return out
@@ -375,7 +379,7 @@ func _standings(ranked: Array[SimBody]) -> Control:
 			if title != "":
 				names.add_child(UiKit.label(title, 17, UiKit.ACCENT))
 			who.add_child(names)
-			var fighter: TextureRect = GameArt.rect(GameArt.portrait(b.character_id), Vector2(fs + 16, fs + 16))
+			var fighter: TextureRect = GameArt.rect(GameArt.portrait(b.character_id, _skin(b)), Vector2(fs + 16, fs + 16))
 			fighter.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			who.add_child(fighter)
 		else:
@@ -454,7 +458,7 @@ func _award_chip(title: String, b: SimBody, value: String) -> Control:
 	h.add_theme_constant_override("separation", 12)
 	chip.add_child(h)
 	var icon := TextureRect.new()
-	icon.texture = GameArt.portrait(b.character_id)
+	icon.texture = GameArt.portrait(b.character_id, _skin(b))
 	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	icon.custom_minimum_size = Vector2(64, 64)
 	icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -617,7 +621,7 @@ class Podium extends Control:
 			if tk <= 0.0:
 				continue
 			var bounce: float = absf(sin(tk * PI * 1.5)) * (1.0 - tk) * 60.0
-			var pose: Texture2D = GameArt.pose(b.character_id)
+			var pose: Texture2D = GameArt.pose(b.character_id, PlayerLook.skin_for(looks.get(b.id, {}), b.character_id))
 			var ph: float = size.y * (0.55 if idx == 0 else 0.47)
 			var pw: float = ph * pose.get_width() / pose.get_height()
 			if pw > w * 1.1:

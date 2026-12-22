@@ -622,7 +622,7 @@ func _draw_front() -> void:
 		_draw_aim()
 	if not _flight.is_empty():
 		if _flight["r"]["hero"]:
-			_draw_strip(_front, GameArt.token_faces(hero_id), _flight["p"], TokenFace.LAUNCH, 1.3, _flight["spin"])
+			_draw_strip(_front, GameArt.token_faces(hero_id, PlayerProfile.skin_of(hero_id)), _flight["p"], TokenFace.LAUNCH, 1.3, _flight["spin"])
 		else:
 			_draw_token(_front, _flight["r"]["kind"], _flight["p"], TokenFace.LAUNCH, 1.0, _flight["spin"])
 	_draw_press()
@@ -710,7 +710,7 @@ func _draw_launcher() -> void:
 			_front.draw_line(post, spot, light.lightened(0.2), 8.0, true)
 	var ready_face: int = TokenFace.LAUNCH if aiming else TokenFace.NORMAL
 	if board.hero_loaded:
-		_draw_strip(_front, GameArt.token_faces(hero_id), at if pull <= 0.0 else spot, TokenFace.LAUNCH, 1.3 * (0.6 + 0.4 * k), 0.0)
+		_draw_strip(_front, GameArt.token_faces(hero_id, PlayerProfile.skin_of(hero_id)), at if pull <= 0.0 else spot, TokenFace.LAUNCH, 1.3 * (0.6 + 0.4 * k), 0.0)
 	else:
 		_draw_token(_front, board.current, spot, ready_face, 1.08, (1.0 - k) * -2.6)
 	_draw_next(_swap_t)

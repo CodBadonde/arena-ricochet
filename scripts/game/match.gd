@@ -178,10 +178,11 @@ func _build() -> void:
 
 	_ability_fx.player = player
 	_emote_view.player = player
+	var worn: Dictionary = looks()
 	for b: SimBody in world.bodies:
 		var v := TokenView.new()
 		_tokens.add_child(v)
-		v.setup(b, b == player)
+		v.setup(b, b == player, PlayerLook.skin_for(worn.get(b.id, {}), b.character_id))
 		v.show_ready = not attract
 		views[b.id] = v
 		if not b.alive:  # already out when we came back to a running online match
@@ -261,7 +262,7 @@ func _setup_online_bodies() -> void:
 func looks() -> Dictionary:
 	if net != null:
 		return net.looks
-	return {player.id: PlayerLook.of(PlayerProfile.data)} if player != null else {}
+	return {player.id: PlayerLook.of(PlayerProfile.data, player.character_id)} if player != null else {}
 
 
 func _setup_local_bodies() -> void:

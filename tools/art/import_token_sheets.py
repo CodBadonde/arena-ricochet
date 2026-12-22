@@ -57,7 +57,7 @@ def open_loops(tok, circle):
     return Image.fromarray(a)
 
 os.makedirs(OUT, exist_ok=True)
-for arg in sys.argv[1:]:
+for arg in sys.argv[1:] if __name__ == '__main__' else []:
     cid, path = arg.split('=', 1)
     sheet = Image.open(path)
     w, h = sheet.width / 3, sheet.height / 2

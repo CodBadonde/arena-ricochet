@@ -438,7 +438,7 @@ func _hero_column() -> Control:
 	stage.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	stage.clip_contents = true
 	col.add_child(stage)
-	stage.set_character(id, false)
+	stage.set_character(id, false, PlayerProfile.skin_of(id))
 	var tap := Button.new()
 	tap.flat = true
 	tap.name = "Hero"

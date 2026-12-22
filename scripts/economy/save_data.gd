@@ -44,6 +44,10 @@ static func clean(save: Dictionary) -> Dictionary:
 		progress["level"] = clampi(progress["level"], 1, EconomyCatalog.MAX_LEVEL)
 	for key: String in ["owned", "mastery"]:
 		progress[key] = _only_fighters(progress.get(key, {}))
+	progress["skins"] = _only_fighters(progress.get("skins", {}))
+	for hero: String in progress["skins"].keys():
+		if typeof(progress["skins"][hero]) != TYPE_STRING:
+			progress["skins"].erase(hero)
 	for key: String in ["mastery", "counters", "achievements"]:
 		var counts: Dictionary = progress.get(key, {})
 		for k: Variant in counts.keys():

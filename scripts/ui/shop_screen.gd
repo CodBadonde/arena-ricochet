@@ -1,12 +1,12 @@
 class_name ShopScreen
 extends Control
-## Spend Coins on characters, titles and avatar borders (Phase A: no real
+## Spend Coins on characters, skins, titles and avatar borders (Phase A: no real
 ## money). Gem packs are listed as "coming later" so the plan is visible.
 
 signal back_requested
 signal tab_picked(id: String)
 
-const TABS: Array[String] = ["HEROES", "TITLES", "BORDERS", "GEMS"]
+const TABS: Array[String] = ["HEROES", "SKINS", "TITLES", "BORDERS", "GEMS"]
 ## Planned packs (docs/ECONOMY.md); not purchasable in Phase A.
 const GEM_PACKS: Array = [["$0.99", 80], ["$4.99", 450], ["$9.99", 950], ["$19.99", 2000], ["$49.99", 5200], ["$99.99", 11000]]
 
@@ -69,10 +69,12 @@ func _show_tab(index: int) -> void:
 		0:
 			_build_characters()
 		1:
-			_build_items("title")
+			_build_skins()
 		2:
-			_build_items("border")
+			_build_items("title")
 		3:
+			_build_items("border")
+		4:
 			_build_gems()
 
 
@@ -242,6 +244,76 @@ func _fighter_card(id: String) -> Control:
 		buy.add_theme_constant_override("icon_max_width", 44)
 		box.add_child(buy)
 	return box
+
+
+# --- Skins ------------------------------------------------------------------------
+
+## Skins for heroes you own come first.
+func _build_skins() -> void:
+	_note("New looks for your heroes, in menus and in battle. Skins never change stats.")
+	var p: PlayerProgress = PlayerProfile.data
+	var grid := _grid(5)
+	for with_hero: bool in [true, false]:
+		for id: String in SkinCatalog.available():
+			if p.is_owned(SkinCatalog.entry(id)["hero"]) == with_hero:
+				grid.add_child(_skin_card(id))
+
+
+func _skin_card(id: String) -> Control:
+	var p: PlayerProgress = PlayerProfile.data
+	var hero: String = SkinCatalog.entry(id)["hero"]
+	var rarity: String = SkinCatalog.rarity(id)
+	var tint: Color = EconomyCatalog.RARITY_COLORS[rarity]
+	var card := ProgressScreen._card(tint)
+	card.name = "Card_" + id
+	card.custom_minimum_size = Vector2(336, 0)
+	var box := VBoxContainer.new()
+	box.alignment = BoxContainer.ALIGNMENT_CENTER
+	box.add_theme_constant_override("separation", 2)
+	card.add_child(box)
+	var picture := Control.new()
+	picture.custom_minimum_size.y = 330
+	picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.add_child(picture)
+	var art: TextureRect = GameArt.rect(GameArt.pose(hero, id))
+	UiKit.full_rect(art)
+	picture.add_child(art)
+	var token: TextureRect = GameArt.rect(GameArt.token_icon(hero, id))
+	UiKit.place(token, Vector2(1, 1), Vector2(-112, -112), Vector2(120, 120))
+	picture.add_child(token)
+	for line: Array in [[SkinCatalog.display_name(id), 32, Color.WHITE], ["%s  •  %s" % [CharacterRoster.display_name(hero), rarity], 20, tint]]:
+		var l := UiKit.label(line[0], line[1], line[2], 6)
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		box.add_child(l)
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	box.add_child(row)
+	var open := func() -> void: _open_skin(id)
+	if p.skin_of(hero) == id:
+		row.add_child(_small_button("WEARING", open))
+	elif p.has_item(id):
+		row.add_child(_small_button("WEAR", func() -> void:
+			PlayerProfile.wear_skin(hero, id)
+			_show_tab(_tab)))
+	elif not p.is_owned(hero):
+		row.add_child(_small_button("VIEW", open))
+	else:
+		var buy: Button = _small_button(UiKit.thousands(SkinCatalog.price(id)), open, true, true)
+		buy.icon = UiKit.coin_texture()
+		buy.expand_icon = true
+		buy.add_theme_constant_override("icon_max_width", 44)
+		row.add_child(buy)
+	return card
+
+
+func _open_skin(id: String) -> void:
+	var popup := SkinPopup.new(id)
+	popup.closed.connect(func(bought: bool) -> void:
+		if bought:
+			_bought({"kind": "skin", "item": id})
+		else:
+			_show_tab(_tab))
+	add_child(popup)
 
 
 # --- Titles and borders ------------------------------------------------------------

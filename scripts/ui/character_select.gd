@@ -9,6 +9,9 @@ extends Control
 ## their price or level; picking one turns NEXT into an UNLOCK button.
 ## Free-trial characters can be played.
 
+## Heroes with skins (D-071) show them as round tokens down the left edge of the
+## stage. A tap tries one on; NEXT turns into GET SKIN while it isn't owned.
+
 ## The player confirmed a playable fighter.
 signal start_requested
 
@@ -17,6 +20,7 @@ const TILE_SIZE: Vector2 = Vector2(146, 172)
 const TILE_GAP: int = 14
 const SCROLLBAR_WIDTH: int = 30
 const CARD_WIDTH: float = 560.0
+const SKIN_SIZE: float = 112.0
 ## Finger travel (px) after which a touch on a tile counts as a scroll, not a pick.
 const TAP_SLOP: float = 18.0
 const GREY_SHADER: String = """
@@ -48,6 +52,8 @@ var _start: Button
 ## "CONFIRM" in the online fighter screen).
 var confirm_text: String = "NEXT"
 var _picked: String = ""
+var _skin: String = ""  # shown on the stage, owned or not
+var _skin_list: VBoxContainer
 var _badges: Dictionary = {}  # id -> Label
 var _rarity_label: Label
 var _mastery_label: Label
@@ -73,6 +79,10 @@ func _ready() -> void:
 	UiKit.full_rect(_stage)
 	_stage.offset_bottom = -96
 	stage_box.add_child(_stage)
+	_skin_list = VBoxContainer.new()
+	_skin_list.add_theme_constant_override("separation", 12)
+	UiKit.place(_skin_list, Vector2.ZERO, Vector2(4, 20), Vector2(SKIN_SIZE, 0))
+	stage_box.add_child(_skin_list)
 	var name_box := VBoxContainer.new()
 	name_box.add_theme_constant_override("separation", -10)
 	name_box.alignment = BoxContainer.ALIGNMENT_END
@@ -285,6 +295,8 @@ func _on_tile_pressed(id: String) -> void:
 func _update_tile(id: String) -> void:
 	var p: PlayerProgress = PlayerProfile.data
 	var art: TextureRect = _tile_art.get(id, null)
+	if art != null:
+		art.texture = GameArt.portrait(id, p.skin_of(id))
 	var badge: Label = _badges[id]
 	badge.visible = true
 	var col: Color = UiKit.TEXT
@@ -396,13 +408,14 @@ func _select(id: String, animate: bool = true) -> void:
 	_picked = id
 	if PlayerProfile.data.can_play(id):
 		GameSettings.player_character = id
+	_skin = PlayerProfile.skin_of(id)
 	(_tiles[id] as Button).button_pressed = true
 	if _grid_scroll != null:
 		_grid_scroll.ensure_control_visible.call_deferred(_tiles[id])
 	_update_start()
 	var accent: Color = CharacterRoster.accent(id)
-	if changed:
-		_stage.set_character(id, animate)
+	_stage.set_character(id, animate, _skin)
+	_fill_skins()
 	var rarity: String = EconomyCatalog.rarity(id)
 	_rarity_label.text = rarity + ("  •  FREE THIS WEEK" if PlayerProfile.data.is_trial(id) else "")
 	_rarity_label.add_theme_color_override("font_color", EconomyCatalog.RARITY_COLORS.get(rarity, UiKit.TEXT_DIM))
@@ -417,8 +430,7 @@ func _select(id: String, animate: bool = true) -> void:
 	_name_label.add_theme_color_override("font_outline_color", accent.darkened(0.7))
 	_name_label.add_theme_color_override("font_shadow_color", Color(accent.darkened(0.4), 0.9))
 	_name_label.add_theme_color_override("font_color", accent.lightened(0.55))
-	_role_label.text = CharacterRoster.role(id).to_upper()
-	_role_label.add_theme_color_override("font_color", accent.lightened(0.3))
+	_show_role()
 	_tagline.text = "“%s”" % CharacterRoster.tagline(id)
 
 	_ability_icon.texture = GameArt.ability_icon(id)
@@ -449,6 +461,79 @@ func _select(id: String, animate: bool = true) -> void:
 		Sound.play("ui_select", 0.5)
 
 
+## The hero's role, or the name of the skin on show.
+func _show_role() -> void:
+	if _skin == "":
+		_role_label.text = CharacterRoster.role(_picked).to_upper()
+		_role_label.add_theme_color_override("font_color", CharacterRoster.accent(_picked).lightened(0.3))
+	else:
+		_role_label.text = "%s  •  %s SKIN" % [SkinCatalog.display_name(_skin), SkinCatalog.rarity(_skin)]
+		_role_label.add_theme_color_override("font_color", EconomyCatalog.RARITY_COLORS[SkinCatalog.rarity(_skin)])
+
+
+# --- Skins ---------------------------------------------------------------------------
+
+## The original look first, then the hero's skins; nothing for heroes without any.
+func _fill_skins() -> void:
+	for c: Node in _skin_list.get_children():
+		_skin_list.remove_child(c)
+		c.queue_free()
+	var skins: Array[String] = SkinCatalog.available(_picked)
+	if skins.is_empty():
+		return
+	for id: String in [""] + skins:
+		var b := Button.new()
+		b.name = "Skin_" + id
+		b.focus_mode = Control.FOCUS_NONE
+		b.custom_minimum_size = Vector2(SKIN_SIZE, SKIN_SIZE)
+		var rim: Color = UiKit.TEXT_DIM if id == "" else EconomyCatalog.RARITY_COLORS[SkinCatalog.rarity(id)]
+		var shown: bool = id == _skin
+		var style: StyleBoxFlat = UiKit.box(Color(UiKit.BG, 0.85), int(SKIN_SIZE / 2.0), Color.WHITE if shown else Color(rim, 0.8), 6 if shown else 4)
+		for key: String in ["normal", "hover", "pressed", "hover_pressed"]:
+			b.add_theme_stylebox_override(key, style)
+		var art: TextureRect = GameArt.rect(GameArt.token_icon(_picked, id))
+		UiKit.full_rect(art)
+		b.add_child(art)
+		if id != "" and not PlayerProfile.data.has_item(id):
+			art.modulate = Color(0.75, 0.75, 0.8)
+			var lock: TextureRect = GameArt.rect(GameArt.ui("lock"))
+			UiKit.place(lock, Vector2(1, 1), Vector2(-38, -44), Vector2(38, 46))
+			b.add_child(lock)
+		b.pressed.connect(_try_skin.bind(id))
+		_skin_list.add_child(b)
+
+
+## Shows a skin on the stage, and puts it on if it is owned.
+func _try_skin(id: String) -> void:
+	if id == _skin:
+		return
+	_skin = id
+	if id == "" or PlayerProfile.data.has_item(id):
+		PlayerProfile.wear_skin(_picked, id)
+		_update_tile(_picked)
+	_stage.set_character(_picked, true, id)
+	_show_role()
+	_update_start()
+	_fill_skins.call_deferred()  # not while the tapped button is still busy
+	Sound.play("ui_select", 0.5)
+
+
+func _open_skin() -> void:
+	var skin: String = _skin
+	var popup := SkinPopup.new(skin)
+	popup.closed.connect(func(bought: bool) -> void:
+		if not bought:
+			return
+		_update_tile(_picked)
+		_select(_picked, false)
+		RewardReveal.open(self, [{"kind": "skin", "item": skin}] as Array[Dictionary]))
+	var layer := CanvasLayer.new()  # over the header and tabs around this page
+	layer.layer = 14
+	popup.tree_exited.connect(layer.queue_free)
+	layer.add_child(popup)
+	add_child(layer)
+
+
 func _pop(c: Control, from: float) -> void:
 	c.pivot_offset = c.size / 2.0
 	c.scale = Vector2(from, from)
@@ -461,7 +546,9 @@ func _update_start() -> void:
 	var p: PlayerProgress = PlayerProfile.data
 	var id: String = _picked
 	_start.disabled = false
-	if p.can_play(id):
+	if _trying_on():
+		_start.text = "GET THIS SKIN"
+	elif p.can_play(id):
 		_start.text = confirm_text
 	elif EconomyCatalog.price(id) > 0:
 		var cost: int = EconomyCatalog.price(id)
@@ -476,7 +563,15 @@ func _update_start() -> void:
 	_start.add_theme_font_size_override("font_size", 50 if _start.text == confirm_text else 32)
 
 
+## A playable hero shown in a skin that isn't owned yet.
+func _trying_on() -> bool:
+	return _skin != "" and PlayerProfile.data.can_play(_picked) and not PlayerProfile.data.has_item(_skin)
+
+
 func _on_start() -> void:
+	if _trying_on():
+		_open_skin()
+		return
 	if PlayerProfile.data.can_play(_picked):
 		start_requested.emit()
 		return

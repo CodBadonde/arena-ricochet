@@ -66,7 +66,7 @@ var _aim_dir: Vector2 = Vector2.ZERO
 var _tag_below: bool = false  # name and health hang under the token near the top edge
 
 
-func setup(p_body: SimBody, p_is_player: bool) -> void:
+func setup(p_body: SimBody, p_is_player: bool, skin: String = "") -> void:
 	body = p_body
 	is_player = p_is_player
 	accent = CharacterRoster.accent(body.character_id)
@@ -95,7 +95,7 @@ func setup(p_body: SimBody, p_is_player: bool) -> void:
 	add_child(_squash_node)
 	_sprite = Sprite2D.new()
 	_squash_node.add_child(_sprite)
-	_strip = GameArt.token_faces(body.character_id)
+	_strip = GameArt.token_faces(body.character_id, skin)
 	if _strip == null:
 		_sprite.texture = CharacterRoster.texture(body.character_id)
 	else:

@@ -17,6 +17,7 @@ var owned: Dictionary = {}  # character id -> true
 var items: Dictionary = {}  # item id -> true
 var title: String = "title_rookie"
 var border: String = "border_none"
+var skins: Dictionary = {}  # character id -> the skin it wears (owned ones are in items)
 ## Who the player is, apart from the fighter they play (D-061): the name others
 ## see and the picture, any owned fighter's portrait. Empty until PlayerProfile
 ## fills them in.
@@ -64,12 +65,12 @@ const SAVE_KEYS: Array[String] = [
 	"match_coins_today", "drops_pending", "week", "weekly", "weekly_bonus_claimed",
 	"trophies", "season_best", "best_trophies", "season_matches", "season", "pass_xp",
 	"pass_claimed", "pass_bonuses", "fighter_picks", "season_report", "unseen",
-	"player_name", "avatar", "tumble_today", "tumble_paid", "tumble_best",
+	"player_name", "avatar", "skins", "tumble_today", "tumble_paid", "tumble_best",
 ]
 
 
 ## Rewards that get a page of their own (RewardReveal).
-const BIG_REWARDS: Array[String] = ["fighter", "rank", "title", "border"]
+const BIG_REWARDS: Array[String] = ["fighter", "rank", "title", "border", "skin"]
 
 
 static func create() -> PlayerProgress:
@@ -222,6 +223,41 @@ func equip(item_id: String) -> bool:
 	else:
 		title = item_id
 	return true
+
+
+# --- Skins (SkinCatalog, D-071) ---------------------------------------------------
+
+## Pays with Coins or Gems and puts the skin on. Only for heroes you own.
+func buy_skin(id: String, with_gems: bool = false) -> bool:
+	var entry: Dictionary = SkinCatalog.entry(id)
+	if entry.is_empty() or has_item(id) or not is_owned(entry["hero"]):
+		return false
+	var cost: int = SkinCatalog.price(id, with_gems)
+	if (gems if with_gems else coins) < cost:
+		return false
+	if with_gems:
+		gems -= cost
+	else:
+		coins -= cost
+	items[id] = true
+	return wear_skin(entry["hero"], id)
+
+
+## Puts an owned skin on its hero; "" goes back to the original look.
+func wear_skin(hero: String, id: String) -> bool:
+	if id == "":
+		skins.erase(hero)
+		return true
+	if not has_item(id) or not SkinCatalog.fits(id, hero):
+		return false
+	skins[hero] = id
+	return true
+
+
+## The skin a hero wears, "" for the original look.
+func skin_of(hero: String) -> String:
+	var id: String = str(skins.get(hero, ""))
+	return id if has_item(id) and SkinCatalog.fits(id, hero) else ""
 
 
 ## The picture to show: a new player's is the first starter.

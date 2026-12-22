@@ -46,6 +46,7 @@ func _initialize() -> void:
 	_test_tumble_hero_and_end()
 	_test_tumble_every_day()
 	_test_tumble_pay()
+	_test_skins()
 	_test_season_dates_and_ranks()
 	_test_reminder_plan()
 	_test_trophies_from_matches()
@@ -1586,6 +1587,47 @@ func _test_net_protocol() -> void:
 		"net: unknown modes fall back to Elimination")
 
 
+## Skins: bought once, worn by their own hero only, seen by others (D-071).
+func _test_skins() -> void:
+	var ids: Dictionary = {}
+	for skin: Dictionary in SkinCatalog.SKINS:
+		ids[skin["id"]] = true
+		_check(CharacterRoster.ids().has(skin["hero"]) and SkinCatalog.COIN_PRICES.has(skin["rarity"]) and SkinCatalog.GEM_PRICES.has(skin["rarity"])
+			and EconomyCatalog.RARITY_COLORS.has(skin["rarity"]), "skins: %s has a hero, a price and a colour" % skin["id"])
+	_check(ids.size() == SkinCatalog.SKINS.size(), "skins: every id is different")
+	for id: String in SkinCatalog.available():
+		var strip: Texture2D = load(SkinCatalog.art_path(id, "tokens"))
+		_check(strip.get_width() == strip.get_height() * TokenFace.COUNT, "skins: %s has all six expressions" % id)
+	var red: String = "skin_rammer_red_alert"
+	_check(red in SkinCatalog.available("rammer") and not red in SkinCatalog.available("robo"), "skins: listed for their own hero")
+
+	var p := PlayerProgress.create()
+	_check(p.skin_of("rammer") == "" and not p.wear_skin("rammer", red), "skins: can't be worn before they are bought")
+	p.coins = SkinCatalog.price(red) - 1
+	_check(not p.buy_skin(red) and p.coins == SkinCatalog.price(red) - 1, "skins: too few Coins buys nothing")
+	p.coins += 1
+	_check(p.buy_skin(red) and p.coins == 0 and p.skin_of("rammer") == red, "skins: buying one pays and puts it on")
+	p.coins = 100000
+	_check(not p.buy_skin(red) and p.coins == 100000, "skins: never paid for twice")
+	_check(not p.wear_skin("robo", red) and p.skin_of("robo") == "", "skins: only fit their own hero")
+	_check(not p.buy_skin("skin_toxic_hazmat") and not p.buy_skin("skin_nobody"), "skins: need the hero first")
+	p.gems = SkinCatalog.price("skin_robo_lime", true)
+	_check(p.buy_skin("skin_robo_lime", true) and p.gems == 0 and p.coins == 100000, "skins: Gems work too")
+
+	var save: Dictionary = SaveData.make(p, {}, "ANA", "rammer")
+	save["progress"]["skins"]["dash"] = 7
+	save["progress"]["skins"]["nobody"] = red
+	var loaded: PlayerProgress = PlayerProgress.from_dict(SaveData.clean(save)["progress"])
+	_check(loaded.skins == {"rammer": red, "robo": "skin_robo_lime"}, "skins: kept in an online save, broken ones dropped")
+	var look: Dictionary = PlayerLook.clean(PlayerLook.of(p, "rammer"))
+	_check(PlayerLook.skin_for(look, "rammer") == red and PlayerLook.skin_for(look, "dash") == "", "skins: others see it, on that hero only")
+	_check(p.wear_skin("rammer", "") and p.skin_of("rammer") == "" and p.has_item(red), "skins: taking one off keeps it")
+	var room := NetRoom.new("SKINS", 5)
+	room.add_member(1, "ANA", "robo", {})
+	room.set_look(1, PlayerLook.of(p, "robo"))
+	_check(room.lobby_info()["players"][0]["look"]["skin"] == "skin_robo_lime", "skins: changing one in the lobby shows it")
+
+
 ## Avatars, borders and titles reach the other phones, and only real ones (D-062).
 func _test_player_looks() -> void:
 	for id: String in ["border_gold", "m8_toxic", "border_season_1"]:
@@ -1596,10 +1638,10 @@ func _test_player_looks() -> void:
 		_check(PlayerLook.is_known(id, "title"), "look: %s is a title" % id)
 	for id: String in ["", "title_season_RUDE", "title_rank_1_rude", "title_rank_RUDE_gold", "m5_nobody", "title_season_1_2", "title_season_-1"]:
 		_check(not PlayerLook.is_known(id, "title"), "look: '%s' is refused as a title" % id)
-	var none: Dictionary = {"avatar": EconomyCatalog.STARTERS[0], "border": "border_none", "title": ""}
-	for bad: Variant in [null, 5, [], {"avatar": 3, "border": [], "title": {}}, {"avatar": "../x", "border": "res://x", "title": "HELLO"}]:
+	var none: Dictionary = {"avatar": EconomyCatalog.STARTERS[0], "border": "border_none", "title": "", "skin": ""}
+	for bad: Variant in [null, 5, [], {"avatar": 3, "border": [], "title": {}}, {"avatar": "../x", "border": "res://x", "title": "HELLO", "skin": "../x"}]:
 		_check(PlayerLook.clean(bad) == none, "look: %s falls back to the plain look" % str(bad))
-	var look: Dictionary = {"avatar": "toxic", "border": "m8_toxic", "title": "title_rank_1_champion"}
+	var look: Dictionary = {"avatar": "toxic", "border": "m8_toxic", "title": "title_rank_1_champion", "skin": "skin_robo_golden_king"}
 	_check(PlayerLook.clean(look) == look, "look: a real look is passed on unchanged")
 	_check(PlayerLook.of(PlayerProgress.create()) == PlayerLook.clean(PlayerLook.of(PlayerProgress.create())), "look: a new player's look is valid")
 	var hello: Array = [NetProtocol.C_HELLO, NetProtocol.VERSION, "WWWWWWWWWWWWWW", "alien", "f".repeat(32), look]
