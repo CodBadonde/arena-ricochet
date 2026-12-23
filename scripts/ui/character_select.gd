@@ -9,6 +9,8 @@ extends Control
 ## their price or level; picking one turns NEXT into an UNLOCK button.
 ## Free-trial characters can be played.
 
+## The token used in battle stands beside the hero, in the look on show.
+##
 ## Heroes with skins (D-071) have a SKIN tag on their tile and a card per look down
 ## the left edge of the stage. A tap puts on an owned one or shows one to buy; NEXT
 ## turns into GET THIS SKIN while it isn't owned.
@@ -21,6 +23,7 @@ const TILE_SIZE: Vector2 = Vector2(146, 172)
 const TILE_GAP: int = 14
 const SCROLLBAR_WIDTH: int = 30
 const CARD_WIDTH: float = 560.0
+const TOKEN_SIZE: float = 150.0
 const SKIN_CARD: Vector2 = Vector2(156, 190)
 ## Finger travel (px) after which a touch on a tile counts as a scroll, not a pick.
 const TAP_SLOP: float = 18.0
@@ -56,6 +59,7 @@ var confirm_text: String = "NEXT"
 var _picked: String = ""
 var _skin: String = ""  # shown on the stage, owned or not
 var _skin_list: VBoxContainer
+var _token: TextureRect  # what the hero looks like in battle, in the skin on show
 var _badges: Dictionary = {}  # id -> Label
 var _progress: Dictionary = {}  # id -> ProgressBar, how close a locked fighter is
 var _filter: String = ""  # a rarity, or "" for all
@@ -97,6 +101,14 @@ func _ready() -> void:
 	_skin_list.add_theme_constant_override("separation", 12)
 	UiKit.place(_skin_list, Vector2.ZERO, Vector2(4, 6), Vector2(SKIN_CARD.x, 0))
 	stage_box.add_child(_skin_list)
+	_token = GameArt.rect(null)
+	_token.name = "BattleToken"
+	UiKit.place(_token, Vector2(1, 1), Vector2(-TOKEN_SIZE - 4, -TOKEN_SIZE - 262), Vector2(TOKEN_SIZE, TOKEN_SIZE))
+	stage_box.add_child(_token)
+	var in_battle := UiKit.label("IN BATTLE", 20, UiKit.ACCENT, 6)
+	in_battle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	UiKit.place(in_battle, Vector2(1, 1), Vector2(-TOKEN_SIZE - 4, -264), Vector2(TOKEN_SIZE, 28))
+	stage_box.add_child(in_battle)
 	var name_box := VBoxContainer.new()
 	name_box.add_theme_constant_override("separation", -10)
 	name_box.alignment = BoxContainer.ALIGNMENT_END
@@ -573,7 +585,9 @@ func _update_unlock(id: String) -> void:
 	if cost > 0:
 		_unlock_label.text = "%s / %s COINS" % [UiKit.thousands(p.coins), UiKit.thousands(cost)]
 		if p.is_deal(id):
-			_unlock_label.text += "  •  %d%% OFF TODAY" % EconomyCatalog.HERO_OF_DAY_DISCOUNT
+			_unlock_label.text = "%s / %s  •  %d%% OFF TODAY" % [UiKit.thousands(p.coins), UiKit.thousands(cost), EconomyCatalog.HERO_OF_DAY_DISCOUNT]
+		# A longer line would push the roster off a 16:9 screen
+		_unlock_label.add_theme_font_size_override("font_size", UiKit.fit_size(_unlock_label.text, 26, CARD_WIDTH - 100))
 	else:
 		_unlock_label.text = "FREE AT LEVEL %d  •  YOU ARE %d" % [EconomyCatalog.road_level(id), p.level]
 
@@ -613,7 +627,7 @@ func _select(id: String, animate: bool = true) -> void:
 	_name_label.add_theme_color_override("font_outline_color", accent.darkened(0.7))
 	_name_label.add_theme_color_override("font_shadow_color", Color(accent.darkened(0.4), 0.9))
 	_name_label.add_theme_color_override("font_color", accent.lightened(0.55))
-	_show_role()
+	_show_look()
 	_tagline.text = "“%s”" % CharacterRoster.tagline(id)
 
 	_ability_icon.texture = GameArt.ability_icon(id)
@@ -641,11 +655,13 @@ func _select(id: String, animate: bool = true) -> void:
 	if animate and changed:
 		_pop(_name_label, 1.3)
 		_pop(_ability_icon, 1.35)
+		_pop(_token, 1.4)
 		Sound.play("ui_select", 0.5)
 
 
-## The hero's role, or the name of the skin on show.
-func _show_role() -> void:
+## The token in battle, and the hero's role or the name of the skin on show.
+func _show_look() -> void:
+	_token.texture = GameArt.token_icon(_picked, _skin)
 	if _skin == "":
 		_role_label.text = CharacterRoster.role(_picked).to_upper()
 		_role_label.add_theme_color_override("font_color", CharacterRoster.accent(_picked).lightened(0.3))
@@ -694,6 +710,9 @@ func _look_card(id: String) -> Button:
 	art.offset_top = 7
 	art.offset_bottom = -64
 	b.add_child(art)
+	var token: TextureRect = GameArt.rect(GameArt.token_icon(_picked, id))
+	UiKit.place(token, Vector2(1, 1), Vector2(-76, -134), Vector2(74, 74))
+	b.add_child(token)
 	var look: String = "ORIGINAL" if id == "" else SkinCatalog.display_name(id)
 	var title := UiKit.label(look, UiKit.fit_size(look, 20, SKIN_CARD.x - 14, 13), Color.WHITE, 5)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -728,7 +747,8 @@ func _try_skin(id: String) -> void:
 		PlayerProfile.wear_skin(_picked, id)
 		_update_tile(_picked)
 	_stage.set_character(_picked, true, id)
-	_show_role()
+	_show_look()
+	_pop(_token, 1.4)
 	_update_start()
 	_fill_skins.call_deferred()  # not while the tapped button is still busy
 	Sound.play("ui_select", 0.5)
