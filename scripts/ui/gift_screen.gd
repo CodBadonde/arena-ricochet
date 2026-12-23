@@ -1,6 +1,6 @@
 class_name GiftScreen
 extends Control
-## DAILY GIFTS (D-081): the 14 login gifts as a row of cards, with the last
+## DAILY GIFTS (D-081, D-084): the 14 login gifts as a row of cards, with the last
 ## day's free skin always in view on the right. Claimed days are ticked off,
 ## today's card glows and can be tapped anywhere, and the next one shows how
 ## long it takes. Gifts and amounts: LoginGifts.
@@ -17,9 +17,9 @@ const GAP: int = 18
 ## Top and bottom of each kind's card.
 const CARD_COLORS: Dictionary = {
 	"coins": [Color("b8731a"), Color("3d1f0c")], "gems": [Color("a8236f"), Color("360c33")],
-	"drop": [Color("6236b8"), Color("1c1044")], "skin": [Color("2377c9"), Color("0c1f4d")],
+	"drop": [Color("6236b8"), Color("1c1044")], "skin": [Color("2377c9"), Color("0c1f4d")], "pick": [Color("1c8f86"), Color("08323a")],
 }
-const KIND_COLORS: Dictionary = {"coins": Color("ffb52e"), "gems": Color("ff4fb0"), "drop": Color("a45cff"), "skin": Color("45a8ff")}
+const KIND_COLORS: Dictionary = {"coins": Color("ffb52e"), "gems": Color("ff4fb0"), "drop": Color("a45cff"), "skin": Color("45a8ff"), "pick": Color("3fe0c8")}
 
 ## The last day's gift as first shown, so the card keeps showing the skin once
 ## it has been claimed (LoginGifts would then offer the next one).
@@ -149,13 +149,13 @@ func _card(day: int) -> Control:
 	col.name = "Day%d" % day
 	col.custom_minimum_size.x = PRIZE_W if last else _card_w
 	col.add_theme_constant_override("separation", 6)
-	col.add_child(_tag(next, ready_now, last))
+	col.add_child(_tag(next, ready_now, "THE BIG ONE" if last else ("FREE HERO" if gift["kind"] == "pick" and not taken else "")))
 	var skin: LobbyBox = LobbyBox.make(faces[0], faces[1], tint.lerp(Color.WHITE, 0.25), Vector2(26, 26), Vector2(14, 14))
 	if taken:
 		skin.top = skin.top.darkened(0.55)
 		skin.bottom = skin.bottom.darkened(0.45)
 		skin.rim = Color("5c6684")
-	if last:
+	if last or (gift["kind"] == "pick" and not taken):
 		skin.rim = UiKit.ACCENT
 		skin.rim_width = 4.0
 	if ready_now:
@@ -182,6 +182,8 @@ func _card(day: int) -> Control:
 		box.add_child(_centered("%s SKIN AND TOKEN" % hero, 25, UiKit.TEXT, 7))
 	else:
 		box.add_child(_centered(RewardReveal._name_of(gift), 31, UiKit.TEXT, 9))
+		if gift["kind"] == "pick":
+			box.add_child(_centered("YOU CHOOSE", 25, UiKit.ACCENT, 7))
 	if ready_now:
 		box.add_child(_claim_plate())
 		_make_tappable(card)
@@ -191,9 +193,9 @@ func _card(day: int) -> Control:
 	return col
 
 
-## What sits above a card: TODAY, the time to go, or nothing.
-func _tag(next: bool, ready_now: bool, last: bool) -> Control:
-	if not next and not last:
+## What sits above a card: TODAY, the time to go, `special`, or nothing.
+func _tag(next: bool, ready_now: bool, special: String) -> Control:
+	if not next and special == "":
 		var gap := Control.new()
 		gap.custom_minimum_size.y = TAG_H
 		gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -202,7 +204,7 @@ func _tag(next: bool, ready_now: bool, last: bool) -> Control:
 	tag.custom_minimum_size.y = TAG_H
 	var skin: LobbyBox = LobbyBox.make(Color("0e1426f5"), Color("0a0e1cf5"), UiKit.GOOD if ready_now else (UiKit.ACCENT_2 if next else UiKit.ACCENT), Vector2(16, 16), Vector2(10, 4))
 	tag.add_theme_stylebox_override("panel", skin)
-	var l: Label = _centered("TODAY'S GIFT" if ready_now else ("" if next else "THE BIG ONE"), 26, UiKit.GOOD if ready_now else (UiKit.ACCENT_2 if next else UiKit.ACCENT), 5)
+	var l: Label = _centered("TODAY'S GIFT" if ready_now else ("" if next else special), 26, UiKit.GOOD if ready_now else (UiKit.ACCENT_2 if next else UiKit.ACCENT), 5)
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	if next and not ready_now:
 		_clock = l
@@ -285,9 +287,26 @@ func _claim() -> void:
 	if _busy:
 		return
 	_busy = true
+	var p: PlayerProgress = PlayerProfile.data
+	if LoginGifts.gift(p.gifts_claimed + 1, p)["kind"] != "pick":
+		_take("")
+		return
+	var popup := FighterPickPopup.new()
+	popup.heading = "PICK YOUR FREE RARE HERO"
+	popup.options = LoginGifts.hero_options(p)
+	popup.unlock = func(_id: String) -> bool: return true  # _take unlocks them
+	popup.closed.connect(func(picked: String) -> void:
+		if picked == "":
+			_busy = false  # LATER: the gift stays on its card
+		else:
+			_take(picked))
+	add_child(popup)
+
+
+func _take(hero: String) -> void:
 	var day: int = PlayerProfile.data.gifts_claimed + 1
 	Purse.cover(1, get_tree())  # the balance moves after the reveal
-	var reward: Dictionary = PlayerProfile.claim_gift()
+	var reward: Dictionary = PlayerProfile.claim_gift(hero)
 	if not reward.is_empty():
 		reward["why"] = "DAY %d GIFT" % day
 		if reward["kind"] == "skin":
@@ -313,6 +332,7 @@ func _done() -> void:
 	var before: int = _strip.scroll_horizontal
 	_rebuild()
 	_busy = false
+	_tick()
 	_strip.set_deferred("scroll_horizontal", before)
 	_scroll_to_next.call_deferred(true)
 	claimed.emit()
@@ -339,16 +359,18 @@ static func time_left() -> String:
 	return "%dm %ds" % [s / 60, s % 60]
 
 
-## A gift's picture: a pile of Coins or Gems that grows with the amount, a Drop
-## or the hero in their new skin, over soft light. `live` adds turning rays.
+## A gift's picture: a pile of Coins or Gems that grows with the amount, a Drop,
+## three of the heroes to pick from or the hero in their new skin, over soft light. `live` adds turning rays.
 class GiftArt extends Control:
 	## Where each piece of a pile sits, in picture sizes from the middle, back to front.
 	const PILE: Array[Vector2] = [Vector2(0, -0.42), Vector2(-0.52, -0.1), Vector2(0.52, -0.1), Vector2(0, 0.12), Vector2(-0.8, 0.34), Vector2(0.8, 0.34), Vector2(-0.3, 0.46), Vector2(0.34, 0.5)]
 	const RAYS: int = 12
+	const PICK_HEROES: Array[String] = ["jester", "volt", "toxic"]  # the last one in front
 
 	var _tint: Color
 	var _live: bool
 	var _tex: Texture2D
+	var _crowd: Array[Texture2D] = []
 	var _token: Texture2D  # a skin changes this too
 	var _spots: Array[Vector2] = [Vector2.ZERO]
 	var _piece: float = 0.86  # of the shorter side
@@ -367,12 +389,15 @@ class GiftArt extends Control:
 				_pile(8 if amount >= 500 else (6 if amount >= 250 else 4))
 			"gems":
 				_tex = UiKit.gem_texture()
-				_pile(4 if amount >= 20 else 3)
+				_pile(4 if amount >= 30 else 3)
 			"drop":
 				_tex = GameArt.ui("drop_closed")
 				if amount > 1:
 					_spots = [Vector2(-0.3, -0.24), Vector2(0.24, 0.18)]
 					_piece = 0.66
+			"pick":
+				for id: String in PICK_HEROES:
+					_crowd.append(GameArt.pose(id))
 			"skin":
 				_token = GameArt.token_icon(SkinCatalog.entry(gift["item"])["hero"], gift["item"])
 				_tex = GameArt.pose(SkinCatalog.entry(gift["item"])["hero"], gift["item"])
@@ -412,9 +437,17 @@ class GiftArt extends Control:
 				var tip: float = short * 0.6
 				draw_polygon(PackedVector2Array([mid, mid + Vector2.from_angle(a - 0.11) * tip, mid + Vector2.from_angle(a + 0.11) * tip]),
 					PackedColorArray([Color(_tint.lightened(0.4), 0.42), clear, clear]))
+		var bob: float = sin(_t * 2.2) * short * 0.012
+		for i: int in _crowd.size():
+			var front: bool = i == _crowd.size() - 1
+			var room: float = minf(size.y, size.x * 1.65)
+			var tall: float = room * (0.66 if front else 0.56)
+			var who: Texture2D = _crowd[i]
+			var area: Vector2 = who.get_size() * (tall / who.get_height())
+			var foot: Vector2 = mid + Vector2([-0.24, 0.24, 0.0][i] * size.x, room * (0.5 if front else 0.06))
+			draw_texture_rect(who, Rect2(foot - Vector2(area.x / 2.0, area.y - bob), area), false, Color.WHITE if front else Color(0.78, 0.82, 0.92))
 		if _tex == null:
 			return
-		var bob: float = sin(_t * 2.2) * short * 0.012
 		var box: Vector2 = Vector2.ONE * short * _piece
 		if _spots.size() == 1:
 			box = size * _piece  # a tall hero may use the whole height

@@ -56,6 +56,7 @@ func _ready() -> void:
 	client.server_error.connect(_on_failed)
 	client.lobby_changed.connect(func(info: Dictionary) -> void:
 		lobby = info
+		_stop_reconnecting()
 		lobby_changed.emit(info))
 	client.match_started.connect(_on_match_started)
 	client.snapshot_received.connect(func(msg: Array) -> void:
@@ -73,13 +74,18 @@ func _ready() -> void:
 # --- Lost connections (D-043) ---------------------------------------------------------
 
 func _on_disconnected() -> void:
-	lobby = {}
 	if reconnecting:
 		_retry_in = RETRY_EVERY
-	elif mirror != null and not mirror.is_ending() and not is_hosting():
+	elif not is_hosting() and (is_picking() or (mirror != null and not mirror.is_ending())):
 		_start_reconnecting()
 	else:
+		lobby = {}
 		_on_failed("Lost connection to the server")
+
+
+## Heroes are being picked: our seat is kept if the connection drops now.
+func is_picking() -> bool:
+	return str(lobby.get("phase", "")) in ["pick", "ready"]
 
 
 func _start_reconnecting() -> void:
@@ -119,6 +125,7 @@ func _give_up(text: String) -> void:
 		client.close()
 	if not silent:
 		mirror = null
+		lobby = {}
 		match_lost.emit(text)
 
 
@@ -148,7 +155,7 @@ func resume_saved_match() -> void:
 	_forget_session()
 	if absf(Time.get_unix_time_from_system() - float(cfg.get_value("session", "time", 0.0))) > SAVED_SESSION_AGE:
 		return
-	client.set_profile(player_name(), my_look())
+	client.set_profile(player_name(), my_look(), my_heroes())
 	client.character = GameSettings.player_character
 	client.session_token = str(cfg.get_value("session", "token", ""))
 	client.address = str(cfg.get_value("session", "address", ""))
@@ -182,7 +189,7 @@ func request(address: String, command: Array) -> void:
 		_stop_reconnecting()
 		client.close()
 		client.session_token = ""
-	client.set_profile(player_name(), my_look())
+	client.set_profile(player_name(), my_look(), my_heroes())
 	client.character = GameSettings.player_character
 	if not client.is_connected_to(host, NetProtocol.DEFAULT_PORT):
 		status_changed.emit("Connecting to %s…" % host)
@@ -195,6 +202,11 @@ func request(address: String, command: Array) -> void:
 
 func my_look() -> Dictionary:
 	return PlayerLook.of(PlayerProfile.data, GameSettings.player_character)
+
+
+## Everything this player can use now, free-week heroes too.
+func my_heroes() -> int:
+	return HeroDraft.mask(CharacterRoster.ids().filter(PlayerProfile.data.can_play))
 
 
 func player_name() -> String:

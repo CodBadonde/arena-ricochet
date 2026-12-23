@@ -19,7 +19,7 @@ var fanfare_played: bool = false
 var first_battle: bool = false
 
 var _t: float = 0.0
-var _drop_button: Button
+var _rewards: ResultsRewards
 var _mvp: SimBody
 
 
@@ -113,10 +113,21 @@ func _ready() -> void:
 		tab_row.add_child(t)
 	tabs[0].button_pressed = true
 	var report: Dictionary = PlayerProfile.last_report
-	var rewards: Control = null
 	if not report.is_empty() and report.get("character", "") == player.character_id:
-		rewards = _rewards(report)
-		right.add_child(rewards)
+		_rewards = ResultsRewards.new(report, player.character_id, GameArt.portrait(player.character_id, _skin(player)), card, self)
+		right.add_child(_rewards)
+		# Your balance, so the Coins have somewhere to fly to
+		var gap := Control.new()
+		gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		tab_row.add_child(gap)
+		var purse := Purse.new(26)
+		purse.start_delay = 6.0  # normally the counted Coins set it off
+		tab_row.add_child(purse)
+		_rewards.coins_counted.connect(func(from: Vector2) -> void:
+			Purse.from = from
+			purse.sync())
+		_rewards.finished.connect(_show_waiting)
+		card.gui_input.connect(_skip_on_tap)
 
 	var buttons := HBoxContainer.new()
 	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -128,7 +139,11 @@ func _ready() -> void:
 		on.name = "Continue"
 		buttons.add_child(on)
 	else:
-		buttons.add_child(UiKit.primary_button("REMATCH", func() -> void: choice_made.emit("rematch"), 330))
+		var again: Button = UiKit.primary_button("REMATCH", func() -> void: choice_made.emit("rematch"), 330)
+		again.name = "Rematch"
+		buttons.add_child(again)
+		Shine.put(again, 2.6, 4.0)
+		ButtonGlow.put(again, Color("ff9a2e"))
 		buttons.add_child(UiKit.button("HEROES", func() -> void: choice_made.emit("select"), 300))
 		buttons.add_child(UiKit.with_sound(UiKit.button("MENU", func() -> void: choice_made.emit("menu"), 170), "ui_back"))
 	for b: Button in buttons.get_children():
@@ -146,11 +161,9 @@ func _ready() -> void:
 	UiKit.animate_in(tab_row, 0.3, Vector2(80, 0), 0.45)
 	UiKit.animate_in(card, 0.35, Vector2(80, 0), 0.5)
 	UiKit.animate_in(buttons, 0.8, Vector2(0, 60))
-	if rewards != null:
-		UiKit.animate_in(rewards, 1.1, Vector2(0, 50), 0.45)
-
-	if rewards != null:  # after the banner and podium have landed
-		get_tree().create_timer(2.2).timeout.connect(_show_waiting)
+	if _rewards != null:
+		UiKit.animate_in(_rewards, 1.0, Vector2(0, 50), 0.45)
+		_rewards.play(1.45)  # after the banner and podium have landed
 	Sound.duck(true, -14.0)
 	if not fanfare_played:
 		Sound.play("victory" if won else "defeat")
@@ -231,7 +244,7 @@ func _mvp_score(b: SimBody) -> float:
 ## and the match awards.
 func _summary(ranked: Array[SimBody]) -> Control:
 	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 16)
+	box.add_theme_constant_override("separation", 12)
 	box.alignment = BoxContainer.ALIGNMENT_CENTER
 	var accent: Color = CharacterRoster.accent(player.character_id)
 
@@ -258,13 +271,13 @@ func _summary(ranked: Array[SimBody]) -> Control:
 	var tiles := HBoxContainer.new()
 	tiles.add_theme_constant_override("separation", 12)
 	var stats: Array = [
-		["DAMAGE", float(player.damage_dealt), "%d"],
-		["HITS", float(player.hits_landed), "%d"],
-		["KOs", float(player.eliminations), "%d"],
-		["BIGGEST HIT", float(player.biggest_hit), "%d"],
+		["DAMAGE", float(player.damage_dealt), ResultsData.whole],
+		["HITS", float(player.hits_landed), ResultsData.whole],
+		["KOs", float(player.eliminations), ResultsData.whole],
+		["BIGGEST HIT", float(player.biggest_hit), ResultsData.whole],
 	]
 	if world.paint != null:
-		stats.append(["FLOOR", world.coverage(player) * 100.0, "%.0f%%"])
+		stats.append(["FLOOR", world.coverage(player), ResultsData.floor_share])
 	var i: int = 0
 	for st: Array in stats:
 		var tile := PanelContainer.new()
@@ -295,7 +308,7 @@ func _summary(ranked: Array[SimBody]) -> Control:
 		mvp_row.add_child(_mvp_tag())
 		mvp_row.add_child(_picture(_mvp, 72.0))
 		mvp_row.add_child(UiKit.label(_mvp.display_name, UiKit.fit_size(_mvp.display_name, 30, 250.0), CharacterRoster.accent(_mvp.character_id).lightened(0.3), 6))
-		mvp_row.add_child(UiKit.label("%d DMG  •  %d KOs" % [_mvp.damage_dealt, _mvp.eliminations], 22, UiKit.TEXT_DIM))
+		mvp_row.add_child(UiKit.label("%s DMG  •  %d KOs" % [ResultsData.whole(_mvp.damage_dealt), _mvp.eliminations], 22, UiKit.TEXT_DIM))
 		box.add_child(mvp_row)
 	box.add_child(_awards())
 	return box
@@ -323,6 +336,7 @@ func _mvp_tag() -> Control:
 		sign.custom_minimum_size = Vector2(200, 61)
 		sign.art_width = 200.0
 		sign.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		Shine.put(sign, 2.0, 3.5)
 		return sign
 	var tag := UiKit.label("MVP", 30, MVP_INK, 0)
 	tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -400,7 +414,7 @@ func _standings(ranked: Array[SimBody]) -> Control:
 		cells.append(_count_label(b.eliminations, col, delay, fs))
 		cells.append(_count_label(b.biggest_hit, col, delay, fs))
 		if with_paint:
-			cells.append(_count_label(world.coverage(b) * 100.0, col, delay, fs, "%.1f%%"))
+			cells.append(_count_label(world.coverage(b), col, delay, fs, ResultsData.floor_share))
 		for c: Control in cells:
 			grid.add_child(c)
 			UiKit.animate_in(c, delay, Vector2(40, 0), 0.3)
@@ -415,13 +429,12 @@ func _standings(ranked: Array[SimBody]) -> Control:
 	return scroll
 
 
-## A number that counts up from zero once its row appears.
-func _count_label(value: float, col: Color, delay: float, font_size: int, fmt: String = "%d") -> Label:
-	var l := UiKit.label(fmt % 0.0 if fmt != "%d" else "0", font_size, col)
+## A number that counts up from zero once its row appears; `text` words it.
+func _count_label(value: float, col: Color, delay: float, font_size: int, text: Callable = ResultsData.whole) -> Label:
+	var l := UiKit.label(text.call(0.0), font_size, col)
 	var tw: Tween = l.create_tween()
 	tw.tween_interval(delay)
-	tw.tween_method(func(v: float) -> void:
-		l.text = (fmt % v) if fmt != "%d" else str(roundi(v)), 0.0, value, 0.7).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tw.tween_method(func(v: float) -> void: l.text = text.call(v), 0.0, value, 0.7).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	return l
 
 
@@ -430,24 +443,24 @@ func _awards() -> Control:
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override("separation", 16)
 	var picks: Array = [
-		["HEAVIEST HIT", func(b: SimBody) -> float: return b.biggest_hit, "%d"],
-		["MOST DAMAGE", func(b: SimBody) -> float: return b.damage_dealt, "%d"],
-		["MOST KOs", func(b: SimBody) -> float: return float(b.eliminations), "%d"],
+		["HEAVIEST HIT", func(b: SimBody) -> float: return b.biggest_hit, ResultsData.whole],
+		["MOST DAMAGE", func(b: SimBody) -> float: return b.damage_dealt, ResultsData.whole],
+		["MOST KOs", func(b: SimBody) -> float: return float(b.eliminations), ResultsData.whole],
 	]
 	if world.paint != null:
-		picks.append(["FLOOR BOSS", func(b: SimBody) -> float: return world.coverage(b) * 100.0, "%.1f%%"])
+		picks.append(["FLOOR BOSS", func(b: SimBody) -> float: return world.coverage(b), ResultsData.floor_share])
 	var i: int = 0
 	for pick: Array in picks:
 		var best: SimBody = null
 		var best_v: float = 0.0
 		for b: SimBody in world.bodies:
 			var v: float = (pick[1] as Callable).call(b)
-			if v > best_v + 0.001:
+			if v > best_v + 0.00001:
 				best_v = v
 				best = b
 		if best == null:
 			continue
-		var chip := _award_chip(pick[0], best, (pick[2] as String) % best_v)
+		var chip := _award_chip(pick[0], best, (pick[2] as Callable).call(best_v))
 		row.add_child(chip)
 		UiKit.animate_in(chip, 0.9 + i * 0.12, Vector2(0, 40), 0.4)
 		i += 1
@@ -552,15 +565,81 @@ class Podium extends Control:
 	## The stone top is seen at a slant; soles stand this far down from the top
 	## edge of the picture (fraction of the podium's width).
 	const TOP_DEPTH: float = 0.074
+	## When the MVP ribbon is stamped on.
+	const MVP_AT: float = 1.3
 	var ranked: Array[SimBody] = []
 	var player: SimBody
 	var mvp: SimBody
 	var looks: Dictionary = {}
 	var _t: float = 0.0
+	var _soft: Texture2D = HeroStage._radial_texture()
+	var _ribbon: Ribbon  # the MVP's; a node of its own, so light can sweep over it
+	var _sparks: CPUParticles2D
+
+	func _ready() -> void:
+		var art: Texture2D = GameArt.results_art("tag_mvp")
+		if mvp == null or art == null or ranked.find(mvp) > 2:
+			return
+		if not GameSettings.reduced_motion:
+			_sparks = CPUParticles2D.new()
+			_sparks.texture = _soft
+			_sparks.amount = 16
+			_sparks.lifetime = 1.8
+			_sparks.direction = Vector2(0, -1)
+			_sparks.spread = 25.0
+			_sparks.gravity = Vector2(0, -20)
+			_sparks.initial_velocity_min = 40.0
+			_sparks.initial_velocity_max = 110.0
+			_sparks.scale_amount_min = 0.03
+			_sparks.scale_amount_max = 0.09
+			_sparks.color = Color(1.0, 0.82, 0.35)
+			_sparks.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+			_sparks.emitting = false
+			add_child(_sparks)
+		_ribbon = Ribbon.new()
+		_ribbon.setup(art, "MVP", Ribbon.MVP, 30, MVP_INK, MVP_EDGE, 4)
+		_ribbon.art_width = 200.0
+		_ribbon.size = Vector2(200.0, 200.0 * art.get_height() / art.get_width())
+		_ribbon.pivot_offset = _ribbon.size / 2.0
+		_ribbon.visible = false
+		add_child(_ribbon)
+		Shine.put(_ribbon, MVP_AT + 0.4, 3.5)
+		var tw: Tween = create_tween()
+		tw.tween_interval(MVP_AT)
+		tw.tween_callback(func() -> void:
+			_ribbon.visible = true
+			Sound.play("mvp", 0.8)
+			Haptics.tick()
+			if _sparks != null:
+				_sparks.emitting = true)
+		if not GameSettings.reduced_motion:
+			tw.tween_property(_ribbon, "scale", Vector2.ONE, 0.35).from(Vector2(2.0, 2.0)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 	func _process(delta: float) -> void:
 		_t += delta
 		queue_redraw()
+
+	## Gold light behind the MVP, and a star burst behind their ribbon.
+	func _draw_mvp_light(body: Vector2, tall: float) -> void:
+		var k: float = clampf((_t - MVP_AT) / 0.4, 0.0, 1.0)
+		if k <= 0.0:
+			return
+		var still: bool = GameSettings.reduced_motion
+		var r := Vector2(tall * 0.55, tall * 0.68) * (1.0 if still else 0.7 + 0.3 * k + 0.03 * sin(_t * 2.2))
+		draw_texture_rect(_soft, Rect2(body - r, r * 2.0), false, Color(1.0, 0.76, 0.25, 0.6 * k))
+
+	func _draw_mvp_burst(at: Vector2) -> void:
+		var k: float = _t - MVP_AT
+		if k <= 0.0:
+			return
+		var flash: float = 0.0 if GameSettings.reduced_motion else 1.0 - clampf(k / 0.7, 0.0, 1.0)
+		var r: float = 105.0 + 70.0 * flash
+		for i: int in 12:
+			var a: float = TAU * i / 12.0 + (0.0 if GameSettings.reduced_motion else _t * 0.3)
+			var gold := Color(1.0, 0.85, 0.4, 0.4 + 0.5 * flash)
+			var reach := Vector2(1.25, 0.75) * r * (1.0 if i % 2 == 0 else 0.7)
+			draw_polygon(PackedVector2Array([at, at + Vector2.from_angle(a - 0.1) * reach, at + Vector2.from_angle(a + 0.1) * reach]),
+				PackedColorArray([gold, Color(gold, 0.0), Color(gold, 0.0)]))
 
 	func _draw() -> void:
 		var font: Font = UiKit.font()
@@ -641,6 +720,11 @@ class Podium extends Control:
 			var feet := Vector2(cx, base_y - h + (bw * TOP_DEPTH if block_art != null else 6.0) - bounce)
 			var breathe: float = 1.0 + 0.012 * sin(_t * 2.3 + s)
 			var tall: float = ph * breathe
+			if b == mvp:
+				_draw_mvp_light(feet - Vector2(0, ph * 0.5), ph)
+				if _sparks != null:
+					_sparks.position = feet - Vector2(0, ph * 0.35)
+					_sparks.emission_rect_extents = Vector2(pw * 0.42, ph * 0.3)
 			draw_texture_rect(pose, Rect2(feet.x - pw * anchor.x, feet.y - tall * anchor.y, pw, tall), false)
 
 			# Tags over the head
@@ -648,10 +732,11 @@ class Podium extends Control:
 			# YOU and MVP share one row, so they stay clear of the banner
 			var both: bool = b == mvp and b == player
 			if b == mvp:
-				var mvp_art: Texture2D = GameArt.results_art("tag_mvp")
-				if mvp_art != null:
-					var tsz := Vector2(200.0, 200.0 * mvp_art.get_height() / mvp_art.get_width())
-					Ribbon.paint(self, Vector2(cx + (52.0 if both else 0.0), tag_y - tsz.y / 2.0), tsz.x, mvp_art, "MVP", Ribbon.MVP, 30, MVP_INK, MVP_EDGE, 4)
+				if _ribbon != null:
+					var tsz: Vector2 = _ribbon.size
+					var tag_c := Vector2(cx + (52.0 if both else 0.0), tag_y - tsz.y / 2.0)
+					_draw_mvp_burst(tag_c)
+					_ribbon.position = tag_c - tsz / 2.0
 					if not both:
 						tag_y -= tsz.y + 8.0
 				else:
@@ -772,113 +857,16 @@ class Confetti extends Control:
 		draw_set_transform(Vector2.ZERO)
 
 
-## Coins, XP and anything unlocked by this match (docs/ECONOMY.md, Phase A).
-func _rewards(report: Dictionary) -> Control:
-	var panel := PanelContainer.new()
-	var style: StyleBoxFlat = UiKit.panel_box(UiKit.GOOD, 0.92)
-	style.content_margin_left = 28
-	style.content_margin_right = 28
-	style.content_margin_top = 14
-	style.content_margin_bottom = 16
-	panel.add_theme_stylebox_override("panel", style)
-	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 8)
-	panel.add_child(col)
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 26)
-	col.add_child(row)
-
-	# Coins, level and the Drop side by side; the details get full-width lines below
-	var total := UiKit.currency(int(report["coins_total"]), false, 40, UiKit.COIN)
-	total.alignment = BoxContainer.ALIGNMENT_BEGIN
-	(total.get_child(1) as Label).text = "+" + UiKit.thousands(int(report["coins_total"]))
-	total.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	row.add_child(total)
-	var parts: Array[String] = []
-	for line: Array in report["coins"]:
-		parts.append("%s %d" % [line[0], line[1]])
-	if report.get("capped", false):
-		parts.append("DAILY MATCH CAP REACHED")
-	# Level and XP bar (animates from before to after)
-	var p: PlayerProgress = PlayerProfile.data
-	var lvl := VBoxContainer.new()
-	lvl.add_theme_constant_override("separation", 4)
-	lvl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	lvl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	var level_up: bool = p.level > int(report["level_before"])
-	lvl.add_child(UiKit.label(("LEVEL UP!  %d" if level_up else "LEVEL %d") % p.level + "   +%d XP" % int(report["xp"]), 24, UiKit.ACCENT if level_up else UiKit.ACCENT_2, 4))
-	var bar := UiKit.progress_bar(0.0 if level_up else float(report["xp_before"]) / float(EconomyCatalog.xp_for_level(p.level)), UiKit.ACCENT_2, 16) as ProgressBar
-	lvl.add_child(bar)
-	var tw: Tween = bar.create_tween()
-	tw.tween_interval(1.4)
-	tw.tween_property(bar, "value", float(p.xp) / float(p.xp_needed()), 0.8).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	var mastery_text: String = "%s MASTERY %d" % [CharacterRoster.display_name(player.character_id), int(report["mastery_after"])]
-	lvl.add_child(UiKit.label(mastery_text, 18, UiKit.TEXT_DIM))
-	row.add_child(lvl)
-
-	if p.drops_pending > 0:
-		var open: Button = UiKit.primary_button("OPEN DROP%s" % ("" if p.drops_pending == 1 else " (%d)" % p.drops_pending), _open_drop, 300, UiKit.GOOD)
-		open.custom_minimum_size.y = 84
-		open.add_theme_font_size_override("font_size", 30)
-		open.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		row.add_child(open)
-		_drop_button = open
-		if int(report["drops"]) > 0:
-			var pulse: Tween = open.create_tween().set_loops()
-			pulse.tween_property(open, "modulate", Color(1.25, 1.25, 1.25), 0.5)
-			pulse.tween_property(open, "modulate", Color.WHITE, 0.5)
-
-	var breakdown := UiKit.label("  •  ".join(parts), 20, UiKit.TEXT_DIM)
-	breakdown.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	col.add_child(breakdown)
-	col.add_child(SeasonResult.new(report))
-
-	# Everything else this match unlocked
-	var events: Array[String] = []
-	for key: String in ["rank_rewards", "level_rewards", "challenges", "achievements"]:
-		for line: String in report[key]:
-			events.append(line)
-	if not events.is_empty():
-		col.add_child(_events_row(report, events))
-		if not report["challenges"].is_empty():
-			var tick: Tween = panel.create_tween()
-			tick.tween_interval(1.6)
-			tick.tween_callback(Sound.play.bind("challenge_done", 0.7))
-	return panel
+## A tap on the match card, or on anything that isn't a button, ends the counting.
+func _gui_input(event: InputEvent) -> void:
+	_skip_on_tap(event)
 
 
-## What else the match paid: the first line, and a button to the full list.
-func _events_row(report: Dictionary, events: Array[String]) -> Control:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 16)
-	# A finished challenge is what the player set out to do, so it goes first
-	var first: String = report["challenges"][0] if not report["challenges"].is_empty() else events[0]
-	row.add_child(GameArt.rect(GameArt.icon("check"), Vector2(34, 34)))
-	var l := UiKit.label(first, 22, UiKit.GOOD, 4)
-	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	l.clip_text = true
-	l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	row.add_child(l)
-	var lines: Array = report["coins"].duplicate()
-	for text: String in events:
-		lines.append(PlayerProgress.split_line(text))
-	var all: Button = UiKit.button("ALL %d REWARDS  ›" % lines.size(), func() -> void: RewardReveal.open_list(self, lines), 330)
-	all.custom_minimum_size.y = 60
-	all.add_theme_font_size_override("font_size", 24)
-	row.add_child(all)
-	return row
+func _skip_on_tap(event: InputEvent) -> void:
+	if _rewards != null and event is InputEventMouseButton and event.pressed:
+		_rewards.finish()
 
 
 func _show_waiting() -> void:
 	if is_inside_tree():
 		RewardReveal.open_waiting(self)
-
-
-func _open_drop() -> void:
-	var popup := DropPopup.new()
-	popup.closed.connect(func() -> void:
-		if PlayerProfile.data.drops_pending <= 0 and is_instance_valid(_drop_button):
-			_drop_button.hide()
-		RewardReveal.open_waiting_soon(self))
-	add_child(popup)
-

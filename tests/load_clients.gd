@@ -62,6 +62,12 @@ func _add_bot() -> void:
 	client.match_started.connect(func(setup: Dictionary) -> void:
 		bot["you"] = int(setup["you"])
 		bot["last"] = 0)
+	client.lobby_changed.connect(func(info: Dictionary) -> void:
+		if info["phase"] != "pick":
+			return
+		for p: Dictionary in info["players"]:
+			if int(p["peer"]) == client.peer_id and not p["locked"] and p["character"] != "":
+				client.send_pick(p["character"], true, ""))
 	client.snapshot_received.connect(_on_snapshot.bind(bot))
 	client.match_finished.connect(func(_msg: Array) -> void:
 		_matches += 1

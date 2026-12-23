@@ -89,10 +89,17 @@ func claim_tier(tier: int) -> Dictionary:
 	return reward
 
 
-## Today's login gift, {} if it was already taken.
-func claim_gift() -> Dictionary:
+## The lowest waiting tier of an achievement, [] if none is.
+func claim_achievement(id: String) -> Array[Dictionary]:
+	var rewards: Array[Dictionary] = data.claim_achievement(id)
+	_saved(not rewards.is_empty())
+	return rewards
+
+
+## Today's login gift, {} if it was already taken or `hero` still has to be chosen.
+func claim_gift(hero: String = "") -> Dictionary:
 	data.refresh(today())
-	var reward: Dictionary = data.claim_gift()
+	var reward: Dictionary = data.claim_gift(hero)
 	_saved(not reward.is_empty())
 	return reward
 
@@ -194,8 +201,11 @@ func debug_add_xp(amount: int) -> void:
 	_saved(true)
 
 
-## As if the last login gift was claimed on an earlier day.
+## As if the last login gift was claimed on an earlier day; after the last one it
+## starts again from day 1.
 func debug_next_gift() -> void:
+	if not data.gifts_left():
+		data.gifts_claimed = 0
 	data.gift_day = ""
 	_saved(true)
 

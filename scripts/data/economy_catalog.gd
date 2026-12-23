@@ -94,10 +94,10 @@ const WEEKLY: Array[Dictionary] = [
 	{"id": "w_top", "text": "Finish in the top half 10 times", "stat": "top_half", "kind": "sum", "target": 10},
 	{"id": "w_dmg", "text": "Deal 2,000 damage", "stat": "damage", "kind": "sum", "target": 2000},
 ]
-const WEEKLY_COINS: int = 80
+const WEEKLY_COINS: int = 100
 const WEEKLY_XP: int = 200
-## Extra for finishing all five weekly challenges (5 x 80 + 200 = 600).
-const WEEKLY_SET_BONUS: int = 200
+## Extra for finishing all five weekly challenges (5 x 100 + 100 = 600).
+const WEEKLY_SET_BONUS: int = 100
 
 # --- Ricochet Drops --------------------------------------------------------------
 
@@ -125,25 +125,27 @@ const MASTERY_LEVEL_COINS: int = 100
 
 # --- Achievements ----------------------------------------------------------------
 
-## "stat" is a lifetime counter in PlayerProgress (or a computed one).
+## "stat" is a lifetime counter in PlayerProgress (or a computed one). "goal" says
+## what to do for a tier (%s is its target); "one" says it for a target of 1.
 ## Each tier pays Coins; some silver and gold tiers also give an item you can't buy.
-## Win streaks, full-health wins and 8-player wins only count in fair battles
-## (PlayerProgress.is_fair).
+## The player claims a tier once it is reached (PlayerProgress.claim_achievement).
+## "fair": only fair battles count (PlayerProgress.is_fair).
+## Targets follow what 3,760 simulated battles showed is possible (D-085).
 const ACHIEVEMENTS: Array[Dictionary] = [
-	{"id": "a_kos", "name": "Knockout Artist", "group": "COMBAT", "stat": "kos", "tiers": [50, 500, 5000], "silver": "title_bruiser", "gold": "title_wrecking_ball"},
-	{"id": "a_dmg", "name": "Heavy Hitter", "group": "COMBAT", "stat": "damage", "tiers": [10000, 100000, 1000000], "silver": "title_bumper_car", "gold": "border_crimson"},
-	{"id": "a_best", "name": "Big One", "group": "COMBAT", "stat": "best_hit", "tiers": [30, 45, 60], "silver": "title_haymaker"},
-	{"id": "a_bank", "name": "Bank Shot", "group": "TRICK SHOTS", "stat": "bank_kos", "tiers": [10, 100, 1000], "silver": "title_bank_shot", "gold": "title_ricochet_king"},
-	{"id": "a_bankhit", "name": "Off The Wall", "group": "TRICK SHOTS", "stat": "bank_hits", "tiers": [25, 250, 2500], "silver": "title_wall_banger", "gold": "border_wall"},
-	{"id": "a_double", "name": "Two For One", "group": "TRICK SHOTS", "stat": "multi_ko", "tiers": [1, 10, 50], "silver": "title_double_trouble"},
-	{"id": "a_wins", "name": "Survivor", "group": "SURVIVAL", "stat": "wins", "tiers": [10, 100, 1000], "silver": "title_survivor", "gold": "border_last_one"},
-	{"id": "a_flawless", "name": "Untouchable", "group": "SURVIVAL", "stat": "full_health_wins", "tiers": [1, 10, 50], "silver": "title_untouchable"},
-	{"id": "a_eight", "name": "Crowd Pleaser", "group": "SURVIVAL", "stat": "eight_wins", "tiers": [1, 10, 50], "silver": "title_crowd_crusher"},
-	{"id": "a_streak", "name": "On A Roll", "group": "SURVIVAL", "stat": "best_streak", "tiers": [3, 5, 10], "silver": "title_on_fire", "gold": "title_unstoppable"},
-	{"id": "a_paint", "name": "Painter", "group": "PAINT", "stat": "paint_total", "tiers": [500, 5000, 50000], "gold": "title_painter"},
-	{"id": "a_capture", "name": "Land Grab", "group": "PAINT", "stat": "capture_wins", "tiers": [1, 10, 100], "gold": "title_floor_hog"},
-	{"id": "a_owned", "name": "Collector", "group": "COLLECTOR", "stat": "owned", "tiers": [10, 14, 18], "gold": "border_collector"},
-	{"id": "a_mastery", "name": "Specialist", "group": "COLLECTOR", "stat": "mastery5", "tiers": [1, 3, 5], "gold": "title_all_rounder"},
+	{"id": "a_kos", "name": "Knockout Artist", "stat": "kos", "goal": "Knock out %s rivals", "tiers": [50, 500, 5000], "silver": "title_bruiser", "gold": "title_wrecking_ball"},
+	{"id": "a_dmg", "name": "Heavy Hitter", "stat": "damage", "goal": "Deal %s damage, all battles added up", "tiers": [10000, 50000, 250000], "silver": "title_bumper_car", "gold": "border_crimson"},
+	{"id": "a_best", "name": "Big One", "stat": "best_hit", "goal": "Deal %s damage with one hit", "tiers": [20, 30, 40], "silver": "title_haymaker"},
+	{"id": "a_bank", "name": "Bank Shot", "stat": "bank_kos", "goal": "Knock out %s rivals after bouncing off a wall", "tiers": [10, 50, 250], "silver": "title_bank_shot", "gold": "title_ricochet_king"},
+	{"id": "a_bankhit", "name": "Off The Wall", "stat": "bank_hits", "goal": "Bounce off a wall into a rival %s times", "tiers": [25, 250, 2500], "silver": "title_wall_banger", "gold": "border_wall"},
+	{"id": "a_double", "name": "Two For One", "stat": "multi_ko", "goal": "Knock out two rivals with one launch in %s battles", "one": "Knock out two rivals with one launch", "tiers": [1, 10, 50], "silver": "title_double_trouble"},
+	{"id": "a_wins", "name": "Survivor", "stat": "wins", "goal": "Win %s battles", "tiers": [10, 100, 500], "silver": "title_survivor", "gold": "border_last_one"},
+	{"id": "a_flawless", "name": "Untouchable", "stat": "healthy_wins", "goal": "Win %s battles with half your health left", "one": "Win a battle with half your health left", "tiers": [1, 10, 25], "silver": "title_untouchable", "fair": true},
+	{"id": "a_eight", "name": "Crowd Pleaser", "stat": "eight_wins", "goal": "Win %s battles of 8 players", "one": "Win a battle of 8 players", "tiers": [1, 10, 50], "silver": "title_crowd_crusher", "fair": true},
+	{"id": "a_streak", "name": "On A Roll", "stat": "best_streak", "goal": "Win %s battles in a row", "tiers": [3, 5, 10], "silver": "title_on_fire", "gold": "title_unstoppable", "fair": true},
+	{"id": "a_paint", "name": "Painter", "stat": "paint_total", "goal": "Paint %s%% of the floor, all battles added up", "tiers": [500, 2500, 10000], "gold": "title_painter"},
+	{"id": "a_capture", "name": "Land Grab", "stat": "capture_wins", "goal": "Win %s Paint Capture battles", "one": "Win a Paint Capture battle", "tiers": [1, 10, 100], "gold": "title_floor_hog"},
+	{"id": "a_owned", "name": "Collector", "stat": "owned", "goal": "Own %s heroes", "tiers": [10, 20, 30], "gold": "border_collector"},
+	{"id": "a_mastery", "name": "Specialist", "stat": "mastery5", "goal": "Reach mastery 5 with %s heroes", "one": "Reach mastery 5 with a hero", "tiers": [1, 3, 5], "gold": "title_all_rounder"},
 ]
 const ACHIEVEMENT_COINS: Array[int] = [100, 250, 500]
 ## The key of the item each tier gives, for tiers that give one.
@@ -153,7 +155,7 @@ const TIER_COLORS: Array[Color] = [Color("d08a4e"), Color("c9d3e0"), Color("ffc2
 
 # --- Cosmetics (titles and avatar borders) ----------------------------------------
 
-## price 0 = earned only: "source" or "how" says with what. "default" items are
+## price 0 = earned only: with an ACHIEVEMENTS tier, or "source" or "how" says how. "default" items are
 ## owned from the start. "fair": only fair battles count towards it.
 ## Never remove a title or border: players keep what they have.
 const ITEMS: Array[Dictionary] = [
@@ -163,40 +165,40 @@ const ITEMS: Array[Dictionary] = [
 	{"id": "title_gold_collector", "type": "title", "name": "GOLD COLLECTOR", "rarity": "RARE", "price": 5000},
 	{"id": "title_high_roller", "type": "title", "name": "HIGH ROLLER", "rarity": "EPIC", "price": 15000},
 	{"id": "title_tycoon", "type": "title", "name": "TYCOON", "rarity": "LEGENDARY", "price": 40000},
-	# Earned with an achievement tier (ACHIEVEMENTS says which); %s is its target
-	{"id": "title_wall_banger", "type": "title", "name": "WALL BANGER", "rarity": "RARE", "how": "Bounce off a wall into a rival %s times"},
-	{"id": "title_bruiser", "type": "title", "name": "BRUISER", "rarity": "RARE", "how": "Get %s KOs"},
-	{"id": "title_survivor", "type": "title", "name": "SURVIVOR", "rarity": "RARE", "how": "Win %s battles"},
-	{"id": "title_on_fire", "type": "title", "name": "ON FIRE", "rarity": "RARE", "how": "Win %s battles in a row", "fair": true},
-	{"id": "title_all_rounder", "type": "title", "name": "ALL-ROUNDER", "rarity": "RARE", "how": "Reach mastery 5 with %s heroes"},
-	{"id": "title_bumper_car", "type": "title", "name": "BUMPER CAR", "rarity": "EPIC", "how": "Deal %s damage"},
-	{"id": "title_bank_shot", "type": "title", "name": "BANK SHOT ARTIST", "rarity": "EPIC", "how": "Get %s KOs with bank shots"},
-	{"id": "title_double_trouble", "type": "title", "name": "DOUBLE TROUBLE", "rarity": "EPIC", "how": "KO two rivals in one launch, %s times"},
-	{"id": "title_haymaker", "type": "title", "name": "HAYMAKER", "rarity": "EPIC", "how": "Land one hit of %s damage"},
-	{"id": "title_crowd_crusher", "type": "title", "name": "CROWD CRUSHER", "rarity": "EPIC", "how": "Win %s battles of 8 players", "fair": true},
-	{"id": "title_floor_hog", "type": "title", "name": "FLOOR HOG", "rarity": "EPIC", "how": "Win %s Paint Capture battles"},
-	{"id": "title_painter", "type": "title", "name": "PAINTER", "rarity": "EPIC", "how": "Paint %s%% of floor in all"},
-	{"id": "title_wrecking_ball", "type": "title", "name": "WRECKING BALL", "rarity": "LEGENDARY", "how": "Get %s KOs"},
-	{"id": "title_ricochet_king", "type": "title", "name": "RICOCHET KING", "rarity": "LEGENDARY", "how": "Get %s KOs with bank shots"},
-	{"id": "title_untouchable", "type": "title", "name": "UNTOUCHABLE", "rarity": "LEGENDARY", "how": "Win %s battles on full health", "fair": true},
-	{"id": "title_unstoppable", "type": "title", "name": "UNSTOPPABLE", "rarity": "LEGENDARY", "how": "Win %s battles in a row", "fair": true},
+	# Earned with an achievement tier: ACHIEVEMENTS says which one and how
+	{"id": "title_wall_banger", "type": "title", "name": "WALL BANGER", "rarity": "RARE"},
+	{"id": "title_bruiser", "type": "title", "name": "BRUISER", "rarity": "RARE"},
+	{"id": "title_survivor", "type": "title", "name": "SURVIVOR", "rarity": "RARE"},
+	{"id": "title_on_fire", "type": "title", "name": "ON FIRE", "rarity": "RARE"},
+	{"id": "title_all_rounder", "type": "title", "name": "ALL-ROUNDER", "rarity": "RARE"},
+	{"id": "title_bumper_car", "type": "title", "name": "BUMPER CAR", "rarity": "EPIC"},
+	{"id": "title_bank_shot", "type": "title", "name": "BANK SHOT ARTIST", "rarity": "EPIC"},
+	{"id": "title_double_trouble", "type": "title", "name": "DOUBLE TROUBLE", "rarity": "EPIC"},
+	{"id": "title_haymaker", "type": "title", "name": "HAYMAKER", "rarity": "EPIC"},
+	{"id": "title_crowd_crusher", "type": "title", "name": "CROWD CRUSHER", "rarity": "EPIC"},
+	{"id": "title_floor_hog", "type": "title", "name": "FLOOR HOG", "rarity": "EPIC"},
+	{"id": "title_painter", "type": "title", "name": "PAINTER", "rarity": "EPIC"},
+	{"id": "title_wrecking_ball", "type": "title", "name": "WRECKING BALL", "rarity": "LEGENDARY"},
+	{"id": "title_ricochet_king", "type": "title", "name": "RICOCHET KING", "rarity": "LEGENDARY"},
+	{"id": "title_untouchable", "type": "title", "name": "UNTOUCHABLE", "rarity": "LEGENDARY"},
+	{"id": "title_unstoppable", "type": "title", "name": "UNSTOPPABLE", "rarity": "LEGENDARY"},
 	# Earned with a feat of their own: a PlayerProgress stat and its target
 	{"id": "title_death_defier", "type": "title", "name": "DEATH DEFIER", "rarity": "EPIC", "how": "Win %s battles with 5%% health or less", "stat": "clutch_wins", "target": 25, "fair": true},
 	{"id": "title_coin_dragon", "type": "title", "name": "COIN DRAGON", "rarity": "EPIC", "how": "Hold %s Coins at once", "stat": "coins", "target": 25000},
 	{"id": "title_hat_trick", "type": "title", "name": "HAT-TRICK HERO", "rarity": "LEGENDARY", "how": "KO three rivals in one launch", "stat": "triple_ko", "target": 1, "fair": true},
 	{"id": "title_battle_boss", "type": "title", "name": "BATTLE BOSS", "rarity": "LEGENDARY", "how": "Win an 8-player battle with 5 KOs", "stat": "boss_wins", "target": 1, "fair": true},
 	{"id": "title_full_house", "type": "title", "name": "FULL HOUSE", "rarity": "LEGENDARY", "how": "Own all %s heroes", "stat": "owned", "target": 36},
-	{"id": "title_lucky", "type": "title", "name": "LUCKY", "rarity": "RARE", "source": "Rare Ricochet Drop"},
+	{"id": "title_lucky", "type": "title", "name": "LUCKY", "rarity": "RARE", "source": "In 2 of every 100 Ricochet Drops"},
 	{"id": "border_none", "type": "border", "name": "CLASSIC", "default": true, "color": Color("263142")},
 	{"id": "border_steel", "type": "border", "name": "STEEL", "price": 1000, "color": Color("9fb2c8")},
 	{"id": "border_ice", "type": "border", "name": "ICE", "rarity": "RARE", "price": 2000, "color": Color("80e8ff")},
 	{"id": "border_lava", "type": "border", "name": "LAVA", "rarity": "RARE", "price": 2000, "color": Color("ff6a2a")},
 	{"id": "border_neon", "type": "border", "name": "NEON", "rarity": "RARE", "price": 2500, "color": Color("e040fb")},
 	{"id": "border_gold", "type": "border", "name": "GOLD", "rarity": "EPIC", "price": 4000, "color": Color("ffc23d")},
-	{"id": "border_crimson", "type": "border", "name": "CRIMSON", "rarity": "LEGENDARY", "source": "Heavy Hitter gold", "color": Color("ff1744")},
-	{"id": "border_wall", "type": "border", "name": "RICOCHET", "rarity": "LEGENDARY", "source": "Off The Wall gold", "color": Color("3fd0ff")},
-	{"id": "border_last_one", "type": "border", "name": "LAST ONE STANDING", "rarity": "LEGENDARY", "source": "Survivor gold", "color": Color("54e38e")},
-	{"id": "border_collector", "type": "border", "name": "COLLECTOR", "rarity": "LEGENDARY", "source": "Collector gold", "color": Color("ffffff")},
+	{"id": "border_crimson", "type": "border", "name": "CRIMSON", "rarity": "LEGENDARY", "color": Color("ff1744")},
+	{"id": "border_wall", "type": "border", "name": "RICOCHET", "rarity": "LEGENDARY", "color": Color("3fd0ff")},
+	{"id": "border_last_one", "type": "border", "name": "LAST ONE STANDING", "rarity": "LEGENDARY", "color": Color("54e38e")},
+	{"id": "border_collector", "type": "border", "name": "COLLECTOR", "rarity": "LEGENDARY", "color": Color("ffffff")},
 ]
 
 
@@ -252,16 +254,39 @@ static func item_rarity(id: String) -> String:
 	return item(id).get("rarity", "COMMON")
 
 
+## The achievement tier that gives an item: {"id", "tier"}, {} if none does.
+static func tier_of_item(id: String) -> Dictionary:
+	for a: Dictionary in ACHIEVEMENTS:
+		for t: int in TIER_ITEMS.size():
+			if a.get(TIER_ITEMS[t], "") == id:
+				return {"id": a["id"], "tier": t}
+	return {}
+
+
 ## What earns an item: {"stat", "target"}, {} if no single number does.
 static func goal_of(id: String) -> Dictionary:
 	var entry: Dictionary = item(id)
 	if entry.has("stat"):
 		return {"stat": entry["stat"], "target": int(entry["target"])}
-	for a: Dictionary in ACHIEVEMENTS:
-		for t: int in TIER_ITEMS.size():
-			if a.get(TIER_ITEMS[t], "") == id:
-				return {"stat": a["stat"], "target": int(a["tiers"][t])}
-	return {}
+	var from: Dictionary = tier_of_item(id)
+	if from.is_empty():
+		return {}
+	var a: Dictionary = achievement(from["id"])
+	return {"stat": a["stat"], "target": int(a["tiers"][from["tier"]])}
+
+
+## What to do for a tier: "Knock out 500 rivals".
+static func tier_goal(a: Dictionary, tier: int) -> String:
+	var target: int = int(a["tiers"][tier])
+	if target == 1 and a.has("one"):
+		return a["one"]
+	return String(a["goal"]) % thousands(target)
+
+
+## Only fair battles count towards this title or border.
+static func is_fair_item(id: String) -> bool:
+	var from: Dictionary = tier_of_item(id)
+	return bool((item(id) if from.is_empty() else achievement(from["id"])).get("fair", false))
 
 
 static func items_of(type: String) -> Array[Dictionary]:
@@ -270,6 +295,14 @@ static func items_of(type: String) -> Array[Dictionary]:
 		if entry["type"] == type:
 			out.append(entry)
 	return out
+
+
+## 12345 -> "12,345"
+static func thousands(n: int) -> String:
+	var text: String = str(n)
+	for at: int in range(text.length() - 3, 0, -3):
+		text = text.insert(at, ",")
+	return text
 
 
 static func achievement(id: String) -> Dictionary:

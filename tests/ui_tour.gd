@@ -5,6 +5,8 @@ extends Node
 ## Screens: menu drop shop progress season leave settings match capture emotes results online
 ##   traps (every arena with its traps, plus the arena picker), podiums (all 36 on the results podium),
 ##   rules (countdown beacon, steady ring, idle warning; D-046, D-047),
+##   victory (the results screen's counting, level-up, claims with real taps, and that every number agrees; D-087),
+##   victoryquiet (a loss with nothing to claim, a skipped show, the last levels, reduced motion),
 ##   arenas (every arena right after GO with 8 fighters), starts (one arena with 2 to 8 fighters),
 ##   home (title screen with wide and thin fighters, and rewards waiting), taps (every title screen button),
 ##   dots (the red dots, followed from tab to item with real taps, until all are gone; D-064),
@@ -21,9 +23,12 @@ extends Node
 ##   gifts (the 14 login gifts: claimed with real taps from the title screen, then day by day; D-081),
 ##   touches (crate SKIP and OPEN ALL, the finished week, then all of it with reduced motion; D-072),
 ##   epicloss, epictime (losing the last one; a match that ends on the clock),
+##   goals (achievements claimed, borders, titles and mastery opened and followed to what earns them; D-085),
 ##   rarity (the roster by rarity, owned and locked),
 ##   scroll (swipes and taps all over every list in the menus; needs no display:
 ##   `--headless --fixed-fps 60`. Prints SCRIPT ERROR for any that doesn't work; D-075),
+##   light (no hard edges in the light behind heroes),
+##   lobby (looking for players, a room, picks and last look for 2, 4 and 8 players, then a real one with taps; D-086),
 ##   faces (token expressions, once there is art for them)
 
 var _dir: String = "user://shots"
@@ -117,6 +122,22 @@ func _claims(screen: GiftScreen) -> void:
 	await _wait(0.9)
 
 
+## Day 7: LATER keeps the gift, then a real tap on a hero and UNLOCK.
+func _pick_gift_hero(screen: GiftScreen) -> void:
+	await _shot("gifts_pick")
+	_main._handle_back()
+	await _wait(0.4)
+	if PlayerProfile.data.gifts_claimed != LoginGifts.HERO_DAY - 1:
+		push_error("LATER used up the hero gift")
+	await _claims(screen)
+	await _tap(screen, "Pick_toxic")
+	await _wait(0.3)
+	await _shot("gifts_picked")
+	await _tap(screen, "Unlock")
+	await _wait(0.9)
+	print("day 7 gave toxic: ", PlayerProfile.data.is_owned("toxic"))
+
+
 ## Day 1 with real taps from the title screen, then every other day.
 func _do_gifts() -> void:
 	var p: PlayerProgress = PlayerProfile.data
@@ -138,11 +159,13 @@ func _do_gifts() -> void:
 		if day in [3, 7, 11, 12, 14]:
 			await _shot("gifts_ready_%d" % day)
 		await _claims(screen)
-		if day in [1, 2, 14]:
+		if day == LoginGifts.HERO_DAY:
+			await _pick_gift_hero(screen)
+		if day in [1, 2, 7, 14]:
 			await _shot("gifts_reveal_%d" % day)
 		(get_tree().get_nodes_in_group("popup")[-1] as RewardReveal).handle_back()
 		await _wait(0.9)
-		if day in [1, 6, 14]:
+		if day in [1, 6, 7, 14]:
 			await _shot("gifts_after_%d" % day)
 		if p.gifts_claimed != day or done[0] != day:
 			push_error("gift %d: claimed %d, told %d" % [day, p.gifts_claimed, done[0]])
@@ -221,6 +244,25 @@ func _do_taps() -> void:
 			print("    ", text)
 
 
+## Every screen where a hero stands beside or inside other panels: the light must
+## fade out, never end in a straight line.
+func _do_light() -> void:
+	for id: String in ["rammer", "draco"]:
+		PlayerProfile.data.owned[id] = true
+		GameSettings.player_character = id
+		_main.show_setup()
+		await _wait(2.2)
+		await _shot("light_setup_" + id)
+		_main.show_online()
+		await _wait(1.8)
+		await _shot("light_online_" + id)
+	PlayerProfile.data.hero_of_day = "toxic"
+	_main.show_shop()
+	await _wait(1.8)
+	await _shot("light_shop")
+	GameSettings.player_character = "rammer"
+
+
 ## The match setup for each kind of battle: real taps on the mode, an arena and
 ## the hero, then the start button, and what match that gives.
 func _do_setup() -> void:
@@ -254,7 +296,7 @@ func _do_setup() -> void:
 			if kind == "private":
 				Online.leave()
 				continue
-			await _wait(NetProtocol.QUICK_WAIT_BIG + 3.0)
+			await _wait(NetProtocol.QUICK_WAIT_BIG + NetProtocol.PICK_TIME + NetProtocol.READY_TIME + 3.0)
 			now = _main.current_screen()
 		if not now is Match:
 			print("setup ", kind, " STUCK on ", (now.get_script() as Script).get_global_name())
@@ -288,9 +330,14 @@ func _do_profile() -> void:
 	screen.show_tab(2)
 	await _wait(0.4)
 	await _tap(screen, "Pick_title_unstoppable")
-	await _tap(screen, "Pick_title_bank_shot")
-	await _wait(0.4)
 	await _shot("profile_title")
+	screen._scroll.ensure_control_visible(screen.find_child("Pick_title_bank_shot", true, false))
+	await _wait(0.3)
+	await _tap(screen, "Pick_title_bank_shot")
+	await _wait(0.6)
+	await _shot("profile_title_how")
+	_main._handle_back()
+	await _wait(0.2)
 	PlayerProfile.rename("CONOR")
 	print("profile: ", [p.avatar, p.border, p.title, p.player_name], " while playing ", GameSettings.player_character)
 	await _tap(screen, "Account")
@@ -302,6 +349,106 @@ func _do_profile() -> void:
 	_main._handle_back()
 	await _wait(2.0)
 	await _shot("profile_home")
+
+
+## Achievements, borders, titles and mastery with real taps (D-085): claims, asks
+## how to get a border, follows the button to what earns it, and back.
+func _do_goals() -> void:
+	var p: PlayerProgress = PlayerProfile.data
+	p.level = 9
+	p.counters = {"kos": 512, "damage": 31400, "best_hit": 24, "bank_kos": 7, "bank_hits": 640, "wins": 88, "healthy_wins": 1, "matches": 240, "best_streak": 4, "eight_wins": 3}
+	p.achievements = {"a_kos": 1, "a_dmg": 1, "a_bankhit": 2, "a_wins": 1, "a_streak": 1, "a_eight": 1}
+	p.mastery = {"rammer": 700, "draco": 90, "robo": 2000, "frost": 260}
+	for id: String in ["title_wall_banger", "m5_rammer", "m5_robo", "m8_robo", "m10_robo", "border_gold"]:
+		p.items[id] = true
+	p.border = "border_gold"
+	_main.show_menu()
+	await _wait(1.8)
+	await _tap(_main.current_screen(), "Progress")
+	await _wait(1.8)
+	print("goals: waiting ", p.claimable_tiers(), ", dot on PROGRESS ", Attention.tab("progress", p) > 0)
+	await _tap(_main.current_screen(), "AchievementsTab")
+	await _wait(0.5)
+	await _shot("goals_achievements")
+	var coins: int = p.coins
+	await _tap(_main.current_screen(), "Claim_a_kos")
+	await _wait(1.0)
+	await _shot("goals_claimed")
+	print("goals: claimed BRUISER ", p.has_item("title_bruiser"), ", Coins +", p.coins - coins, ", page ", _reveal() != null)
+	while _reveal() != null:
+		_reveal()._next()
+		await _wait(0.5)
+	await _tap(_main.current_screen(), "ClaimAll")
+	await _wait(1.0)
+	print("goals: left after CLAIM ALL ", p.claimable_tiers())
+	while _reveal() != null:
+		_reveal()._next()
+		await _wait(0.5)
+	await _wait(0.8)
+	var achievements: ProgressScreen = _main.current_screen()
+	achievements._scroll.scroll_vertical = 1000
+	await _wait(0.3)
+	await _shot("goals_achievements_2")
+	achievements.show_tab(ProgressScreen.MASTERY)
+	await _wait(0.4)
+	await _shot("goals_mastery")
+	await _tap(achievements, "Mastery_rammer")
+	await _wait(1.2)
+	await _shot("goals_mastery_rammer")
+	await _tap(achievements, "Wear_m5_rammer")
+	await _wait(0.3)
+	print("goals: wearing ", p.title)
+	_main._handle_back()
+	await _wait(0.2)
+	for hero: String in ["robo", "draco", "biker"]:
+		achievements.open_mastery(hero)
+		await _wait(1.0)
+		await _shot("goals_mastery_" + hero)
+		_main._handle_back()
+		await _wait(0.2)
+	_main.show_profile()
+	await _wait(1.8)
+	var profile: ProfileScreen = _main.current_screen()
+	profile.show_tab(1)
+	await _wait(0.4)
+	await _shot("goals_borders")
+	profile._scroll.scroll_vertical = 700
+	await _wait(0.3)
+	await _shot("goals_borders_2")
+	profile._scroll.scroll_vertical = 0
+	await _wait(0.2)
+	await _tap(profile, "Pick_border_crimson")
+	await _wait(0.7)
+	await _shot("goals_border_how")
+	await _tap(profile, "Goal")
+	await _wait(2.0)
+	await _shot("goals_border_goal")
+	print("goals: SEE ACHIEVEMENT -> ", _main.screen_id())
+	for item: String in ["m8_frost", "title_rank_%d_gold" % p.season, SeasonCatalog.pass_border(p.season)]:
+		_main.show_goal(item)
+		await _wait(1.8)
+		print("goals: ", item, " -> ", _main.screen_id(), ", popups ", get_tree().get_nodes_in_group("popup").size())
+		_main._handle_back()
+		await _wait(0.2)
+	_main.show_profile()
+	await _wait(1.8)
+	profile = _main.current_screen()
+	profile.show_tab(2)
+	profile._scroll.scroll_vertical = 500
+	await _wait(0.4)
+	await _shot("goals_titles")
+	p.coins = 2600
+	for id: String in ["border_ice", "border_neon", "title_tycoon", "title_death_defier", "title_lucky"]:
+		profile._open_look(id)
+		await _wait(0.5)
+		await _shot("goals_look_" + id)
+		_main._handle_back()
+		await _wait(0.2)
+	_main.show_shop()
+	await _wait(1.8)
+	(_main.current_screen() as ShopScreen).show_tab(3)
+	await _wait(0.4)
+	await _shot("goals_shop_borders")
 
 
 ## Walks the bottom tabs from screen to screen and prints where each one leads.
@@ -699,7 +846,7 @@ func _do_rewards() -> void:
 	await _wait(0.5)
 	await _shot("rewards_results")
 	for b: Node in _main.current_screen().find_children("*", "Button", true, false):
-		if (b as Button).text.begins_with("ALL "):
+		if b.name == "AllRewards":
 			(b as Button).pressed.emit()
 	await _wait(0.6)
 	await _shot("rewards_list")
@@ -1094,7 +1241,7 @@ func _do_results() -> void:
 			if (b as Button).text in ["REMATCH", "HEROES", "MENU"] and (b as Button).is_visible_in_tree():
 				var r: Rect2 = (b as Button).get_global_rect()
 				print((b as Button).text, " y ", roundi(r.position.y), "-", roundi(r.end.y), " of ", get_viewport().get_visible_rect().size.y)
-				if r.end.y > get_viewport().get_visible_rect().size.y:
+				if not get_viewport().get_visible_rect().encloses(r):
 					printerr("SCRIPT ERROR: results button off screen")
 		for t: Node in get_tree().root.find_children("*", "Button", true, false):
 			if (t as Button).text == "SCOREBOARD":
@@ -1103,6 +1250,168 @@ func _do_results() -> void:
 		await _wait(1.5)
 		await _shot("results_%s_board" % ("win" if won else "capture"))
 	GameSettings.paint_mode = GameSettings.PAINT_OFF
+
+
+func _expect(ok: bool, what: String) -> void:
+	print("ok: " if ok else "SCRIPT ERROR: ", what)
+
+
+## A finished battle on the results screen, without playing it. `mine` sets our numbers.
+func _results_of(field: int, place: int, mine: Dictionary, hero: String = "dash", capture: bool = false) -> ResultsScreen:
+	var world := SimWorld.new(ArenaLayout.arena_03(), SimTuning.new())
+	var ids: Array[String] = CharacterRoster.ids().filter(func(id: String) -> bool: return id != hero)
+	for i: int in field:
+		var id: String = hero if i == 0 else ids[i * 3 % ids.size()]
+		var b: SimBody = world.add_body(id, i > 0, CharacterRoster.display_name(id), i)
+		b.placement = place if i == 0 else (i + 1 if i >= place else i)
+		b.damage_dealt = 150.4 - 15.0 * i
+		b.biggest_hit = 20.6 - i
+		b.hits_landed = 12 - i
+		if b.placement == 1:
+			world.winner = b
+	var me: SimBody = world.bodies[0]
+	for key: String in mine:
+		me.set(key, mine[key])
+	world.match_time = 83.0
+	if capture:
+		world.start_capture()
+	PlayerProfile.record_match(PlayerProgress.summary_from_match(world, me, capture))
+	var screen := ResultsScreen.new(world, me, {0: PlayerLook.of(PlayerProfile.data, hero)})
+	var layer := CanvasLayer.new()
+	layer.layer = 10
+	add_child(layer)
+	layer.add_child(screen)
+	return screen
+
+
+## Nothing behind the results that would show rewards of its own.
+func _empty_stage() -> void:
+	_main.show_progress()
+	await _wait(1.0)
+	_main.current_screen().visible = false
+
+
+func _texts(root: Node) -> PackedStringArray:
+	var out: PackedStringArray = []
+	for l: Node in root.find_children("*", "Label", true, false):
+		out.append((l as Label).text)
+	return out
+
+
+func _do_victory() -> void:
+	var p: PlayerProgress = PlayerProfile.data
+	p.level = 2
+	p.xp = 300
+	p.trophies = 270
+	p.best_trophies = 270
+	p.pass_xp = SeasonCatalog.total_xp(4) + 340
+	p.mastery = {"dash": 70}
+	p.counters = {"kos": 48, "wins": 9, "damage": 9900}
+	p.weekly = []
+	await _empty_stage()
+	var coins: int = p.coins
+	var screen: ResultsScreen = _results_of(8, 1, {"damage_dealt": 186.7, "biggest_hit": 34.6, "eliminations": 5, "hits_landed": 21})
+	var earned: int = p.coins - coins
+	for shot: Array in [[1.5, "land"], [0.6, "coins"], [0.7, "trophies"], [1.0, "level"], [0.8, "level_2"], [1.2, "mastery"], [0.8, "mastery_2"]]:
+		await _wait(shot[0])
+		await _shot("victory_" + shot[1])
+	while _reveal() == null:
+		await get_tree().process_frame
+	await _wait(0.6)
+	await _shot("victory_waiting")
+	while _reveal() != null:
+		_reveal()._next()
+		await _wait(0.5)
+	await _wait(1.0)
+	await _shot("victory_done")
+	var texts: PackedStringArray = _texts(screen)
+	_expect(not texts.has("186") and texts.count("187") >= 3, "my damage is 187 on the tile, the award and the scoreboard")
+	_expect(not texts.has("34") and texts.count("35") >= 3, "my biggest hit is 35 everywhere")
+	_expect(texts.has("+" + UiKit.thousands(earned)) and earned == int(PlayerProfile.last_report["coins_total"]), "the Coins shown are the Coins paid")
+	# Claiming, with real taps
+	var tiers: int = p.unclaimed_tiers().size()
+	coins = p.coins
+	await _tap(screen, "ClaimSeason")
+	await _tap(screen, "ClaimSeason")  # an impatient second tap
+	await _wait(1.0)
+	await _shot("victory_season")
+	_expect(tiers > 0 and p.unclaimed_tiers().is_empty() and p.coins > coins, "%d season rewards claimed on the spot" % tiers)
+	while _reveal() != null:
+		_reveal()._next()
+		await _wait(0.5)
+	await _shot("victory_flying")
+	var goals: int = p.claimable_tiers()
+	await _tap(screen, "ClaimAchievements")
+	await _wait(0.8)
+	_expect(goals > 0 and p.claimable_tiers() == 0, "%d achievements claimed on the spot" % goals)
+	while _reveal() != null:
+		_reveal()._next()
+		await _wait(0.5)
+	await _wait(1.6)
+	await _shot("victory_claimed")
+	_expect(screen.find_child("ClaimSeason", true, false) == null and screen.find_child("ClaimAchievements", true, false) == null, "the claim buttons are gone")
+	_expect(int(Purse._shown["coins"]) == p.coins and Purse.covers == 0, "the balance shown is the real one")
+	await _tap(screen, "OpenDrop")
+	await _wait(0.8)
+	await _shot("victory_drop")
+	_main._handle_back()
+	await _wait(0.6)
+	_expect(is_instance_valid(screen) and get_tree().get_nodes_in_group("popup").is_empty(), "back from the Drop to the results")
+	screen.get_parent().queue_free()
+	await _wait(0.2)
+
+
+func _do_victoryquiet() -> void:
+	var p: PlayerProgress = PlayerProfile.data
+	p.counters = {"kos": 20, "wins": 3}
+	p.achievements = {"a_kos": 1}
+	p.owned["robo"] = true
+	p.wins_today = 9
+	await _empty_stage()
+	var screen: ResultsScreen = _results_of(8, 5, {"damage_dealt": 41.5, "biggest_hit": 9.5}, "robo", true)
+	await _wait(4.5)
+	await _shot("victory_loss")
+	_expect(get_viewport().get_visible_rect().size.y - (screen.find_child("Rematch", true, false) as Control).get_global_rect().end.y >= 20.0, "the fullest screen fits")
+	screen.get_parent().queue_free()
+	# REMATCH can be tapped while a level-up is showing
+	p.xp = p.xp_needed() - 10
+	screen = _results_of(2, 1, {"damage_dealt": 99.5, "biggest_hit": 20.4, "eliminations": 1}, "robo")
+	var choices: Array[String] = []
+	screen.choice_made.connect(choices.append)
+	while screen.find_child("ProgressMoment", true, false) == null:
+		await get_tree().process_frame
+	await _wait(0.5)
+	await _shot("victory_1v1_level")
+	await _tap(screen, "Rematch")
+	_expect(choices == ["rematch"], "REMATCH works during the level-up")
+	screen._rewards.finish()
+	await _wait(0.4)
+	_expect(screen.find_child("ProgressMoment", true, false) == null, "a tap ends the show")
+	_expect(_texts(screen).has("+" + UiKit.thousands(int(PlayerProfile.last_report["coins_total"]))), "a skipped show ends on the right number")
+	await _wait(1.0)
+	await _shot("victory_1v1")
+	screen.get_parent().queue_free()
+	while _reveal() != null:
+		await _wait(0.1)
+	# Everything full, and no movement
+	GameSettings.reduced_motion = true
+	p.level = EconomyCatalog.MAX_LEVEL - 1
+	p.xp = p.xp_needed() - 10
+	p.trophies = 2400
+	p.best_trophies = 2400
+	p.pass_xp = SeasonCatalog.total_xp(50)
+	p.mastery["robo"] = 1995
+	screen = _results_of(4, 1, {"damage_dealt": 1186.5, "biggest_hit": 45.5, "eliminations": 3}, "robo")
+	while screen.find_child("ProgressMoment", true, false) == null:
+		await get_tree().process_frame
+	await _wait(0.6)
+	await _shot("victory_still_level")
+	screen._rewards.finish(true)
+	await _wait(0.6)
+	await _shot("victory_still")
+	GameSettings.reduced_motion = false
+	screen.get_parent().queue_free()
+	await _wait(0.2)
 
 
 ## Other players' avatars, borders and titles in the lobby and on the results.
@@ -1123,7 +1432,7 @@ func _do_looks() -> void:
 	screen._show_lobby({"code": "K4XZS", "mode": 0, "players": players, "you_host": true})
 	await _wait(1.0)
 	await _shot("looks_room")
-	screen._show_lobby({"queue": true, "mode": 0, "players": players.slice(0, 2), "wait": 5.0})
+	screen._show_lobby({"phase": "queue", "seats": 4, "mode": 0, "players": players.slice(0, 2), "wait": 5.0})
 	await _wait(1.0)
 	await _shot("looks_queue")
 	Online.client.peer_id = 0
@@ -1158,6 +1467,101 @@ func _do_looks() -> void:
 		await _shot("looks_board_%d" % bots)
 		results.queue_free()
 	layer.queue_free()
+
+
+## The match lobby in every size (D-086), then a real quick match with real taps.
+func _do_lobby() -> void:
+	var p: PlayerProgress = PlayerProfile.data
+	var ids: Array[String] = CharacterRoster.ids()
+	var people: Array = [
+		["CONOR", "rammer", {"avatar": "rammer", "border": "border_gold", "title": "m5_toxic"}],
+		["MIDNIGHT MOOSE", "draco", {"avatar": "dash", "border": "border_season_1", "title": "title_rank_1_champion"}],
+		["BEN", "biker", {"avatar": "boom", "border": "m8_boom", "title": "m10_boom"}],
+		["CAL", "", {"avatar": "frost", "border": "border_none", "title": "title_rookie"}],
+		["WWWWWWWWWWWWWW", "shark", {"avatar": "shark", "border": "border_lava", "title": "title_unstoppable"}],
+		["BOT", "quake", {}], ["BOT", "wizard", {}], ["BOT", "champ", {}],
+	]
+	_main.show_online()
+	await _wait(1.5)
+	var screen: OnlineScreen = _main.current_screen()
+	Online.client.peer_id = 1
+	for count: int in [2, 4, 8]:
+		var players: Array = []
+		for i: int in count:
+			var bot: bool = i >= 5
+			players.append({"peer": 0 if bot else i + 1, "name": people[i][0], "character": people[i][1], "look": PlayerLook.clean(people[i][2]) if not bot else {},
+				"bot": bot, "host": i == 0, "locked": i in [1, 4, 5, 6]})
+		p.owned = {}
+		for id: String in (EconomyCatalog.STARTERS if count == 2 else ids.slice(0, 14 if count == 4 else 36)):
+			p.owned[id] = true
+		var info: Dictionary = {"phase": "queue", "quick": true, "mode": 0, "seats": count, "players": players.slice(0, count / 2), "wait": 6.0}
+		screen._show_lobby(info)
+		await _wait(1.0)
+		await _shot("lobby_%d_queue" % count)
+		info.merge({"phase": "pick", "players": players, "time": 14.0, "arena": ["desert_temple", "lava_forge", "ice_temple"][[2, 4, 8].find(count)]}, true)
+		screen._show_lobby(info)
+		await _wait(1.6)
+		await _shot("lobby_%d_pick" % count)
+		var done: Dictionary = info.duplicate(true)
+		for i: int in count:
+			done["players"][i]["locked"] = true
+			if done["players"][i]["character"] == "":
+				done["players"][i]["character"] = "frost"
+		done.merge({"phase": "ready", "time": 3.4}, true)
+		screen._show_lobby(done)
+		await _wait(1.4)
+		await _shot("lobby_%d_ready" % count)
+		screen._show_lobby({})
+		screen._lobby.queue_free()
+		_main.show_online()
+		await _wait(1.6)
+		screen = _main.current_screen()
+	# Everything of ours taken
+	p.owned = {}
+	for id: String in EconomyCatalog.STARTERS:
+		p.owned[id] = true
+	var gone: Array = [{"peer": 1, "name": "CONOR", "character": "rammer", "look": PlayerLook.clean({}), "locked": false}]
+	var full: Dictionary = {"phase": "pick", "quick": true, "mode": 0, "arena": "brassworks", "time": 9.0, "players": gone}
+	var ours: Array[String] = ids.filter(p.can_play)
+	for id: String in ours:
+		gone.append({"peer": 0, "name": "BOT", "character": "", "bot": true, "locked": false})
+	screen._show_lobby(full.duplicate(true))
+	await _wait(0.8)
+	for i: int in ours.size():
+		gone[i + 1].merge({"character": ours[i], "locked": true}, true)
+	gone[0]["character"] = ""
+	screen._show_lobby(full.duplicate(true))
+	await _wait(0.8)
+	await _shot("lobby_borrow")
+	screen._show_lobby({"phase": "room", "code": "K4XZS", "mode": 2, "arena": "random", "you_host": true, "players": [
+		{"peer": 1, "name": "CONOR", "character": "rammer", "look": PlayerLook.clean(people[0][2]), "host": true},
+		{"peer": 2, "name": "BEN", "character": "boom", "look": PlayerLook.clean(people[2][2]), "host": false}]})
+	await _wait(1.0)
+	await _shot("lobby_room")
+	screen._show_lobby({})
+	Online.client.peer_id = 0
+	# For real
+	GameSettings.player_character = "rammer"
+	GameSettings.quick_seats = 8
+	screen._quick_match()
+	await _wait(NetProtocol.QUICK_WAIT_BIG + 3.0)
+	await _tap(screen, "Hero_spike")
+	await _wait(0.5)
+	await _shot("lobby_real_look")
+	await _tap(screen, "LockIn")
+	await _wait(1.0)
+	await _shot("lobby_real_locked")
+	var waited: float = 0.0
+	while not _main.current_screen() is Match and waited < 25.0:
+		await _wait(0.25)
+		waited += 0.25
+	await _wait(1.0)
+	var game: Match = _main.current_screen() as Match
+	if game == null or game.player.character_id != "spike" or game.world.bodies.size() != 8:
+		printerr("SCRIPT ERROR: lobby: no match as the hero that was picked")
+	else:
+		print("lobby: in a match %.1f s after locking in, as " % waited, game.player.character_id, ", main hero still ", GameSettings.player_character)
+	await _shot("lobby_real_match")
 
 
 ## Every fighter on the podium, three at a time (12 shots).
@@ -1255,7 +1659,9 @@ func _do_online() -> void:
 	await _shot("online_queue")
 	await _wait(5.0)
 	await _shot("online_queue_filling")
-	await _wait(6.0)
+	await _wait(4.0)
+	await _shot("online_pick")
+	await _wait(NetProtocol.PICK_TIME + NetProtocol.READY_TIME + 1.0)
 	await _shot("online_match")
 	Online.send_emote(Emotes.SALUTE)
 	await _wait(0.6)
@@ -1509,7 +1915,16 @@ func _do_scroll() -> void:
 	await _check_lists("heroes")
 	_main.show_setup(MatchSetup.Step.FIGHTER)
 	await _check_lists("setup hero")
-	_main.show_menu()
+	_main.show_online()
+	await _wait(1.0)
+	Online.client.peer_id = 1
+	for id: String in CharacterRoster.ids():
+		p.owned[id] = true
+	(_main.current_screen() as OnlineScreen)._show_lobby({"phase": "pick", "arena": "stone_ruins", "time": 20.0, "players": [
+		{"peer": 1, "name": "ANA", "character": "rammer"}, {"peer": 2, "name": "BEN", "character": "boom"}]})
+	await _check_lists("hero picks")
+	Online.client.peer_id = 0
+	_main.show_season()  # where the picker opens; the title screen would lie on top of it
 	await _wait(1.0)
 	var picker := FighterPickPopup.new()
 	_main.current_screen().add_child(picker)

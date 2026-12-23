@@ -19,6 +19,114 @@ Template:
 
 ---
 
+## 2026-12-23: A more rewarding results screen
+**By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** #125 (contains PR #124 and #120)
+
+**Done**
+- Fixed the numbers that didn't agree (187 on one part of the screen, 186 on another). Some places rounded and others cut the decimals off. Every match number now goes through `ResultsData`, and the floor % has one decimal everywhere.
+- Season and achievement rewards are claimed on the results screen with one tap each, next to OPEN DROP.
+- Coins, XP and Trophies count up with sound, and the Coins fly to your balance at the top right. A tap skips the counting.
+- Level-ups and mastery levels get a short burst over the match card. REMATCH works all the way through.
+- The rewards box has three rows: EARNED, PROGRESS (level, mastery, rank, season tier) and READY TO CLAIM.
+- The MVP ribbon is stamped on with a star burst, sparks and a gold light. Light sweeps over REMATCH and the green buttons.
+- Checked with unit tests and real taps in the game at 1920x1080 and 2340x1080, including reduced motion and the fullest screen. Not on a phone yet.
+
+**Decisions** (also add to DECISIONS.md)
+- D-087.
+
+**Next up**
+- Google sign-in.
+
+**Blockers / questions for Conor**
+- None.
+
+---
+
+## 2026-12-23: No square edges in the light behind heroes
+**By:** Claude (Conor's main account) · **Milestone:** M2 · **PRs/Issues:** #123, PR #124
+
+**Done**
+- Match setup: the light behind the hero spreads out behind the arena cards and the wall, instead of stopping at a square.
+- PLAY ONLINE home: the light is an oval that fades out inside the card, and the floor rings stay inside the frame.
+- Looked at the shop, HEROES, mastery, skins and new hero screens: no hard edges found. Token Tumble was only checked in code (not clipped).
+
+**Decisions** (also add to DECISIONS.md)
+- Conor's rule, no sharp edges anywhere: never clip a `HeroStage`. Use `light_behind` beside panels, `light_fits` inside a framed card. Check with `--ui-tour --screens=light`.
+
+**Next up**
+- Google sign-in.
+
+**Blockers / questions for Conor**
+- None.
+
+---
+
+## 2026-12-23: A new match lobby with hero picks
+**By:** Claude (Conor's main account) · **Milestone:** M2 · **PRs/Issues:** #123, in one PR with #119 and #121
+
+**Done**
+- Every online match now has a full-screen lobby: a banner per player with their hero, avatar, border, name and title. 1v1, 4 and 8 players each have their own layout.
+- 20 seconds to pick a hero and lock in, one of each hero per match, decided by the server. Bots pick too.
+- New players whose heroes are all taken can borrow a free Common one.
+- The old seat cards and the hero change inside a room are gone; private rooms use the same picks.
+- Checked with unit tests, two real connections that wanted the same hero (on a bad network, one cut off), and real taps at phone size. Not on a phone yet.
+
+**Decisions** (also add to DECISIONS.md)
+- D-086.
+
+**Next up**
+- Google sign-in.
+
+**Blockers / questions for Conor**
+- None.
+
+---
+
+## 2026-12-23: Achievements, borders and titles say what to do and what they give
+**By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** #121, replaces #120
+
+**Done**
+- ACHIEVEMENTS: each card states the goal in words, shows progress, and lists what Bronze, Silver and Gold give. A reached tier has a CLAIM button and a red dot; CLAIM ALL takes the lot.
+- Tapping a locked border or title shows it on your avatar, how to get it, how far you are, and a button to the right page. The profile sorts them into yours, to earn, in the shop, season and hero mastery.
+- MASTERY: tap a hero for a page with the hero full size, the two titles and the border they give, and how points are earned.
+- The results show a tier you just reached, or else the achievement you are closest to.
+- Seven achievements have new targets (list in ECONOMY.md section 7). Nothing already earned is taken away.
+- Fixed: a season tier whose border you already own pays 1,000 Coins; the shop's Gems note mentions login gifts; the level road no longer shows an empty bar at level 30; on 16:9 screens the results could run off the right side after a battle without damage.
+- Checked with 1,498 unit checks and with real taps at 2340x1080 and 1920x1080 (`--ui-tour --screens=goals,profile,results`). Not on a phone yet.
+
+**Decisions** (also add to DECISIONS.md)
+- D-085.
+
+**Next up**
+- Google sign-in.
+
+**Blockers / questions for Conor**
+- None.
+
+---
+
+## 2026-12-23: A free Rare hero on login day 7, fairer weekly Coins
+**By:** Claude (Conor's main account) · **Milestone:** M5 · **PRs/Issues:** #119
+
+**Done**
+- Login day 7 lets the player pick a Rare hero to keep. LATER keeps the gift waiting.
+- The hero picker, also used by the season's tier 25, shows what each ability does and now fits 16:9 screens.
+- Weekly challenges pay 100 Coins each plus 100 for all five (was 80 and 200). Still 600 a week.
+- The coach and tomorrow's reminder mention the hero.
+- Settings, test tools: NEXT LOGIN GIFT starts again from day 1 after day 14.
+- Checked with unit checks and by claiming all 14 days with real taps at 2340x1080 and 1920x1080. Not on a phone yet.
+
+**Decisions** (also add to DECISIONS.md)
+- D-084.
+
+**Next up**
+- Google sign-in.
+
+**Blockers / questions for Conor**
+- None.
+
+---
+
 ## 2026-12-23: The tutorial always leads into the menu tour
 **By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** #117, #118
 

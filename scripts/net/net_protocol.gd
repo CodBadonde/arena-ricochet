@@ -7,7 +7,7 @@ extends RefCounted
 ## server owns the simulation and sends back snapshots and events.
 
 ## Bump when packets change shape. Phones on a different version are refused.
-const VERSION: int = 13  # 2: emotes; 3: encryption, rejoin, launch replies, packed zones (D-043); 4: traps; 5: steady power; 6: start zones and power-ups (D-047); 7: Brassworks (D-049), breakables (D-050); 8: balance and 3-player starts (D-059); 9: balance, round two (D-060); 10: arena votes in quick matches (D-061); 11: player looks (D-062); 12: Dash (D-072); 13: 1v1 and 8-player quick matches (D-078)
+const VERSION: int = 14  # 2: emotes; 3: encryption, rejoin, launch replies, packed zones (D-043); 4: traps; 5: steady power; 6: start zones and power-ups (D-047); 7: Brassworks (D-049), breakables (D-050); 8: balance and 3-player starts (D-059); 9: balance, round two (D-060); 10: arena votes in quick matches (D-061); 11: player looks (D-062); 12: Dash (D-072); 13: 1v1 and 8-player quick matches (D-078); 14: hero picks (D-086)
 const DEFAULT_PORT: int = 7777
 ## Address of our public server. Empty until it is open; filling it in also makes
 ## Trophies online only (D-078).
@@ -48,6 +48,12 @@ const QUICK_DEFAULT: int = 4
 const QUICK_WAIT: float = 8.0
 ## The big battle waits a little longer for people.
 const QUICK_WAIT_BIG: float = 12.0
+## Seconds to pick a hero once the players are together (D-086), and to look at
+## everyone's picks before the match. Locking in early cuts the first one short.
+const PICK_TIME: float = 20.0
+const READY_TIME: float = 3.5
+## The least time between two lobby messages while heroes are picked.
+const PICK_SEND_EVERY: float = 0.1
 ## Seconds between the start message and GO (matches Match.COUNTDOWN_TIME).
 const COUNTDOWN: float = 3.2
 ## Seconds a finished room stays open before it closes.
@@ -63,22 +69,23 @@ const CODE_ALPHABET: String = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 const CODE_LENGTH: int = 5
 
 # Phone → server
-const C_HELLO: int = 1          # [C_HELLO, version, name, character_id, token, look] (token "" or from an earlier welcome; look: PlayerLook)
+const C_HELLO: int = 1          # [C_HELLO, version, name, character_id, token, look, heroes] (token "" or from an earlier welcome; look: PlayerLook; heroes: HeroDraft.mask)
 const C_QUICK: int = 2          # [C_QUICK, mode, arena_id, seats] (a vote: one player's choice is drawn)
 const C_CREATE: int = 3         # [C_CREATE, mode, arena_id]
 const C_JOIN: int = 4           # [C_JOIN, code]
-const C_START: int = 5          # [C_START, bots] (room host only)
+const C_START: int = 5          # [C_START, bots] (room host only; goes on to the hero picks)
 const C_LEAVE: int = 6          # [C_LEAVE]
 const C_LAUNCH: int = 7         # [C_LAUNCH, dir: Vector2, power: float, seq: int]
 const C_ABILITY: int = 8        # [C_ABILITY]
 const C_CHARACTER: int = 9      # [C_CHARACTER, character_id]
 const C_EMOTE: int = 10         # [C_EMOTE, index] (see Emotes)
-const C_PROFILE: int = 11       # [C_PROFILE, name, look] (changed while connected; used from the next room or queue)
+const C_PROFILE: int = 11       # [C_PROFILE, name, look, heroes] (changed while connected; used from the next room or queue)
+const C_PICK: int = 12          # [C_PICK, character_id, lock: bool, skin_id] (while heroes are picked: looking at it, or locking it in)
 
 # Server → phone
 const S_WELCOME: int = 101      # [S_WELCOME, peer_id, token, resumed: bool]
 const S_ERROR: int = 102        # [S_ERROR, text]
-const S_LOBBY: int = 103        # [S_LOBBY, info: Dictionary] (room or queue state)
+const S_LOBBY: int = 103        # [S_LOBBY, info: Dictionary] (info["phase"]: "queue", "room" waiting for its host, "pick" or "ready" with info["time"] seconds left)
 const S_START: int = 104        # [S_START, setup: Dictionary] (setup["resume"] when coming back mid-match)
 const S_SNAPSHOT: int = 105     # [S_SNAPSHOT, tick, flags (running, finished, then SimTraps.pack_damage), match_time, countdown, bodies: Array[PackedFloat32Array], zones: PackedFloat32Array]
 const S_EVENTS: int = 106       # [S_EVENTS, events: Array] each event [tick, kind, ...]

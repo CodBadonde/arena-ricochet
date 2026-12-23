@@ -12,6 +12,9 @@ const FLY_GAP: float = 0.05
 static var from: Vector2 = Vector2.INF
 ## Rewards on screen now. They add and remove themselves.
 static var covers: int = 0
+## Seconds before the first count, so the screen has arrived.
+var start_delay: float = 0.7
+
 static var _shown: Dictionary = {}  # "coins" / "gems" -> last amount on screen
 
 var _kinds: Array[String] = ["coins"]
@@ -38,7 +41,7 @@ func _ready() -> void:
 		_labels[kind] = row.get_child(1)
 		add_child(row)
 	PlayerProfile.changed.connect(sync)
-	get_tree().create_timer(0.7).timeout.connect(sync)  # once the screen has arrived
+	get_tree().create_timer(start_delay).timeout.connect(sync)
 
 
 static func _balance(kind: String) -> int:

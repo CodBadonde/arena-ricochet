@@ -26,6 +26,8 @@ var player_name: String = "PLAYER"
 var character: String = "rammer"
 ## Avatar, border and title for other players to see (PlayerLook).
 var look: Dictionary = {}
+## The heroes this player can use (HeroDraft.mask).
+var heroes: int = 0
 ## Ticket from the server: shows it who we are after a lost connection (D-043).
 var session_token: String = ""
 ## The last welcome put us back into a match that is still running.
@@ -87,7 +89,7 @@ func _physics_process(delta: float) -> void:
 		_was_connected = true
 		_enet.get_peer(MultiplayerPeer.TARGET_PEER_SERVER).set_timeout(32, NetProtocol.DROP_MIN_MS, NetProtocol.DROP_MAX_MS)
 		connected.emit()
-		_put([NetProtocol.C_HELLO, NetProtocol.VERSION, player_name, character, session_token, look])
+		_put([NetProtocol.C_HELLO, NetProtocol.VERSION, player_name, character, session_token, look, heroes])
 	elif status == MultiplayerPeer.CONNECTION_DISCONNECTED:
 		var was: bool = _was_connected
 		close()
@@ -190,13 +192,20 @@ func set_character(cid: String) -> void:
 
 
 ## Tells a server we are already on about a new name or look.
-func set_profile(p_name: String, p_look: Dictionary) -> void:
-	if p_name == player_name and p_look == look:
+func set_profile(p_name: String, p_look: Dictionary, p_heroes: int) -> void:
+	if p_name == player_name and p_look == look and p_heroes == heroes:
 		return
 	player_name = p_name
 	look = p_look
+	heroes = p_heroes
 	if is_welcomed:
-		_put([NetProtocol.C_PROFILE, player_name, look])
+		_put([NetProtocol.C_PROFILE, player_name, look, heroes])
+
+
+## Shows the others which hero we are looking at, or locks it in (D-086).
+func send_pick(cid: String, lock: bool, skin: String) -> void:
+	if is_welcomed:
+		_put([NetProtocol.C_PICK, cid, lock, skin])
 
 
 func send_launch(dir: Vector2, power: float, seq: int = 0) -> void:

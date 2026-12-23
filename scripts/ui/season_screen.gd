@@ -191,7 +191,7 @@ func _column(t: int, tier: int) -> Control:
 	col.add_theme_constant_override("separation", 10)
 	col.mouse_filter = Control.MOUSE_FILTER_PASS
 
-	var reward: Dictionary = SeasonCatalog.free_reward(t)
+	var reward: Dictionary = p.tier_reward(t)
 	var claimable: bool = p.can_claim(t)
 	var top: Control
 	if reward.is_empty():
@@ -291,35 +291,17 @@ static func _reward_text(reward: Dictionary) -> String:
 ## Coins or Gems from one tier fly straight to your balance; anything else, or
 ## CLAIM ALL, is shown first.
 func _claim(tiers: Array) -> void:
-	var got: Array[Dictionary] = []
-	Purse.cover(1, get_tree())  # the balance moves after the reveal
-	for t: int in tiers:
-		var reward: Dictionary = PlayerProfile.claim_tier(t)
-		if not reward.is_empty():
-			reward["why"] = "SEASON TIER %d" % t
-			got.append(reward)
-	Purse.from = get_global_mouse_position()
-	Purse.cover(-1, get_tree())
+	var got: Array[Dictionary] = RewardClaims.season(tiers, get_tree(), get_global_mouse_position())
 	if got.is_empty():
 		return
 	var scroll: int = _track.scroll_horizontal
 	_show_tab(Tab.PASS)
 	if tiers.size() == 1:
 		_keep_scroll.call_deferred(_track, scroll)
-	var pick: bool = got.any(func(r: Dictionary) -> bool: return r["kind"] == "pick")
-	got = got.filter(func(r: Dictionary) -> bool: return r["kind"] != "pick")
-	if got.is_empty():
-		_open_picker()
-		return
-	if got.size() == 1 and got[0]["kind"] in ["coins", "gems"]:
-		Haptics.pulse(50, 0.6)
-		if pick:
-			_open_picker()
-		return
-	RewardReveal.open(self, got).closed.connect(func(action: String) -> void:
+	RewardClaims.show(self, got, func(action: String) -> void:
 		if action == "open_drop":
 			_open_drop()
-		elif pick:
+		elif action == "pick":
 			_open_picker())
 
 

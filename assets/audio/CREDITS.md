@@ -22,6 +22,8 @@ ffmpeg with libvorbis). Godot re-imports the .ogg files on the next editor open.
 | reward, reward_big | A small prize; a new fighter, rank, title or border, and the rarer crate prizes |
 | coins | Coins landing in your balance |
 | challenge_done | A challenge finished in the last match |
+| level_up, mastery_up | A new level, or a new mastery level, on the results screen |
+| trophies, mvp | Trophies counting up; the MVP ribbon landing |
 | victory, defeat | Results screen stings |
 | music_menu (100 bpm, 8 bars) | Menu, character select |
 | music_battle (128 bpm, 16 bars) | Matches |

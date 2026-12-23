@@ -47,10 +47,10 @@ Why only two: every extra currency (keys, tokens, credits, dust) makes the shop 
 | Top half of the field (not the winner) | 15 |
 | First win of the day | 100 |
 | Each daily challenge (3 a day) | 50 |
-| Weekly challenge set (all 5) | 600 |
+| Weekly challenges | 100 each, plus 100 for finishing all 5: 600 a week (D-084) |
 | Achievements | 50 to 500 each |
 | Daily Ricochet Drops (up to 3 a day, see section 6) | ~60 on average |
-| Login gifts, 14 days, once per player (D-081) | 1,700 in all, plus 50 Gems, 5 Drops and a Rare skin on day 14 |
+| Login gifts, 14 days, once per player (D-081) | 1,700 in all, plus 50 Gems, 5 Drops, a Rare hero of your choice on day 7 (D-084) and a Rare skin on day 14 |
 | Token Tumble, first go of the day (D-063) | 50, plus 25 for each of three stars (clearing the wall gives all three, D-066) |
 
 An average match pays about 45 Coins. Simulated weekly earnings:
@@ -96,6 +96,7 @@ Rarity and how a hero is unlocked are two separate things (D-070). Rarity sets t
 The level road climbs through the rarities and ends on a free Legendary.
 
 Other ways in:
+- **Login gift, day 7 (once):** pick any Rare sold for Coins that you don't own, or 2,000 Coins if you own them all (D-084).
 - **Pass tier 25 (free track):** pick any locked Rare or Epic, or 2,000 Coins if you own them all.
 - **Free trial:** every locked character is playable in a weekly "rotation" (3 at a time) in unranked, so you can try before you save up.
 - **New characters after launch:** a free release event (challenges that unlock them in about 2 weeks of normal play), plus Gems for anyone who wants them now.
@@ -147,8 +148,8 @@ Pricing follows the Brawl Stars ladder ($3.48 Pass / $5.23 Plus in mid-2025) set
 ## 6. Daily and weekly challenges
 
 - **3 daily challenges**, new each day at local midnight. 50 Coins + 150 Pass XP each. One free re-roll a day in total: it swaps the one challenge you press RE-ROLL on, after a warning (D-076). More for 20 Gems is an idea, not built.
-- **5 weekly challenges**, harder, new each Monday. 600 Coins + 1,000 Pass XP for the set. Finishing all five gets its own celebration page (D-072).
-- **Login gifts (D-081, built):** one gift a day for 14 days: Coins 200, Drop, 10 Gems, Coins 200, Drop, Coins 250, 20 Gems, Coins 250, Drop, Coins 300, 20 Gems, 2 Drops, Coins 500, then a free Rare skin. A missed day loses nothing. Once per player. Days 1 to 13 together are worth about half a Rare skin.
+- **5 weekly challenges**, harder, new each Monday. 100 Coins + 200 Pass XP each, plus 100 Coins for finishing all five: 600 Coins and 1,000 Pass XP in all. It was 80 each plus 200, which left casual players with too little (D-084). Finishing all five gets its own celebration page (D-072).
+- **Login gifts (D-081, D-084, built):** one gift a day for 14 days: Coins 200, Drop, 20 Gems, Coins 200, Drop, Coins 250, a Rare hero you choose, Coins 250, Drop, Coins 300, 30 Gems, 2 Drops, Coins 500, then a free Rare skin. A missed day loses nothing. Once per player. Someone who owns all 7 Rare heroes sold for Coins gets 2,000 Coins on day 7. The Coins, Gems and Drops together are worth about half a Rare skin.
 - **Ricochet Drops:** your 1st, 3rd and 6th win each day give a free Drop. Tap to open, SKIP, or OPEN ALL when several wait (D-072): a random reward (mostly Coins and Pass XP, sometimes a cosmetic or a few Gems). The odds are shown on the Drop before you open it. Drops are **never sold** and can't be bought with Gems, so this is a free reward, not a loot box. (Brawl Stars' Starr Drops, Clash Royale's Lucky Drops and Stumble Guys' Stumble Drops all work this way.) Check Brazil's under-18 rules before launch there.
 - **Login calendar:** 7-day loop of small rewards. Missing a day pauses it; it never resets to day 1 (no punishment for a day off).
 
@@ -166,7 +167,11 @@ Example challenge pool, built from what the simulation already tracks:
 
 ## 7. Achievements
 
-Permanent goals with Bronze / Silver / Gold steps. Rewards are Coins, a few Gems, and **titles and borders you can't buy**, which is what makes them worth showing off. About 40 at launch in five groups:
+Permanent goals with Bronze / Silver / Gold steps. Rewards are Coins, a few Gems, and **titles and borders you can't buy**, which is what makes them worth showing off.
+
+**Built (D-085):** 14 achievements with three tiers each. The player claims each tier in PROGRESS, which shows the goal, the progress and what every tier gives. Current targets are in `EconomyCatalog.ACHIEVEMENTS`; the ones set from simulated battles are Biggest hit 20 / 30 / 40, Damage 10k / 50k / 250k, Wall-bounce KOs 10 / 50 / 250, Wins 10 / 100 / 500, Floor painted 500 / 2,500 / 10,000 %, Heroes owned 10 / 20 / 30, and Wins with half health or more 1 / 10 / 25.
+
+The original plan, about 40 in five groups (targets above replace these):
 
 | Group | Examples (Bronze / Silver / Gold) | Top reward |
 |---|---|---|

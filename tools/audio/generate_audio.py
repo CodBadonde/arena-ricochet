@@ -739,6 +739,44 @@ def sfx_challenge_done() -> np.ndarray:
     return normalize(fade_out(simple_reverb(out, 0.15, 0.5), 0.08), 0.65)
 
 
+def sfx_level_up() -> np.ndarray:
+    """A level gained: four quick rising bells into a held bright chord."""
+    out = np.zeros(int(1.6 * SR))
+    place(out, np.sin(exp_sweep_phase(130, 50, 0.4)) * env_exp(0.4, 0.12), 0.0, 0.9)
+    for i, f in enumerate((523.3, 659.3, 784.0, 1046.5)):
+        place(out, bell(f, 0.8, 0.25), i * 0.075, 0.5)
+    for f in (1046.5, 1318.5, 1568.0):
+        place(out, bell(f, 1.2, 0.45), 0.32, 0.3)
+    return normalize(fade_out(simple_reverb(out, 0.25, 0.7), 0.2), 0.8)
+
+
+def sfx_mastery_up() -> np.ndarray:
+    """A hero mastered further: a deep gong with two warm notes on top."""
+    out = np.zeros(int(1.5 * SR))
+    place(out, bell(130.8, 1.4, 0.55), 0.0, 0.9)
+    place(out, bell(392.0, 1.0, 0.35), 0.08, 0.5)
+    place(out, bell(587.3, 1.2, 0.45), 0.24, 0.55)
+    return normalize(fade_out(simple_reverb(out, 0.28, 0.8), 0.2), 0.8)
+
+
+def sfx_trophies() -> np.ndarray:
+    """Trophies counting up: small cups ringing higher and higher."""
+    out = np.zeros(int(0.9 * SR))
+    for i, f in enumerate((784.0, 880.0, 987.8, 1174.7, 1318.5)):
+        place(out, bell(f, 0.4, 0.1), i * 0.085, 0.35 + 0.08 * i)
+    return normalize(fade_out(simple_reverb(out, 0.18, 0.5), 0.1), 0.65)
+
+
+def sfx_mvp() -> np.ndarray:
+    """The MVP ribbon stamped on: a metal clang and a sparkle."""
+    out = np.zeros(int(1.1 * SR))
+    place(out, np.sin(exp_sweep_phase(180, 60, 0.3)) * env_exp(0.3, 0.07), 0.0, 1.0)
+    place(out, bell(698.5, 0.7, 0.2), 0.0, 0.6)
+    for i, f in enumerate((2093.0, 2637.0, 3136.0, 4186.0)):
+        place(out, bell(f, 0.4, 0.12), 0.1 + i * 0.05, 0.16)
+    return normalize(fade_out(simple_reverb(out, 0.25, 0.7), 0.15), 0.7)
+
+
 # --- Daily side game (D-063) -------------------------------------------------------
 # Own random generator, for the same reason as the ability sounds.
 tt_rng = np.random.default_rng(63)
@@ -881,6 +919,10 @@ SFX = {
     "reward_big": sfx_reward_big,
     "coins": sfx_coins,
     "challenge_done": sfx_challenge_done,
+    "level_up": sfx_level_up,
+    "mastery_up": sfx_mastery_up,
+    "trophies": sfx_trophies,
+    "mvp": sfx_mvp,
     "ab_power": sfx_ab_power,
     "ab_charge": sfx_ab_charge,
     "ab_zap": sfx_ab_zap,

@@ -696,3 +696,48 @@ The Android export loaded `default_tuning.tres` with `abilities = null` (the edi
 - Finishing the tutorial again from Settings also shows the tour again.
 **Alternatives considered:** Keeping the first battle before the tour and removing MAIN MENU (quitting that battle would still skip the tour).
 **Consequences:** `--tutorial --tutorial-tour --leave=skip|quit|back|restart` checks each way out.
+
+## D-084: A free Rare hero on day 7, and weekly Coins spread over the challenges
+**Date:** 2026-12-23 · **Status:** Accepted · **Decided by:** Conor (both changes), Claude (amounts and details)
+**Context:** By our estimates casual players unlock heroes slowly once the free ones run out: about two weeks of saving for a Rare. A third of the weekly Coins came only from finishing all five challenges, which they rarely do.
+**Decision:** Changes D-081 and the weekly amounts.
+- Login day 7 is a Rare hero of the player's choice, from the ones sold for Coins they don't own. LATER leaves the gift unclaimed, so nothing is lost and the next day's gift waits too. Someone who owns all seven gets 2,000 Coins, like the season's pick.
+- The 20 Gems that were on day 7 moved to days 3 and 11, so the 14 days still give 50 Gems.
+- Weekly challenges pay 100 Coins each, plus 100 for all five. The week still pays 600.
+**Alternatives considered:** Saving an unused pick for later (more to track, and the waiting gift already does it); offering level road Rares too (they come free anyway); 110 each plus 50 (finishing the set would hardly feel like a bonus).
+**Consequences:** Hero prices stay as they are until there are real players to learn from.
+
+## D-085: Achievements are claimed, and every border and title says how to get it
+**Date:** 2026-12-23 · **Status:** Accepted · **Decided by:** Conor (clear screens and fairer goals), Claude (targets and details)
+**Context:** Conor couldn't tell what achievements asked for, what they gave, or what borders needed. Cards never stated the goal, locked borders only named a tier, and the 108 mastery titles and borders weren't listed anywhere. Some goals were out of reach: in 3,760 simulated bot battles no hit reached 45 damage (Big One Silver was 45), a full-health win came about once in 750, and 1,000,000 damage takes about 10,000 battles.
+**Decision:**
+- Achievement tiers are claimed by hand, with a red dot until they are. Changes D-074, where they were given automatically. Titles for single feats and mastery are still given at once.
+- Every locked look answers three questions in one tap: how, how far, and where to go.
+- New targets: Big One 20 / 30 / 40, Heavy Hitter 10,000 / 50,000 / 250,000, Bank Shot 10 / 50 / 250, Survivor 10 / 100 / 500, Painter 500 / 2,500 / 10,000, Collector 10 / 20 / 30. Untouchable asks for a win with half health or more (was full health), 1 / 10 / 25 times.
+- Tiers and items already earned stay earned. Full-health wins count towards the new Untouchable.
+- A season border the player already owns pays 1,000 Coins.
+**Alternatives considered:** Clearer screens with the old targets (several would still be out of reach); one long collection page for everything (more to scroll, and it hides where each thing is earned).
+**Consequences:** `PlayerProgress.achievements` now holds the tiers claimed, not reached. A new achievement needs a goal in words in `EconomyCatalog`. Collector Gold is harder than before (30 heroes, was 18), because there are now 36. The targets come from bots, so check them again against real players.
+
+## D-086: Heroes are picked in the match lobby, one of each per match
+**Date:** 2026-12-23 · **Status:** Accepted · **Decided by:** Conor (a banner per player, a timer, one of each hero), Claude (times and details)
+**Context:** Conor wants the online lobby to look amazing for 1v1, 4 and 8 players, with a marked area per player and hero picks against a clock "like Dota 2". Before this, people came with a hero and two could bring the same one.
+**Decision:**
+- Finding players and picking heroes are two steps. The picks last 20 seconds, less once everyone has locked in, then 3.5 seconds to see the line-up.
+- Everyone picks at the same time. The first to lock in gets the hero, as the server sees it, and that is final. Bots count too.
+- Nobody goes without: time up gives you the hero on show, and someone whose heroes are all taken borrows a free Common one. Bots leave alone what players may need.
+- A pick is for that match only. The hero on the title screen stays the same.
+- A lost connection during the picks keeps the seat.
+**Alternatives considered:** Taking turns as in Dota (up to 8 turns is too long for a match of a minute or two); holding a hero as soon as it is tapped (people could block others by tapping around); banning heroes.
+**Consequences:** Network protocol 14: older apps can't join. Solo battles are unchanged; their bots already never repeat a hero.
+
+## D-087: Rewards are counted and claimed on the results screen
+**Date:** 2026-12-23 · **Status:** Accepted · **Decided by:** Conor (the five changes), Claude (details)
+**Context:** An outside review asked for a more exciting victory screen. Most of it was in the game already. What was missing: rewards could only be claimed elsewhere, Coins and Trophies just appeared, and a level-up was one line of text. Conor also found that the numbers didn't agree.
+**Decision:**
+- CLAIM on the results takes everything waiting, not only what this match earned.
+- Everything is paid and saved before any animation, so skipping it, or leaving, loses nothing. Amounts are unchanged.
+- Nothing blocks REMATCH. Level-up moments don't take touches, and a tap on the match card ends the show. New hero and rank pages come after it.
+- Match numbers are always rounded to the nearest whole one, in one place (`ResultsData`).
+**Alternatives considered:** Animations per hero (36 heroes with one painted pose each; Conor's winner poses will do this), tappable award badges (they explain themselves), a longer intro (the slow-motion knockout has just played).
+**Consequences:** Season and achievement claims go through `RewardClaims` on every screen. Never format a match number with "%d": it cuts the decimals off.

@@ -1,12 +1,19 @@
 class_name FighterPickPopup
 extends Control
-## Choose one free Rare or Epic fighter (season pass tier 25). Two taps: pick,
-## then UNLOCK. LATER keeps the pick saved.
+## Choose one free hero: the season's Rare or Epic (pass tier 25), or the login
+## gift's Rare (day 7). Two taps: pick, then UNLOCK. LATER keeps the pick.
 
 ## `picked` is the fighter unlocked, "" if the player chose LATER.
 signal closed(picked: String)
 
+## Set before adding the popup to change who is on offer and what UNLOCK does.
+var heading: String = "PICK A HERO TO KEEP"
+var options: Array[String] = PlayerProfile.data.pick_options()
+## Takes the hero's id and says whether they were unlocked.
+var unlock: Callable = PlayerProfile.pick_fighter
+
 var _picked: String = ""
+var _about: Label
 var _unlock: Button
 var _name: Label
 
@@ -20,9 +27,15 @@ func _ready() -> void:
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 18)
 	margin.add_child(box)
-	_name = UiKit.label("PICK A HERO TO KEEP", 50, UiKit.ACCENT, 12)
+	_name = UiKit.label(heading, 50, UiKit.ACCENT, 12)
 	_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(_name)
+	_about = UiKit.label("Tap one to see what they can do.", 27, UiKit.TEXT, 6)
+	_about.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_about.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_about.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_about.custom_minimum_size.y = 72  # two lines, so the heroes don't move
+	box.add_child(_about)
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -33,17 +46,18 @@ func _ready() -> void:
 	center.mouse_filter = Control.MOUSE_FILTER_PASS
 	scroll.add_child(center)
 	var grid := GridContainer.new()
-	grid.columns = 7
+	grid.columns = 4 if options.size() <= 8 else 6
 	grid.add_theme_constant_override("h_separation", 16)
 	grid.add_theme_constant_override("v_separation", 16)
 	grid.mouse_filter = Control.MOUSE_FILTER_PASS
 	center.add_child(grid)
 	var group := ButtonGroup.new()
-	for id: String in PlayerProfile.data.pick_options():
+	for id: String in options:
 		var b := Button.new()
 		b.toggle_mode = true
 		b.button_group = group
 		b.custom_minimum_size = Vector2(260, 290)
+		b.name = "Pick_" + id
 		b.text = CharacterRoster.display_name(id)
 		b.icon = GameArt.portrait(id)
 		b.expand_icon = true
@@ -60,6 +74,7 @@ func _ready() -> void:
 	box.add_child(buttons)
 	buttons.add_child(UiKit.with_sound(UiKit.button("LATER", handle_back, 260), "ui_back"))
 	_unlock = UiKit.primary_button("UNLOCK", _confirm, 460, UiKit.GOOD)
+	_unlock.name = "Unlock"
 	_unlock.custom_minimum_size.y = 96
 	_unlock.disabled = true
 	buttons.add_child(_unlock)
@@ -68,11 +83,12 @@ func _ready() -> void:
 func _pick(id: String) -> void:
 	_picked = id
 	_name.text = "%s: %s" % [CharacterRoster.display_name(id), CharacterAbility.display_name(id).to_upper()]
+	_about.text = CharacterAbility.text(id)
 	_unlock.disabled = false
 
 
 func _confirm() -> void:
-	if PlayerProfile.pick_fighter(_picked):
+	if unlock.call(_picked):
 		_close(_picked)
 
 

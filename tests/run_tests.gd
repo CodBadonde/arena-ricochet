@@ -41,6 +41,7 @@ func _initialize() -> void:
 	_test_economy_challenges()
 	_test_economy_achievements_and_save()
 	_test_titles()
+	_test_clear_goals()
 	_test_unseen_rewards()
 	_test_safe_save()
 	_test_tumble_wall()
@@ -49,6 +50,7 @@ func _initialize() -> void:
 	_test_tumble_every_day()
 	_test_tumble_pay()
 	_test_menu_tour()
+	_test_results_numbers()
 	_test_skins()
 	_test_season_dates_and_ranks()
 	_test_reminder_plan()
@@ -104,6 +106,9 @@ func _online_tests() -> void:
 	_test_net_emotes()
 	_test_player_looks()
 	_test_net_room_rules()
+	_test_hero_draft()
+	_test_hero_draft_full()
+	_test_net_picks()
 	_test_net_mirror_matches_server(NetProtocol.MODE_ELIMINATION)
 	_test_net_mirror_matches_server(NetProtocol.MODE_CAPTURE)
 	_test_net_zones()
@@ -896,8 +901,14 @@ func _test_login_gifts() -> void:
 	p.drops_pending = 0
 	var plan: Dictionary = ReminderPlan.build("2026-12-28", 18, p, true, false)[0]
 	_check(plan["title"] == "Your day 3 gift is waiting", "gifts: tomorrow's reminder names the gift")
+	_check("hero on day 7" in plan["text"], "gifts: and the hero to look forward to")
 	for i: int in LoginGifts.DAYS - 3:
 		p.refresh(ReminderPlan.add_days("2026-12-29", i))
+		if p.gifts_claimed == LoginGifts.HERO_DAY - 1:
+			_check(p.claim_gift().is_empty() and p.claim_gift("alien").is_empty() and p.claim_gift("robo").is_empty() and p.gift_ready(),
+				"gifts: day 7 waits for a hero, and only takes a Rare one you don't own")
+			_check(LoginGifts.hero_options(p).size() == 7 and p.claim_gift("toxic") == {"kind": "fighter", "id": "toxic"} and p.is_owned("toxic") and not p.gift_ready(),
+				"gifts: day 7 unlocks the Rare hero you pick")
 		p.claim_gift()
 	_check(p.coins + p.gems * EconomyCatalog.COINS_PER_GEM < SkinCatalog.COIN_PRICES["RARE"] * 0.6, "gifts: the small ones stay well below a Rare skin")
 	p.items["skin_rammer_red_alert"] = true
@@ -909,6 +920,10 @@ func _test_login_gifts() -> void:
 	for id: String in SkinCatalog.available():
 		p.items[id] = true
 	_check(LoginGifts.gift(LoginGifts.DAYS, p) == {"kind": "coins", "amount": LoginGifts.SKIN_FALLBACK_COINS}, "gifts: Coins for a player with every Rare skin")
+	for id: String in LoginGifts.hero_options(p):
+		p.owned[id] = true
+	_check(LoginGifts.gift(LoginGifts.HERO_DAY, p) == {"kind": "coins", "amount": 2000}, "gifts: Coins for a player with every Rare hero")
+	_check(EconomyCatalog.WEEKLY.size() * EconomyCatalog.WEEKLY_COINS + EconomyCatalog.WEEKLY_SET_BONUS == 600, "a full week of challenges pays 600 Coins")
 	var cloud: Dictionary = SaveData.make(p, {}, "A", "robo")
 	cloud["progress"]["gifts_claimed"] = 99
 	_check(SaveData.clean(cloud)["progress"]["gifts_claimed"] == LoginGifts.DAYS, "gifts: a broken online save can't go past day 14")
@@ -1148,16 +1163,71 @@ func _test_economy_achievements_and_save() -> void:
 	var p := PlayerProgress.create()
 	p.counters["kos"] = 49
 	p.record_match(_summary(false, 1), "2026-12-21")
-	_check(p.tiers_claimed("a_kos") == 1, "50 KOs gives Knockout Artist bronze")
+	_check(p.claimable_tiers("a_kos") == 1 and p.tiers_claimed("a_kos") == 0, "50 KOs makes Knockout Artist bronze ready to claim")
+	var before: int = p.coins
+	_check(p.claim_achievement("a_kos").size() == 1 and p.coins == before + EconomyCatalog.ACHIEVEMENT_COINS[0], "claiming it pays its Coins")
 	p.record_match(_summary(false, 1), "2026-12-21")
-	_check(p.tiers_claimed("a_kos") == 1, "a tier is paid only once")
+	before = p.coins
+	_check(p.claim_achievement("a_kos").is_empty() and p.coins == before and p.claim_achievement("nothing").is_empty(), "a tier is paid only once")
 	p.counters["bank_kos"] = 1000
-	p.check_achievements()
+	_check(p.claimable_tiers("a_bank") == 3 and not p.has_item("title_bank_shot"), "a title waits to be claimed")
+	while not p.claim_achievement("a_bank").is_empty():
+		pass
 	_check(p.has_item("title_bank_shot") and p.has_item("title_ricochet_king"), "silver and gold tiers give their earned-only titles")
 	var copy: PlayerProgress = PlayerProgress.from_dict(p.to_dict())
 	_check(copy.coins == p.coins and copy.level == p.level and copy.has_item("title_bank_shot") and copy.daily.size() == 3,
 		"progress survives save and load")
 
+
+
+## What players see about achievements, titles and borders ties together (D-085).
+func _test_clear_goals() -> void:
+	var given: Dictionary = {}
+	for a: Dictionary in EconomyCatalog.ACHIEVEMENTS:
+		for t: int in 3:
+			_check(not "%s" in EconomyCatalog.tier_goal(a, t) and (t == 0 or int(a["tiers"][t]) > int(a["tiers"][t - 1])), "goals: %s: %s" % [a["id"], EconomyCatalog.tier_goal(a, t)])
+			var prize: String = a.get(EconomyCatalog.TIER_ITEMS[t], "")
+			if prize != "":
+				_check(not EconomyCatalog.item(prize).is_empty() and not given.has(prize), "goals: %s is a real item, given once" % prize)
+				given[prize] = true
+	_check(EconomyCatalog.tier_goal(EconomyCatalog.achievement("a_eight"), 0) == "Win a battle of 8 players", "goals: a target of 1 reads naturally")
+	_check(PlayerProgress.look_how("title_painter") == "Paint 10,000% of the floor, all battles added up", "goals: percent signs")
+	var p := PlayerProgress.create()
+	p.refresh("2026-12-22")
+	var looks: Array[String] = SeasonCatalog.items_of(p.season)
+	for entry: Dictionary in EconomyCatalog.ITEMS:
+		if not entry.get("default", false) and int(entry.get("price", 0)) == 0:
+			looks.append(entry["id"])
+	for hero: String in CharacterRoster.ids():
+		for level: int in PlayerProgress.MASTERY_ITEM_LEVELS:
+			looks.append("m%d_%s" % [level, hero])
+	for id: String in looks:
+		_check(PlayerProgress.look_how(id) != "" and (id == "title_lucky" or int(p.look_goal(id)["target"]) > 0), "goals: %s says how to get it and how far you are" % id)
+
+	# Winning with half your health, and what the results point at
+	p.counters["kos"] = 48
+	var r: Dictionary = p.record_match(_summary(true, 1, {"health_ratio": 0.5, "best_hit": 10}), "2026-12-22")
+	_check(p.stat_value("healthy_wins") == 1, "goals: half your health is enough for Untouchable")
+	_check(r["tiers"] == [{"id": "a_flawless", "tier": 0}] and r["nearest"] == "a_kos", "goals: the results say what was reached and what is close %s %s" % [r["tiers"], r["nearest"]])
+	_check(Attention.achievements(p) == 1 and Attention.tab("progress", p) >= 1, "goals: a tier to claim has a dot")
+	p.claim_achievement("a_flawless")
+	_check(Attention.achievements(p) == 0, "goals: claiming clears it")
+	_check(p.record_match(_summary(false, 0, {"best_hit": 10}), "2026-12-22")["tiers"].is_empty(), "goals: a tier is announced once")
+
+	# Saves from before
+	var old: Dictionary = PlayerProgress.create().to_dict()
+	old["counters"] = {"full_health_wins": 1, "damage": 60000}
+	old["achievements"] = {"a_flawless": 1, "a_dmg": 1, "a_owned": 3}
+	old["items"]["border_collector"] = true
+	var q: PlayerProgress = PlayerProgress.from_dict(old)
+	_check(q.stat_value("healthy_wins") == 1 and q.claimable_tiers("a_flawless") == 0, "goals: full-health wins still count, and aren't paid twice")
+	_check(q.claimable_tiers("a_dmg") == 1 and q.claim_achievement("a_dmg")[1]["item"] == "title_bumper_car", "goals: an easier target can be claimed straight away")
+	_check(q.claimable_tiers("a_owned") == 0 and q.tiers_claimed("a_owned") == 3 and q.has_item("border_collector"), "goals: a harder target takes nothing away")
+
+	# Season 1's border again for someone who got it in the preseason
+	p.items["border_season_1"] = true
+	p.pass_xp = SeasonCatalog.total_xp(SeasonCatalog.PASS_TIERS)
+	_check(p.claim_tier(SeasonCatalog.PASS_TIERS) == {"kind": "coins", "amount": SeasonCatalog.BORDER_FALLBACK_COINS}, "goals: a border you own pays Coins instead")
 
 
 ## Titles are earned with hard feats, or bought to show off Coins (D-074).
@@ -1166,9 +1236,9 @@ func _test_titles() -> void:
 		var id: String = entry["id"]
 		var ways: int = int(entry.get("default", false)) + int(int(entry.get("price", 0)) > 0) + int(entry.has("source")) + int(not EconomyCatalog.goal_of(id).is_empty())
 		_check(ways == 1 and entry["rarity"] in EconomyCatalog.RARITIES, "titles: %s has one way to get it and a rarity" % id)
-		_check(not "%" in PlayerProgress.title_how(id).replace("% of", "").replace("5% health", ""), "titles: %s says how: %s" % [id, PlayerProgress.title_how(id)])
+		_check(not "%" in PlayerProgress.look_how(id).replace("% of", "").replace("5% health", ""), "titles: %s says how: %s" % [id, PlayerProgress.look_how(id)])
 	_check(int(EconomyCatalog.item("title_full_house")["target"]) == CharacterRoster.ids().size(), "titles: FULL HOUSE needs every hero")
-	_check(PlayerProgress.title_how("title_wrecking_ball") == "Get 5,000 KOs" and PlayerProgress.title_how("m10_toxic") == "Mastery 10 with TOXIC", "titles: how to get them")
+	_check(PlayerProgress.look_how("title_wrecking_ball") == "Knock out 5,000 rivals" and PlayerProgress.look_how("m10_toxic") == "Reach mastery 10 with TOXIC", "titles: how to get them")
 
 	var p := PlayerProgress.create()
 	var feat: Dictionary = {"field": 8, "triple_ko": 1, "health_ratio": 0.04}
@@ -1220,12 +1290,12 @@ func _test_unseen_rewards() -> void:
 	p.trophies = 130
 	p.take_rank_rewards()
 	p.take_rank_rewards()
-	p.counters["bank_kos"] = 1000
-	p.check_achievements()
-	p.check_achievements()
+	p.counters["triple_ko"] = 1
+	p.check_titles()
+	p.check_titles()
 	var kinds: Array = p.unseen.map(func(r: Dictionary) -> String: return r["kind"])
-	_check(kinds == ["fighter", "rank", "title", "title"], "a rank and earned titles wait too, once each %s" % [kinds])
-	_check(PlayerProgress.from_dict(p.to_dict()).unseen.size() == 4, "they are still waiting after a restart")
+	_check(kinds == ["fighter", "rank", "title"], "a rank and earned titles wait too, once each %s" % [kinds])
+	_check(PlayerProgress.from_dict(p.to_dict()).unseen.size() == 3, "they are still waiting after a restart")
 	var got: Array[Dictionary] = [{"kind": "coins", "amount": 100}, {"kind": "drop"}, {"kind": "coins", "amount": 150}, {"kind": "border", "item": "border_gold"}]
 	var tiles: Array[Dictionary] = PlayerProgress.merge_rewards(got)
 	_check(tiles.size() == 3 and tiles[1]["amount"] == 250 and tiles[2]["amount"] == 1, "the summary adds up Coins and Drops")
@@ -1865,6 +1935,107 @@ func _test_net_room_rules() -> void:
 	_check(ben.is_bot and room.state == NetRoom.State.PLAYING, "net room: a player who drops is replaced by a bot")
 	var join_late := room.add_member(30, "CAL", "tide")
 	_check(not join_late, "net room: nobody joins a match in progress")
+
+
+## One of each hero, first to lock in gets it (D-086).
+func _test_hero_draft() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 4
+	var some: int = HeroDraft.mask(["rammer", "robo", "volt"])
+	_check(HeroDraft.has_hero(some, "volt") and not HeroDraft.has_hero(some, "boom") and not HeroDraft.has_hero(some, "nobody"), "picks: heroes fit in one number")
+	for bad: Variant in [null, "x", 0]:
+		_check(HeroDraft.clean_mask(bad) == HeroDraft.mask(EconomyCatalog.STARTERS), "picks: '%s' as heroes means the starters" % str(bad))
+	var d := HeroDraft.new(rng)
+	d.add_player(1, "ANA", {}, "rammer", some)
+	d.add_player(2, "BEN", {}, "rammer", -1)
+	_check(d.seats[0]["hero"] == "rammer" and d.seats[1]["hero"] == "rammer", "picks: both may look at the same hero")
+	_check(not d.pick(1, "boom", true) and not d.pick(1, "nobody", true) and not d.pick(9, "robo", true), "picks: only heroes you have, only for your own seat")
+	_check(d.pick(2, "rammer", true) and d.seats[0]["hero"] == "", "picks: locking in takes it from the other")
+	_check(not d.pick(1, "rammer", true) and not d.pick(1, "rammer", false), "picks: a taken hero can't be had")
+	_check(not d.pick(2, "robo", true) and d.seats[1]["hero"] == "rammer", "picks: locked in is final")
+	d.step(1.0)
+	_check(not d.ready, "picks: waits for the last player")
+	_check(d.pick(1, "robo", false, "skin_robo_lime") and d.seats[0]["look"]["skin"] == "skin_robo_lime", "picks: a hero comes in its skin")
+	_check(d.pick(1, "volt", false, "skin_robo_lime") and d.seats[0]["look"]["skin"] == "", "picks: but never in another hero's")
+	d.step(NetProtocol.PICK_TIME)
+	_check(d.ready and d.seats[0]["hero"] == "volt" and d.seats[0]["locked"], "picks: when time is up you get the hero you were looking at")
+	_check(not d.is_over(), "picks: then everyone sees the line-up")
+	d.step(NetProtocol.READY_TIME + 0.1)
+	_check(d.is_over(), "picks: and the match begins")
+
+
+## Eight people with the same four heroes, and one of them among bots.
+func _test_hero_draft_full() -> void:
+	var all_ok: bool = true
+	var kept: bool = true
+	var quick: bool = true
+	for seed_value: int in 60:
+		var rng := RandomNumberGenerator.new()
+		rng.seed = seed_value + 1
+		var starters: int = HeroDraft.mask(EconomyCatalog.STARTERS)
+		var people: int = 8 if seed_value % 2 == 0 else 1
+		var d := HeroDraft.new(rng)
+		for i: int in people:
+			d.add_player(i + 1, "P", {}, "rammer", starters)
+		for i: int in 8 - people:
+			d.add_bot()
+		if people == 1:
+			for i: int in 60 * 12:  # bots pick while the player thinks
+				d.step(1.0 / 60.0)
+			for id: String in EconomyCatalog.STARTERS:
+				kept = kept and not d.taken().has(id)
+			d.pick(1, "robo", true)
+			var waited: float = 0.0
+			while not d.ready:
+				d.step(1.0 / 60.0)
+				waited += 1.0 / 60.0
+			quick = quick and waited < 3.0
+		else:
+			d.lock_everyone()
+			for s: Dictionary in d.seats.slice(4):
+				all_ok = all_ok and EconomyCatalog.rarity(s["hero"]) == "COMMON"
+		var seen: Dictionary = {}
+		for id: String in d.taken():
+			seen[id] = true
+		all_ok = all_ok and seen.size() == 8 and d.ready
+	_check(all_ok, "picks: 8 new players always get 8 different heroes, borrowed Common ones if theirs are gone")
+	_check(kept, "picks: bots never take a hero a new player may need")
+	_check(quick, "picks: bots hurry once every player has locked in")
+	_check(HeroDraft.choices(-1, []).size() == CharacterRoster.count(), "picks: an unknown collection can use everyone")
+
+
+## The picks as part of an online room: messages, leaving, and losing connection.
+func _test_net_picks() -> void:
+	var room := NetRoom.new("PICKS", 9)
+	for i: int in 3:
+		room.add_member(i + 1, "P%d" % (i + 1), "rammer")
+	room.take_outbox()
+	_check(room.begin_pick(1) and room.state == NetRoom.State.PICK and room.arena_id != "random", "net picks: the arena is drawn before the picks")
+	_check(not room.add_member(7, "LATE", "boom") and not room.begin_pick(1), "net picks: nobody joins during the picks")
+	_check(not room.pick(1, 5, true, "") and not room.pick(1, "rammer", "yes", "") and not room.pick(1, "rammer", true, null), "net picks: malformed picks are refused")
+	_check(room.pick(2, "rammer", true, "") and not room.pick(1, "rammer", true, ""), "net picks: the first to ask gets the hero")
+	room.take_outbox()
+	for i: int in 12:
+		room.step(1.0 / 60.0)
+	var infos: Array = room.take_outbox().filter(func(o: Array) -> bool: return int(o[2][0]) == NetProtocol.S_LOBBY)
+	var last: Dictionary = infos[-1][2][1] if not infos.is_empty() else {}
+	_check(infos.size() == 3 and last["phase"] == "pick" and last["players"].size() == 4 and last["players"][1]["locked"]
+		and last["players"][0]["character"] == "" and last["time"] > 0.0, "net picks: every phone hears about it once")
+	_check(room.drop_member(1) and room.rejoin(1, 11) and room.pick(11, "volt", true, ""), "net picks: a phone that drops out gets its seat back")
+	room.remove_member(3)
+	_check(room.draft.seats.size() == 4 and room.draft.seats[2]["bot"], "net picks: a bot takes the seat of someone who leaves")
+	room.drop_member(2)
+	var steps: int = 0
+	while room.state == NetRoom.State.PICK and steps < 60 * 30:
+		room.step(1.0 / 60.0)
+		steps += 1
+	var heroes: Dictionary = {}
+	for b: SimBody in room.world.bodies:
+		heroes[b.character_id] = true
+	_check(room.state == NetRoom.State.PLAYING and heroes.size() == 4 and room.world.bodies[0].character_id == "volt" and room.world.bodies[1].character_id == "rammer",
+		"net picks: the match has the heroes that were picked, all different")
+	_check(steps < 60 * 10, "net picks: locking in early starts the match early (%.1f s)" % (steps / 60.0))
+	_check(room.world.bodies[1].is_bot and room.rejoin(2, 12) and not room.world.bodies[1].is_bot, "net picks: someone lost before the start can still come back to the match")
 
 
 ## The phone's mirror, fed only the packets the server sends, ends up with the
@@ -2801,7 +2972,8 @@ func _test_menu_tour() -> void:
 	_check(words, "menu tour: every step has short words and something to tap")
 	_check(EconomyCatalog.ROAD.size() == 12 and EconomyCatalog.STARTERS.size() == 4 and CharacterRoster.ids().size() == 36
 		and SeasonCatalog.PASS_TIERS == 50 and SeasonCatalog.pick_tier() == 25 and EconomyCatalog.DAILY_COUNT == 3
-		and EconomyCatalog.HERO_OF_DAY_DISCOUNT == 10 and LoginGifts.DAYS == 14 and LoginGifts.GIFTS[-1]["kind"] == "skin",
+		and EconomyCatalog.HERO_OF_DAY_DISCOUNT == 10 and LoginGifts.DAYS == 14 and LoginGifts.GIFTS[-1]["kind"] == "skin"
+		and LoginGifts.HERO_DAY == 7 and LoginGifts.GIFTS[LoginGifts.HERO_DAY - 1]["kind"] == "pick",
 		"menu tour: the numbers the coach says are the real ones")
 	_check(TourSteps.HERO_CARDS.map(func(id: String) -> String: return EconomyCatalog.rarity(id)) == EconomyCatalog.RARITIES, "menu tour: the hero cards show every rarity")
 	# The bubble never lies over something to tap, wherever that is
@@ -2816,3 +2988,30 @@ func _test_menu_tour() -> void:
 				clear = clear and not at.intersects(hole)
 				inside = inside and Rect2(Vector2.ZERO, view).encloses(at)
 	_check(clear and inside, "menu tour: the bubble stays on the screen and off what to tap")
+
+
+func _test_results_numbers() -> void:
+	_check(ResultsData.whole(186.7) == "187" and ResultsData.whole(186.4) == "186" and ResultsData.whole(5) == "5", "results: match numbers go to the nearest whole one")
+	_check(ResultsData.floor_share(0.4567) == "45.7%", "results: the floor always has one decimal")
+	_check(is_equal_approx(ResultsData.level_at(4, EconomyCatalog.xp_for_level(4) / 2), 4.5), "results: half way through level 4 is 4.5")
+	_check(ResultsData.level_at(EconomyCatalog.MAX_LEVEL, 0) == EconomyCatalog.MAX_LEVEL and ResultsData.fill(30.0, 30) == 1.0, "results: the last level's bar stays full")
+	_check(ResultsData.mastery_at(0) == 0.0 and is_equal_approx(ResultsData.mastery_at(55), 1.5) and ResultsData.mastery_at(5000) == 10.0, "results: mastery as one number")
+	_check(ResultsData.tier_at(0) == 0.0 and is_equal_approx(ResultsData.tier_at(SeasonCatalog.total_xp(7)), 7.0) and ResultsData.tier_at(999999) == SeasonCatalog.PASS_TIERS, "results: season tier as one number")
+	_check(ResultsData.rank_fill(100) == 0.0 and ResultsData.rank_fill(5000) == 1.0, "results: the rank bar")
+	_check(ResultsData.paid_for(["LEVEL 3: TIDE UNLOCKED", "LEVEL 4  +200", "LEVEL 5  +225", "SEASON BONUS  +500"], "LEVEL") == "+425 COINS  •  TIDE UNLOCKED", "results: what several levels paid")
+	_check(ResultsData.paid_for(["DASH MASTERY 5  +100  +TITLE", "TITLE EARNED: X"], "DASH MASTERY") == "+100 COINS  •  NEW TITLE", "results: what a mastery level paid")
+	# The list behind ALL REWARDS adds up to the Coins shown
+	var p := PlayerProgress.create()
+	var adds_up: bool = true
+	for i: int in 60:
+		var coins: int = p.coins
+		var r: Dictionary = p.record_match(_summary(i % 2 == 0, 5, {"bank_hits": 1, "top_half": 1, "best_hit": 30, "field": 8, "placement": 1 + i % 2}), "2026-12-%02d" % (1 + i / 5))
+		var sum: int = 0
+		for line: Array in r["coins"]:
+			sum += int(line[1])
+		for key: String in ["rank_rewards", "level_rewards", "challenges", "achievements"]:
+			for text: String in r[key]:
+				sum += int(PlayerProgress.split_line(text)[1])
+		adds_up = adds_up and sum == int(r["coins_total"]) and p.coins - coins == sum
+		adds_up = adds_up and int(r["pass_xp_before"]) + int(r["xp"]) == p.pass_xp
+	_check(adds_up, "results: every reward in the list adds up to the total")

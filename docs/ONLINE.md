@@ -4,8 +4,8 @@
 
 - **One game, two jobs.** The same Godot project runs as the phone app and as a **game server** with no screen. The server runs the real physics, damage and abilities and decides who wins. Phones only send "I launched this way, this hard" and "I pressed my ability", then draw what the server says happened. A hacked phone can't give itself extra health or speed.
 - **Smooth movement.** The server sends the state of every fighter 20 times a second. Phones draw it 0.1 s in the past so they can glide smoothly between two updates, and replay hits, KOs and ability effects at the right moment.
-- **Picking a fighter.** ONLINE opens its own fighter select first (CONFIRM goes to the lobby). CHANGE in the lobby brings it back without leaving your room or queue; the room list updates for everyone.
-- **Finding a match.** QUICK MATCH puts you in a queue. You pick 1v1, 4 or 8 players. As soon as enough people are waiting, or after 8 seconds (12 for 8 players), a match starts and bots fill the empty seats. CREATE ROOM gives a 5-letter code (like `K7QXM`); friends type it and JOIN; the host picks how many bots and presses START.
+- **Picking a hero (D-086).** Once the players are together, everyone has 20 seconds to pick, and only one of each hero can be in a match. The server decides who locked in first. See [Hero picks](#hero-picks-d-086).
+- **Finding a match.** QUICK MATCH puts you in a queue. You pick 1v1, 4 or 8 players. As soon as enough people are waiting, or after 8 seconds (12 for 8 players), bots fill the empty seats and the hero picks begin. CREATE ROOM gives a 5-letter code (like `K7QXM`); friends type it and JOIN; the host chooses how many bots and presses PICK HEROES.
 - **Emotes (D-040).** The phone sends "emote 3"; the server checks the wait and tells everyone. Bots answer too.
 - **If someone loses their connection**, a bot plays for them and their seat is kept. The phone shows RECONNECTING and keeps trying for 45 seconds, then drops them back into the match as it is now. This also works if the app was closed and opened again within 3 minutes. If someone chooses LEAVE MATCH, the bot keeps the fighter.
 - **Launches feel instant.** Your own fighter flies the moment you let go, even on a slow connection. The phone works out the flight (walls and all) with the same rules as the server and plays it slightly slow until the server's version catches up. Hits are never guessed: if you reach someone first, your fighter waits at the point of contact until the server says what happened.
@@ -42,6 +42,20 @@ tools/net/smoke_test.sh path/to/godot            # server + 2 headless phones on
 ```
 
 `--net-bot` also takes `--room=create|join --code-file=FILE`, `--shots=DIR` (screenshots), `--fighter=ID`, `--addr=IP`.
+
+## Hero picks (D-086)
+
+`scripts/net/hero_draft.gd` has the rules, `NetRoom` runs them (state `PICK`), `scripts/ui/match_lobby.gd` shows them.
+
+- The arena is drawn first, so people can pick for it.
+- Tapping a hero shows it to everyone. LOCK IN takes it for good, and whoever was looking at the same one has to choose again.
+- Time up: you get the hero you were looking at, or your usual one, or any free one you have.
+- All your heroes taken (a new player has four): you may borrow a free Common hero for that match.
+- Bots choose last if they can: never the hero a player is looking at, nor one a player with few heroes may need.
+- Once every player has locked in, bots hurry and the clock is cut short. Then 3.5 seconds to see the line-up.
+- Leaving gives your seat to a bot. A lost connection keeps your seat, during the picks too.
+- The phone tells the server which heroes it has, so a changed app could claim more (issue #77).
+- Times are in `NetProtocol`: `PICK_TIME`, `READY_TIME`. Pictures: `--ui-tour --screens=lobby`.
 
 ## How many players one server holds (measured 2026-12-22)
 

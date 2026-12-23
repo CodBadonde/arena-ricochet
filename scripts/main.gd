@@ -240,6 +240,7 @@ func show_setup(step: int = MatchSetup.Step.MATCH) -> void:
 func show_profile() -> void:
 	_set_screen(func() -> Node:
 		var screen := ProfileScreen.new()
+		screen.goal_requested.connect(show_goal)
 		screen.back_requested.connect(show_menu)
 		screen.tab_picked.connect(go_tab)
 		return screen)
@@ -262,10 +263,22 @@ func show_heroes() -> void:
 		return screen)
 
 
-func show_progress(tab: int = 0) -> void:
+## Where a title or border is earned (LookPopup.goal_button).
+func show_goal(item: String) -> void:
+	if PlayerProgress.mastery_of_item(item) > 0:
+		show_progress(ProgressScreen.MASTERY, item.get_slice("_", 1))
+	elif SeasonCatalog.is_season_item(item):
+		show_season(SeasonScreen.Tab.RANK if SeasonCatalog.rank_of_title(item) >= 0 else SeasonScreen.Tab.PASS)
+	else:
+		show_progress(ProgressScreen.ACHIEVEMENTS, String(EconomyCatalog.tier_of_item(item).get("id", "")))
+
+
+## `focus`: the achievement or hero to open it on (ProgressScreen).
+func show_progress(tab: int = 0, focus: String = "") -> void:
 	_set_screen(func() -> Node:
 		var screen := ProgressScreen.new()
 		screen.first_tab = tab
+		screen.focus = focus
 		screen.season_requested.connect(show_season)
 		screen.tumble_requested.connect(show_tumble)
 		screen.back_requested.connect(show_menu)
@@ -348,6 +361,7 @@ func _on_online_exit(target: String) -> void:
 func show_shop() -> void:
 	_set_screen(func() -> Node:
 		var screen := ShopScreen.new()
+		screen.goal_requested.connect(show_goal)
 		screen.back_requested.connect(show_menu)
 		screen.tab_picked.connect(go_tab)
 		return screen)
