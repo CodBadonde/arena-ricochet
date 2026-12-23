@@ -1,8 +1,10 @@
 extends Node
 ## Debug-only: plays the first-launch tutorial with fake touches, saving a
 ## screenshot at every step, and quits with code 1 if any step stalls. Then it
-## goes on as a new player would: the first battle (a bot plays for you), the
-## results and the guided tour of the menus (D-082), tapped through to its end.
+## goes on as a new player would: the guided tour of the menus (D-083), tapped
+## through to its end, the first battle (a bot plays for you) and its results.
+## `--leave=skip|quit|back|restart` tries one way out and checks it ends up in
+## the tour.
 ## `--menu-tour` starts at the guided tour, `--menu-tour --replay` watches it
 ## again from Settings.
 ## Run (needs a display, e.g. xvfb-run):
@@ -89,6 +91,7 @@ func _run() -> void:
 	if "--menu-tour" in OS.get_cmdline_user_args():
 		Reminders.demo = true
 		GameSettings.reminder_asks = 0
+		GameSettings.finish_tutorial()
 		PlayerProfile.data.counters["matches"] = 1
 		PlayerProfile.data.drops_pending = 1
 		PlayerProfile.data.pass_xp = 180
@@ -115,6 +118,10 @@ func _run() -> void:
 		return
 	await _shot("t0_countdown")
 	await _wait(3.6)
+	for how: String in ["skip", "quit", "restart"]:
+		if "--leave=" + how in OS.get_cmdline_user_args():
+			await _check_leads_to_tour(how)
+			return
 	await _shot("t1_aim_card")
 	var dummy: SimBody = game.world.bodies[1]
 	var shots: Dictionary = {"aim": "t1_aim_pull", "bounce": "t2_bounce_pull", "hit": "t3_hit_pull", "win": "t5_win_pull"}
@@ -159,8 +166,16 @@ func _run() -> void:
 	await _shot("t6_complete")
 	Reminders.demo = true
 	GameSettings.reminder_asks = 0
-	await _press("Play")
-	await _wait(2.0)
+	if not GameSettings.tutorial_done:
+		_fail("closing the app here would start the tutorial again")
+		return
+	if "--leave=back" in OS.get_cmdline_user_args():
+		await _check_leads_to_tour("back at the end")
+		return
+	await _press("Continue")
+	if not await _play_menu_tour():
+		return
+	await _wait(1.5)
 	game = _game()
 	if game == null or not game.first_battle or game.world.bodies.size() != 4:
 		_fail("the first battle did not open")
@@ -183,10 +198,48 @@ func _run() -> void:
 			get_tree().get_nodes_in_group("popup")[-1].call("handle_back")
 			await _wait(1.0)
 	await _press("Continue")
-	if not await _play_menu_tour():
+	await _wait(4.0)
+	await _shot("f4_home")
+	if not _main.current_screen() is MainMenu or Tour.is_running():
+		_fail("the first battle should lead home, with the tour over")
 		return
 	print("TUTORIAL TOUR OK")
 	get_tree().quit(0)
+
+
+## Leaves the tutorial (or restarts the app in the middle of the tour) in the
+## way `how` says; the tour must be there afterwards.
+func _check_leads_to_tour(how: String) -> void:
+	match how:
+		"skip":
+			await _press("Skip")
+		"quit":
+			_main._handle_back()
+			await _wait(0.6)
+			await _press_text("QUIT TO MENU")
+		"back at the end":
+			_main._handle_back()
+		"restart":
+			GameSettings.finish_tutorial()
+			PlayerProfile.save_tour(4)
+			_main._show_loading(_main._make_menu)
+	for i: int in 40:
+		await _wait(0.25)
+		if Tour.is_running() and Tour._running._shown:
+			await _shot("leave_" + how.to_snake_case())
+			print("%s: the tour is on, at %s" % [how, Tour._running._step["title"]])
+			print("TUTORIAL TOUR OK")
+			get_tree().quit(0)
+			return
+	_fail("no tour after: " + how)
+
+
+func _press_text(text: String) -> void:
+	for b: Node in _main.find_children("*", "Button", true, false):
+		if (b as Button).text == text and (b as Button).is_visible_in_tree():
+			await _press_at((b as Button).get_global_rect().get_center())
+			return
+	printerr("SCRIPT ERROR: no button ", text)
 
 
 ## The card closes on a tap without aiming, and the slim line opens it again.
@@ -290,7 +343,7 @@ func _play_menu_tour() -> bool:
 	if Tour.is_running() or not PlayerProfile.data.tour_done:
 		_fail("the guided tour did not finish")
 		return false
-	if (not asked and not "--replay" in OS.get_cmdline_user_args()) or not guide or seen.size() < 18:
+	if (not asked and not "--replay" in OS.get_cmdline_user_args()) or not guide or seen.size() < 17:
 		_fail("the guided tour left something out: question %s, heroes page %s, %d steps" % [asked, guide, seen.size()])
 		return false
 	await _wait(1.5)

@@ -392,12 +392,7 @@ func _draw_label(pos: Vector2, text: String, color: Color, centred: bool = true)
 # --- Ending -----------------------------------------------------------------------
 
 func _on_skip() -> void:
-	game.exit_requested.emit("first_battle" if _is_new_player() else "menu")
-
-
-## Has not finished a battle yet: the tutorial leads straight into the first one.
-func _is_new_player() -> bool:
-	return int(PlayerProfile.data.counters.get("matches", 0)) == 0
+	game.exit_requested.emit("menu")
 
 
 ## Called by the match once the win has played out (instead of the results screen).
@@ -405,6 +400,7 @@ func show_complete() -> void:
 	if _complete_shown:
 		return
 	_complete_shown = true
+	GameSettings.finish_tutorial()  # closing the app here carries on at the tour
 	Sound.play("victory")
 	_root.add_child(UiKit.dim_layer(0.6))
 	var center := CenterContainer.new()
@@ -419,18 +415,18 @@ func show_complete() -> void:
 	var title := UiKit.label("TUTORIAL COMPLETE!", 66, UiKit.ACCENT, 12)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(title)
-	var first: bool = _is_new_player()
-	var sub := UiKit.label("Now try it for real against three easy opponents.\nWin and you get a free Drop to open!" if first
-		else "You can replay this tutorial any time from Settings.", 30, UiKit.TEXT)
+	var sub := UiKit.label("You know how to fight. Now let me show you around!", 30, UiKit.TEXT)
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(sub)
-	var row := HBoxContainer.new()
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override("separation", 24)
-	box.add_child(row)
-	row.add_child(UiKit.button("MAIN MENU", func() -> void: game.exit_requested.emit("menu"), 380))
-	var play: Button = UiKit.primary_button("FIRST BATTLE!" if first else "PLAY A MATCH", func() -> void:
-		game.exit_requested.emit("first_battle" if first else "setup"), 460)
-	play.name = "Play"
-	row.add_child(play)
+	# One way on: the title screen and the guided tour (D-083)
+	var on: Button = UiKit.primary_button("CONTINUE", go_on, 460, UiKit.GOOD)
+	on.name = "Continue"
+	on.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	box.add_child(on)
 	UiKit.animate_in(panel, 0.0, Vector2(0, 60), 0.4)
+
+
+## CONTINUE, and Android's back button once the tutorial is over.
+func go_on() -> void:
+	if _complete_shown:
+		game.exit_requested.emit("tour")

@@ -686,3 +686,13 @@ The Android export loaded `default_tuning.tres` with `abilities = null` (the edi
 - The notification question moves from the title screen (D-069) to right after the first gift, when "come back tomorrow" means something.
 **Alternatives considered:** Picture pages to swipe through (nobody reads them, and nothing is learnt by doing); one hint the first time each screen opens (players may never open them, and miss the gift).
 **Consequences:** A menu change that moves or renames a button the tour points at must keep its node name; `--tutorial --tutorial-tour` fails if a step goes missing.
+
+## D-083: The guided tour comes straight after the tutorial
+**Date:** 2026-12-23 · **Status:** Accepted, changes when D-082's tour starts · **Decided by:** Conor (force the player home after the tutorial match, then go on through the menus), Claude (details)
+**Context:** The tutorial ended with FIRST BATTLE! or MAIN MENU. The tour only started after a finished battle, so MAIN MENU led to a title screen with no guidance.
+**Decision:** The tutorial ends with one button, CONTINUE, to the title screen, where the tour starts.
+- The tour is due once the tutorial has been finished, skipped or left, until it is finished or skipped.
+- Its last step is BATTLE!, which starts the easy first battle (D-069). The free Drop comes from winning that.
+- Finishing the tutorial again from Settings also shows the tour again.
+**Alternatives considered:** Keeping the first battle before the tour and removing MAIN MENU (quitting that battle would still skip the tour).
+**Consequences:** `--tutorial --tutorial-tour --leave=skip|quit|back|restart` checks each way out.

@@ -155,11 +155,18 @@ func settings_open() -> bool:
 	return _settings_layer != null
 
 
-## The guided tour of the menus (D-082): by itself after the first battle, or
+## The guided tour of the menus (D-082): by itself after the tutorial, or
 ## again from Settings.
 func start_tour(replay: bool = false) -> void:
 	if not Tour.is_running():
 		add_child(Tour.new(self, replay))
+
+
+## The title screen with the tour, also for someone who has had it before.
+func show_tour() -> void:
+	_set_screen(func() -> Node:
+		start_tour.call_deferred(PlayerProfile.data.tour_done)
+		return _make_menu())
 
 
 func show_menu() -> void:
@@ -355,7 +362,8 @@ func start_match() -> void:
 		return game)
 
 
-## Straight from the tutorial into an easy battle, no choices first (D-069).
+## An easy battle with no choices first (D-069): what BATTLE! starts at the end
+## of the guided tour, and until one has been finished.
 func start_first_battle() -> void:
 	_set_screen(func() -> Node:
 		var game := Match.new()
@@ -379,16 +387,16 @@ func _make_tutorial() -> Node:
 
 
 func _on_match_exit(target: String) -> void:
-	# Leaving the tutorial any way (finished, skipped, quit) counts as seen.
+	# Leaving the tutorial any way (finished, skipped, quit) counts as seen, and
+	# the title screen then starts the guided tour (D-083).
 	var was_tutorial: bool = _screen is Match and (_screen as Match).tutorial
-	if was_tutorial and not GameSettings.tutorial_done:
-		GameSettings.tutorial_done = true
-		GameSettings.save_settings()
+	if was_tutorial:
+		GameSettings.finish_tutorial()
 	# Easy again until it is won; after that, whatever the match setup says
 	var first_again: bool = _screen is Match and (_screen as Match).first_battle and not (_screen as Match).player_won()
 	match target:
-		"first_battle":
-			start_first_battle()
+		"tour":
+			show_tour()
 		"rematch":
 			if was_tutorial:
 				start_tutorial()
@@ -412,10 +420,7 @@ func open_settings() -> void:
 	var screen := SettingsScreen.new()
 	screen.closed.connect(close_settings)
 	screen.tutorial_requested.connect(start_tutorial)
-	screen.tour_requested.connect(func() -> void:
-		_set_screen(func() -> Node:
-			start_tour.call_deferred(true)
-			return _make_menu()))
+	screen.tour_requested.connect(show_tour)
 	_settings_layer.add_child(screen)
 	add_child(_settings_layer)
 	UiKit.animate_in(screen, 0.0, Vector2(0, 60), 0.35)

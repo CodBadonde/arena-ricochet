@@ -126,7 +126,8 @@ func _after_reveal() -> void:
 	_what_next()
 
 
-## Today's login gift first (the guided tour shows a new player theirs), then the notification question on the way back.
+## Today's login gift first (the guided tour shows a new player theirs), then the
+## notification question on the way back.
 func _what_next() -> void:
 	if offer_gifts and not Tour.due() and not Tour.is_running() and _offered_on != PlayerProfile.data.day and PlayerProfile.data.gift_ready() \
 			and int(PlayerProfile.data.counters.get("matches", 0)) > 0:

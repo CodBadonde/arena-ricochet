@@ -126,6 +126,13 @@ func reset_tuning() -> void:
 	save_settings()
 
 
+## The tutorial has been played, skipped or left: it won't open by itself again.
+func finish_tutorial() -> void:
+	if not tutorial_done:
+		tutorial_done = true
+		save_settings()
+
+
 ## Only values the player changed are saved, so improved defaults in new
 ## builds still reach players who never touched that setting.
 func save_settings() -> void:

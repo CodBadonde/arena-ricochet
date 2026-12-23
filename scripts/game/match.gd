@@ -574,7 +574,9 @@ func _fit_zoom() -> float:
 
 
 func handle_back() -> void:
-	if _hud:
+	if _coach != null and _coach._complete_shown:
+		_coach.go_on()
+	elif _hud:
 		_hud.handle_back()
 
 

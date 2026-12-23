@@ -19,6 +19,26 @@ Template:
 
 ---
 
+## 2026-12-23: The tutorial always leads into the menu tour
+**By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** #117, #118
+
+**Done**
+- Conor's phone test: after the tutorial match he picked MAIN MENU and nothing followed, because the tour waited for a finished battle.
+- The tutorial now ends with one button, CONTINUE, to the title screen and the guided tour. The tour ends by starting the easy first battle.
+- SKIP, QUIT TO MENU, Android's back button and closing the app all end up in the tour too.
+- Checked with real taps: the whole first start and each way out. Not on a phone yet.
+
+**Decisions** (also add to DECISIONS.md)
+- D-083.
+
+**Next up**
+- Google sign-in.
+
+**Blockers / questions for Conor**
+- None.
+
+---
+
 ## 2026-12-23: A guided tour after the first battle
 **By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** #117, in the combined PR with #114 and #116
 

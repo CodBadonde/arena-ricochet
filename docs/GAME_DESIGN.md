@@ -212,8 +212,8 @@ What is in the build now, on top of the table above:
 - **Results:** headline (light rays on a win), podium for the top three, standings with numbers that count up (damage, hits, KOs, biggest hit, floor %), awards (heaviest hit, most damage, most KOs, floor boss) an ALL REWARDS list, and REMATCH / CHARACTERS / MENU.
 - Lifetime stats are stored on the device (`user://stats.cfg`), per character.
 - **Tutorial (D-038):** the first launch opens a guided match against a practice dummy instead of the menu: aim and launch, bounce off a wall, smash the dummy, use your ability, knock it out. The robot coach explains each step on a card that closes on a tap; a slim goal line stays on the top wall. Skippable; replay from Settings → HOW TO PLAY.
-- **First battle (D-069):** new players go from the tutorial straight into an easy battle against the other three starter heroes, with no choices first. The guided tour follows.
-- **Guided tour (D-082):** after the first battle the robot coach shows the menus, one lit button at a time: open the Drop, claim the day 1 gift, notifications, how to unlock heroes, shop, level road, season tiers, ranks, missions, BATTLE!. Skippable, carries on after a restart, replay from Settings, HOW TO PLAY.
+- **Guided tour (D-082, D-083):** straight after the tutorial, however it is left, the robot coach shows the menus, one lit button at a time: claim the day 1 gift, notifications, how to unlock heroes, shop, level road, season tiers, ranks, missions, BATTLE!. Skippable, carries on after a restart, replay from Settings, HOW TO PLAY.
+- **First battle (D-069):** the tour ends by starting an easy battle against the other three starter heroes, with no choices first. Winning it earns the first Drop.
 
 ## 9. Technology
 

@@ -1,6 +1,6 @@
 class_name Tour
 extends CanvasLayer
-## The guided tour of the menus after the first battle (D-082). It dims the
+## The guided tour of the menus after the tutorial (D-082, D-083). It dims the
 ## screen, lights up one thing at a time and lets the robot coach explain it.
 ## The player really taps the real buttons: only the lit one can be pressed.
 ## The words and the order are in TourSteps.
@@ -72,9 +72,9 @@ var _side: Vector2 = Vector2.ZERO  # from the bubble towards the target
 var _in: float = 0.0
 
 
-## The player has fought a battle and hasn't finished the tour.
+## The tutorial has been finished or left, and the tour hasn't been finished.
 static func due() -> bool:
-	return enabled and not PlayerProfile.data.tour_done and int(PlayerProfile.data.counters.get("matches", 0)) > 0
+	return enabled and GameSettings.tutorial_done and not PlayerProfile.data.tour_done
 
 
 static func is_running() -> bool:
@@ -188,6 +188,8 @@ func _build_bubble() -> void:
 # --- Steps ------------------------------------------------------------------------
 
 func _load_step() -> void:
+	while _index < TourSteps.STEPS.size() and not _condition_met(TourSteps.STEPS[_index]):
+		_index += 1
 	if _index >= TourSteps.STEPS.size():
 		finish()
 		return
@@ -204,9 +206,9 @@ func _advance() -> void:
 	var was: int = _step["chapter"]
 	_index += 1
 	_first = false
-	if not replay and _index < TourSteps.STEPS.size() and int(TourSteps.STEPS[_index]["chapter"]) != was:
-		PlayerProfile.save_tour(int(TourSteps.STEPS[_index]["chapter"]))
 	_load_step()
+	if not replay and _index < TourSteps.STEPS.size() and int(_step["chapter"]) != was:
+		PlayerProfile.save_tour(int(_step["chapter"]))
 
 
 ## Seen or skipped: it won't come back by itself.
@@ -245,9 +247,6 @@ func _process(delta: float) -> void:
 	_quiet += delta
 	if _quiet < (SETTLE_FIRST if _first else SETTLE):
 		return
-	if not _condition_met():
-		_advance()
-		return
 	if not _on_right_screen(screen):
 		_go_to(_step["screen"])
 		return
@@ -270,12 +269,16 @@ func _popup_open() -> bool:
 	return main.settings_open() or get_tree().get_nodes_in_group("popup").any(func(n: Node) -> bool: return not n.is_queued_for_deletion())
 
 
-func _condition_met() -> bool:
-	match _step.get("if", ""):
+func _condition_met(step: Dictionary) -> bool:
+	match step.get("if", ""):
 		"drop":
 			return PlayerProfile.data.drops_pending > 0
 		"gift":
 			return PlayerProfile.data.gift_ready()
+		"new":
+			return int(PlayerProfile.data.counters.get("matches", 0)) == 0
+		"played":
+			return int(PlayerProfile.data.counters.get("matches", 0)) > 0
 		"again":
 			return replay and not PlayerProfile.data.gift_ready()
 		"ask":
@@ -329,7 +332,7 @@ func _show_step() -> void:
 	_text.text = _step["text"]
 	_next.visible = TourSteps.has_button(_step)
 	_next.text = _step.get("next", "NEXT")
-	_skip.visible = _index < TourSteps.STEPS.size() - 1
+	_skip.visible = not (_next.visible and _step["chapter"] == TourSteps.CHAPTERS.size() - 1)
 	for c: Node in _pips.get_children():
 		c.queue_free()
 	for i: int in TourSteps.CHAPTERS.size():

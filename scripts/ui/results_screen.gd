@@ -15,7 +15,7 @@ var player: SimBody
 var looks: Dictionary
 ## The arena already played the winner's fanfare.
 var fanfare_played: bool = false
-## A new player's first battle: one clear way on, into the guided tour (D-082).
+## A new player's first battle: one clear way on (D-082).
 var first_battle: bool = false
 
 var _t: float = 0.0

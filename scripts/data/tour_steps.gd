@@ -1,6 +1,6 @@
 class_name TourSteps
 extends RefCounted
-## The guided tour of the menus after the first battle (D-082), as plain data:
+## The guided tour of the menus after the tutorial (D-082, D-083), as plain data:
 ## Tour plays it. Change the words and the order here.
 ##
 ## A step has:
@@ -14,7 +14,7 @@ extends RefCounted
 ##   POPUP: like TAP, and what opens has been closed. PAGE: `page` is opened and
 ##   closed. TAP_OR_NEXT: either.
 ## - "title" and "text" (not for a PAGE), "next": words on the bubble's button.
-## - "if": a condition Tour checks first ("drop", "gift", "again", "ask"); the step is left
+## - "if": a condition Tour checks first ("drop", "gift", "again", "ask", "new", "played"); the step is left
 ##   out when it isn't met. A step whose target isn't there is left out too, so
 ##   the tour can never get stuck.
 
@@ -27,7 +27,7 @@ const HERO_CARDS: Array[String] = ["champ", "volt", "disco", "draco"]
 
 const STEPS: Array[Dictionary] = [
 	{"chapter": 0, "screen": "home", "target": "", "do": Do.NEXT, "next": "SHOW ME!",
-		"title": "GREAT FIRST BATTLE!", "text": "Let me show you around. It only takes a minute, and you get a free gift!"},
+		"title": "WELCOME TO SLAM STONES!", "text": "Let me show you around. It only takes a minute, and you get a free gift!"},
 	{"chapter": 0, "screen": "home", "target": "Drop", "do": Do.POPUP, "if": "drop",
 		"title": "YOU WON A DROP!", "text": "Your first win of the day always earns one. Tap to see what's inside."},
 
@@ -72,7 +72,9 @@ const STEPS: Array[Dictionary] = [
 
 	{"chapter": 6, "screen": "missions", "target": "Home", "do": Do.TAP,
 		"title": "THAT'S EVERYTHING!", "text": "Tap HOME and let's get you into a battle."},
-	{"chapter": 6, "screen": "home", "target": "Battle", "do": Do.TAP_OR_NEXT, "next": "GOT IT",
+	{"chapter": 6, "screen": "home", "target": "Battle", "do": Do.TAP, "if": "new",
+		"title": "YOUR FIRST BATTLE!", "text": "Three easy rivals are waiting. Win and you get a free Drop to open. Tap BATTLE!"},
+	{"chapter": 6, "screen": "home", "target": "Battle", "do": Do.TAP_OR_NEXT, "next": "GOT IT", "if": "played",
 		"title": "YOU'RE READY!", "text": "Tap BATTLE! to choose your arena, your rivals and your hero. Good luck!"},
 ]
 
