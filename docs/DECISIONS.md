@@ -634,3 +634,10 @@ The Android export loaded `default_tuning.tres` with `abilities = null` (the edi
 **Decision:** `ChargeMoment` shows the fighter across the screen for about a second and a half, every time the charge fills. It never blocks touches, and aiming cuts it short. After that the button keeps calling until it is tapped, and jumps after each shot. It respects reduced motion.
 **Alternatives considered:** Only a louder button (still in the corner of the eye); showing it only the first time (the charge fills several times a go, and each is worth using).
 **Consequences:** None online. Uses the fighter's pose, or their skin's.
+
+## D-079: Token Tumble starts with a countdown
+**Date:** 2026-12-23 · **Status:** Accepted · **Decided by:** Conor (3, 2, 1, GO! that builds suspense), Claude (how)
+**Context:** A go started the moment PLAY was tapped, with no build-up.
+**Decision:** `TumbleCountdown` keeps time and draws the numbers; `TumbleField` slams the wall in by thirds and holds back shots until GO!. It runs before every go, also PLAY AGAIN, and takes just under three seconds. Leaving during it doesn't use up the day's go.
+**Alternatives considered:** Only numbers over a finished wall (no suspense); a shorter one for PLAY AGAIN (the wall slamming in is worth seeing each time, and it is short already).
+**Consequences:** None for rules, pay or online.

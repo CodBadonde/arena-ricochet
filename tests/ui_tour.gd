@@ -425,7 +425,18 @@ func _do_tumble() -> void:
 			await _wait(1.0)
 	await _shot("tumble_intro")
 	await _tap(game, "Play")
-	await _wait(1.2)
+	for i: int in 4:
+		while game._countdown._step < i:
+			await get_tree().process_frame
+		await _wait(0.22)
+		await _shot("tumble_count_%d" % (3 - i))
+		if i == 1:  # paused, the count waits
+			game._pause()
+			await _wait(1.0)
+			if game._countdown._step != 1:
+				print("COUNT NOT HELD BY PAUSE")
+			game._close_overlay()
+	await _wait(0.8)
 	var coins: int = PlayerProfile.data.coins
 	var seen: Dictionary = {}
 	while not game.board.over and game.board.shots < 90:

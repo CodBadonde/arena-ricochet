@@ -19,6 +19,24 @@ Template:
 
 ---
 
+## 2026-12-23: A countdown before Token Tumble
+**By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** goes in with the combined ranks PR
+
+**Done**
+- PLAY and PLAY AGAIN now start with 3, 2, 1, GO!. The music stops, the hall goes dark and the wall draws back into the machine. Each count lights the hall up a little and the press slams a third of the wall in. On GO! the music starts and the first token rolls onto the launcher.
+- It takes just under three seconds, waits while the game is paused, and a finger already aiming at GO! carries on.
+- "Reduce motion and flashes" keeps the numbers and leaves out the rays, shockwaves, shaking and zoom.
+- Checked: unit checks, and whole goes played by script at three screen shapes, with reduced motion on and off. Not on a phone yet.
+
+**Decisions** (also add to DECISIONS.md)
+- D-079.
+
+**Next up**
+- Conor's phone check.
+
+**Blockers / questions for Conor**
+- None.
+
 ## 2026-12-23: Skins are easy to find on the hero screens
 **By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** #106, PR #108
 
