@@ -50,6 +50,7 @@ Why only two: every extra currency (keys, tokens, credits, dust) makes the shop 
 | Weekly challenge set (all 5) | 600 |
 | Achievements | 50 to 500 each |
 | Daily Ricochet Drops (up to 3 a day, see section 6) | ~60 on average |
+| Login gifts, 14 days, once per player (D-081) | 1,700 in all, plus 50 Gems, 5 Drops and a Rare skin on day 14 |
 | Token Tumble, first go of the day (D-063) | 50, plus 25 for each of three stars (clearing the wall gives all three, D-066) |
 
 An average match pays about 45 Coins. Simulated weekly earnings:
@@ -147,6 +148,7 @@ Pricing follows the Brawl Stars ladder ($3.48 Pass / $5.23 Plus in mid-2025) set
 
 - **3 daily challenges**, new each day at local midnight. 50 Coins + 150 Pass XP each. One free re-roll a day in total: it swaps the one challenge you press RE-ROLL on, after a warning (D-076). More for 20 Gems is an idea, not built.
 - **5 weekly challenges**, harder, new each Monday. 600 Coins + 1,000 Pass XP for the set. Finishing all five gets its own celebration page (D-072).
+- **Login gifts (D-081, built):** one gift a day for 14 days: Coins 200, Drop, 10 Gems, Coins 200, Drop, Coins 250, 20 Gems, Coins 250, Drop, Coins 300, 20 Gems, 2 Drops, Coins 500, then a free Rare skin. A missed day loses nothing. Once per player. Days 1 to 13 together are worth about half a Rare skin.
 - **Ricochet Drops:** your 1st, 3rd and 6th win each day give a free Drop. Tap to open, SKIP, or OPEN ALL when several wait (D-072): a random reward (mostly Coins and Pass XP, sometimes a cosmetic or a few Gems). The odds are shown on the Drop before you open it. Drops are **never sold** and can't be bought with Gems, so this is a free reward, not a loot box. (Brawl Stars' Starr Drops, Clash Royale's Lucky Drops and Stumble Guys' Stumble Drops all work this way.) Check Brazil's under-18 rules before launch there.
 - **Login calendar:** 7-day loop of small rewards. Missing a day pauses it; it never resets to day 1 (no punishment for a day off).
 

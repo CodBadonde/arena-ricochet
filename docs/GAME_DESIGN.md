@@ -227,6 +227,10 @@ Possible additions after launch scope: multiple character types, skins and cosme
 
 Monetisation and progression (currencies, character unlocks, season pass, shop, challenges, achievements) are planned in [ECONOMY.md](ECONOMY.md) (draft, D-020 Proposed). Core rule: money buys looks and time, never match power.
 
+## Login gifts (D-081)
+
+One gift a day for 14 days, ending with a free Rare skin. A missed day loses nothing. Amounts: `docs/ECONOMY.md`, section 6.
+
 ## Daily side game: Token Tumble (D-063)
 
 A quick single-player game on the MISSIONS screen. A wall of fighter tokens moves in from the right; fire tokens from the left, bouncing them off the top and bottom. Three or more of the same fighter smash, and anything left hanging tumbles. Clear the wall to win and get all three stars, whatever the score (D-066); if it reaches the line, the go is over. A new wall every day, the same for everyone. The first go each day pays Coins ([ECONOMY.md](ECONOMY.md)).

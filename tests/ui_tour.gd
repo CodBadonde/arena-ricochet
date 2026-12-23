@@ -1501,6 +1501,8 @@ func _do_scroll() -> void:
 		await _wait(1.0)
 		(_main.current_screen() as ProfileScreen).show_tab(i)
 		await _check_lists("profile " + ProfileScreen.TABS[i])
+	_main.show_gifts()
+	await _check_lists("gifts")
 	_main.show_season()
 	await _check_lists("season pass")
 	_main.show_heroes()
