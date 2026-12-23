@@ -11,10 +11,7 @@ extends CanvasLayer
 const LAYER: int = 12  # over every screen, under RewardReveal (15)
 const CARD_W: float = 700.0
 const ROBOT: float = 230.0
-const EDGE: float = 24.0  # kept free along the sides of the screen
 const HOLE_PAD: float = 12.0
-## Room for the arrow between the bubble and what it points at.
-const ARROW_ROOM: float = 96.0
 ## Quiet time before a step shows, so entrances and waiting rewards go first.
 const SETTLE: float = 0.4
 const SETTLE_FIRST: float = 1.4
@@ -277,6 +274,10 @@ func _condition_met() -> bool:
 	match _step.get("if", ""):
 		"drop":
 			return PlayerProfile.data.drops_pending > 0
+		"gift":
+			return PlayerProfile.data.gift_ready()
+		"again":
+			return replay and not PlayerProfile.data.gift_ready()
 		"ask":
 			return not replay and Reminders.should_ask()
 	return true
@@ -328,6 +329,7 @@ func _show_step() -> void:
 	_text.text = _step["text"]
 	_next.visible = TourSteps.has_button(_step)
 	_next.text = _step.get("next", "NEXT")
+	_skip.visible = _index < TourSteps.STEPS.size() - 1
 	for c: Node in _pips.get_children():
 		c.queue_free()
 	for i: int in TourSteps.CHAPTERS.size():
@@ -387,19 +389,23 @@ func _place(delta: float) -> void:
 	_in = move_toward(_in, 1.0, delta * 4.0)
 	_hole = Rect2()
 	if _step["target"] != "":
-		_hole = _target.get_global_rect().grow(HOLE_PAD).intersection(Rect2(Vector2.ZERO, view).grow(-6.0))
+		_hole = _target.get_global_rect()
+		var list: ScrollContainer = TouchScroll.list_of(_target)
+		if list != null:  # only the part that shows
+			_hole = _hole.intersection(list.get_global_rect())
+		_hole = _hole.grow(HOLE_PAD).intersection(Rect2(Vector2.ZERO, view).grow(-6.0))
 	_blocker.hole = _hole
 	_mat.set_shader_parameter("view", view)
 	_mat.set_shader_parameter("dark", 0.78 * _in)
 	_mat.set_shader_parameter("hole", Vector4(_hole.get_center().x, _hole.get_center().y, _hole.size.x / 2.0, _hole.size.y / 2.0))
 	_mat.set_shader_parameter("radius", minf(28.0, minf(_hole.size.x, _hole.size.y) / 2.0))
 
-	_card.position = Vector2(ROBOT * 0.8, 0)
+	_card.position = Vector2(ROBOT * 0.93, 0)
 	_card.size = Vector2(CARD_W, 0)
-	var whole := Vector2(ROBOT * 0.8 + CARD_W, maxf(_card.size.y, ROBOT))
+	var whole := Vector2(ROBOT * 0.93 + CARD_W, maxf(_card.size.y, ROBOT))
 	_bubble.size = whole
 	_robot.position = Vector2(0, whole.y - ROBOT + 6.0)
-	var spot: Array = spot_for(_hole, whole, view, not TourSteps.taps_target(_step))
+	var spot: Array = TourLayout.spot_for(_hole, whole, view)
 	_side = spot[1]
 	var pop: float = 1.0 if GameSettings.reduced_motion else ease_out_back(_in)
 	_bubble.pivot_offset = whole / 2.0 + _side * whole / 2.0
@@ -415,48 +421,6 @@ func _place(delta: float) -> void:
 
 static func ease_out_back(x: float) -> float:
 	return 1.0 + 2.2 * pow(x - 1.0, 3.0) + 1.2 * pow(x - 1.0, 2.0)
-
-
-## Where a bubble of `whole` goes for a lit `hole`: [top left corner, direction
-## to the target]. Beside it wherever there is room; only something that is just
-## being shown (`may_cover`) can end up partly under the bubble.
-static func spot_for(hole: Rect2, whole: Vector2, view: Vector2, may_cover: bool) -> Array:
-	var most: Vector2 = view - whole - Vector2(EDGE, EDGE)
-	if hole.size == Vector2.ZERO:
-		return [(view - whole) / 2.0, Vector2.ZERO]
-	var c: Vector2 = hole.get_center()
-	# Room left above, below, left and right once the bubble and arrow are there
-	var spare: Dictionary = {
-		Vector2.DOWN: hole.position.y - whole.y - ARROW_ROOM - EDGE,
-		Vector2.UP: view.y - hole.end.y - whole.y - ARROW_ROOM - EDGE,
-		Vector2.RIGHT: hole.position.x - whole.x - ARROW_ROOM - EDGE,
-		Vector2.LEFT: view.x - hole.end.x - whole.x - ARROW_ROOM - EDGE,
-	}
-	var best: Vector2 = Vector2.ZERO
-	for dir: Vector2 in spare:
-		if spare[dir] >= 0.0 and (best == Vector2.ZERO or spare[dir] > spare[best]):
-			best = dir
-	var at: Vector2 = c - whole / 2.0
-	match best:
-		Vector2.DOWN:
-			at.y = hole.position.y - ARROW_ROOM - whole.y
-		Vector2.UP:
-			at.y = hole.end.y + ARROW_ROOM
-		Vector2.RIGHT:
-			at.x = hole.position.x - ARROW_ROOM - whole.x
-		Vector2.LEFT:
-			at.x = hole.end.x + ARROW_ROOM
-		_:
-			# Too big to sit beside: the corner that hides least of it
-			var least: float = INF
-			for corner: Vector2 in [Vector2(EDGE, most.y), Vector2(most.x, most.y), Vector2(EDGE, EDGE), Vector2(most.x, EDGE)]:
-				var over: Vector2 = Rect2(corner, whole).intersection(hole).size
-				if over.x * over.y < least - 1.0:
-					least = over.x * over.y
-					at = corner
-			if not may_cover and least > 0.0:
-				push_warning("The tour's bubble covers something to tap")
-	return [at.clamp(Vector2(EDGE, EDGE), most), best]
 
 
 func _draw_marks() -> void:

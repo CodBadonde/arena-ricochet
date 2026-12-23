@@ -89,6 +89,14 @@ func claim_tier(tier: int) -> Dictionary:
 	return reward
 
 
+## Today's login gift, {} if it was already taken.
+func claim_gift() -> Dictionary:
+	data.refresh(today())
+	var reward: Dictionary = data.claim_gift()
+	_saved(not reward.is_empty())
+	return reward
+
+
 func pick_fighter(id: String) -> bool:
 	return _saved(data.pick_fighter(id))
 
@@ -183,6 +191,12 @@ func debug_add_trophies(amount: int) -> void:
 
 func debug_add_xp(amount: int) -> void:
 	data.add_xp(amount)
+	_saved(true)
+
+
+## As if the last login gift was claimed on an earlier day.
+func debug_next_gift() -> void:
+	data.gift_day = ""
 	_saved(true)
 
 

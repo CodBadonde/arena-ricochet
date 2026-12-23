@@ -42,6 +42,8 @@ static func clean(save: Dictionary) -> Dictionary:
 		progress[key] = value
 	if progress.has("level"):
 		progress["level"] = clampi(progress["level"], 1, EconomyCatalog.MAX_LEVEL)
+	if progress.has("gifts_claimed"):
+		progress["gifts_claimed"] = mini(progress["gifts_claimed"], LoginGifts.DAYS)
 	for key: String in ["owned", "mastery"]:
 		progress[key] = _only_fighters(progress.get(key, {}))
 	progress["skins"] = _only_fighters(progress.get("skins", {}))

@@ -14,7 +14,7 @@ extends RefCounted
 ##   POPUP: like TAP, and what opens has been closed. PAGE: `page` is opened and
 ##   closed. TAP_OR_NEXT: either.
 ## - "title" and "text" (not for a PAGE), "next": words on the bubble's button.
-## - "if": a condition Tour checks first ("drop", "gift", "ask"); the step is left
+## - "if": a condition Tour checks first ("drop", "gift", "again", "ask"); the step is left
 ##   out when it isn't met. A step whose target isn't there is left out too, so
 ##   the tour can never get stuck.
 
@@ -22,16 +22,21 @@ enum Do { TAP, NEXT, CLAIM, POPUP, PAGE, TAP_OR_NEXT }
 
 const CHAPTERS: Array[String] = ["WELCOME", "DAILY GIFTS", "NEW HEROES", "SHOP", "SEASON", "MISSIONS", "READY"]
 
+## The cards on UnlockGuide: one of each rarity, climbing to a Legendary.
+const HERO_CARDS: Array[String] = ["champ", "volt", "disco", "draco"]
+
 const STEPS: Array[Dictionary] = [
 	{"chapter": 0, "screen": "home", "target": "", "do": Do.NEXT, "next": "SHOW ME!",
-		"title": "GREAT FIRST BATTLE!", "text": "Let me show you around. It takes a minute, and there's a free gift in it for you."},
+		"title": "GREAT FIRST BATTLE!", "text": "Let me show you around. It only takes a minute, and you get a free gift!"},
 	{"chapter": 0, "screen": "home", "target": "Drop", "do": Do.POPUP, "if": "drop",
 		"title": "YOU WON A DROP!", "text": "Your first win of the day always earns one. Tap to see what's inside."},
 
 	{"chapter": 1, "screen": "home", "target": "Gifts", "do": Do.TAP,
 		"title": "FREE GIFTS EVERY DAY", "text": "There's a gift waiting for you each day you play. Tap to see them."},
 	{"chapter": 1, "screen": "gifts", "target": "Claim", "do": Do.CLAIM, "if": "gift",
-		"title": "DAY 1 IS YOURS", "text": "Tap to claim it. Come back tomorrow for day 2, all the way to a free skin on day 14."},
+		"title": "DAY 1 IS YOURS", "text": "Tap to claim it. There's a new one every day, and on day 14 a free skin!"},
+	{"chapter": 1, "screen": "gifts", "target": "", "do": Do.NEXT, "if": "again",
+		"title": "COME BACK TOMORROW", "text": "You've had today's gift. Miss a day? The next one waits for you."},
 	{"chapter": 1, "screen": "gifts", "target": "", "do": Do.PAGE, "page": "ask", "if": "ask"},
 
 	{"chapter": 2, "screen": "", "target": "Heroes", "do": Do.TAP,
@@ -43,7 +48,7 @@ const STEPS: Array[Dictionary] = [
 	{"chapter": 3, "screen": "heroes", "target": "Shop", "do": Do.TAP,
 		"title": "SPEND YOUR COINS", "text": "Every battle pays Coins, win or lose. Tap SHOP to see what they buy."},
 	{"chapter": 3, "screen": "shop", "target": "HeroOfDay", "do": Do.NEXT,
-		"title": "HERO OF THE DAY", "text": "A different hero is 10% off every day. The shop has skins, titles and borders too."},
+		"title": "HERO OF THE DAY", "text": "A new hero is 10% off each day. You'll find skins, titles and borders here too."},
 
 	{"chapter": 4, "screen": "shop", "target": "Progress", "do": Do.TAP,
 		"title": "WATCH YOURSELF GROW", "text": "Everything you do earns XP. Tap PROGRESS to see where it takes you."},
@@ -52,7 +57,7 @@ const STEPS: Array[Dictionary] = [
 	{"chapter": 4, "screen": "progress", "target": "Season", "do": Do.TAP,
 		"title": "NOW THE SEASON", "text": "The same XP also moves you up the season. Tap SEASON."},
 	{"chapter": 4, "screen": "season", "target": "PassTrack", "do": Do.NEXT,
-		"title": "50 SEASON TIERS", "text": "Each tier you reach can hold Coins, Gems or Drops. At tier 25 you pick a hero for free!"},
+		"title": "50 SEASON TIERS", "text": "Climb them to win Coins, Gems and Drops. At tier 25 you pick a free hero!"},
 	{"chapter": 4, "screen": "season", "target": "RankTab", "do": Do.TAP,
 		"title": "HOW GOOD ARE YOU?", "text": "Battles also earn Trophies. Tap RANK."},
 	{"chapter": 4, "screen": "season", "target": "RankPage", "do": Do.NEXT,

@@ -56,6 +56,9 @@ var fighter_picks: int = 0  # free Rare or Epic fighters still to choose
 var tumble_today: int = 0  # best score today
 var tumble_paid: bool = false  # today's go has paid its Coins
 var tumble_best: int = 0  # best score ever
+# Login gifts (LoginGifts, D-081)
+var gifts_claimed: int = 0
+var gift_day: String = ""  # the date the last one was claimed
 ## What the last season paid out, until the player has seen it ({} = nothing).
 var season_report: Dictionary = {}
 ## Fighters, ranks, titles and borders already given that the player hasn't been
@@ -77,7 +80,7 @@ const SAVE_KEYS: Array[String] = [
 	"trophies", "season_best", "best_trophies", "season_matches", "season_ranked", "season", "pass_xp",
 	"pass_claimed", "pass_bonuses", "fighter_picks", "season_report", "unseen",
 	"player_name", "avatar", "skins", "hero_of_day", "tumble_today", "tumble_paid", "tumble_best",
-	"new_looks", "tour",
+	"new_looks", "gifts_claimed", "gift_day", "tour",
 ]
 
 
@@ -870,6 +873,38 @@ func pick_fighter(id: String) -> bool:
 		coins += fighter_picks * SeasonCatalog.PICK_FALLBACK_COINS
 		fighter_picks = 0
 	return true
+
+
+# --- Login gifts (LoginGifts, D-081) ------------------------------------------------
+
+## Whether today's gift is waiting. Days away don't matter: the next gift does.
+func gift_ready() -> bool:
+	return gifts_left() and gift_day != day
+
+
+func gifts_left() -> bool:
+	return gifts_claimed < LoginGifts.DAYS
+
+
+## Takes today's gift. Returns it ({} if there is none). A skin goes straight on
+## its hero, like one from the shop.
+func claim_gift() -> Dictionary:
+	if not gift_ready():
+		return {}
+	var reward: Dictionary = LoginGifts.gift(gifts_claimed + 1, self)
+	gifts_claimed += 1
+	gift_day = day
+	match reward["kind"]:
+		"coins":
+			coins += int(reward["amount"])
+		"gems":
+			gems += int(reward["amount"])
+		"drop":
+			drops_pending += int(reward["amount"])
+		"skin":
+			items[reward["item"]] = true
+			wear_skin(SkinCatalog.entry(reward["item"])["hero"], reward["item"])
+	return reward
 
 
 # --- Drops --------------------------------------------------------------------------

@@ -17,6 +17,12 @@ signal tab_picked(id: String)
 signal missions_pressed
 signal fighter_pressed
 signal season_pressed(tab: int)
+## The login gifts: tapped, or opened by themselves on a new day.
+signal gifts_pressed
+
+## Whether today's gift may open by itself; screenshot tours switch it off.
+static var offer_gifts: bool = true
+static var _offered_on: String = ""  # once a day; after that it's the card and its dot
 
 const LEFT_W: float = 640.0
 const RIGHT_W: float = 420.0
@@ -67,7 +73,7 @@ func _ready() -> void:
 	_left = _column()
 	_build_left()
 	_right = _column()
-	_right.add_theme_constant_override("separation", 34)
+	_right.add_theme_constant_override("separation", 20)
 	_nav = LobbyTabs.new("home")
 	_nav.picked.connect(func(id: String) -> void: tab_picked.emit(id))
 	_root.add_child(_nav)
@@ -102,7 +108,7 @@ func _show_waiting() -> void:
 		if reveal != null:
 			reveal.closed.connect(func(_action: String) -> void: _after_reveal())
 		else:
-			_ask_reminders()
+			_what_next()
 
 
 ## This phone and the account were both played apart: the player picks one.
@@ -117,7 +123,17 @@ func _ask_which_save() -> bool:
 func _after_reveal() -> void:
 	_stage.set_character(GameSettings.player_character, true, PlayerProfile.skin_of(GameSettings.player_character))
 	_refresh()
-	_ask_reminders()
+	_what_next()
+
+
+## Today's login gift first (the guided tour shows a new player theirs), then the notification question on the way back.
+func _what_next() -> void:
+	if offer_gifts and not Tour.due() and not Tour.is_running() and _offered_on != PlayerProfile.data.day and PlayerProfile.data.gift_ready() \
+			and int(PlayerProfile.data.counters.get("matches", 0)) > 0:
+		_offered_on = PlayerProfile.data.day
+		gifts_pressed.emit()
+	else:
+		_ask_reminders()
 
 
 ## Asks about notifications once there is something to come back for: after the
@@ -192,11 +208,14 @@ func _rect(c: Control, r: Rect2) -> void:
 func _refresh() -> void:
 	for holder: Node in [_top, _right, _drop_holder]:
 		for c: Node in holder.get_children():
+			holder.remove_child(c)  # so the new ones keep their names
 			c.queue_free()
 	_top.add_child(UiKit.full_rect(_top_bar()))
 	_drop_holder.add_child(_drop_card())
 	_right.add_child(_missions_card())
 	_right.add_child(_season_card())
+	if PlayerProfile.data.gifts_left():
+		_right.add_child(_gifts_card())
 	_show_mode()
 
 
@@ -727,6 +746,30 @@ func _season_card() -> Control:
 	open.focus_mode = Control.FOCUS_NONE
 	open.pressed.connect(func() -> void: season_pressed.emit(SeasonScreen.Tab.PASS))
 	card.add_child(open)
+	return card
+
+
+## Today's login gift, or the next one and how long it takes.
+func _gifts_card() -> Control:
+	var p: PlayerProgress = PlayerProfile.data
+	var day: int = p.gifts_claimed + 1
+	var gift: Dictionary = LoginGifts.gift(day, p)
+	var ready_now: bool = p.gift_ready()
+	var box: LobbyBox = LobbyBox.make(Color("28324cf2"), Color("121828f2"), UiKit.GOOD if ready_now else Color("6b7a9e"))
+	if ready_now:
+		box.glow = Color(UiKit.GOOD, 0.3)
+	var card: Button = _box_button("", box, 20, UiKit.TEXT, func() -> void: gifts_pressed.emit())
+	card.name = "Gifts"
+	card.custom_minimum_size.y = 116
+	card.set_meta("sfx", "ui_confirm" if ready_now else "ui_click")
+	var row: HBoxContainer = _row_in(card, Vector2(12, 0), 10)
+	var art := GiftScreen.GiftArt.new(gift, GiftScreen.KIND_COLORS[gift["kind"]], ready_now)
+	art.custom_minimum_size = Vector2(112, 104)
+	art.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(art)
+	row.add_child(_text_stack([UiKit.label("DAILY GIFTS", 29, UiKit.TEXT, 6),
+		UiKit.label("DAY %d IS READY!" % day if ready_now else "Day %d in %s" % [day, GiftScreen.time_left()], 23, UiKit.GOOD if ready_now else UiKit.TEXT, 4)], 0))
+	RedDot.put(card, func() -> bool: return Attention.gifts(PlayerProfile.data) > 0, Vector2(6, 6))
 	return card
 
 

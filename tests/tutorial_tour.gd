@@ -3,7 +3,8 @@ extends Node
 ## screenshot at every step, and quits with code 1 if any step stalls. Then it
 ## goes on as a new player would: the first battle (a bot plays for you), the
 ## results and the guided tour of the menus (D-082), tapped through to its end.
-## `--menu-tour` starts at the guided tour.
+## `--menu-tour` starts at the guided tour, `--menu-tour --replay` watches it
+## again from Settings.
 ## Run (needs a display, e.g. xvfb-run):
 ##   godot --path . --resolution 2340x1080 -- --tutorial --tutorial-tour --shots=/tmp/shots
 ## Never active in normal play (main.gd only loads it with --tutorial-tour).
@@ -91,7 +92,19 @@ func _run() -> void:
 		PlayerProfile.data.counters["matches"] = 1
 		PlayerProfile.data.drops_pending = 1
 		PlayerProfile.data.pass_xp = 180
-		_main.show_menu()
+		if "--replay" in OS.get_cmdline_user_args():
+			PlayerProfile.save_tour(99)
+			_main.show_menu()
+			await _wait(1.5)
+			_main.open_settings()
+			await _wait(1.0)
+			var button: Control = _main.find_child("MenuTour", true, false)
+			TouchScroll.list_of(button).ensure_control_visible(button)
+			await _wait(0.3)
+			await _shot("m00_settings")
+			await _press("MenuTour")
+		else:
+			_main.show_menu()
 		if await _play_menu_tour():
 			print("TUTORIAL TOUR OK")
 			get_tree().quit(0)
@@ -277,7 +290,7 @@ func _play_menu_tour() -> bool:
 	if Tour.is_running() or not PlayerProfile.data.tour_done:
 		_fail("the guided tour did not finish")
 		return false
-	if not asked or not guide or seen.size() < 17:
+	if (not asked and not "--replay" in OS.get_cmdline_user_args()) or not guide or seen.size() < 17:
 		_fail("the guided tour left something out: question %s, heroes page %s, %d steps" % [asked, guide, seen.size()])
 		return false
 	await _wait(1.5)

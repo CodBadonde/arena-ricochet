@@ -26,6 +26,7 @@ func _ready() -> void:
 	add_child(_transition)
 	var args: PackedStringArray = OS.get_cmdline_user_args()
 	var debug_tour: bool = "--tour" in args or "--ability-tour" in args or "--tutorial-tour" in args or "--net-bot" in args or "--ui-tour" in args or "--account" in args
+	MainMenu.offer_gifts = not debug_tour
 	var first: Callable = _make_menu
 	if "--tutorial" in args or (not GameSettings.tutorial_done and not debug_tour):
 		first = _make_tutorial
@@ -138,6 +139,8 @@ func screen_id() -> String:
 		return "shop"
 	if _screen is SeasonScreen:
 		return "season"
+	if _screen is GiftScreen:
+		return "gifts"
 	if _screen is ProgressScreen:
 		return "missions" if (_screen as ProgressScreen).first_tab == ProgressScreen.CHALLENGES else "progress"
 	return ""
@@ -174,6 +177,9 @@ func _make_menu() -> Node:
 	menu.season_pressed.connect(show_season)
 	menu.profile_pressed.connect(show_profile)
 	menu.fighter_pressed.connect(show_heroes)
+	menu.gifts_pressed.connect(func() -> void:
+		if _screen == menu and not _transition.busy and _settings_layer == null:  # it can open by itself
+			show_gifts())
 	if Tour.due():
 		start_tour.call_deferred()
 	return menu
@@ -274,6 +280,14 @@ func show_season(tab: int = SeasonScreen.Tab.PASS) -> void:
 		var screen := SeasonScreen.new(tab)
 		screen.back_requested.connect(show_menu)
 		screen.tab_picked.connect(go_tab)
+		return screen)
+
+
+## The 14 login gifts (D-081).
+func show_gifts() -> void:
+	_set_screen(func() -> Node:
+		var screen := GiftScreen.new()
+		screen.back_requested.connect(show_menu)
 		return screen)
 
 
@@ -442,7 +456,7 @@ func _handle_back() -> void:
 		show_menu()
 	elif _screen is LoadingScreen:
 		pass  # nothing to go back to yet
-	elif _screen is ProgressScreen or _screen is ShopScreen or _screen is SeasonScreen or _screen is ProfileScreen:
+	elif _screen is ProgressScreen or _screen is ShopScreen or _screen is SeasonScreen or _screen is ProfileScreen or _screen is GiftScreen:
 		show_menu()
 	else:
 		get_tree().quit()

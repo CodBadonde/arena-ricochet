@@ -18,6 +18,7 @@ extends Node
 ##   tumble (the daily side game, played with real touches: intro, aiming, smashes, results),
 ##   epic (a smash, a knockout and the last knockout, shot moment by moment; D-068),
 ##   reroll (swapping a daily challenge: the warning, BACK, RE-ROLL; D-076),
+##   gifts (the 14 login gifts: claimed with real taps from the title screen, then day by day; D-081),
 ##   touches (crate SKIP and OPEN ALL, the finished week, then all of it with reduced motion; D-072),
 ##   epicloss, epictime (losing the last one; a match that ends on the clock),
 ##   rarity (the roster by rarity, owned and locked),
@@ -111,6 +112,61 @@ func _do_home() -> void:
 	GameSettings.player_character = before
 
 
+func _claims(screen: GiftScreen) -> void:
+	await _tap(screen, "Claim")
+	await _wait(0.9)
+
+
+## Day 1 with real taps from the title screen, then every other day.
+func _do_gifts() -> void:
+	var p: PlayerProgress = PlayerProfile.data
+	p.gifts_claimed = 0
+	p.gift_day = ""
+	_main.show_menu()
+	await _wait(2.0)
+	await _dots("gifts_home")
+	await _tap(_main.current_screen(), "Gifts")
+	await _wait(1.8)
+	var screen: GiftScreen = _main.current_screen()
+	var done: Array[int] = [0]
+	screen.claimed.connect(func() -> void: done[0] += 1)
+	await _shot("gifts_day1")
+	for day: int in range(1, LoginGifts.DAYS + 1):
+		p.gift_day = ""
+		screen._rebuild()
+		await _wait(0.4)
+		if day in [3, 7, 11, 12, 14]:
+			await _shot("gifts_ready_%d" % day)
+		await _claims(screen)
+		if day in [1, 2, 14]:
+			await _shot("gifts_reveal_%d" % day)
+		(get_tree().get_nodes_in_group("popup")[-1] as RewardReveal).handle_back()
+		await _wait(0.9)
+		if day in [1, 6, 14]:
+			await _shot("gifts_after_%d" % day)
+		if p.gifts_claimed != day or done[0] != day:
+			push_error("gift %d: claimed %d, told %d" % [day, p.gifts_claimed, done[0]])
+	print("gifts paid: %d Coins, %d Gems, %d Drops, wearing %s" % [p.coins, p.gems, p.drops_pending, p.skins])
+	_main._handle_back()
+	await _wait(2.0)
+	await _shot("gifts_home_done")
+	p.gifts_claimed = 4
+	_main.show_menu()
+	await _wait(2.0)
+	await _dots("gifts_home_waiting")
+	# On a new day it opens by itself, once
+	p.gift_day = ""
+	p.counters["matches"] = 1
+	MainMenu.offer_gifts = true
+	_main.show_menu()
+	await _wait(3.2)
+	print("a new day opens ", (_main.current_screen().get_script() as Script).get_global_name())
+	_main._handle_back()
+	await _wait(3.2)
+	print("back, unclaimed: stays on ", (_main.current_screen().get_script() as Script).get_global_name())
+	MainMenu.offer_gifts = false
+
+
 func _do_reminders() -> void:
 	Reminders.demo = true
 	GameSettings.reminder_asks = 0
@@ -144,7 +200,7 @@ func _do_taps() -> void:
 	PlayerProfile.data.drops_pending = 1
 	PlayerProfile.data.pass_claimed = {}
 	PlayerProfile.data.pass_xp = 0
-	for steps: String in ["Count", "Home", "Drop", "Fighter", "Heroes", "Missions", "ViewAll", "Shop", "Progress", "Rank", "Season", "Profile", "ModeNote", "Gear",
+	for steps: String in ["Count", "Home", "Drop", "Fighter", "Heroes", "Missions", "ViewAll", "Shop", "Progress", "Rank", "Season", "Gifts", "Profile", "ModeNote", "Gear",
 			"Solo>Battle", "Private>Battle", "Online>Battle"]:
 		_main.show_menu()
 		await _wait(1.8)

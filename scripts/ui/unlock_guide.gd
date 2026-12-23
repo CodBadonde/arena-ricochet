@@ -6,9 +6,7 @@ extends Control
 
 signal closed
 
-## One of each rarity, worst to best, so the fan climbs to a Legendary.
-const FAN: Array[String] = ["champ", "volt", "disco", "draco"]
-const CARD := Vector2(270, 338)
+const CARD := Vector2(256, 322)
 const GUARD: float = 0.4
 
 var _shown_at: float = 0.0
@@ -40,7 +38,7 @@ func _ready() -> void:
 
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override("separation", 34)
+	row.add_theme_constant_override("separation", 20)
 	col.add_child(row)
 	var ways := VBoxContainer.new()
 	ways.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -50,7 +48,7 @@ func _ready() -> void:
 	for way: Array in [
 			["star", "LEVEL UP", "%d heroes are free on the level road" % EconomyCatalog.ROAD.size(), UiKit.ACCENT_2],
 			["coin", "SAVE COINS", "Buy the one you want in the shop", UiKit.COIN],
-			["trophy", "PLAY THE SEASON", "Pick a hero at tier %d" % pick_tier(), Color("c98bff")]]:
+			["trophy", "PLAY THE SEASON", "Pick a hero at tier %d" % SeasonCatalog.pick_tier(), Color("c98bff")]]:
 		var card: Control = _way(way[0], way[1], way[2], way[3])
 		ways.add_child(card)
 		UiKit.animate_in(card, delay, Vector2(-120, 0), 0.4)
@@ -74,21 +72,14 @@ func _ready() -> void:
 	Sound.play("reward", 0.8)
 
 
-static func pick_tier() -> int:
-	for tier: int in SeasonCatalog.PASS_FREE:
-		if SeasonCatalog.PASS_FREE[tier]["kind"] == "pick":
-			return tier
-	return 0
-
-
 func _way(art: String, heading: String, text: String, color: Color) -> Control:
 	var card := PanelContainer.new()
-	card.custom_minimum_size = Vector2(700, 148)
+	card.custom_minimum_size = Vector2(630, 148)
 	var skin: LobbyBox = LobbyBox.make(Color(color.darkened(0.55), 0.96), Color(color.darkened(0.82), 0.96), color, Vector2(22, 22), Vector2(22, 10))
 	skin.glow = Color(color, 0.18)
 	card.add_theme_stylebox_override("panel", skin)
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 24)
+	row.add_theme_constant_override("separation", 18)
 	card.add_child(row)
 	var picture := Pile.new(GameArt.ui(art), 3 if art == "coin" else 1)
 	picture.custom_minimum_size = Vector2(136, 120)
@@ -98,7 +89,7 @@ func _way(art: String, heading: String, text: String, color: Color) -> Control:
 	words.add_theme_constant_override("separation", 0)
 	row.add_child(words)
 	words.add_child(UiKit.label(heading, 44, color.lightened(0.35), 9))
-	words.add_child(UiKit.label(text, 27, UiKit.TEXT, 6))
+	words.add_child(UiKit.label(text, 24, UiKit.TEXT, 6))
 	return card
 
 
@@ -106,15 +97,15 @@ func _way(art: String, heading: String, text: String, color: Color) -> Control:
 func _fan() -> Control:
 	var fan := Control.new()
 	fan.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	fan.custom_minimum_size = Vector2(880, 490)
-	var middle: float = (FAN.size() - 1) / 2.0
-	for i: int in FAN.size():
-		var card: Control = _hero_card(FAN[i])
+	fan.custom_minimum_size = Vector2(850, 490)
+	var middle: float = (TourSteps.HERO_CARDS.size() - 1) / 2.0
+	for i: int in TourSteps.HERO_CARDS.size():
+		var card: Control = _hero_card(TourSteps.HERO_CARDS[i])
 		var off: float = i - middle
 		card.pivot_offset = Vector2(CARD.x / 2.0, CARD.y * 1.6)
-		card.position = Vector2(440.0 + off * 168.0 - CARD.x / 2.0, 46.0 + off * off * 6.0)
+		card.position = Vector2(425.0 + off * 184.0 - CARD.x / 2.0, 46.0 + off * off * 6.0)
 		fan.add_child(card)
-		var angle: float = off * 0.11
+		var angle: float = off * 0.09
 		if GameSettings.reduced_motion:
 			card.rotation = angle
 			continue

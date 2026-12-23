@@ -268,3 +268,11 @@ static func item_name(id: String) -> String:
 
 static func border_color(id: String) -> Color:
 	return SEASON_COLORS[maxi(0, int(id.trim_prefix("border_season_")) - 1) % SEASON_COLORS.size()]
+
+
+## The tier where you choose a hero for free.
+static func pick_tier() -> int:
+	for tier: int in PASS_FREE:
+		if PASS_FREE[tier]["kind"] == "pick":
+			return tier
+	return 0

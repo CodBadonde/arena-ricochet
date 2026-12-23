@@ -48,12 +48,14 @@ func _initialize() -> void:
 	_test_tumble_hero_and_end()
 	_test_tumble_every_day()
 	_test_tumble_pay()
+	_test_menu_tour()
 	_test_skins()
 	_test_season_dates_and_ranks()
 	_test_reminder_plan()
 	_test_trophies_from_matches()
 	_test_season_pass_rewards()
 	_test_attention()
+	_test_login_gifts()
 	_test_season_pass_pace()
 	_test_season_rollover()
 	_test_character_stats()
@@ -874,10 +876,42 @@ func _test_attention() -> void:
 	for id: String in CharacterRoster.ids():
 		p.owned[id] = true
 	_check(Attention.season(p) == 0, "a pick with no fighter left to choose has no dot")
+	_check(Attention.tab("home", p) == 1, "today's login gift puts a dot on HOME")
+	p.claim_gift()
 	for id: String in ["home", "heroes", "shop"]:
 		_check(Attention.tab(id, p) == 0, "%s has nothing to collect" % id)
 	p.refresh("2026-12-23")
 	_check(Attention.tab("missions", p) > 0, "the next day brings new challenges and the dot")
+
+
+func _test_login_gifts() -> void:
+	var p := PlayerProgress.create()
+	p.refresh("2026-12-23")
+	_check(LoginGifts.GIFTS.size() == LoginGifts.DAYS, "gifts: one for each of the 14 days")
+	_check(p.claim_gift() == {"kind": "coins", "amount": 200} and p.coins == 200, "gifts: a new player gets day 1 straight away")
+	_check(p.claim_gift().is_empty() and p.coins == 200, "gifts: only one a day")
+	p.refresh("2026-12-28")
+	_check(p.claim_gift()["kind"] == "drop" and p.drops_pending == 1 and p.gifts_claimed == 2, "gifts: days away don't lose any")
+	_check(PlayerProgress.from_dict(p.to_dict()).claim_gift().is_empty(), "gifts: claimed stays claimed after a restart")
+	p.drops_pending = 0
+	var plan: Dictionary = ReminderPlan.build("2026-12-28", 18, p, true, false)[0]
+	_check(plan["title"] == "Your day 3 gift is waiting", "gifts: tomorrow's reminder names the gift")
+	for i: int in LoginGifts.DAYS - 3:
+		p.refresh(ReminderPlan.add_days("2026-12-29", i))
+		p.claim_gift()
+	_check(p.coins + p.gems * EconomyCatalog.COINS_PER_GEM < SkinCatalog.COIN_PRICES["RARE"] * 0.6, "gifts: the small ones stay well below a Rare skin")
+	p.items["skin_rammer_red_alert"] = true
+	p.refresh("2027-01-20")
+	var last: Dictionary = p.claim_gift()
+	_check(last["item"] == "skin_robo_lime" and p.skin_of("robo") == "skin_robo_lime", "gifts: day 14 is a Rare skin you don't have yet, worn at once")
+	p.refresh("2027-01-21")
+	_check(p.gifts_claimed == 14 and not p.gift_ready() and Attention.gifts(p) == 0, "gifts: nothing after day 14")
+	for id: String in SkinCatalog.available():
+		p.items[id] = true
+	_check(LoginGifts.gift(LoginGifts.DAYS, p) == {"kind": "coins", "amount": LoginGifts.SKIN_FALLBACK_COINS}, "gifts: Coins for a player with every Rare skin")
+	var cloud: Dictionary = SaveData.make(p, {}, "A", "robo")
+	cloud["progress"]["gifts_claimed"] = 99
+	_check(SaveData.clean(cloud)["progress"]["gifts_claimed"] == LoginGifts.DAYS, "gifts: a broken online save can't go past day 14")
 
 
 func _test_season_pass_rewards() -> void:
@@ -2741,3 +2775,44 @@ func _test_tumble_pay() -> void:
 	for path: String in ["hall.jpg", "pad.png", "press.jpg"]:
 		art = art and ResourceLoader.exists("res://assets/tumble/" + path)
 	_check(art, "tumble: every fighter and the hall have their art")
+
+
+func _test_menu_tour() -> void:
+	var p := PlayerProgress.create()
+	_check(not p.tour_done and TourSteps.first_of(p.tour) == 0, "menu tour: a new player starts at the beginning")
+	p.tour = 4
+	var back := PlayerProgress.from_dict(SaveData.clean(SaveData.make(p, {}, "A", "robo"))["progress"])
+	_check(back.tour == 4 and int(TourSteps.STEPS[TourSteps.first_of(4)]["chapter"]) == 4, "menu tour: it carries on at the chapter that was open")
+	p.tour = TourSteps.CHAPTERS.size()
+	_check(p.tour_done and TourSteps.first_of(p.tour) == TourSteps.STEPS.size(), "menu tour: finished is finished")
+	var old: Dictionary = PlayerProgress.create().to_dict()
+	old.erase("tour")
+	_check(not PlayerProgress.from_dict(old).tour_done, "menu tour: an old save without a battle still gets it")
+	old["counters"] = {"matches": 3}
+	_check(PlayerProgress.from_dict(old).tour_done, "menu tour: whoever played before it existed doesn't")
+	var order: bool = true
+	var words: bool = true
+	for i: int in TourSteps.STEPS.size():
+		var step: Dictionary = TourSteps.STEPS[i]
+		order = order and (i == 0 or int(step["chapter"]) - int(TourSteps.STEPS[i - 1]["chapter"]) in [0, 1])
+		words = words and (step["do"] == TourSteps.Do.PAGE or (step["title"] != "" and step["text"].length() < 120))
+		words = words and (step["target"] != "" or not TourSteps.taps_target(step))
+	_check(order, "menu tour: chapters come one after the other")
+	_check(words, "menu tour: every step has short words and something to tap")
+	_check(EconomyCatalog.ROAD.size() == 12 and EconomyCatalog.STARTERS.size() == 4 and CharacterRoster.ids().size() == 36
+		and SeasonCatalog.PASS_TIERS == 50 and SeasonCatalog.pick_tier() == 25 and EconomyCatalog.DAILY_COUNT == 3
+		and EconomyCatalog.HERO_OF_DAY_DISCOUNT == 10 and LoginGifts.DAYS == 14 and LoginGifts.GIFTS[-1]["kind"] == "skin",
+		"menu tour: the numbers the coach says are the real ones")
+	_check(TourSteps.HERO_CARDS.map(func(id: String) -> String: return EconomyCatalog.rarity(id)) == EconomyCatalog.RARITIES, "menu tour: the hero cards show every rarity")
+	# The bubble never lies over something to tap, wherever that is
+	var clear: bool = true
+	var inside: bool = true
+	var bubble := Vector2(914, 330)
+	for view: Vector2 in [Vector2(1920, 1080), Vector2(2340, 1080), Vector2(1440, 1080)]:
+		for x: int in range(0, int(view.x) - 400, 80):
+			for y: int in range(0, int(view.y) - 150, 60):
+				var hole := Rect2(x, y, 400, 150)
+				var at := Rect2(TourLayout.spot_for(hole, bubble, view)[0], bubble)
+				clear = clear and not at.intersects(hole)
+				inside = inside and Rect2(Vector2.ZERO, view).encloses(at)
+	_check(clear and inside, "menu tour: the bubble stays on the screen and off what to tap")
