@@ -89,6 +89,8 @@ var reduced_motion: bool = false
 ## Physics sliders, server address, test tools and debug info (D-040). Off for
 ## players; tap the version number in Settings seven times to switch it.
 var dev_tools: bool = false
+## Opponents for the next match instead of random ones (store pictures only, never saved).
+var cast: Array[String] = []
 
 ## Phone notifications (D-065): which ones the player wants, and how often and
 ## when the game asked to turn them on.

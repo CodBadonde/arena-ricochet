@@ -27,6 +27,7 @@ extends Node
 ##   rarity (the roster by rarity, owned and locked),
 ##   scroll (swipes and taps all over every list in the menus; needs no display:
 ##   `--headless --fixed-fps 60`. Prints SCRIPT ERROR for any that doesn't work; D-075),
+##   store (the Google Play pictures, at --resolution 1920x1080 --fixed-fps 30; `--pics=smash,aim` for some of them),
 ##   light (no hard edges in the light behind heroes),
 ##   lobby (looking for players, a room, picks and last look for 2, 4 and 8 players, then a real one with taps; D-086),
 ##   faces (token expressions, once there is art for them)
@@ -1562,6 +1563,149 @@ func _do_lobby() -> void:
 	else:
 		print("lobby: in a match %.1f s after locking in, as " % waited, game.player.character_id, ", main hero still ", GameSettings.player_character)
 	await _shot("lobby_real_match")
+
+
+## Pictures for the Google Play page: the real game, set up so that something is
+## happening. Several moments of each, to pick from.
+func _do_store() -> void:
+	var pics: PackedStringArray = ["smash", "aim", "blast", "finish", "capture", "heroes", "results"]
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--pics="):
+			pics = arg.trim_prefix("--pics=").split(",")
+	var p: PlayerProgress = PlayerProfile.data
+	p.level = 14
+	p.coins = 4335
+	p.trophies = 640
+	p.best_trophies = 640
+	seed(7)
+	for pic: String in pics:
+		await call("_store_" + pic)
+
+
+## A match with chosen fighters where we say, as [id, x, y] from the arena's
+## centre. The first is the player. Bots wait until told.
+func _store_match(arena: String, fighters: Array) -> Match:
+	GameSettings.arena_id = arena
+	GameSettings.opponent_count = fighters.size() - 1
+	GameSettings.player_character = fighters[0][0]
+	GameSettings.cast.assign(fighters.slice(1).map(func(f: Array) -> String: return f[0]))
+	_main.start_match()
+	await _wait(1.0)
+	GameSettings.cast.clear()
+	var game: Match = _main.current_screen() as Match
+	game.bots_active = false
+	await _wait(4.0)
+	game.world.launch(game.player.id, Vector2.LEFT, 0.1)  # the how-to line goes after the first launch
+	await _wait(1.6)
+	var bodies: Array[SimBody] = [game.player]
+	bodies.append_array(game.world.bodies.filter(func(b: SimBody) -> bool: return b != game.player))
+	for i: int in bodies.size():
+		bodies[i].position = game.layout.bounds.get_center() + Vector2(fighters[i][1], fighters[i][2])
+		bodies[i].health *= 1.0 if i == 0 else [0.9, 0.55, 0.75, 0.4, 0.85, 0.65, 0.5][i - 1]
+		bodies[i].steady = 1.0
+		bodies[i].ability_wait = 0.0
+		bodies[i].velocity = Vector2.ZERO
+	return game
+
+
+func _store_go(game: Match, id: String, toward: Vector2, power: float = 1.0) -> void:
+	for b: SimBody in game.world.bodies:
+		if b.character_id == id:
+			game.world.launch(b.id, toward, power)
+
+
+func _store_use(game: Match, id: String) -> void:
+	for b: SimBody in game.world.bodies:
+		if b.character_id == id:
+			game.world.use_ability(b.id)
+
+
+func _store_smash() -> void:
+	var game: Match = await _store_match("lava_forge", [["rammer", -560, 235], ["toxic", 60, 250], ["blaze", -700, -260],
+		["volt", 640, 250], ["robo", 560, -270], ["frost", 60, -290], ["champ", -330, -120], ["shark", 780, 20]])
+	_store_use(game, "rammer")
+	_store_use(game, "blaze")
+	_store_use(game, "volt")
+	await _wait(1.3)  # until READY has faded
+	_store_go(game, "blaze", Vector2(1, 0.05), 0.75)
+	_store_go(game, "volt", Vector2(0.55, -1), 0.8)
+	await _wait(0.12)
+	_store_go(game, "rammer", Vector2(1, 0.03))
+	await _moments("store_smash", [0.2, 0.27, 0.33, 0.4, 0.47, 0.53, 0.6])
+
+
+func _store_aim() -> void:
+	var game: Match = await _store_match("ice_temple", [["frost", -520, 60], ["draco", 330, -190], ["jester", -120, -300],
+		["knight", 690, -160], ["candy", -640, -250], ["wizard", -30, 225]])
+	_store_use(game, "frost")
+	await _wait(1.0)
+	var start := Vector2(1490, 700)
+	_touch(start, true)
+	await _wait(0.1)
+	for turn: int in 6:
+		_drag(start - Vector2.from_angle([-0.35, -0.5, 0.3, 0.42, 0.75, 0.9][turn]) * 200.0)
+		await _wait(0.15)
+		await _shot("store_aim_%d" % turn)
+	_touch(start, false)
+
+
+func _store_blast() -> void:
+	var game: Match = await _store_match("desert_temple", [["boom", 470, 235], ["pharaoh", 600, 170], ["thorn", 380, 320],
+		["quake", 540, 350], ["biker", -560, -240], ["hive", -420, 270], ["toxic", -640, 180], ["dash", 250, -290]])
+	_store_use(game, "toxic")
+	_store_go(game, "toxic", Vector2(0.25, -1), 0.6)
+	_store_go(game, "dash", Vector2(-1, 0.02), 0.8)
+	_store_use(game, "dash")
+	await _wait(0.5)
+	_store_use(game, "hive")
+	_store_use(game, "boom")
+	await _moments("store_blast", [0.07, 0.13, 0.2, 0.27, 0.35, 0.45])
+
+
+func _store_finish() -> void:
+	var game: Match = await _store_match("sunken_ruins", [["rammer", -580, 235], ["tide", -40, 250]])
+	for b: SimBody in game.world.bodies:
+		if b != game.player:
+			b.health = 1.0
+	_store_go(game, "rammer", Vector2(1, 0.03))
+	await _moments("store_finish", [1.9, 2.05, 2.2, 2.4])
+
+
+func _store_capture() -> void:
+	GameSettings.paint_mode = GameSettings.PAINT_CAPTURE
+	GameSettings.arena_id = "twin_shrines"
+	GameSettings.opponent_count = 7
+	GameSettings.player_character = "disco"
+	_main.start_match()
+	await _wait(5.0)
+	var game: Match = _main.current_screen() as Match
+	for i: int in 9:
+		for k: int in 3:
+			if game.world.can_launch(game.player):
+				game.world.launch(game.player.id, Vector2.from_angle(randf() * TAU), 1.0)
+			await _wait(0.8)
+		if i > 2:
+			await _shot("store_capture_%d" % i)
+	GameSettings.paint_mode = GameSettings.PAINT_OFF
+
+
+func _store_heroes() -> void:
+	for id: String in CharacterRoster.ids():
+		PlayerProfile.data.owned[id] = true
+	PlayerProfile.data.unseen.clear()
+	for id: String in ["draco", "toxic", "shogun"]:
+		GameSettings.player_character = id
+		_main.show_heroes()
+		await _wait(2.5)
+		for d: Node in _main.find_children("RedDot*", "RedDot", true, false):
+			(d as Control).modulate.a = 0.0
+		await _shot("store_heroes_" + id)
+
+
+func _store_results() -> void:
+	await _empty_stage()
+	_results_of(8, 1, {"damage_dealt": 186.7, "biggest_hit": 34.6, "eliminations": 5, "hits_landed": 21}, "champ")
+	await _moments("store_results", [2.6, 3.2, 8.0])
 
 
 ## Every fighter on the podium, three at a time (12 shots).

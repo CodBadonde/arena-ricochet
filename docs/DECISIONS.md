@@ -741,3 +741,10 @@ The Android export loaded `default_tuning.tres` with `abilities = null` (the edi
 - Match numbers are always rounded to the nearest whole one, in one place (`ResultsData`).
 **Alternatives considered:** Animations per hero (36 heroes with one painted pose each; Conor's winner poses will do this), tappable award badges (they explain themselves), a longer intro (the slow-motion knockout has just played).
 **Consequences:** Season and achievement claims go through `RewardClaims` on every screen. Never format a match number with "%d": it cuts the decimals off.
+
+## D-089: The store page is aimed at ages 13 and over
+**Date:** 2026-12-23 · **Status:** Proposed · **Decided by:** awaiting Conor
+**Context:** Google asks for a target age before a closed test. Any group under 13 brings in its Families rules.
+**Decision:** Tick 13 to 15, 16 to 17, and 18 and over. Store pictures lead with battles and armoured heroes, nothing that looks made for young children.
+**Alternatives considered:** Including under 13s (Families rules, more limits on accounts and later on purchases); 18 and over only (shuts out many likely players).
+**Consequences:** Google can still refuse the page if it thinks the pictures appeal to children. Teenagers are covered by the UK Children's Code, so a risk check is needed before real online play (#84).

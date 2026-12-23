@@ -19,6 +19,25 @@ Template:
 
 ---
 
+## 2026-12-23: Google Play page drafts
+**By:** Claude (Conor's main account) · **Milestone:** M4 (release stage R2) · **PRs/Issues:** #84
+
+**Done**
+- Drafts of everything Google asks for before a closed test, in `docs/store/`: name, descriptions, picture descriptions, tester note, data safety, age rating, privacy policy and account deletion page. Checked against Google's current rules, with links.
+- Banner, icon and 8 phone plus 6 tablet screenshots, taken in the real game. To make them again: `--ui-tour --screens=store,tumble`, then `tools/store/make_store_art.py`.
+- Nothing has been sent to Google or put online.
+
+**Decisions** (also add to DECISIONS.md)
+- D-089 (Proposed): aim the store page at ages 13 and over.
+
+**Next up**
+- The list "Still to do in the game before the closed test" in `docs/store/README.md`: signed app bundle, no test tools, no Gems prices, privacy link, name filter.
+
+**Blockers / questions for Conor**
+- Developer name, an email address for the game, and a web address for the two legal pages.
+
+---
+
 ## 2026-12-23: A more rewarding results screen
 **By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** #125 (contains PR #124 and #120)
 
