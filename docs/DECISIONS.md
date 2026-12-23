@@ -634,3 +634,15 @@ The Android export loaded `default_tuning.tres` with `abilities = null` (the edi
 **Decision:** `ChargeMoment` shows the fighter across the screen for about a second and a half, every time the charge fills. It never blocks touches, and aiming cuts it short. After that the button keeps calling until it is tapped, and jumps after each shot. It respects reduced motion.
 **Alternatives considered:** Only a louder button (still in the corner of the eye); showing it only the first time (the charge fills several times a go, and each is worth using).
 **Consequences:** None online. Uses the fighter's pose, or their skin's.
+
+## D-078: Ranks reward online play, and 8-player wins pay more
+**Date:** 2026-12-23 · **Status:** Proposed (waiting for Conor) · **Proposed by:** Conor (online first, bigger 8-player rewards, easier Season 1), Claude (numbers)
+**Context:** Solo battles pay full Trophies, so an average player could reach Champion with about 400 easy 1v1 wins. In 4,800 simulated battles a good player won 80% of 1v1s, 32% of 4-player and 16% of 8-player battles, yet earned less per battle with 8 players than in a 1v1.
+**Decision (proposed):**
+- Solo battles pay no Trophies once the server is open. Online battles pay in full up to Gold, even with bots in empty seats. From Platinum, Trophies won and lost shrink with the share of bots; in Season 1 never below half.
+- 8 players: +30/+12/+6/+3 (now +20/+8/+5/+3), and last place costs double. 1v1 and 4 players stay the same.
+- Season 1 starts at launch. Below Platinum, wins pay 50% more and losses are halved.
+- A season reward needs 10 online battles.
+- Rank thresholds, 30-day seasons and the reset stay as they are.
+**Alternatives considered:** Real players only (long waits while the game is new); solo at a quarter (bots could still be farmed).
+**Consequences:** Needs the server, an online 8-player queue (quick match has 4 seats) and server-side Trophies (#77). All figures are from computer players: check them against real battles after launch.

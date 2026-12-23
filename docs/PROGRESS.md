@@ -19,6 +19,23 @@ Template:
 
 ---
 
+## 2026-12-23: Ranks and Trophies analysed
+**By:** Claude (Conor's main account) · **Milestone:** R1 · **PRs/Issues:** #114
+
+**Done**
+- Simulated 4,800 battles and whole seasons to see how long each rank takes, and compared the system with other games. No game code or numbers changed.
+- Playing 10 four-player battles a day, 6 days a week, an average player ends a season in Gold (75%) or Platinum. A casual one ends in Silver.
+- Found: bots can be farmed to Champion; online quick match never has 8 players; Season 1's date is before launch; one battle after a reset earns the season reward.
+
+**Decisions** (also add to DECISIONS.md)
+- D-078, Proposed.
+
+**Next up**
+- Build D-078 once Conor picks how bots count.
+
+**Blockers / questions for Conor**
+- Which battles should move Trophies: online with bots in empty seats (recommended), real players only, or solo at a quarter?
+
 ## 2026-12-23: Skins are easy to find on the hero screens
 **By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** #106, PR #108
 
