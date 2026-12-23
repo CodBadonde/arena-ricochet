@@ -388,12 +388,12 @@ func _build_rank() -> Control:
 
 static func rules_text(season: int) -> String:
 	var out: Array[String] = ["%s." % ends_text(),
-		"Every battle you fight in earns Trophies and none are ever taken away. A win pays far more, and 8-player wins pay the most."]
+		"Every battle pays Trophies and you never lose any. 8-player wins pay the most."]
 	out.append("Only online quick matches count, and from Platinum they count less when bots fill the seats." if Online.servers_open()
-		else "Solo battles count until our servers open. After that, only online quick matches do.")
+		else "Solo battles count only until our servers open.")
 	if SeasonCatalog.is_first_season(season):
-		out.append("Every battle pays 25% more this season.")
-	out.append("Play %d ranked battles to earn your best rank's reward." % SeasonCatalog.SEASON_REWARD_BATTLES)
+		out.append("This season pays 25% more.")
+	out.append("Play %d ranked battles to get your best rank's reward." % SeasonCatalog.SEASON_REWARD_BATTLES)
 	out.append("Season 1 starts everyone at zero." if season == 0 else "The next season starts %d ranks lower, but not below Silver." % SeasonCatalog.RESET_RANKS)
 	return " ".join(out)
 
