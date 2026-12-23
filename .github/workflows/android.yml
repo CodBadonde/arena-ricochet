@@ -100,12 +100,16 @@ jobs:
             ~/.gradle/caches
             ~/.gradle/wrapper
             ~/.m2/repository
-          key: gradle-${{ env.GODOT_RELEASE }}-${{ hashFiles('tools/android/reminders/build.gradle') }}
+          key: gradle-${{ env.GODOT_RELEASE }}-${{ hashFiles('tools/android/*/build.gradle') }}
 
       - name: Test and build the reminders library
         run: |
           gradle -p tools/android/reminders test --console=plain
           tools/android/build_reminders.sh
+
+      # Google Play sign-in (D-088)
+      - name: Build the Google Play library
+        run: tools/android/build_playgames.sh
 
       - name: Import project
         run: ~/godot/godot --headless --path . --import
@@ -121,6 +125,10 @@ jobs:
       # A real account server and two phones of one player (D-057)
       - name: Account test
         run: tools/net/account_test.sh ~/godot/godot
+
+      # The same with Google Play sign-in, against a stand-in for Google (D-088)
+      - name: Google sign-in test
+        run: tools/net/google_test.sh ~/godot/godot
 
       - name: Set version
         run: |
@@ -150,7 +158,16 @@ jobs:
           grep -q "com.codbadonde.reminders.ReminderReceiver" manifest.txt
           grep -q "android.permission.POST_NOTIFICATIONS" manifest.txt
           "$tools_dir/aapt2" dump resources "$apk" | grep -q "drawable/ic_reminder"
-          rm manifest.txt
+          # Google Play sign-in: our part, Google's part, and the project id
+          grep -q "com.codbadonde.playgames.PlayGamesStarter" manifest.txt
+          grep -q "com.google.android.gms.games.APP_ID" manifest.txt
+          "$tools_dir/aapt2" dump resources "$apk" | grep -A1 "string/game_services_project_id"
+          mkdir dex && unzip -q "$apk" 'classes*.dex' -d dex
+          cat dex/*.dex | grep -aq "com/codbadonde/playgames/PlayGamesBridge"
+          cat dex/*.dex | grep -aq "com/google/android/gms/games/PlayGamesSdk"
+          rm -r dex manifest.txt
+          # Google sign-in only works for signing keys it has been told about (docs/GOOGLE_SIGN_IN.md)
+          "$tools_dir/apksigner" verify --print-certs "$apk" | grep "SHA-1"
 
       # The game server as a pack for the stock Godot 4.8 Linux binary (docs/ONLINE.md)
       - name: Export server pack

@@ -4,8 +4,9 @@ extends RefCounted
 ## codes that open an account. Pure data, no nodes.
 ##
 ## An account is a random id. A phone opens it with its own secret key; a new
-## phone gets in with the recovery code. The phone makes all three, so asking
-## twice after a lost reply is harmless. No name, email or password is needed.
+## phone gets in with the recovery code, or by itself through Google Play once the
+## account is linked (D-088). The phone makes id, key and code, so asking twice
+## after a lost reply is harmless. No name, email or password is needed.
 ##
 ## Every connection carries one request, `var_to_bytes([VERSION, action, args])`,
 ## and one reply, `var_to_bytes([status, info])`.
@@ -26,6 +27,10 @@ const SYNC: String = "sync"          # {id, key, base, last_id, save ({} = only 
 const RECOVER: String = "recover"    # {code, key}
 const NEW_CODE: String = "new_code"  # {id, key, code}: also signs out every other phone
 const DELETE: String = "delete"      # {id, key}
+## {auth, key, id, replace, move}. `auth` is Google's one-time code. With id "": find
+## the account linked to that Google player. Otherwise link this one; `replace` lets
+## go of the Google player it had, `move` takes the player from another account.
+const GOOGLE: String = "google"
 
 # Reply statuses
 const OK_SAVED: String = "saved"     # {rev}
@@ -36,6 +41,8 @@ const GONE: String = "gone"          # no such account (deleted)
 const SIGNED_OUT: String = "signed_out"
 const NO_MATCH: String = "no_match"  # no account has that code
 const TAKEN: String = "taken"        # id or code already in use: make new ones
+const NO_GOOGLE: String = "no_google"        # Google didn't confirm the player
+const OTHER_GOOGLE: String = "other_google"  # the account is linked to another Google player
 const BUSY: String = "busy"          # too many tries, or the server is full
 const BAD: String = "bad"            # malformed request, or an app too old
 

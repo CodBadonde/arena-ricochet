@@ -18,9 +18,9 @@ Pull requests also build an APK and publish it as a **Preview: PR #N** pre-relea
 1. Downloads Godot 4.8 stable and its export templates from the official GitHub release (cached).
 2. Prepares a debug keystore (from the `ANDROID_DEBUG_KEYSTORE_BASE64` repo secret if set, otherwise generated once and kept in the Actions cache) and writes Godot editor settings pointing at the runner's Android SDK and JDK 17.
 3. Imports the project and runs the headless simulation tests (`tests/run_tests.gd`).
-4. Tests and builds the reminders library into `addons/reminders.aar` (see below).
+4. Tests and builds the reminders library into `addons/reminders.aar` (see below), and the Google Play library into `addons/playgames.aar` ([GOOGLE_SIGN_IN.md](GOOGLE_SIGN_IN.md)).
 5. Sets `version/code` to the workflow run number and exports `build/arena-ricochet-0.1.N.apk` (arm64, debug, Gradle build).
-6. Checks the APK contains the reminders library, then uploads it as an artifact; on `main` also creates a pre-release `test-build-N` with the APK attached.
+6. Checks the APK contains both libraries, then uploads it as an artifact; on `main` also creates a pre-release `test-build-N` with the APK attached.
 
 ### Making the debug key permanent (optional)
 
@@ -36,7 +36,7 @@ Paste the output into **Settings → Secrets and variables → Actions → New r
 
 ## Building locally
 
-Install Godot 4.8 stable, its export templates, Android SDK (build-tools) and JDK 17. In **Editor Settings → Export → Android** set the SDK and JDK paths, run `tools/android/build_reminders.sh` and **Project → Install Android Build Template**, then **Project → Export → Android → Export Project** (debug). App ID: `com.codbadonde.slamstones`.
+Install Godot 4.8 stable, its export templates, Android SDK (build-tools) and JDK 17. In **Editor Settings → Export → Android** set the SDK and JDK paths, run `tools/android/build_reminders.sh`, `tools/android/build_playgames.sh` and **Project → Install Android Build Template**, then **Project → Export → Android → Export Project** (debug). App ID: `com.codbadonde.slamstones`.
 
 ## The reminders library (D-065)
 

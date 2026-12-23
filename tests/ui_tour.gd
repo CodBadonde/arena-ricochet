@@ -15,7 +15,8 @@ extends Node
 ##   tabs (walks the bottom tab bar and shoots each screen), fighters (all 36 on the title screen),
 ##   idle (the title screen's movement, then a tap on the crate),
 ##   rewards (every reward screen: after a match, on the title screen, season, shop, crate, back button),
-##   account (the account screen; needs `--account --account-server=127.0.0.1:7778` and a server running),
+##   account (the account screen; needs `--account --account-server=127.0.0.1:7778` and a server running;
+##       add `--fake-google=nobody` for the Google Play part, with the server set up as in tools/net/google_test.sh),
 ##   reminders (the notification question and its settings; D-065),
 ##   tumble (the daily side game, played with real touches: intro, aiming, smashes, results),
 ##   epic (a smash, a knockout and the last knockout, shot moment by moment; D-068),
@@ -1943,6 +1944,31 @@ func _do_account() -> void:
 	await _wait(1.0)
 	await _shot("account_1_main")
 	var popup: AccountPopup = settings.find_children("*", "AccountPopup", true, false)[0]
+	if GooglePlay.available():  # run with --fake-google=nobody
+		GooglePlay.fake = "liar"
+		await _tap(popup, "Google")
+		await _wait(1.5)
+		await _shot("account_google_1_failed")
+		GooglePlay.fake = "tour"
+		await _tap(popup, "Google")
+		await _wait(1.5)
+		print("google linked ", Account.has_google())
+		await _shot("account_google_2_linked")
+		var had: String = Account._a["code"]
+		Account._a["code"] = ""
+		Account.changed.emit()
+		await _wait(0.2)
+		await _shot("account_google_3_new_phone")
+		Account._a["code"] = had
+		Account._a["google"] = false
+		Account.google_problem = AccountProtocol.OTHER_GOOGLE
+		Account.changed.emit()
+		await _wait(0.2)
+		await _shot("account_google_4_other")
+		Account.google_problem = ""
+		Account._a["google"] = true
+		Account.changed.emit()
+		await _wait(0.2)
 	await _tap(popup, "Show")
 	await _wait(0.3)
 	await _shot("account_2_code")

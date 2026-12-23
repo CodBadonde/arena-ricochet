@@ -36,7 +36,7 @@ Which column applies depends on the build that is uploaded. Today `SERVER` is em
 
 - The server uses the internet address to answer the phone and to limit repeated tries. It isn't kept in the accounts, and it must not be used to work out where someone is. **Check the server's own logs when it is set up.**
 - The hosting company works for us, so using it isn't "sharing" in Google's sense.
-- Google sign-in (#78) comes in its own PR, with Conor's setup steps in `docs/GOOGLE_SIGN_IN.md`. Its library [collects some data itself](https://developer.android.com/games/pgs/data-collection), and Google leaves it to us to choose the matching boxes. The two rows above are our reading: check them on the day.
+- Google sign-in (#78, D-088): how it works and the setup steps are in [GOOGLE_SIGN_IN.md](../GOOGLE_SIGN_IN.md). Its library [collects some data itself](https://developer.android.com/games/pgs/data-collection), and Google leaves it to us to choose the matching boxes. The two rows above are our reading: check them on the day.
 - Crash reports (#79) or purchases (#87) add rows.
 
 ## Age rating questionnaire

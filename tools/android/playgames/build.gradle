@@ -1,0 +1,46 @@
+// Compiles the Google Play library: `gradle -p tools/android/playgames jar`.
+// tools/android/build_playgames.sh packs the result into addons/playgames.aar.
+plugins { id 'java' }
+
+repositories {
+    mavenCentral()
+    google()
+}
+
+// Google's libraries are .aar files, whose classes plain Java can't read, so
+// their classes.jar files are unpacked next to it.
+configurations { androidLibs { transitive = false } }
+
+def unpackLibs = tasks.register('unpackLibs') {
+    def libs = configurations.androidLibs
+    def out = layout.buildDirectory.dir('android-libs')
+    inputs.files(libs)
+    outputs.dir(out)
+    doLast {
+        libs.files.each { aar ->
+            copy {
+                from(zipTree(aar)) { include 'classes.jar' }
+                into out
+                rename { aar.name.replace('.aar', '.jar') }
+            }
+        }
+    }
+}
+
+dependencies {
+    compileOnly 'org.robolectric:android-all:14-robolectric-10818077'
+    // Keep the first one the same as in addons/play_games/export_plugin.gd
+    androidLibs 'com.google.android.gms:play-services-games-v2:22.1.0@aar'
+    androidLibs 'com.google.android.gms:play-services-tasks:18.2.0@aar'
+    androidLibs 'com.google.android.gms:play-services-basement:18.4.0@aar'
+    compileOnly fileTree(layout.buildDirectory.dir('android-libs')) { builtBy unpackLibs }
+}
+
+sourceSets { main.java.srcDirs = ['java'] }
+
+tasks.withType(JavaCompile).configureEach {
+    sourceCompatibility = '8'
+    targetCompatibility = '8'
+}
+
+jar { archiveFileName = 'classes.jar' }

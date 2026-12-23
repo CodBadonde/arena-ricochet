@@ -39,5 +39,10 @@ Thumbs.db
 /tools/android/reminders/build/
 /tools/android/reminders/.gradle/
 
+# The Google Play library, built from tools/android/playgames
+/addons/playgames.aar
+/tools/android/playgames/build/
+/tools/android/playgames/.gradle/
+
 # Python
 __pycache__/
