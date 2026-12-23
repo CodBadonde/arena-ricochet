@@ -9,7 +9,7 @@ signal log_line(text: String)
 
 var port: int = NetProtocol.DEFAULT_PORT
 var rooms: Dictionary = {}  # code -> NetRoom
-## peer id -> {"name", "character", "hello": bool, "room": String, "queue": int (mode or -1), "seats": int,
+## peer id -> {"name", "character", "look", "heroes": int (HeroDraft.mask), "hello": bool, "room": String, "queue": int (mode or -1), "seats": int,
 ## "queued_at": float, "budget": float (commands), "packets": float (any packet),
 ## "since": float, "token": String}
 var peers: Dictionary = {}
@@ -133,7 +133,7 @@ func _close_room(code: String) -> void:
 # --- Connections ---------------------------------------------------------------------
 
 func _on_peer_connected(peer: int) -> void:
-	peers[peer] = {"name": "PLAYER", "character": "rammer", "look": {}, "hello": false, "room": "", "queue": -1, "seats": NetProtocol.QUICK_DEFAULT,
+	peers[peer] = {"name": "PLAYER", "character": "rammer", "look": {}, "heroes": 0, "hello": false, "room": "", "queue": -1, "seats": NetProtocol.QUICK_DEFAULT,
 		"queued_at": 0.0, "budget": float(NetProtocol.MAX_COMMANDS_PER_SEC),
 		"packets": float(NetProtocol.MAX_PACKETS_PER_SEC), "since": _clock, "token": ""}
 	_enet.get_peer(peer).set_timeout(32, NetProtocol.DROP_MIN_MS, NetProtocol.DROP_MAX_MS)
@@ -208,7 +208,7 @@ func _handle(peer: int, bytes: PackedByteArray) -> void:
 	if not info["hello"]:
 		return
 	match kind:
-		NetProtocol.C_LAUNCH, NetProtocol.C_ABILITY, NetProtocol.C_EMOTE:
+		NetProtocol.C_LAUNCH, NetProtocol.C_ABILITY, NetProtocol.C_EMOTE, NetProtocol.C_PICK:
 			if float(info["budget"]) < 1.0:
 				return
 			info["budget"] = float(info["budget"]) - 1.0
@@ -222,6 +222,8 @@ func _handle(peer: int, bytes: PackedByteArray) -> void:
 				room.use_ability(peer)
 			elif kind == NetProtocol.C_EMOTE and msg.size() >= 2:
 				room.emote(peer, msg[1])
+			elif kind == NetProtocol.C_PICK and msg.size() >= 4:
+				room.pick(peer, msg[1], msg[2], msg[3])
 		NetProtocol.C_QUICK:
 			_leave_room(peer)
 			info["queue"] = NetProtocol.valid_mode(msg[1] if msg.size() > 1 else 0)
@@ -253,16 +255,17 @@ func _handle(peer: int, bytes: PackedByteArray) -> void:
 			var room: NetRoom = rooms.get(info["room"], null)
 			if room != null and room.host_peer == peer:
 				var bots: int = int(msg[1]) if msg.size() > 1 and typeof(msg[1]) == TYPE_INT else 0
-				if room.start(bots):
-					_log("room %s started: %d players" % [room.code, room.world.bodies.size()])
+				if room.begin_pick(bots):
+					_log("room %s picks heroes: %d players" % [room.code, room.draft.seats.size()])
 		NetProtocol.C_LEAVE:
 			_leave_room(peer)
 		NetProtocol.C_PROFILE:
 			info["name"] = NetProtocol.clean_name(msg[1] if msg.size() > 1 else "")
 			info["look"] = PlayerLook.clean(msg[2] if msg.size() > 2 else {})
+			info["heroes"] = HeroDraft.clean_mask(msg[3] if msg.size() > 3 else 0)
 			var room: NetRoom = rooms.get(info["room"], null)
 			if room != null:
-				room.set_look(peer, info["look"])
+				room.set_look(peer, info["look"], info["heroes"])
 		NetProtocol.C_CHARACTER:
 			var cid: String = str(msg[1]) if msg.size() > 1 else ""
 			if CharacterRoster.ids().has(cid):
@@ -294,6 +297,7 @@ func _hello(peer: int, info: Dictionary, msg: Array) -> void:
 	var cid: String = str(msg[3]) if msg.size() > 3 else ""
 	info["character"] = cid if CharacterRoster.ids().has(cid) else "rammer"
 	info["look"] = PlayerLook.clean(msg[5] if msg.size() > 5 else {})
+	info["heroes"] = HeroDraft.clean_mask(msg[6] if msg.size() > 6 else 0)
 	_send(peer, NetProtocol.CHANNEL_RELIABLE, [NetProtocol.S_WELCOME, peer, info["token"], false])
 
 
@@ -312,6 +316,8 @@ func _resume(peer: int, info: Dictionary, token: String) -> bool:
 		var before: Dictionary = peers[old]
 		info["name"] = before["name"]
 		info["look"] = before["look"]
+		info["heroes"] = before["heroes"]
+		info["character"] = before["character"]
 		before["room"] = ""
 		before["token"] = ""
 		_kick.append(old)
@@ -357,7 +363,7 @@ func _new_code() -> String:
 
 func _join(peer: int, room: NetRoom) -> void:
 	var info: Dictionary = peers[peer]
-	if room.add_member(peer, info["name"], info["character"], info["look"]):
+	if room.add_member(peer, info["name"], info["character"], info["look"], info["heroes"]):
 		info["room"] = room.code
 		info["queue"] = -1
 	_send_outbox(room)
@@ -417,7 +423,7 @@ func _update_queues(delta: float) -> void:
 				votes.append(str(peers[peer].get("arena", "random")))
 				_join(peer, room)
 			room.arena_id = votes[_rng.randi_range(0, votes.size() - 1)]
-			room.start(seats - room.members.size())
+			room.begin_pick(seats - room.members.size())
 			_send_outbox(room)
 			_log("quick match %s: %d players + bots, %d seats" % [room.code, room.members.size(), seats])
 	if _lobby_clock >= 1.0:
@@ -435,7 +441,7 @@ func _send_queue_state() -> void:
 		for peer: int in waiting:
 			players.append({"peer": peer, "name": peers[peer]["name"], "character": peers[peer]["character"],
 				"look": peers[peer]["look"], "host": false})
-		var info: Dictionary = {"code": "", "quick": true, "queue": true, "mode": line[0], "seats": line[1], "players": players,
+		var info: Dictionary = {"code": "", "phase": "queue", "quick": true, "mode": line[0], "seats": line[1], "players": players,
 			"wait": left, "max": NetProtocol.MAX_PLAYERS}
 		for peer: int in waiting:
 			_send(peer, NetProtocol.CHANNEL_RELIABLE, [NetProtocol.S_LOBBY, info])

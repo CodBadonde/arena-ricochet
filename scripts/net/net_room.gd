@@ -5,7 +5,7 @@ extends RefCounted
 ## tested without a network. NetServer moves packets in and out: commands go
 ## in through the methods below, and messages to send pile up in `outbox`.
 
-enum State { LOBBY, PLAYING, OVER, CLOSED }
+enum State { LOBBY, PICK, PLAYING, OVER, CLOSED }
 
 const DEFAULT_TUNING_PATH: String = "res://resources/default_tuning.tres"
 
@@ -18,10 +18,12 @@ var arena_id: String = "random"
 var host_peer: int = 0
 var state: State = State.LOBBY
 ## In join order: {"peer": int, "name": String, "character": String, "look": Dictionary, "body": int,
-## "away": bool}. Away members lost their connection mid-match: a bot plays for
-## them until they come back (D-043).
+## "away": bool, "heroes": int (HeroDraft.mask)}. Away members lost their
+## connection mid-match: a bot plays for them until they come back (D-043).
 var members: Array[Dictionary] = []
 
+## Who takes which hero, from `begin_pick` until the match (D-086).
+var draft: HeroDraft
 var world: SimWorld
 var tick: int = 0
 var countdown: float = 0.0
@@ -37,6 +39,7 @@ var _setup: Dictionary = {}  # what S_START said, for phones that come back
 var _over_message: Array = []
 var _abandoned: float = 0.0
 var _rng := RandomNumberGenerator.new()
+var _since_sent: float = 0.0
 
 
 func _init(p_code: String, rng_seed: int = 0) -> void:
@@ -62,21 +65,21 @@ func is_full() -> bool:
 	return members.size() >= NetProtocol.MAX_PLAYERS
 
 
-func add_member(peer: int, player_name: String, character: String, look: Dictionary = {}) -> bool:
+func add_member(peer: int, player_name: String, character: String, look: Dictionary = {}, heroes: int = -1) -> bool:
 	if state != State.LOBBY or is_full() or has_peer(peer):
 		return false
-	members.append({"peer": peer, "name": player_name, "character": character, "look": look, "body": -1, "away": false})
+	members.append({"peer": peer, "name": player_name, "character": character, "look": look, "body": -1, "away": false, "heroes": heroes})
 	if host_peer == 0 and not quick:
 		host_peer = peer
 	send_lobby()
 	return true
 
 
-## A phone lost its connection. During a match its seat is kept and a bot plays
-## for it until `rejoin`. Returns false if there is no match to come back to.
+## A phone lost its connection. From the hero picks on its seat is kept, and in
+## the match a bot plays for it until `rejoin`. Returns false if there is no match to come back to.
 func drop_member(peer: int) -> bool:
 	var i: int = member_index(peer)
-	if i < 0 or not (state in [State.PLAYING, State.OVER]):
+	if i < 0 or not (state in [State.PICK, State.PLAYING, State.OVER]):
 		remove_member(peer)
 		return false
 	members[i]["away"] = true
@@ -89,7 +92,7 @@ func drop_member(peer: int) -> bool:
 ## sends everything it needs to carry on from this moment.
 func rejoin(old_peer: int, new_peer: int) -> bool:
 	var i: int = member_index(old_peer)
-	if i < 0 or not (state in [State.PLAYING, State.OVER]):
+	if i < 0 or not (state in [State.PICK, State.PLAYING, State.OVER]):
 		return false
 	var m: Dictionary = members[i]
 	m["peer"] = new_peer
@@ -97,6 +100,10 @@ func rejoin(old_peer: int, new_peer: int) -> bool:
 	_abandoned = 0.0
 	if host_peer == old_peer:
 		host_peer = new_peer
+	if state == State.PICK:
+		draft.seat_of(old_peer)["peer"] = new_peer
+		send_lobby()
+		return true
 	var body: SimBody = world.get_body(int(m["body"]))
 	_bots.erase(body.id)
 	body.is_bot = false
@@ -125,7 +132,7 @@ func _hand_to_bot(body_id: int) -> void:
 	world.get_body(body_id).is_bot = true
 
 
-## A phone left for good. In a match its fighter is handed to a bot.
+## A phone left for good. Its seat or fighter is handed to a bot.
 func remove_member(peer: int) -> void:
 	var i: int = member_index(peer)
 	if i < 0:
@@ -134,6 +141,8 @@ func remove_member(peer: int) -> void:
 	members.remove_at(i)
 	if state == State.PLAYING and world != null and body_id >= 0:
 		_hand_to_bot(body_id)
+	elif state == State.PICK:
+		draft.give_to_bot(peer)
 	if host_peer == peer:
 		host_peer = int(members[0]["peer"]) if not members.is_empty() and not quick else 0
 	if members.is_empty():
@@ -150,8 +159,10 @@ func set_character(peer: int, character: String) -> void:
 
 
 ## A new look for someone waiting in the lobby, such as another skin.
-func set_look(peer: int, look: Dictionary) -> void:
+func set_look(peer: int, look: Dictionary, heroes: int = -1) -> void:
 	var i: int = member_index(peer)
+	if i >= 0 and state == State.LOBBY:
+		members[i]["heroes"] = heroes
 	if i >= 0 and state == State.LOBBY and members[i]["look"] != look:
 		members[i]["look"] = look
 		send_lobby()
@@ -159,10 +170,16 @@ func set_look(peer: int, look: Dictionary) -> void:
 
 func lobby_info(extra: Dictionary = {}) -> Dictionary:
 	var players: Array = []
-	for m: Dictionary in members:
-		players.append({"peer": m["peer"], "name": m["name"], "character": m["character"], "look": m["look"], "host": int(m["peer"]) == host_peer})
-	var info: Dictionary = {"code": code, "quick": quick, "mode": mode, "arena": arena_id,
+	if draft != null:
+		players = draft.info(host_peer)
+	else:
+		for m: Dictionary in members:
+			players.append({"peer": m["peer"], "name": m["name"], "character": m["character"], "look": m["look"], "host": int(m["peer"]) == host_peer})
+	var info: Dictionary = {"code": code, "phase": "room", "quick": quick, "mode": mode, "arena": arena_id,
 		"players": players, "max": NetProtocol.MAX_PLAYERS}
+	if draft != null:
+		info["phase"] = "ready" if draft.ready else "pick"
+		info["time"] = maxf(0.0, draft.time_left)
 	info.merge(extra, true)
 	return info
 
@@ -176,43 +193,84 @@ func send_lobby(extra: Dictionary = {}) -> void:
 
 # --- Starting --------------------------------------------------------------------
 
-## Starts the match with every member plus `bots` computer fighters.
-func start(bots: int) -> bool:
+## Everyone is here: every member and `bots` computer fighters now pick heroes.
+func begin_pick(bots: int) -> bool:
 	if state != State.LOBBY or members.is_empty():
 		return false
 	bots = clampi(bots, 0, NetProtocol.MAX_PLAYERS - members.size())
 	if members.size() + bots < NetProtocol.MIN_PLAYERS:
 		bots = NetProtocol.MIN_PLAYERS - members.size()
+	arena_id = ArenaLayout.by_id(arena_id).id  # "random" is drawn now, so people can pick for it
+	draft = HeroDraft.new(_rng)
+	for m: Dictionary in members:
+		draft.add_player(int(m["peer"]), String(m["name"]), m["look"], String(m["character"]), int(m["heroes"]))
+	for i: int in bots:
+		draft.add_bot()
+	state = State.PICK
+	_send_picks()
+	return true
+
+
+## A phone looks at a hero or locks it in. The next lobby message tells it
+## whether that worked.
+func pick(peer: int, hero: Variant, lock: Variant, skin: Variant) -> bool:
+	if state != State.PICK or typeof(hero) != TYPE_STRING or typeof(lock) != TYPE_BOOL or typeof(skin) != TYPE_STRING:
+		return false
+	return draft.pick(peer, hero, lock, skin)
+
+
+func _step_picks(dt: float) -> void:
+	draft.step(dt)
+	if draft.is_over():
+		_begin_match()
+		return
+	_since_sent += dt
+	if _since_sent >= (NetProtocol.PICK_SEND_EVERY if draft.changed else 1.0):
+		_send_picks()
+
+
+func _send_picks() -> void:
+	_since_sent = 0.0
+	draft.changed = false
+	send_lobby()
+
+
+## Straight into the match with the heroes everyone came with (tests).
+func start(bots: int) -> bool:
+	if not begin_pick(bots):
+		return false
+	draft.lock_everyone()
+	_begin_match()
+	return true
+
+
+func _begin_match() -> void:
 	var tuning: SimTuning = _server_tuning()
 	var layout: ArenaLayout = ArenaLayout.by_id(arena_id)
 	layout.enable_traps()
-	layout.use_starts(members.size() + bots)
+	layout.use_starts(draft.seats.size())
 	world = SimWorld.new(layout, tuning)
 	world.rng.seed = _rng.randi()
 	var spawn_order: Array = range(layout.spawns.size())
 	_shuffle(spawn_order)
 	var setup_bodies: Array = []
-	var taken: Array[String] = []
-	var next_spawn: int = 0
-	for m: Dictionary in members:
-		var cid: String = String(m["character"])
-		var body: SimBody = world.add_body(cid, false, String(m["name"]), spawn_order[next_spawn % spawn_order.size()])
-		setup_bodies.append({"id": body.id, "character": cid, "name": body.display_name, "bot": false, "look": m["look"],
-			"spawn": spawn_order[next_spawn % spawn_order.size()]})
-		next_spawn += 1
-		m["body"] = body.id
-		taken.append(cid)
-	var pool: Array[String] = CharacterRoster.ids()
-	_shuffle(pool)
-	for cid: String in taken:
-		pool.erase(cid)
-	for i: int in bots:
-		var cid: String = pool[i % pool.size()]
-		var body: SimBody = world.add_body(cid, true, CharacterRoster.display_name(cid), spawn_order[next_spawn % spawn_order.size()])
-		setup_bodies.append({"id": body.id, "character": cid, "name": body.display_name, "bot": true,
-			"spawn": spawn_order[next_spawn % spawn_order.size()]})
-		next_spawn += 1
-		_bots[body.id] = BotBrain.new(world, body.id, _rng.randi())
+	for i: int in draft.seats.size():
+		var seat: Dictionary = draft.seats[i]
+		var cid: String = seat["hero"]
+		var bot: bool = seat["bot"]
+		var spawn: int = spawn_order[i % spawn_order.size()]
+		var body: SimBody = world.add_body(cid, bot, CharacterRoster.display_name(cid) if bot else String(seat["name"]), spawn)
+		var entry: Dictionary = {"id": body.id, "character": cid, "name": body.display_name, "bot": bot, "spawn": spawn}
+		if bot:
+			_bots[body.id] = BotBrain.new(world, body.id, _rng.randi())
+		else:
+			entry["look"] = seat["look"]
+			var m: Dictionary = members[member_index(int(seat["peer"]))]
+			m["body"] = body.id
+			if m["away"]:
+				_hand_to_bot(body.id)
+		setup_bodies.append(entry)
+	draft = null
 	if mode == NetProtocol.MODE_CAPTURE:
 		world.start_capture()
 	_connect_world()
@@ -228,7 +286,6 @@ func start(bots: int) -> bool:
 		var mine: Dictionary = setup.duplicate(true)
 		mine["you"] = int(m["body"])
 		outbox.append([PackedInt32Array([int(m["peer"])]), NetProtocol.CHANNEL_RELIABLE, [NetProtocol.S_START, mine]])
-	return true
 
 
 func _server_tuning() -> SimTuning:
@@ -309,6 +366,8 @@ func step(dt: float) -> void:
 		if _linger <= 0.0:
 			state = State.CLOSED
 		return
+	if state == State.PICK:
+		_step_picks(dt)
 	if state != State.PLAYING:
 		return
 	_abandoned = _abandoned + dt if peers().is_empty() else 0.0

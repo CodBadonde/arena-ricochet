@@ -19,6 +19,27 @@ Template:
 
 ---
 
+## 2026-12-23: A new match lobby with hero picks
+**By:** Claude (Conor's main account) · **Milestone:** M2 · **PRs/Issues:** #123
+
+**Done**
+- Every online match now has a full-screen lobby: a banner per player with their hero, avatar, border, name and title. 1v1, 4 and 8 players each have their own layout.
+- 20 seconds to pick a hero and lock in, one of each hero per match, decided by the server. Bots pick too.
+- New players whose heroes are all taken can borrow a free Common one.
+- The old seat cards and the hero change inside a room are gone; private rooms use the same picks.
+- Checked with unit tests, two real connections that wanted the same hero (on a bad network, one cut off), and real taps at phone size. Not on a phone yet.
+
+**Decisions** (also add to DECISIONS.md)
+- D-086.
+
+**Next up**
+- Google sign-in.
+
+**Blockers / questions for Conor**
+- None.
+
+---
+
 ## 2026-12-23: A free Rare hero on login day 7, fairer weekly Coins
 **By:** Claude (Conor's main account) · **Milestone:** M5 · **PRs/Issues:** #119
 

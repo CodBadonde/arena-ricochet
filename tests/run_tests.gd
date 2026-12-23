@@ -104,6 +104,9 @@ func _online_tests() -> void:
 	_test_net_emotes()
 	_test_player_looks()
 	_test_net_room_rules()
+	_test_hero_draft()
+	_test_hero_draft_full()
+	_test_net_picks()
 	_test_net_mirror_matches_server(NetProtocol.MODE_ELIMINATION)
 	_test_net_mirror_matches_server(NetProtocol.MODE_CAPTURE)
 	_test_net_zones()
@@ -1875,6 +1878,107 @@ func _test_net_room_rules() -> void:
 	_check(ben.is_bot and room.state == NetRoom.State.PLAYING, "net room: a player who drops is replaced by a bot")
 	var join_late := room.add_member(30, "CAL", "tide")
 	_check(not join_late, "net room: nobody joins a match in progress")
+
+
+## One of each hero, first to lock in gets it (D-086).
+func _test_hero_draft() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 4
+	var some: int = HeroDraft.mask(["rammer", "robo", "volt"])
+	_check(HeroDraft.has_hero(some, "volt") and not HeroDraft.has_hero(some, "boom") and not HeroDraft.has_hero(some, "nobody"), "picks: heroes fit in one number")
+	for bad: Variant in [null, "x", 0]:
+		_check(HeroDraft.clean_mask(bad) == HeroDraft.mask(EconomyCatalog.STARTERS), "picks: '%s' as heroes means the starters" % str(bad))
+	var d := HeroDraft.new(rng)
+	d.add_player(1, "ANA", {}, "rammer", some)
+	d.add_player(2, "BEN", {}, "rammer", -1)
+	_check(d.seats[0]["hero"] == "rammer" and d.seats[1]["hero"] == "rammer", "picks: both may look at the same hero")
+	_check(not d.pick(1, "boom", true) and not d.pick(1, "nobody", true) and not d.pick(9, "robo", true), "picks: only heroes you have, only for your own seat")
+	_check(d.pick(2, "rammer", true) and d.seats[0]["hero"] == "", "picks: locking in takes it from the other")
+	_check(not d.pick(1, "rammer", true) and not d.pick(1, "rammer", false), "picks: a taken hero can't be had")
+	_check(not d.pick(2, "robo", true) and d.seats[1]["hero"] == "rammer", "picks: locked in is final")
+	d.step(1.0)
+	_check(not d.ready, "picks: waits for the last player")
+	_check(d.pick(1, "robo", false, "skin_robo_lime") and d.seats[0]["look"]["skin"] == "skin_robo_lime", "picks: a hero comes in its skin")
+	_check(d.pick(1, "volt", false, "skin_robo_lime") and d.seats[0]["look"]["skin"] == "", "picks: but never in another hero's")
+	d.step(NetProtocol.PICK_TIME)
+	_check(d.ready and d.seats[0]["hero"] == "volt" and d.seats[0]["locked"], "picks: when time is up you get the hero you were looking at")
+	_check(not d.is_over(), "picks: then everyone sees the line-up")
+	d.step(NetProtocol.READY_TIME + 0.1)
+	_check(d.is_over(), "picks: and the match begins")
+
+
+## Eight people with the same four heroes, and one of them among bots.
+func _test_hero_draft_full() -> void:
+	var all_ok: bool = true
+	var kept: bool = true
+	var quick: bool = true
+	for seed_value: int in 60:
+		var rng := RandomNumberGenerator.new()
+		rng.seed = seed_value + 1
+		var starters: int = HeroDraft.mask(EconomyCatalog.STARTERS)
+		var people: int = 8 if seed_value % 2 == 0 else 1
+		var d := HeroDraft.new(rng)
+		for i: int in people:
+			d.add_player(i + 1, "P", {}, "rammer", starters)
+		for i: int in 8 - people:
+			d.add_bot()
+		if people == 1:
+			for i: int in 60 * 12:  # bots pick while the player thinks
+				d.step(1.0 / 60.0)
+			for id: String in EconomyCatalog.STARTERS:
+				kept = kept and not d.taken().has(id)
+			d.pick(1, "robo", true)
+			var waited: float = 0.0
+			while not d.ready:
+				d.step(1.0 / 60.0)
+				waited += 1.0 / 60.0
+			quick = quick and waited < 3.0
+		else:
+			d.lock_everyone()
+			for s: Dictionary in d.seats.slice(4):
+				all_ok = all_ok and EconomyCatalog.rarity(s["hero"]) == "COMMON"
+		var seen: Dictionary = {}
+		for id: String in d.taken():
+			seen[id] = true
+		all_ok = all_ok and seen.size() == 8 and d.ready
+	_check(all_ok, "picks: 8 new players always get 8 different heroes, borrowed Common ones if theirs are gone")
+	_check(kept, "picks: bots never take a hero a new player may need")
+	_check(quick, "picks: bots hurry once every player has locked in")
+	_check(HeroDraft.choices(-1, []).size() == CharacterRoster.count(), "picks: an unknown collection can use everyone")
+
+
+## The picks as part of an online room: messages, leaving, and losing connection.
+func _test_net_picks() -> void:
+	var room := NetRoom.new("PICKS", 9)
+	for i: int in 3:
+		room.add_member(i + 1, "P%d" % (i + 1), "rammer")
+	room.take_outbox()
+	_check(room.begin_pick(1) and room.state == NetRoom.State.PICK and room.arena_id != "random", "net picks: the arena is drawn before the picks")
+	_check(not room.add_member(7, "LATE", "boom") and not room.begin_pick(1), "net picks: nobody joins during the picks")
+	_check(not room.pick(1, 5, true, "") and not room.pick(1, "rammer", "yes", "") and not room.pick(1, "rammer", true, null), "net picks: malformed picks are refused")
+	_check(room.pick(2, "rammer", true, "") and not room.pick(1, "rammer", true, ""), "net picks: the first to ask gets the hero")
+	room.take_outbox()
+	for i: int in 12:
+		room.step(1.0 / 60.0)
+	var infos: Array = room.take_outbox().filter(func(o: Array) -> bool: return int(o[2][0]) == NetProtocol.S_LOBBY)
+	var last: Dictionary = infos[-1][2][1] if not infos.is_empty() else {}
+	_check(infos.size() == 3 and last["phase"] == "pick" and last["players"].size() == 4 and last["players"][1]["locked"]
+		and last["players"][0]["character"] == "" and last["time"] > 0.0, "net picks: every phone hears about it once")
+	_check(room.drop_member(1) and room.rejoin(1, 11) and room.pick(11, "volt", true, ""), "net picks: a phone that drops out gets its seat back")
+	room.remove_member(3)
+	_check(room.draft.seats.size() == 4 and room.draft.seats[2]["bot"], "net picks: a bot takes the seat of someone who leaves")
+	room.drop_member(2)
+	var steps: int = 0
+	while room.state == NetRoom.State.PICK and steps < 60 * 30:
+		room.step(1.0 / 60.0)
+		steps += 1
+	var heroes: Dictionary = {}
+	for b: SimBody in room.world.bodies:
+		heroes[b.character_id] = true
+	_check(room.state == NetRoom.State.PLAYING and heroes.size() == 4 and room.world.bodies[0].character_id == "volt" and room.world.bodies[1].character_id == "rammer",
+		"net picks: the match has the heroes that were picked, all different")
+	_check(steps < 60 * 10, "net picks: locking in early starts the match early (%.1f s)" % (steps / 60.0))
+	_check(room.world.bodies[1].is_bot and room.rejoin(2, 12) and not room.world.bodies[1].is_bot, "net picks: someone lost before the start can still come back to the match")
 
 
 ## The phone's mirror, fed only the packets the server sends, ends up with the

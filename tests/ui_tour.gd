@@ -24,6 +24,7 @@ extends Node
 ##   rarity (the roster by rarity, owned and locked),
 ##   scroll (swipes and taps all over every list in the menus; needs no display:
 ##   `--headless --fixed-fps 60`. Prints SCRIPT ERROR for any that doesn't work; D-075),
+##   lobby (looking for players, a room, picks and last look for 2, 4 and 8 players, then a real one with taps; D-086),
 ##   faces (token expressions, once there is art for them)
 
 var _dir: String = "user://shots"
@@ -272,7 +273,7 @@ func _do_setup() -> void:
 			if kind == "private":
 				Online.leave()
 				continue
-			await _wait(NetProtocol.QUICK_WAIT_BIG + 3.0)
+			await _wait(NetProtocol.QUICK_WAIT_BIG + NetProtocol.PICK_TIME + NetProtocol.READY_TIME + 3.0)
 			now = _main.current_screen()
 		if not now is Match:
 			print("setup ", kind, " STUCK on ", (now.get_script() as Script).get_global_name())
@@ -1141,7 +1142,7 @@ func _do_looks() -> void:
 	screen._show_lobby({"code": "K4XZS", "mode": 0, "players": players, "you_host": true})
 	await _wait(1.0)
 	await _shot("looks_room")
-	screen._show_lobby({"queue": true, "mode": 0, "players": players.slice(0, 2), "wait": 5.0})
+	screen._show_lobby({"phase": "queue", "seats": 4, "mode": 0, "players": players.slice(0, 2), "wait": 5.0})
 	await _wait(1.0)
 	await _shot("looks_queue")
 	Online.client.peer_id = 0
@@ -1176,6 +1177,101 @@ func _do_looks() -> void:
 		await _shot("looks_board_%d" % bots)
 		results.queue_free()
 	layer.queue_free()
+
+
+## The match lobby in every size (D-086), then a real quick match with real taps.
+func _do_lobby() -> void:
+	var p: PlayerProgress = PlayerProfile.data
+	var ids: Array[String] = CharacterRoster.ids()
+	var people: Array = [
+		["CONOR", "rammer", {"avatar": "rammer", "border": "border_gold", "title": "m5_toxic"}],
+		["MIDNIGHT MOOSE", "draco", {"avatar": "dash", "border": "border_season_1", "title": "title_rank_1_champion"}],
+		["BEN", "biker", {"avatar": "boom", "border": "m8_boom", "title": "m10_boom"}],
+		["CAL", "", {"avatar": "frost", "border": "border_none", "title": "title_rookie"}],
+		["WWWWWWWWWWWWWW", "shark", {"avatar": "shark", "border": "border_lava", "title": "title_unstoppable"}],
+		["BOT", "quake", {}], ["BOT", "wizard", {}], ["BOT", "champ", {}],
+	]
+	_main.show_online()
+	await _wait(1.5)
+	var screen: OnlineScreen = _main.current_screen()
+	Online.client.peer_id = 1
+	for count: int in [2, 4, 8]:
+		var players: Array = []
+		for i: int in count:
+			var bot: bool = i >= 5
+			players.append({"peer": 0 if bot else i + 1, "name": people[i][0], "character": people[i][1], "look": PlayerLook.clean(people[i][2]) if not bot else {},
+				"bot": bot, "host": i == 0, "locked": i in [1, 4, 5, 6]})
+		p.owned = {}
+		for id: String in (EconomyCatalog.STARTERS if count == 2 else ids.slice(0, 14 if count == 4 else 36)):
+			p.owned[id] = true
+		var info: Dictionary = {"phase": "queue", "quick": true, "mode": 0, "seats": count, "players": players.slice(0, count / 2), "wait": 6.0}
+		screen._show_lobby(info)
+		await _wait(1.0)
+		await _shot("lobby_%d_queue" % count)
+		info.merge({"phase": "pick", "players": players, "time": 14.0, "arena": ["desert_temple", "lava_forge", "ice_temple"][[2, 4, 8].find(count)]}, true)
+		screen._show_lobby(info)
+		await _wait(1.6)
+		await _shot("lobby_%d_pick" % count)
+		var done: Dictionary = info.duplicate(true)
+		for i: int in count:
+			done["players"][i]["locked"] = true
+			if done["players"][i]["character"] == "":
+				done["players"][i]["character"] = "frost"
+		done.merge({"phase": "ready", "time": 3.4}, true)
+		screen._show_lobby(done)
+		await _wait(1.4)
+		await _shot("lobby_%d_ready" % count)
+		screen._show_lobby({})
+		screen._lobby.queue_free()
+		_main.show_online()
+		await _wait(1.6)
+		screen = _main.current_screen()
+	# Everything of ours taken
+	p.owned = {}
+	for id: String in EconomyCatalog.STARTERS:
+		p.owned[id] = true
+	var gone: Array = [{"peer": 1, "name": "CONOR", "character": "rammer", "look": PlayerLook.clean({}), "locked": false}]
+	var full: Dictionary = {"phase": "pick", "quick": true, "mode": 0, "arena": "brassworks", "time": 9.0, "players": gone}
+	var ours: Array[String] = ids.filter(p.can_play)
+	for id: String in ours:
+		gone.append({"peer": 0, "name": "BOT", "character": "", "bot": true, "locked": false})
+	screen._show_lobby(full.duplicate(true))
+	await _wait(0.8)
+	for i: int in ours.size():
+		gone[i + 1].merge({"character": ours[i], "locked": true}, true)
+	gone[0]["character"] = ""
+	screen._show_lobby(full.duplicate(true))
+	await _wait(0.8)
+	await _shot("lobby_borrow")
+	screen._show_lobby({"phase": "room", "code": "K4XZS", "mode": 2, "arena": "random", "you_host": true, "players": [
+		{"peer": 1, "name": "CONOR", "character": "rammer", "look": PlayerLook.clean(people[0][2]), "host": true},
+		{"peer": 2, "name": "BEN", "character": "boom", "look": PlayerLook.clean(people[2][2]), "host": false}]})
+	await _wait(1.0)
+	await _shot("lobby_room")
+	screen._show_lobby({})
+	Online.client.peer_id = 0
+	# For real
+	GameSettings.player_character = "rammer"
+	GameSettings.quick_seats = 8
+	screen._quick_match()
+	await _wait(NetProtocol.QUICK_WAIT_BIG + 3.0)
+	await _tap(screen, "Hero_spike")
+	await _wait(0.5)
+	await _shot("lobby_real_look")
+	await _tap(screen, "LockIn")
+	await _wait(1.0)
+	await _shot("lobby_real_locked")
+	var waited: float = 0.0
+	while not _main.current_screen() is Match and waited < 25.0:
+		await _wait(0.25)
+		waited += 0.25
+	await _wait(1.0)
+	var game: Match = _main.current_screen() as Match
+	if game == null or game.player.character_id != "spike" or game.world.bodies.size() != 8:
+		printerr("SCRIPT ERROR: lobby: no match as the hero that was picked")
+	else:
+		print("lobby: in a match %.1f s after locking in, as " % waited, game.player.character_id, ", main hero still ", GameSettings.player_character)
+	await _shot("lobby_real_match")
 
 
 ## Every fighter on the podium, three at a time (12 shots).
@@ -1273,7 +1369,9 @@ func _do_online() -> void:
 	await _shot("online_queue")
 	await _wait(5.0)
 	await _shot("online_queue_filling")
-	await _wait(6.0)
+	await _wait(4.0)
+	await _shot("online_pick")
+	await _wait(NetProtocol.PICK_TIME + NetProtocol.READY_TIME + 1.0)
 	await _shot("online_match")
 	Online.send_emote(Emotes.SALUTE)
 	await _wait(0.6)
@@ -1527,6 +1625,15 @@ func _do_scroll() -> void:
 	await _check_lists("heroes")
 	_main.show_setup(MatchSetup.Step.FIGHTER)
 	await _check_lists("setup hero")
+	_main.show_online()
+	await _wait(1.0)
+	Online.client.peer_id = 1
+	for id: String in CharacterRoster.ids():
+		p.owned[id] = true
+	(_main.current_screen() as OnlineScreen)._show_lobby({"phase": "pick", "arena": "stone_ruins", "time": 20.0, "players": [
+		{"peer": 1, "name": "ANA", "character": "rammer"}, {"peer": 2, "name": "BEN", "character": "boom"}]})
+	await _check_lists("hero picks")
+	Online.client.peer_id = 0
 	_main.show_season()  # where the picker opens; the title screen would lie on top of it
 	await _wait(1.0)
 	var picker := FighterPickPopup.new()

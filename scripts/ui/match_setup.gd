@@ -433,7 +433,7 @@ func _arena_text() -> String:
 func _hero_column() -> Control:
 	var id: String = GameSettings.player_character
 	var accent: Color = CharacterRoster.accent(id)
-	var col: VBoxContainer = _column("HERO", HERO_W)
+	var col: VBoxContainer = _column("HERO" if _kind == "solo" else "HERO  •  FIRST CHOICE", HERO_W)
 	var stage := HeroStage.new()
 	stage.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	stage.clip_contents = true

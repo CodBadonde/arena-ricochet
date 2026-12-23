@@ -21,6 +21,8 @@ var _seats: int = NetProtocol.QUICK_DEFAULT  # --seats=2, 4 or 8
 var _code_file: String = "user://net_bot_code.txt"
 var _started_room: bool = false
 var _asked_screen: bool = false
+var _lobby_clock: float = 0.0
+var _pick_after: float = 2.0  # --pick-after=SECONDS, to try things during the hero picks
 
 
 func _ready() -> void:
@@ -51,6 +53,8 @@ func _ready() -> void:
 			_requested = _room == "none"  # only play a match we get back into (with --loading)
 		elif arg.begins_with("--seats="):
 			_seats = int(arg.trim_prefix("--seats="))
+		elif arg.begins_with("--pick-after="):
+			_pick_after = float(arg.trim_prefix("--pick-after="))
 		elif arg.begins_with("--code-file="):
 			_code_file = arg.trim_prefix("--code-file=")
 		elif arg.begins_with("--fighter="):
@@ -69,6 +73,8 @@ func _process(delta: float) -> void:
 	if _room == "create" and not _started_room and Online.lobby.get("players", []).size() >= 2:
 		_started_room = true
 		Online.client.start_room(1)
+	if Online.is_picking():
+		_pick(delta)
 	if screen is Match and (screen as Match).net != null:
 		_play(screen as Match)
 	_shot_clock += delta
@@ -109,6 +115,21 @@ func _request(main: Node) -> bool:
 	return true
 
 
+## Locks in the hero it came with after a moment, or a free one if someone was faster.
+func _pick(delta: float) -> void:
+	var before: float = _lobby_clock
+	_lobby_clock += delta
+	if int(_lobby_clock) == int(before) or _lobby_clock < _pick_after:
+		return
+	var taken: Array[String] = []
+	for p: Dictionary in Online.lobby["players"]:
+		if p["locked"]:
+			taken.append(p["character"])
+	var free: Array[String] = HeroDraft.choices(Online.my_heroes(), taken)
+	var hero: String = GameSettings.player_character
+	Online.client.send_pick(hero if free.has(hero) else free[0], true, "")
+
+
 func _play(game: Match) -> void:
 	var world: SimWorld = game.world
 	if world.finished:
@@ -117,6 +138,7 @@ func _play(game: Match) -> void:
 			var me: SimBody = game.player
 			print("[net-bot] match over: winner=%s me=%s place=%d" % [
 				world.winner.display_name if world.winner != null else "none", me.display_name, me.placement])
+			print("[net-bot] heroes ", " ".join(world.bodies.map(func(b: SimBody) -> String: return b.character_id)))
 			for id: int in game.looks():
 				var look: Dictionary = game.looks()[id]
 				print("[net-bot] look %s=%s,%s,%s" % [world.get_body(id).display_name, look["avatar"], look["border"], look["title"]])

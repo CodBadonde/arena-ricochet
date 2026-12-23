@@ -11,13 +11,13 @@ PORT=7787  # the proxy listens on 7777, where the app connects
 LOG=$(mktemp -d)
 "$GODOT" --headless --path . -- --server --port=$PORT > "$LOG/server.log" 2>&1 &
 SERVER=$!
-python3 tools/net/lag_proxy.py --listen=7777 --to=$PORT --delay=60 --jitter=10 --loss=1 --cut-client=2 --cut=14:9 > "$LOG/proxy.log" 2>&1 &
+python3 tools/net/lag_proxy.py --listen=7777 --to=$PORT --delay=60 --jitter=10 --loss=1 --cut-client=2 --cut=24:9 > "$LOG/proxy.log" 2>&1 &
 PROXY=$!
 sleep 3
 "$GODOT" --headless --path . -- --net-bot --name=ANA --fighter=rammer --look=toxic,m8_toxic,m5_toxic --quit-after=150 > "$LOG/a.log" 2>&1 &
 A=$!
 sleep 1
-"$GODOT" --headless --path . -- --net-bot --name=BEN --fighter=boom --look=frost,border_gold,title_rank_1_gold --quit-after=150 > "$LOG/b.log" 2>&1 &
+"$GODOT" --headless --path . -- --net-bot --name=BEN --fighter=rammer --look=frost,border_gold,title_rank_1_gold --quit-after=150 > "$LOG/b.log" 2>&1 &
 B=$!
 wait $A; RA=$?
 wait $B; RB=$?
@@ -37,6 +37,11 @@ for LINE in "look ANA=toxic,m8_toxic,m5_toxic" "look BEN=frost,border_gold,title
     echo "FAIL: both phones should have '$LINE'"; exit 1
   fi
 done
+# Both came for the same hero: only one may have it, and nobody else either (D-086)
+HEROES=$(grep -o "heroes .*" "$LOG/a.log" | cut -d' ' -f2-)
+if [ -z "$HEROES" ] || [ -n "$(tr ' ' '\n' <<< "$HEROES" | sort | uniq -d)" ] || [ "$(tr ' ' '\n' <<< "$HEROES" | grep -c '^rammer$')" != 1 ]; then
+  echo "FAIL: every hero should be there once, with one rammer: '$HEROES'"; exit 1
+fi
 grep -q "is back in room" "$LOG/server.log" || { echo "FAIL: the phone that lost its connection did not get back in"; cat "$LOG/proxy.log"; exit 1; }
 grep -q "quick match .*: 2 players" "$LOG/server.log" || { echo "FAIL: the two phones were not matched together"; exit 1; }
 echo "PASS: one phone reconnected mid-match and both saw $WA"

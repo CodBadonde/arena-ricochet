@@ -706,3 +706,15 @@ The Android export loaded `default_tuning.tres` with `abilities = null` (the edi
 - Weekly challenges pay 100 Coins each, plus 100 for all five. The week still pays 600.
 **Alternatives considered:** Saving an unused pick for later (more to track, and the waiting gift already does it); offering level road Rares too (they come free anyway); 110 each plus 50 (finishing the set would hardly feel like a bonus).
 **Consequences:** Hero prices stay as they are until there are real players to learn from.
+
+## D-086: Heroes are picked in the match lobby, one of each per match
+**Date:** 2026-12-23 · **Status:** Accepted · **Decided by:** Conor (a banner per player, a timer, one of each hero), Claude (times and details)
+**Context:** Conor wants the online lobby to look amazing for 1v1, 4 and 8 players, with a marked area per player and hero picks against a clock "like Dota 2". Before this, people came with a hero and two could bring the same one.
+**Decision:**
+- Finding players and picking heroes are two steps. The picks last 20 seconds, less once everyone has locked in, then 3.5 seconds to see the line-up.
+- Everyone picks at the same time. The first to lock in gets the hero, as the server sees it, and that is final. Bots count too.
+- Nobody goes without: time up gives you the hero on show, and someone whose heroes are all taken borrows a free Common one. Bots leave alone what players may need.
+- A pick is for that match only. The hero on the title screen stays the same.
+- A lost connection during the picks keeps the seat.
+**Alternatives considered:** Taking turns as in Dota (up to 8 turns is too long for a match of a minute or two); holding a hero as soon as it is tapped (people could block others by tapping around); banning heroes.
+**Consequences:** Network protocol 14: older apps can't join. Solo battles are unchanged; their bots already never repeat a hero.

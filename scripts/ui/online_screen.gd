@@ -1,8 +1,8 @@
 class_name OnlineScreen
 extends Control
-## Online lobby (D-037, D-040). Home: your fighter, the mode, QUICK MATCH and
-## private rooms. Once you are in a queue or room the right side becomes seats
-## that fill up. When the server starts the match, Main switches to it
+## Online play (D-037, D-040). Home: your fighter, the mode, QUICK MATCH and
+## private rooms. Once you are in a queue or room, MatchLobby takes the whole
+## screen (D-086). When the server starts the match, Main switches to it
 ## (Online.match_ready). The server itself is out of sight: WI-FI PLAY has what
 ## friends on one network need, and the raw address is a developer tool.
 
@@ -16,19 +16,11 @@ var action: String = ""
 var _name_edit: LineEdit
 var _server_edit: LineEdit
 var _code_edit: LineEdit
-var _you: Control
 var _home: VBoxContainer
-var _lobby: VBoxContainer
+var _main: Control
+var _lobby: MatchLobby
 var _status: Label
-var _lobby_title: Label
-var _lobby_note: Label
-var _seat_grid: GridContainer
-var _seats: Array[SeatCard] = []
-var _host_row: HBoxContainer
-var _bots_label: Label
 var _wifi: Control
-var _bots: int = 2
-var _last_info: Dictionary = {}
 
 
 func _ready() -> void:
@@ -43,6 +35,7 @@ func _ready() -> void:
 	add_child(UiKit.dim_layer(0.3))
 	var margin: MarginContainer = UiKit.safe_margin()
 	add_child(margin)
+	_main = margin
 	var main := VBoxContainer.new()
 	main.add_theme_constant_override("separation", 22)
 	margin.add_child(main)
@@ -51,23 +44,33 @@ func _ready() -> void:
 	cols.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	cols.add_theme_constant_override("separation", 32)
 	main.add_child(cols)
-	_you = _build_you()
-	cols.add_child(_you)
+	cols.add_child(_build_you())
 	var right := VBoxContainer.new()
 	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	cols.add_child(right)
 	_home = _build_home()
 	right.add_child(_home)
-	_lobby = _build_lobby()
-	right.add_child(_lobby)
 	_status = UiKit.label("", 26, UiKit.TEXT_DIM, 4)
 	_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	right.add_child(_status)
 
+	_lobby = MatchLobby.new()
+	_lobby.left.connect(func() -> void:
+		Online.leave()
+		_show_lobby({})
+		_default_status())
+	add_child(_lobby)
+
 	Online.status_changed.connect(_on_status)
 	Online.failed.connect(_on_failed)
 	Online.lobby_changed.connect(_show_lobby)
+	Online.reconnecting_changed.connect(func(active: bool) -> void:
+		if active:
+			_lobby.show_reconnecting())
+	Online.match_lost.connect(func(text: String) -> void:
+		Online.lost_message = ""  # said here
+		_on_failed(text))
 	_show_lobby(Online.lobby)
 	_default_status()
 	if Online.lost_message != "":
@@ -308,97 +311,8 @@ func _on_failed(text: String) -> void:
 
 # --- Lobby ------------------------------------------------------------------------------
 
-func _build_lobby() -> VBoxContainer:
-	var box := VBoxContainer.new()
-	box.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	box.add_theme_constant_override("separation", 16)
-	_lobby_title = UiKit.label("", 64, UiKit.ACCENT, 14)
-	_lobby_title.add_theme_color_override("font_outline_color", Color("2a1300"))
-	_lobby_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	box.add_child(_lobby_title)
-	_lobby_note = UiKit.label("", 28, UiKit.TEXT, 5)
-	_lobby_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	box.add_child(_lobby_note)
-	_seat_grid = GridContainer.new()
-	_seat_grid.columns = 4
-	_seat_grid.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_seat_grid.add_theme_constant_override("h_separation", 18)
-	_seat_grid.add_theme_constant_override("v_separation", 18)
-	box.add_child(_seat_grid)
-	var buttons := HBoxContainer.new()
-	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
-	buttons.add_theme_constant_override("separation", 20)
-	box.add_child(buttons)
-	_host_row = HBoxContainer.new()
-	_host_row.add_theme_constant_override("separation", 16)
-	buttons.add_child(_host_row)
-	_host_row.add_child(UiKit.button("-", _change_bots.bind(-1), 96))
-	_bots_label = UiKit.label("", 34, UiKit.TEXT, 6)
-	_bots_label.custom_minimum_size.x = 150
-	_bots_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_host_row.add_child(_bots_label)
-	_host_row.add_child(UiKit.button("+", _change_bots.bind(1), 96))
-	_host_row.add_child(UiKit.primary_button("START", func() -> void: Online.client.start_room(_bots), 340, UiKit.GOOD))
-	buttons.add_child(UiKit.with_sound(UiKit.button("LEAVE", func() -> void:
-		Online.leave()
-		_show_lobby({})
-		_default_status(), 240), "ui_back"))
-	return box
-
-
-func _change_bots(by: int) -> void:
-	var people: int = (_last_info.get("players", []) as Array).size()
-	_bots = clampi(_bots + by, 0, NetProtocol.MAX_PLAYERS - people)
-	_show_lobby(_last_info)
-
-
 func _show_lobby(info: Dictionary) -> void:
-	_last_info = info
-	_home.visible = info.is_empty()
+	_main.visible = info.is_empty()
 	_lobby.visible = not info.is_empty()
-	if info.is_empty():
-		_you.visible = true
-		for s: SeatCard in _seats:
-			s.set_player({})
-		return
-	var mode_name: String = MatchSetup.mode_name(GameSettings.PAINT_CAPTURE if int(info.get("mode", 0)) == NetProtocol.MODE_CAPTURE else GameSettings.PAINT_OFF)
-	var players: Array = info.get("players", [])
-	var queue: bool = info.get("queue", false)
-	var hosting: bool = info.get("you_host", false)
-	var seat_count: int = maxi(int(info.get("seats", NetProtocol.QUICK_DEFAULT)), players.size()) if queue else NetProtocol.MAX_PLAYERS
-	var bot_seats: int = 0
-	_host_row.visible = hosting
-	# You already have a seat, and the art behind leaves its middle free for this
-	_you.visible = not queue
-	_on_status("")
-	if queue:
-		var wait: int = ceili(float(info.get("wait", 0.0)))
-		_lobby_title.text = "FINDING PLAYERS"
-		_lobby_note.text = "%s  •  %s  •  %s" % [mode_name, NetProtocol.size_name(seat_count), "starts in %d s or when full" % wait if wait > 0 else "starting"]
-		# Bots take the empty seats one by one in the last seconds
-		bot_seats = clampi(seat_count - players.size() - wait + 1, 0, seat_count - players.size())
-	else:
-		_lobby_title.text = "ROOM CODE  %s" % str(info.get("code", ""))
-		_lobby_note.text = "%s  •  %d of %d players  •  %s" % [mode_name, players.size(), seat_count,
-			"send friends the code, then press START" if hosting else "waiting for the host to start"]
-		if hosting:
-			_bots = clampi(_bots, 0, seat_count - players.size())
-			bot_seats = _bots
-			_bots_label.text = "%d BOT%s" % [_bots, "" if _bots == 1 else "S"]
-	while _seats.size() < seat_count:
-		var seat := SeatCard.new()
-		_seats.append(seat)
-		_seat_grid.add_child(seat)
-	for i: int in _seats.size():
-		var seat: SeatCard = _seats[i]
-		seat.visible = i < seat_count
-		seat.empty_text = "SEARCHING" if queue else "OPEN SEAT"
-		if i < players.size():
-			var p: Dictionary = players[i]
-			seat.set_player({"name": str(p.get("name", "")), "character": str(p.get("character", "")),
-				"look": PlayerLook.clean(p.get("look", {})),
-				"host": bool(p.get("host", false)), "you": int(p.get("peer", -1)) == Online.client.peer_id})
-		elif i < players.size() + bot_seats:
-			seat.set_player({"name": "BOT", "bot": true})
-		else:
-			seat.set_player({})
+	if not info.is_empty():
+		_lobby.show_info(info)
