@@ -896,8 +896,14 @@ func _test_login_gifts() -> void:
 	p.drops_pending = 0
 	var plan: Dictionary = ReminderPlan.build("2026-12-28", 18, p, true, false)[0]
 	_check(plan["title"] == "Your day 3 gift is waiting", "gifts: tomorrow's reminder names the gift")
+	_check("hero on day 7" in plan["text"], "gifts: and the hero to look forward to")
 	for i: int in LoginGifts.DAYS - 3:
 		p.refresh(ReminderPlan.add_days("2026-12-29", i))
+		if p.gifts_claimed == LoginGifts.HERO_DAY - 1:
+			_check(p.claim_gift().is_empty() and p.claim_gift("alien").is_empty() and p.claim_gift("robo").is_empty() and p.gift_ready(),
+				"gifts: day 7 waits for a hero, and only takes a Rare one you don't own")
+			_check(LoginGifts.hero_options(p).size() == 7 and p.claim_gift("toxic") == {"kind": "fighter", "id": "toxic"} and p.is_owned("toxic") and not p.gift_ready(),
+				"gifts: day 7 unlocks the Rare hero you pick")
 		p.claim_gift()
 	_check(p.coins + p.gems * EconomyCatalog.COINS_PER_GEM < SkinCatalog.COIN_PRICES["RARE"] * 0.6, "gifts: the small ones stay well below a Rare skin")
 	p.items["skin_rammer_red_alert"] = true
@@ -909,6 +915,10 @@ func _test_login_gifts() -> void:
 	for id: String in SkinCatalog.available():
 		p.items[id] = true
 	_check(LoginGifts.gift(LoginGifts.DAYS, p) == {"kind": "coins", "amount": LoginGifts.SKIN_FALLBACK_COINS}, "gifts: Coins for a player with every Rare skin")
+	for id: String in LoginGifts.hero_options(p):
+		p.owned[id] = true
+	_check(LoginGifts.gift(LoginGifts.HERO_DAY, p) == {"kind": "coins", "amount": 2000}, "gifts: Coins for a player with every Rare hero")
+	_check(EconomyCatalog.WEEKLY.size() * EconomyCatalog.WEEKLY_COINS + EconomyCatalog.WEEKLY_SET_BONUS == 600, "a full week of challenges pays 600 Coins")
 	var cloud: Dictionary = SaveData.make(p, {}, "A", "robo")
 	cloud["progress"]["gifts_claimed"] = 99
 	_check(SaveData.clean(cloud)["progress"]["gifts_claimed"] == LoginGifts.DAYS, "gifts: a broken online save can't go past day 14")
@@ -2801,7 +2811,8 @@ func _test_menu_tour() -> void:
 	_check(words, "menu tour: every step has short words and something to tap")
 	_check(EconomyCatalog.ROAD.size() == 12 and EconomyCatalog.STARTERS.size() == 4 and CharacterRoster.ids().size() == 36
 		and SeasonCatalog.PASS_TIERS == 50 and SeasonCatalog.pick_tier() == 25 and EconomyCatalog.DAILY_COUNT == 3
-		and EconomyCatalog.HERO_OF_DAY_DISCOUNT == 10 and LoginGifts.DAYS == 14 and LoginGifts.GIFTS[-1]["kind"] == "skin",
+		and EconomyCatalog.HERO_OF_DAY_DISCOUNT == 10 and LoginGifts.DAYS == 14 and LoginGifts.GIFTS[-1]["kind"] == "skin"
+		and LoginGifts.HERO_DAY == 7 and LoginGifts.GIFTS[LoginGifts.HERO_DAY - 1]["kind"] == "pick",
 		"menu tour: the numbers the coach says are the real ones")
 	_check(TourSteps.HERO_CARDS.map(func(id: String) -> String: return EconomyCatalog.rarity(id)) == EconomyCatalog.RARITIES, "menu tour: the hero cards show every rarity")
 	# The bubble never lies over something to tap, wherever that is

@@ -34,7 +34,7 @@ const STEPS: Array[Dictionary] = [
 	{"chapter": 1, "screen": "home", "target": "Gifts", "do": Do.TAP,
 		"title": "FREE GIFTS EVERY DAY", "text": "There's a gift waiting for you each day you play. Tap to see them."},
 	{"chapter": 1, "screen": "gifts", "target": "Claim", "do": Do.CLAIM, "if": "gift",
-		"title": "DAY 1 IS YOURS", "text": "Tap to claim it. There's a new one every day, and on day 14 a free skin!"},
+		"title": "DAY 1 IS YOURS", "text": "Tap to claim it. Come back daily: pick a free hero on day 7, and get a free skin on day 14!"},
 	{"chapter": 1, "screen": "gifts", "target": "", "do": Do.NEXT, "if": "again",
 		"title": "COME BACK TOMORROW", "text": "You've had today's gift. Miss a day? The next one waits for you."},
 	{"chapter": 1, "screen": "gifts", "target": "", "do": Do.PAGE, "page": "ask", "if": "ask"},

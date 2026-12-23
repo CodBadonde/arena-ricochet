@@ -230,7 +230,7 @@ Monetisation and progression (currencies, character unlocks, season pass, shop, 
 
 ## Login gifts (D-081)
 
-One gift a day for 14 days, ending with a free Rare skin. A missed day loses nothing. Amounts: `docs/ECONOMY.md`, section 6.
+One gift a day for 14 days: a Rare hero of your choice on day 7 (D-084), and a free Rare skin at the end. A missed day loses nothing. Amounts: `docs/ECONOMY.md`, section 6.
 
 ## Daily side game: Token Tumble (D-063)
 

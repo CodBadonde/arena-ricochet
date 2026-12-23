@@ -117,6 +117,22 @@ func _claims(screen: GiftScreen) -> void:
 	await _wait(0.9)
 
 
+## Day 7: LATER keeps the gift, then a real tap on a hero and UNLOCK.
+func _pick_gift_hero(screen: GiftScreen) -> void:
+	await _shot("gifts_pick")
+	_main._handle_back()
+	await _wait(0.4)
+	if PlayerProfile.data.gifts_claimed != LoginGifts.HERO_DAY - 1:
+		push_error("LATER used up the hero gift")
+	await _claims(screen)
+	await _tap(screen, "Pick_toxic")
+	await _wait(0.3)
+	await _shot("gifts_picked")
+	await _tap(screen, "Unlock")
+	await _wait(0.9)
+	print("day 7 gave toxic: ", PlayerProfile.data.is_owned("toxic"))
+
+
 ## Day 1 with real taps from the title screen, then every other day.
 func _do_gifts() -> void:
 	var p: PlayerProgress = PlayerProfile.data
@@ -138,11 +154,13 @@ func _do_gifts() -> void:
 		if day in [3, 7, 11, 12, 14]:
 			await _shot("gifts_ready_%d" % day)
 		await _claims(screen)
-		if day in [1, 2, 14]:
+		if day == LoginGifts.HERO_DAY:
+			await _pick_gift_hero(screen)
+		if day in [1, 2, 7, 14]:
 			await _shot("gifts_reveal_%d" % day)
 		(get_tree().get_nodes_in_group("popup")[-1] as RewardReveal).handle_back()
 		await _wait(0.9)
-		if day in [1, 6, 14]:
+		if day in [1, 6, 7, 14]:
 			await _shot("gifts_after_%d" % day)
 		if p.gifts_claimed != day or done[0] != day:
 			push_error("gift %d: claimed %d, told %d" % [day, p.gifts_claimed, done[0]])
@@ -1509,7 +1527,7 @@ func _do_scroll() -> void:
 	await _check_lists("heroes")
 	_main.show_setup(MatchSetup.Step.FIGHTER)
 	await _check_lists("setup hero")
-	_main.show_menu()
+	_main.show_season()  # where the picker opens; the title screen would lie on top of it
 	await _wait(1.0)
 	var picker := FighterPickPopup.new()
 	_main.current_screen().add_child(picker)

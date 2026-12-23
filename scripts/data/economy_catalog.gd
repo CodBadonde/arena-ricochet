@@ -94,10 +94,10 @@ const WEEKLY: Array[Dictionary] = [
 	{"id": "w_top", "text": "Finish in the top half 10 times", "stat": "top_half", "kind": "sum", "target": 10},
 	{"id": "w_dmg", "text": "Deal 2,000 damage", "stat": "damage", "kind": "sum", "target": 2000},
 ]
-const WEEKLY_COINS: int = 80
+const WEEKLY_COINS: int = 100
 const WEEKLY_XP: int = 200
-## Extra for finishing all five weekly challenges (5 x 80 + 200 = 600).
-const WEEKLY_SET_BONUS: int = 200
+## Extra for finishing all five weekly challenges (5 x 100 + 100 = 600).
+const WEEKLY_SET_BONUS: int = 100
 
 # --- Ricochet Drops --------------------------------------------------------------
 

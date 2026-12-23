@@ -359,6 +359,8 @@ static func _name_of(r: Dictionary) -> String:
 	match r["kind"]:
 		"weekly":
 			return "WEEK COMPLETE"
+		"pick":
+			return "RARE HERO"
 		"fighter":
 			return CharacterRoster.display_name(r["id"])
 		"rank":

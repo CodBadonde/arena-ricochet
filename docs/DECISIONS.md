@@ -696,3 +696,13 @@ The Android export loaded `default_tuning.tres` with `abilities = null` (the edi
 - Finishing the tutorial again from Settings also shows the tour again.
 **Alternatives considered:** Keeping the first battle before the tour and removing MAIN MENU (quitting that battle would still skip the tour).
 **Consequences:** `--tutorial --tutorial-tour --leave=skip|quit|back|restart` checks each way out.
+
+## D-084: A free Rare hero on day 7, and weekly Coins spread over the challenges
+**Date:** 2026-12-23 · **Status:** Accepted · **Decided by:** Conor (both changes), Claude (amounts and details)
+**Context:** By our estimates casual players unlock heroes slowly once the free ones run out: about two weeks of saving for a Rare. A third of the weekly Coins came only from finishing all five challenges, which they rarely do.
+**Decision:** Changes D-081 and the weekly amounts.
+- Login day 7 is a Rare hero of the player's choice, from the ones sold for Coins they don't own. LATER leaves the gift unclaimed, so nothing is lost and the next day's gift waits too. Someone who owns all seven gets 2,000 Coins, like the season's pick.
+- The 20 Gems that were on day 7 moved to days 3 and 11, so the 14 days still give 50 Gems.
+- Weekly challenges pay 100 Coins each, plus 100 for all five. The week still pays 600.
+**Alternatives considered:** Saving an unused pick for later (more to track, and the waiting gift already does it); offering level road Rares too (they come free anyway); 110 each plus 50 (finishing the set would hardly feel like a bonus).
+**Consequences:** Hero prices stay as they are until there are real players to learn from.

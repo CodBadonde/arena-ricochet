@@ -853,11 +853,12 @@ static func split_line(line: String) -> Array:
 	return [text, amount]
 
 
-## Fighters the free pick can unlock: every Rare or Epic not owned yet.
-func pick_options() -> Array[String]:
+## Heroes a free pick can unlock: sold for Coins, not owned yet, and one of
+## `rarities` (the season's pick by default).
+func pick_options(rarities: Array[String] = SeasonCatalog.PICK_RARITIES) -> Array[String]:
 	var out: Array[String] = []
 	for id: String in CharacterRoster.ids():
-		if not is_owned(id) and EconomyCatalog.price(id) > 0 and EconomyCatalog.rarity(id) in SeasonCatalog.PICK_RARITIES:
+		if not is_owned(id) and EconomyCatalog.price(id) > 0 and EconomyCatalog.rarity(id) in rarities:
 			out.append(id)
 	return out
 
@@ -887,11 +888,16 @@ func gifts_left() -> bool:
 
 
 ## Takes today's gift. Returns it ({} if there is none). A skin goes straight on
-## its hero, like one from the shop.
-func claim_gift() -> Dictionary:
+## its hero, like one from the shop. On the day you pick a hero, `hero` is the
+## one chosen; without a valid one nothing is claimed and the gift waits.
+func claim_gift(hero: String = "") -> Dictionary:
 	if not gift_ready():
 		return {}
 	var reward: Dictionary = LoginGifts.gift(gifts_claimed + 1, self)
+	if reward["kind"] == "pick":
+		if not hero in LoginGifts.hero_options(self):
+			return {}
+		reward = {"kind": "fighter", "id": hero}
 	gifts_claimed += 1
 	gift_day = day
 	match reward["kind"]:
@@ -901,6 +907,8 @@ func claim_gift() -> Dictionary:
 			gems += int(reward["amount"])
 		"drop":
 			drops_pending += int(reward["amount"])
+		"fighter":
+			owned[hero] = true
 		"skin":
 			items[reward["item"]] = true
 			wear_skin(SkinCatalog.entry(reward["item"])["hero"], reward["item"])

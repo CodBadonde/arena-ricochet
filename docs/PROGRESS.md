@@ -19,6 +19,28 @@ Template:
 
 ---
 
+## 2026-12-23: A free Rare hero on login day 7, fairer weekly Coins
+**By:** Claude (Conor's main account) · **Milestone:** M5 · **PRs/Issues:** #119
+
+**Done**
+- Login day 7 lets the player pick a Rare hero to keep. LATER keeps the gift waiting.
+- The hero picker, also used by the season's tier 25, shows what each ability does and now fits 16:9 screens.
+- Weekly challenges pay 100 Coins each plus 100 for all five (was 80 and 200). Still 600 a week.
+- The coach and tomorrow's reminder mention the hero.
+- Settings, test tools: NEXT LOGIN GIFT starts again from day 1 after day 14.
+- Checked with unit checks and by claiming all 14 days with real taps at 2340x1080 and 1920x1080. Not on a phone yet.
+
+**Decisions** (also add to DECISIONS.md)
+- D-084.
+
+**Next up**
+- Google sign-in.
+
+**Blockers / questions for Conor**
+- None.
+
+---
+
 ## 2026-12-23: The tutorial always leads into the menu tour
 **By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** #117, #118
 
