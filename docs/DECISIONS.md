@@ -620,3 +620,10 @@ The Android export loaded `default_tuning.tres` with `abilities = null` (the edi
 - New titles and borders get a red dot until looked at or worn (D-064).
 **Alternatives considered:** Titles at gold only: in 180 simulated battles with Normal bots nobody won on full health and hardly anyone scored two KOs in one launch, so 50 of either would be out of reach; those titles sit on silver (10). Unlocking money titles by Coins earned in total: that comes with playing anyway.
 **Consequences:** Targets are in `EconomyCatalog` (ITEMS and ACHIEVEMENTS). The phone still decides what is earned until rewards are worked out on the server (#77).
+
+## D-076: One re-roll a day, asked first
+**Date:** 2026-12-23 · **Status:** Accepted · **Decided by:** Conor (the name, the warning, swapping one challenge), Claude (one a day in total)
+**Context:** The button said NEW, which didn't tell the player what it did, and one tap spent the day's only swap.
+**Decision:** The button says RE-ROLL and opens a question with RE-ROLL and BACK. There is one re-roll a day in total, not one per challenge. It swaps only the challenge it was pressed on, for one that isn't on today's list.
+**Alternatives considered:** One re-roll per challenge: a player could swap all three until the day is easy.
+**Consequences:** The number is `EconomyCatalog.FREE_REROLLS_PER_DAY`; the texts follow it.

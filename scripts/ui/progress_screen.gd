@@ -118,9 +118,9 @@ func _build_challenges() -> void:
 	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	left.add_theme_constant_override("separation", 12)
 	cols.add_child(left)
-	left.add_child(UiKit.label("DAILY  •  new in %s  •  %d free reroll%s left" % [
-		_time_to_midnight(), EconomyCatalog.FREE_REROLLS_PER_DAY - p.rerolls_used,
-		"" if EconomyCatalog.FREE_REROLLS_PER_DAY - p.rerolls_used == 1 else "s"], 26, UiKit.ACCENT_2))
+	var rerolls: int = EconomyCatalog.FREE_REROLLS_PER_DAY - p.rerolls_used
+	left.add_child(UiKit.label("DAILY  •  new in %s  •  %s" % [_time_to_midnight(),
+		"%d re-roll%s left" % [rerolls, "" if rerolls == 1 else "s"] if rerolls > 0 else "re-roll used today"], 26, UiKit.ACCENT_2))
 	for i: int in p.daily.size():
 		left.add_child(_challenge_row(p.daily[i], EconomyCatalog.DAILY_COINS, i))
 
@@ -203,6 +203,8 @@ func _tumble_card() -> Control:
 func _challenge_row(c: Dictionary, reward: int, reroll_index: int) -> Control:
 	var def: Dictionary = EconomyCatalog.challenge(c["id"])
 	var card := _card(UiKit.GOOD if c["done"] else UiKit.PANEL_LIGHT)
+	if reroll_index >= 0:
+		card.name = "Daily%d" % reroll_index
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 18)
 	card.add_child(row)
@@ -229,15 +231,33 @@ func _challenge_row(c: Dictionary, reward: int, reroll_index: int) -> Control:
 	row.add_child(text)
 	row.add_child(UiKit.currency(reward, false, 28, UiKit.COIN if not c["done"] else UiKit.TEXT_DIM))
 	if reroll_index >= 0 and not c["done"] and PlayerProfile.data.can_reroll():
-		var b: Button = UiKit.button("NEW", func() -> void:
-			if PlayerProfile.reroll(reroll_index):
-				_show_tab(0), 130)
+		var b: Button = UiKit.button("RE-ROLL", _ask_reroll.bind(reroll_index), 170)
+		b.name = "Reroll%d" % reroll_index
 		b.custom_minimum_size.y = 72
 		b.add_theme_font_size_override("font_size", 24)
 		row.add_child(b)
 	if reroll_index >= 0 and not c["done"]:
 		RedDot.put(card, Callable(), CARD_CORNER)
 	return card
+
+
+func _ask_reroll(index: int) -> void:
+	var popup := RerollPopup.new(index)
+	popup.closed.connect(_rerolled.bind(index))
+	add_child(popup)
+
+
+## Rebuilds the list where it stands; only the swapped challenge moves.
+func _rerolled(swapped: bool, index: int) -> void:
+	var at: int = _scroll.scroll_vertical
+	for c: Node in _content.get_children():
+		_content.remove_child(c)
+		c.queue_free()
+	_build_challenges()
+	_scroll.set_deferred("scroll_vertical", at)
+	if swapped:
+		var card: Control = _content.find_child("Daily%d" % index, true, false)
+		UiKit.animate_in(card, 0.05, Vector2(90, 0), 0.4)
 
 
 func _open_drops() -> void:
