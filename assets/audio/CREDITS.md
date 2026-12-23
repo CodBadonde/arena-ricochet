@@ -16,6 +16,8 @@ ffmpeg with libvorbis). Godot re-imports the .ogg files on the next editor open.
 | hit_light, hit_heavy | Token-to-token impacts |
 | wall, bumper | Wall and obstacle hits; the bouncy centre bumper |
 | ko | Knockout |
+| smash | Extra weight under the biggest hits |
+| ko_final, triumph | The last knockout of a match; the winner's moment |
 | count, go | Countdown beeps and GO |
 | reward, reward_big | A small prize; a new fighter, rank, title or border, and the rarer crate prizes |
 | coins | Coins landing in your balance |
@@ -23,3 +25,5 @@ ffmpeg with libvorbis). Godot re-imports the .ogg files on the next editor open.
 | victory, defeat | Results screen stings |
 | music_menu (100 bpm, 8 bars) | Menu, character select |
 | music_battle (128 bpm, 16 bars) | Matches |
+| tt_land, tt_pop, tt_tumble, tt_push | Daily side game: a token landing, smashing, a pile falling, the wall moving in |
+| music_tumble (122 bpm, 12 bars) | Daily side game |

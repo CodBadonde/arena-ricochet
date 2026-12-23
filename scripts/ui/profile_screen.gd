@@ -11,7 +11,7 @@ signal tab_picked(id: String)
 const TABS: Array[String] = ["AVATAR", "BORDER", "TITLE"]
 const CARD_W: float = 560.0
 const TAP_SLOP: float = 12.0
-const PICK_HINTS: Array[String] = ["Pick any fighter you own.", "Pick the frame around your avatar.", "Pick the line under your name."]
+const PICK_HINTS: Array[String] = ["Pick any hero you own.", "Pick the frame around your avatar.", "Pick the line under your name."]
 
 var _card: VBoxContainer
 var _look: Control  # the avatar and title, rebuilt after each pick
@@ -21,6 +21,7 @@ var _scroll: ScrollContainer
 var _tab_buttons: Array[Button] = []
 var _tab: int = 0
 var _scroll_at_press: float = 0.0
+var _new_here: Array[String] = []  # new titles or borders on the open tab
 
 
 func _ready() -> void:
@@ -54,6 +55,8 @@ func _ready() -> void:
 	_tab_buttons = UiKit.tabs(TABS, _show_tab, 300)
 	for b: Button in _tab_buttons:
 		tab_row.add_child(b)
+	for i: int in [1, 2]:
+		RedDot.put(_tab_buttons[i], func() -> bool: return Attention.looks(PlayerProfile.data, TABS[i].to_lower()) > 0)
 	right.add_child(tab_row)
 	_hint = UiKit.label("", 24, UiKit.ACCENT_2, 5)
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -109,6 +112,7 @@ func _build_card() -> Control:
 	account.name = "Account"
 	account.custom_minimum_size.y = 76
 	account.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	RedDot.put(account, Account.needs_attention)
 	_card.add_child(account)
 	_account_note = _centered(_card, "", 19, UiKit.TEXT_DIM)
 	_account_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -129,7 +133,7 @@ func _show_look() -> void:
 	var picture: Control = GameArt.avatar(p.avatar_id(), p.border, 270.0)
 	picture.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_look.add_child(picture)
-	_centered(_look, PlayerProgress.title_text(p.title), 32, UiKit.ACCENT)
+	_centered(_look, PlayerProgress.title_text(p.title), 32, PlayerProgress.title_color(p.title))
 
 
 func _centered(parent: Control, text: String, font_size: int, color: Color) -> Label:
@@ -146,14 +150,22 @@ func show_tab(index: int) -> void:
 	_show_tab(index)
 
 
+func _exit_tree() -> void:
+	PlayerProfile.see_looks(_new_here)
+
+
+## New titles and borders lose their dot once you leave the tab they are on.
 func _show_tab(index: int) -> void:
+	PlayerProfile.see_looks(_new_here)
 	_tab = index
+	_new_here = PlayerProfile.data.owned_of(TABS[index].to_lower()).filter(PlayerProfile.data.is_new_look) if index > 0 else ([] as Array[String])
 	_hint.text = PICK_HINTS[index]
 	_scroll.scroll_vertical = 0
 	_fill()
 
 
-## Owned ones first, then the locked ones.
+## Owned ones first, new ones at the very front, then the locked ones. Titles go
+## by rarity, best first.
 func _fill() -> void:
 	for c: Node in _scroll.get_children():
 		_scroll.remove_child(c)
@@ -177,11 +189,19 @@ func _fill() -> void:
 					flow.add_child(_choice(id, owned, id == p.avatar_id()))
 		return
 	var type: String = "border" if _tab == 1 else "title"
-	for id: String in p.owned_of(type):
-		flow.add_child(_choice(id, true, id in [p.border, p.title]))
+	var have: Array[String] = p.owned_of(type)
+	var locked: Array[String] = []
 	for entry: Dictionary in EconomyCatalog.items_of(type):
 		if not p.has_item(entry["id"]):
-			flow.add_child(_choice(entry["id"], false, false))
+			locked.append(entry["id"])
+	if type == "title":
+		have = TitleCard.sorted(have)
+		locked = TitleCard.sorted(locked)
+	have = _new_here + have.filter(func(id: String) -> bool: return not id in _new_here)
+	for id: String in have:
+		flow.add_child(_choice(id, true, id in [p.border, p.title]))
+	for id: String in locked:
+		flow.add_child(_choice(id, false, false))
 
 
 func _choice(id: String, owned: bool, picked: bool) -> Button:
@@ -190,7 +210,7 @@ func _choice(id: String, owned: bool, picked: bool) -> Button:
 	b.focus_mode = Control.FOCUS_NONE
 	# PASS lets a swipe that starts here also reach the scroll list
 	b.mouse_filter = Control.MOUSE_FILTER_PASS
-	b.custom_minimum_size = [Vector2(172, 172), Vector2(236, 250), Vector2(400, 92)][_tab]
+	b.custom_minimum_size = [Vector2(172, 172), Vector2(236, 250), Vector2(480, 132)][_tab]
 	var normal: StyleBoxFlat = UiKit.box(Color(UiKit.PANEL, 0.92), 20, UiKit.GOOD if picked else Color(UiKit.ACCENT_2, 0.3), 6 if picked else 3)
 	for key: String in ["normal", "hover", "pressed", "hover_pressed"]:
 		b.add_theme_stylebox_override(key, normal)
@@ -214,14 +234,14 @@ func _choice(id: String, owned: bool, picked: bool) -> Button:
 			n.clip_text = true
 			n.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		2:
-			var t: Label = _centered(inside, PlayerProgress.title_text(id), 27, UiKit.ACCENT)
-			t.clip_text = true
-			t.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			TitleCard.fill(inside, id, true)
 	if not owned:
-		inside.modulate = Color(0.5, 0.5, 0.56)
+		inside.modulate = Color(0.5, 0.5, 0.56) if _tab < 2 else Color(0.78, 0.78, 0.82)
 		var lock: TextureRect = GameArt.rect(GameArt.ui("lock"))
 		UiKit.place(lock, Vector2(1, 0), Vector2(-46, 6), Vector2(38, 46))
 		b.add_child(lock)
+	elif id in _new_here:
+		RedDot.put(b, func() -> bool: return PlayerProfile.data.is_new_look(id))
 	return b
 
 
@@ -248,6 +268,8 @@ func _how_to_get(id: String) -> String:
 		var road: int = EconomyCatalog.road_level(id)
 		return "%s unlocks at level %d." % [fighter, road] if road > 0 else "Unlock %s in the SHOP to use this avatar." % fighter
 	var entry: Dictionary = EconomyCatalog.item(id)
+	if entry.has("how"):
+		return "%s%s." % [PlayerProgress.title_how(id), TitleCard.FAIR_NOTE if entry.get("fair", false) else ""]
 	if entry.has("source"):
 		return "Earned with: %s." % entry["source"]
 	return "%s Coins in the SHOP." % UiKit.thousands(int(entry.get("price", 0)))

@@ -81,9 +81,19 @@ var tutorial_done: bool = false
 
 ## Show other fighters' emotes in matches (D-040).
 var show_emotes: bool = true
+## Less movement (D-072): no screen shake, camera zooms, full-screen flashes or
+## confetti, and screens fade instead of sliding.
+var reduced_motion: bool = false
 ## Physics sliders, server address, test tools and debug info (D-040). Off for
 ## players; tap the version number in Settings seven times to switch it.
 var dev_tools: bool = false
+
+## Phone notifications (D-065): which ones the player wants, and how often and
+## when the game asked to turn them on.
+var remind_daily: bool = true
+var remind_events: bool = true
+var reminder_asks: int = 0
+var reminder_asked_day: String = ""
 
 var _defaults: SimTuning
 
@@ -139,6 +149,11 @@ func save_settings() -> void:
 	cfg.set_value("prefs", "vibration_strength", vibration_strength)
 	cfg.set_value("prefs", "tutorial_done", tutorial_done)
 	cfg.set_value("prefs", "show_emotes", show_emotes)
+	cfg.set_value("prefs", "reduced_motion", reduced_motion)
+	cfg.set_value("prefs", "remind_daily", remind_daily)
+	cfg.set_value("prefs", "remind_events", remind_events)
+	cfg.set_value("prefs", "reminder_asks", reminder_asks)
+	cfg.set_value("prefs", "reminder_asked_day", reminder_asked_day)
 	cfg.set_value("debug", "dev_tools", dev_tools)
 	cfg.set_value("debug", "show_debug", show_debug)
 	cfg.set_value("online", "server", server_address)
@@ -171,6 +186,11 @@ func load_settings() -> void:
 	vibration_strength = clampf(cfg.get_value("prefs", "vibration_strength", vibration_strength), 0.1, 1.0)
 	tutorial_done = cfg.get_value("prefs", "tutorial_done", false)
 	show_emotes = cfg.get_value("prefs", "show_emotes", true)
+	reduced_motion = cfg.get_value("prefs", "reduced_motion", false)
+	remind_daily = cfg.get_value("prefs", "remind_daily", true)
+	remind_events = cfg.get_value("prefs", "remind_events", true)
+	reminder_asks = cfg.get_value("prefs", "reminder_asks", 0)
+	reminder_asked_day = str(cfg.get_value("prefs", "reminder_asked_day", ""))
 	dev_tools = cfg.get_value("debug", "dev_tools", false)
 	show_debug = cfg.get_value("debug", "show_debug", false) and dev_tools
 	online_name = str(cfg.get_value("online", "name", online_name))

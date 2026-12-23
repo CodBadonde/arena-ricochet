@@ -476,3 +476,161 @@ The Android export loaded `default_tuning.tres` with `abilities = null` (the edi
 - Lobby seats and the podium show avatar, border, name and title on one plate (`NamePlate`), with the fighter above. The scoreboard shows them too, plus the fighter played. Bots have no plate, so people and bots are easy to tell apart.
 **Alternatives considered:** Showing them during the match (the arena is busy enough); a server check that the player owns each item (needs rewards worked out on the server, which is planned).
 **Consequences:** Network protocol version 11. Until rewards are worked out on the server, a changed app could show an item its player hasn't earned. That gives no advantage in a match.
+
+## D-063: Token Tumble, a daily side game
+**Date:** 2026-12-22 · **Status:** Accepted · **Decided by:** Conor (what), Claude (name, rules and numbers; easy to change)
+**Context:** Conor wanted a side game with our tokens for a daily reward, to mix things up. That kind of game is usually upright, and ours is landscape.
+**Decision:**
+- A match-three shooter on its side. `TumbleBoard` holds the rules with no nodes or input (as D-004), `TumbleField` draws, `TumbleScreen` has the touch, HUD and results, `TumbleCatalog` has every number.
+- Two ways to aim, told apart by where the finger lands: point at the wall, as in other games of this kind, or pull back on the launcher, as in battle.
+- The wall and the shots come from the date, so everyone gets the same ones. One fighter from each of six colour groups, so no two look alike.
+- Half of new tokens are one that already has a pair waiting, so bad luck rarely decides a go.
+- The player's selected fighter is a charged shot. It works the same for every fighter, so owning more gives no advantage.
+- Pays once a day: 50 Coins, plus 25 a star. That is about two to three matches' worth, and can't be farmed. No XP, Trophies or challenge progress. Ending a go early after firing counts as finished.
+**Alternatives considered:** Turning the phone upright (every other screen is landscape); paying for every go (farming); a countdown clock (the wall already gives the pressure).
+**Consequences:** A daily player can earn up to 875 more Coins a week, on top of the roughly 4,800 of a regular player. Nothing online changed.
+
+## D-064: Red dots lead to anything that needs attention
+**Date:** 2026-12-22 · **Status:** Accepted · **Decided by:** Conor (what), Claude (which things count)
+**Context:** Conor asked for a red dot on anything not completed or waiting to be collected: on the menu, then the right sub-menu, then the item, until it is dealt with.
+**Decision:**
+- `Attention` (pure rules, tested) says what counts; `RedDot.put()` shows it and updates itself. A tab, its sub-tab and the item ask the same rules, so they can't disagree.
+- Counts: today's challenges, today's side game, Drops, season rewards, free fighter picks, and an account that needs a decision or an update.
+- Doesn't count: weekly challenges, achievements, levels and mastery (their rewards pay by themselves, and a dot would hardly ever go away), and fighters you can afford (a nudge to spend, not something to collect).
+- PROGRESS gets a SEASON button, so the dot on that tab leads somewhere.
+**Alternatives considered:** Numbers instead of dots (MISSIONS had one; it can't say whether it counts Drops or challenges).
+**Consequences:** Anything new to collect must be added to `Attention`.
+
+## D-065: Reminders planned on the phone
+**Date:** 2026-12-22 · **Status:** Accepted · **Decided by:** Conor (notifications, asked for on first install, daily challenge reset), Claude (how, texts and timing)
+**Context:** Conor wants notifications like the top games: ask on first install, then a daily reminder that challenges have reset. There is no server yet.
+**Decision:**
+- The phone plans its own reminders. `ReminderPlan` (pure rules, tested) decides texts and days, the `Reminders` autoload hands them over, and a small Java library (`tools/android/reminders`) sets the alarm and shows them. No Firebase, no data leaves the phone.
+- Challenges reset at midnight, but the reminder comes at the hour the player last played, from 10:00 to 20:00. Android may be up to an hour late; exact alarms need a permission meant for clocks and calendars.
+- One a day at most, never on a day the game was opened, and fewer the longer someone stays away (days 1 to 7, 14, 30).
+- Our own page asks before Android's question, on first launch. Android lets a game ask only twice, so NOT NOW on our page keeps that chance.
+- Nothing depends on the app's name or ID.
+**Alternatives considered:** Firebase push (needs an account, a server and a privacy entry; worth it later for things the phone can't know, such as a friend's invite); a ready-made plugin (more than we need, and one more thing to keep up with Godot versions); asking after the first match or first reward, which Google's guidelines and one studio's published test favour, but Conor asked for first install.
+**Consequences:** The Android export uses Gradle, so builds need the build template and `tools/android/build_reminders.sh` first. iPhone needs its own small library later.
+
+## D-066: Clearing the wall gives all three stars
+**Date:** 2026-12-22 · **Status:** Accepted · **Decided by:** Conor (completion should feel fully rewarded), Claude (how)
+**Context:** Conor cleared the wall in Token Tumble and didn't get three stars, because stars came from points alone. It took away from the win.
+**Decision:** Clearing the wall gives all three stars, and their Coins, whatever the score (adds to D-063). The points for one, two and three stars now only matter when the wall isn't cleared. Points still count for the best score.
+**Alternatives considered:** Lower points for three stars (a slow clear could still miss out); a bigger clear bonus (the same).
+**Consequences:** More players get the full 125 Coins a day. The most anyone can earn is unchanged.
+
+## D-067: One painted hall for Token Tumble
+**Date:** 2026-12-22 · **Status:** Accepted · **Decided by:** Conor (new art), Claude (how it is used)
+**Context:** The side game borrowed an arena floor, arena blocks and the matchmaking picture, and Conor saw the joins.
+**Decision:**
+- One painted scene (his art) fills the screen every day. It replaces the five daily arena looks of D-063; only the colour of the light still changes with the day.
+- `assets/tumble/`: `hall.jpg`, `pad.png` (launcher and NEXT) and `press.jpg`, cut by `tools/art/import_tumble.py`. `TumbleField` holds the hall's floor corner, scale, torches and furnace.
+- Only the iron face of the wall picture is used, because the hall already shows the machine behind it.
+**Alternatives considered:** The whole wall picture (its gears would show twice); a hall for each arena (five times the art).
+**Consequences:** On squarish screens the hall fades to dark above and below.
+
+## D-068: Big hits, the last knockout and the winner's moment
+**Date:** 2026-12-22 · **Status:** Accepted · **Decided by:** Conor (battles should feel epic), Claude (how)
+**Context:** Every hit looked much alike, and a match stopped dead after the last knockout before jumping to the results.
+**Decision:**
+- Presentation only. Physics, damage, balance and the network protocol are unchanged. `BattleFeel` (pure rules, tested) decides sizes and timing; the numbers are in the tuning resource under Feel.
+- A hit of 11 or more damage is a SMASH, 18 or more is CRUSHED. In bot matches that is about 1 hit in 15 and 1 in 100. Only your own big hits freeze the picture for longer, so crowds don't stutter.
+- Slow motion comes only after the match is decided, about 1.3 seconds of it, and each phone plays it by itself. Online nobody can be put out of step, because there is nothing left to send. Mid-match knockouts keep the short slow-mo they had.
+- The winner's token, not a painted fighter, gets the spotlight in the arena.
+- Winning takes about 3.5 seconds from the last hit to the results, losing 3. It was 1.6. A tap skips it once the winner is on screen.
+**Alternatives considered:** Slowing the whole game with `Engine.time_scale` (a phone hosting a Wi-Fi match would slow everyone's server); slow motion just before the last hit (can't be known offline).
+**Consequences:** Anything new drawn on the arena floor should follow the `speed` that Match sets, or it will run at full speed in slow motion.
+
+## D-069: The first session: tutorial, easy battle, then everything else
+**Date:** 2026-12-22 · **Status:** Accepted · **Decided by:** Conor (improve the first 10 minutes; tap to close the tutorial bubble), Claude (how)
+**Context:** Conor found the tutorial card in the way when finishing the battle. Played as a new player, the game also asked about notifications before showing anything, hid the dummy under the card and the SKIP button, and went from the tutorial to the full match setup page and Normal bots. Bot against bot, an average player wins about 18% of those.
+**Decision:**
+- The tutorial card closes on a tap, or on the touch that starts an aim. A slim goal line stays on the top wall and opens the card again. The dummy of the last step waits until the card is closed. SKIP sits under pause, on the wall.
+- A player with no finished battles goes from the tutorial (finished or skipped) straight into a first battle: the other three starter heroes on Easy with half health, in Stone Ruins. It pays and counts like any other. REMATCH stays easy until it is won.
+- The notification question comes on the title screen after the first battle, not on first launch (changes D-065).
+- Everything on screen says "hero", never "fighter" or "character".
+**Alternatives considered:** Closing the card by itself after some seconds (people read at different speeds); two opponents (just as winnable, but not what a match looks like); setting all early matches to Easy (hidden, and wrong when real players join).
+**Consequences:** An Easy bot in the player's seat wins about 85% of first battles, a Normal one nearly all. A win gives the day's first Drop and usually level 2 with its new hero, so the first rewards come within minutes.
+
+## D-070: Four hero rarities, and locked heroes shown apart
+**Date:** 2026-12-22 · **Status:** Accepted · **Decided by:** Conor (asked for it, picked it from pictures), Claude (how)
+**Context:** Conor wanted heroes split by rarity and shown locked or unlocked the way games like Raid: Shadow Legends do. Ours used STARTER and ROAD as rarities, which say how a hero is unlocked, gold meant Rare, and locked heroes were mixed in with owned ones.
+**Decision:**
+- Common, Rare, Epic, Legendary in green, blue, purple and gold: 10, 10, 9 and 7 heroes. Coin prices are unchanged.
+- Rarity is looks, price and how hard a hero is to get. It never makes a hero stronger, and there are no paid random draws.
+- The level road climbs through the rarities. Pharaoh and Hive swap places (30 and 27) so it ends on a free Legendary. A save past a level always owns that level's hero.
+- HEROES lists owned heroes first and locked ones below, with rarity filters and counts, and a bar showing how close each locked hero is.
+- The painted Road frame is used for Common and the Starter frame, turned blue, for Rare. The gold star frame is spare.
+- The season's free pick still offers only the Rare and Epic heroes sold for Coins.
+**Alternatives considered:** Grey for Common, as in Raid (looks locked); a fifth, Mythic rarity (thin with 36 heroes); only changing the screen.
+**Consequences:** Skins use the same names and colours from `EconomyCatalog`.
+
+## D-071: Hero skins
+**Date:** 2026-12-22 · **Status:** Accepted, prices Proposed · **Decided by:** Claude (how it works, prices), Conor (skins are on the list; he makes the drawings)
+**Context:** Skins are meant to be one of the main earners (D-020), but Gems can't be bought until the Play Store release. Players still need something to save for, and the system has to be proven before more art is made.
+**Decision:**
+- A skin belongs to one hero and changes the hero picture, the portrait and the token with its six expressions. Never stats. Trails, floor paint and abilities keep the hero's own colour, so rivals can still tell who they face.
+- Tiers share the heroes' names and colours: RARE is new colours, EPIC a new costume, LEGENDARY a showpiece.
+- Either currency buys any skin, at the same rate as heroes (20 Coins to a Gem): RARE 2,000 Coins or 99 Gems, EPIC 12,000 or 599, LEGENDARY 20,000 or 999. This replaces Rare at 299 Gems and basic recolours at 2,000 Coins in D-020 and D-023.
+- A skin needs its hero first. Buying one puts it on. Each hero remembers its own skin.
+- Other players see it: the skin id travels with the avatar, border and title (D-062), and unknown ids are dropped. Bots wear none.
+- A skin listed in SkinCatalog stays out of the game until its three art files exist.
+**Alternatives considered:** Gems only (nobody could buy one before release); skins that recolour trails and paint too (hides who is who); waiting for drawn skins before building (nothing to test).
+**Consequences:** Once Gems are on sale, Coin prices for EPIC and LEGENDARY need a second look, as they compete with purchases. The server trusts the phone about which skins are owned until rewards are worked out there (#77).
+
+## D-072: Finishing touches: crates, the finished week, Dash, less motion
+**Date:** 2026-12-22 · **Status:** Accepted · **Decided by:** Claude (on the list Conor was offered; easy to undo)
+**Context:** Every crate took three taps and a wait. The bonus for all five weekly challenges was one line in a list. Dash, a starter, won 38% of simulated 1v1s. Opening a crate flashed the whole screen almost white.
+**Decision:**
+- Crates: SKIP goes straight to the prize, OPEN ALL opens every waiting Drop and adds up the prizes, and a tap lands a prize that is still arriving. The odds are still on screen before any of them. For 0.45 s after opening nothing closes the prize, so a double tap can't lose it.
+- The finished week gets its own page (kind "weekly" in RewardReveal). The amount is unchanged.
+- Dash is 3/4/2/3 (was 2/4/2/4) and Nitro boosts to 80% of full launch speed (was 70%).
+- Full-screen flashes are weaker and tinted. Settings has "Reduce motion and flashes": no shake, camera moves, full-screen flashes, flying Coins or confetti, and screens fade. Slow motion stays.
+**Alternatives considered:** For Dash, a shorter cooldown (no gain) or a harder Nitro hit (hardly any); 90% Nitro speed (56% of 1v1s, too strong). Following the phone's own animation setting: battery savers switch that too, so the game would lose its effects without the player asking.
+**Consequences:** Network protocol version 12. New full-screen flashes, shakes and slides must check `GameSettings.reduced_motion`; `UiKit.animate_in` already does. Results in [BALANCE.md](BALANCE.md).
+
+## D-073: Shop by rarity, a real hero of the day, and new prices
+**Date:** 2026-12-23 · **Status:** Accepted, Gem numbers Proposed · **Decided by:** Conor (rarity order, 10% off, Rare skins at 5,000 Coins, Gem prices like other games or slightly lower), Claude (the exact Gem numbers)
+**Context:** Rarity made the HEROES screen clearer and Conor wants the shop to follow it. The hero of the day was a spotlight at the normal price. Gem prices had been guessed low.
+**Decision:**
+- Heroes, skins and borders are grouped under a heading per rarity, Legendary first. Inside a group: what you can buy, then what you can earn, then what you own.
+- The hero of the day costs 10% less, in the shop and on the HEROES screen, and that is what `PlayerProgress.unlock` charges. It is picked once a day and saved, so buying it doesn't bring up a second discount the same day. This replaces the "spotlight, not a sale" rule.
+- Rare skins cost 5,000 Coins (was 2,000, D-071). Epic 12,000 and Legendary 20,000 stay.
+- Gem packs: 100 / 550 / 1,300 / 2,700 / 7,000 / 15,000 at the same dollar prices. Skins: 500 / 1,000 / 1,900 Gems. In real money that is a little under Brawl Stars (ECONOMY section 14). Heroes: 10 Coins to a Gem, so 300 / 600 / 900.
+**Alternatives considered:** Lowest rarity first, as on HEROES (the shop would open on ten Commons that can't be bought); a new hero of the day after each purchase (everything would be 10% off in turn).
+**Consequences:** Gems still can't be bought or spent on heroes. When they can, the 10% should apply there too. Moving the phone's clock changes the hero of the day until the server decides it (#77).
+
+## D-075: One rule makes every list scroll
+**Date:** 2026-12-23 · **Status:** Accepted · **Decided by:** Conor (the problem), Claude (how)
+**Context:** Conor struggled to scroll the menus. Godot's panels and buttons keep a touch to themselves, so a swipe only worked if it started in a gap. Where that had been fixed by hand, any movement at all turned a tap into a scroll.
+**Decision:** `TouchScroll.adopt` (called from main.gd for every new node) passes touches from anything inside a ScrollContainer on to the list. Sliders, scroll bars and text boxes keep their own drags. A finger can wander 18 units (about 1.2 mm on Conor's phone) before a tap becomes a scroll. A touch that stops a gliding list presses nothing.
+**Alternatives considered:** Setting it card by card, as before: easy to forget on each new screen.
+**Consequences:** New lists need only a plain ScrollContainer. Add new menus with a list to the `scroll` tour in tests/ui_tour.gd.
+
+## D-074: Titles are earned with hard feats; the ones for sale are about Coins
+**Date:** 2026-12-23 · **Status:** Accepted, targets and prices Proposed · **Decided by:** Conor (mostly hard gameplay unlocks, a few to buy that relate to Coins), Claude (the list, targets and prices)
+**Context:** Four of nine titles were sold for 500 to 1,500 Coins, so a title said little about the player. Half of the achievements gave no title or border.
+**Decision:**
+- Silver and gold achievement tiers give titles, and five titles have a goal of their own (DEATH DEFIER, COIN DRAGON, HAT-TRICK HERO, BATTLE BOSS, FULL HOUSE). Each shows its goal and progress.
+- Only money titles are sold: POCKET CHANGE 1,000, GOLD COLLECTOR 5,000, HIGH ROLLER 15,000, TYCOON 40,000. The price is the statement. COIN DRAGON is the opposite: hold 25,000 without spending.
+- Titles have the heroes' four rarities, for how hard they are to get, and are drawn in that colour everywhere.
+- Win streaks, full-health wins, 8-player wins and the battle feats count only in fair battles: Normal bots or better, not private rooms. Others leave a streak as it was; walking out of a fair battle ends it.
+- Nothing is taken away: titles bought before stay, and counters keep their value.
+- New titles and borders get a red dot until looked at or worn (D-064).
+**Alternatives considered:** Titles at gold only: in 180 simulated battles with Normal bots nobody won on full health and hardly anyone scored two KOs in one launch, so 50 of either would be out of reach; those titles sit on silver (10). Unlocking money titles by Coins earned in total: that comes with playing anyway.
+**Consequences:** Targets are in `EconomyCatalog` (ITEMS and ACHIEVEMENTS). The phone still decides what is earned until rewards are worked out on the server (#77).
+
+## D-076: One re-roll a day, asked first
+**Date:** 2026-12-23 · **Status:** Accepted · **Decided by:** Conor (the name, the warning, swapping one challenge), Claude (one a day in total)
+**Context:** The button said NEW, which didn't tell the player what it did, and one tap spent the day's only swap.
+**Decision:** The button says RE-ROLL and opens a question with RE-ROLL and BACK. There is one re-roll a day in total, not one per challenge. It swaps only the challenge it was pressed on, for one that isn't on today's list.
+**Alternatives considered:** One re-roll per challenge: a player could swap all three until the day is easy.
+**Consequences:** The number is `EconomyCatalog.FREE_REROLLS_PER_DAY`; the texts follow it.
+
+## D-077: A full charge in Token Tumble takes over the screen
+**Date:** 2026-12-23 · **Status:** Accepted · **Decided by:** Conor (a big effect), Claude (how)
+**Context:** Conor didn't notice for a while that his fighter was fully charged. The button only glowed, in a corner, while he watched the wall.
+**Decision:** `ChargeMoment` shows the fighter across the screen for about a second and a half, every time the charge fills. It never blocks touches, and aiming cuts it short. After that the button keeps calling until it is tapped, and jumps after each shot. It respects reduced motion.
+**Alternatives considered:** Only a louder button (still in the corner of the eye); showing it only the first time (the charge fills several times a go, and each is worth using).
+**Consequences:** None online. Uses the fighter's pose, or their skin's.

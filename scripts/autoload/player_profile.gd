@@ -71,9 +71,16 @@ func record_match(summary: Dictionary) -> Dictionary:
 
 ## A match left before it was over: only Trophies move.
 func record_leave(summary: Dictionary) -> void:
-	data.record_placement(summary, today())
+	data.record_leave(summary, today())
 	data.take_rank_rewards()
 	_save()
+
+
+## A finished go of the daily side game.
+func record_tumble(score: int, won: bool = false) -> Dictionary:
+	var report: Dictionary = data.record_tumble(score, today(), won)
+	_save()
+	return report
 
 
 func claim_tier(tier: int) -> Dictionary:
@@ -115,6 +122,23 @@ func buy(item_id: String) -> bool:
 
 func equip(item_id: String) -> bool:
 	return _saved(data.equip(item_id))
+
+
+func see_looks(ids: Array[String]) -> void:
+	_saved(data.see_looks(ids))
+
+
+func buy_skin(id: String, with_gems: bool = false) -> bool:
+	return _saved(data.buy_skin(id, with_gems))
+
+
+func wear_skin(hero: String, id: String) -> bool:
+	return _saved(data.wear_skin(hero, id))
+
+
+## The skin a hero wears, "" for the original look.
+func skin_of(hero: String) -> String:
+	return data.skin_of(hero)
 
 
 func set_avatar(id: String) -> bool:
@@ -173,6 +197,7 @@ func _saved(ok: bool) -> bool:
 
 
 func _save() -> void:
+	data.check_titles()  # Coins and heroes also come from outside battles
 	SafeFile.save(SAVE_PATH, data.to_dict())
 	changed.emit()
 

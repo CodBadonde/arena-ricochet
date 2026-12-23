@@ -61,8 +61,18 @@ for g in (11, 12):
         for c in cs:
             square(im.crop((c[0], r[0], c[1], r[1])), 256).save(R + 'props/%s.png' % props[k]); k += 1
 
-for name, f in zip(['starter', 'road', 'rare', 'epic', 'legendary'], fs[13:18]):
-    save(Image.open(H + f), 'ui/cards/card_%s.png' % name, (448, 560))
+# D-070: the frames painted as Starter, Road, Rare, Epic, Legendary now serve four
+# rarities. Road's green is COMMON, Starter's steel turned blue is RARE, and the
+# gold star frame (fs[15]) is spare.
+def blue(im):
+    im = im.convert('RGBA'); a = np.array(im); l = np.array(im.convert('RGB').convert('L'))
+    for ch, tones in enumerate([(4, 38, 190), (14, 128, 235), (50, 238, 255)]):
+        a[..., ch] = np.interp(l, (0, 153, 255), tones)
+    return Image.fromarray(a)
+
+for name, f in zip(['rare', 'common', 'epic', 'legendary'], [fs[13], fs[14], fs[16], fs[17]]):
+    im = Image.open(H + f)
+    save(blue(im) if name == 'rare' else im, 'ui/cards/card_%s.png' % name, (448, 560))
 for name, f in zip(['podium_1', 'podium_2', 'podium_3', 'medal_1', 'medal_2', 'medal_3'], fs[18:24]):
     save(Image.open(H + f), 'ui/results/%s.png' % name, (512, 512) if name.startswith('podium') else (256, 256))
 for name, f in zip(['banner_victory', 'banner_defeat', 'tag_mvp'], fs[24:27]):

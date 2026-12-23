@@ -49,7 +49,7 @@ func _card(title: String, h: Dictionary, when: String, action: String, online: b
 	_line(box, title, 40, UiKit.ACCENT_2 if online else UiKit.ACCENT)
 	_line(box, when, 24, UiKit.TEXT_DIM)
 	_line(box, "LEVEL %d" % h["level"], 46, UiKit.TEXT)
-	_line(box, "%d fighters  •  %s wins" % [h["fighters"], UiKit.thousands(h["wins"])], 30, UiKit.TEXT)
+	_line(box, "%d heroes  •  %s wins" % [h["fighters"], UiKit.thousands(h["wins"])], 30, UiKit.TEXT)
 	_line(box, "%s Trophies" % UiKit.thousands(h["trophies"]), 30, UiKit.TEXT)
 	_line(box, "%s Coins  •  %s Gems" % [UiKit.thousands(h["coins"]), UiKit.thousands(h["gems"])], 30, UiKit.TEXT)
 	var b: Button = UiKit.primary_button(action, _pick.bind(online), 520, UiKit.GOOD) if online or not _recovering \

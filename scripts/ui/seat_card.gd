@@ -50,8 +50,8 @@ func _draw() -> void:
 	var id: String = str(who.get("character", "rammer"))
 	var accent: Color = UiKit.TEXT_DIM if bot else CharacterRoster.accent(id)
 	draw_style_box(UiKit.framed_box(accent, 0.55, 0.5), r)
-	var art: Texture2D = GameArt.ui("coach") if bot else GameArt.portrait(id)
 	var look: Dictionary = who.get("look", {})
+	var art: Texture2D = GameArt.ui("coach") if bot else GameArt.portrait(id, PlayerLook.skin_for(look, id))
 	var foot: float = 78.0 if look.is_empty() else clampf(size.y * 0.24, 84.0, 124.0) + 14.0
 	var side: float = minf(size.x - 40.0, size.y - foot)
 	var scale_f: float = side / maxf(art.get_width(), art.get_height())

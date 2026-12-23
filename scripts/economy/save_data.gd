@@ -11,7 +11,7 @@ const MAX_NUMBER: int = 2000000000
 ## Progress that moves with the date alone. Two phones that differ only here
 ## haven't really been played apart, so the player isn't asked to choose.
 const CALENDAR_KEYS: Array[String] = ["day", "daily", "rerolls_used", "wins_today", "match_coins_today",
-	"week", "weekly", "weekly_bonus_claimed", "unseen"]
+	"week", "weekly", "weekly_bonus_claimed", "unseen", "new_looks", "tumble_today", "tumble_paid", "hero_of_day"]
 
 
 static func make(progress: PlayerProgress, stats: Dictionary, name: String, fighter: String) -> Dictionary:
@@ -44,6 +44,10 @@ static func clean(save: Dictionary) -> Dictionary:
 		progress["level"] = clampi(progress["level"], 1, EconomyCatalog.MAX_LEVEL)
 	for key: String in ["owned", "mastery"]:
 		progress[key] = _only_fighters(progress.get(key, {}))
+	progress["skins"] = _only_fighters(progress.get("skins", {}))
+	for hero: String in progress["skins"].keys():
+		if typeof(progress["skins"][hero]) != TYPE_STRING:
+			progress["skins"].erase(hero)
 	for key: String in ["mastery", "counters", "achievements"]:
 		var counts: Dictionary = progress.get(key, {})
 		for k: Variant in counts.keys():

@@ -9,6 +9,10 @@ extends Control
 ## their price or level; picking one turns NEXT into an UNLOCK button.
 ## Free-trial characters can be played.
 
+## Heroes with skins (D-071) have a SKIN tag on their tile and a card per look down
+## the left edge of the stage. A tap puts on an owned one or shows one to buy; NEXT
+## turns into GET THIS SKIN while it isn't owned.
+
 ## The player confirmed a playable fighter.
 signal start_requested
 
@@ -17,6 +21,7 @@ const TILE_SIZE: Vector2 = Vector2(146, 172)
 const TILE_GAP: int = 14
 const SCROLLBAR_WIDTH: int = 30
 const CARD_WIDTH: float = 560.0
+const SKIN_CARD: Vector2 = Vector2(156, 190)
 ## Finger travel (px) after which a touch on a tile counts as a scroll, not a pick.
 const TAP_SLOP: float = 18.0
 const GREY_SHADER: String = """
@@ -24,7 +29,8 @@ shader_type canvas_item;
 void fragment() {
 	vec4 c = texture(TEXTURE, UV) * COLOR;
 	float g = dot(c.rgb, vec3(0.3, 0.59, 0.11));
-	COLOR = vec4(mix(vec3(g), c.rgb, 0.25) * 0.78, c.a);
+	// Lift the darks so a locked fighter is dimmed, not a black shape
+	COLOR = vec4(pow(mix(vec3(g), c.rgb, 0.45), vec3(0.75)) * 0.72, c.a);
 }
 """
 
@@ -48,7 +54,21 @@ var _start: Button
 ## "CONFIRM" in the online fighter screen).
 var confirm_text: String = "NEXT"
 var _picked: String = ""
+var _skin: String = ""  # shown on the stage, owned or not
+var _skin_list: VBoxContainer
 var _badges: Dictionary = {}  # id -> Label
+var _progress: Dictionary = {}  # id -> ProgressBar, how close a locked fighter is
+var _filter: String = ""  # a rarity, or "" for all
+var _owned_grid: GridContainer
+var _locked_grid: GridContainer
+var _owned_title: Label
+var _locked_title: Label
+var _chips: Dictionary = {}  # rarity or "" -> Button
+var _unlock_box: VBoxContainer
+var _unlock_label: Label
+var _unlock_bar: ProgressBar
+var _record_box: Control
+var _mastery_row: Control
 var _rarity_label: Label
 var _mastery_label: Label
 var _mastery_bar: ProgressBar
@@ -73,6 +93,10 @@ func _ready() -> void:
 	UiKit.full_rect(_stage)
 	_stage.offset_bottom = -96
 	stage_box.add_child(_stage)
+	_skin_list = VBoxContainer.new()
+	_skin_list.add_theme_constant_override("separation", 12)
+	UiKit.place(_skin_list, Vector2.ZERO, Vector2(4, 6), Vector2(SKIN_CARD.x, 0))
+	stage_box.add_child(_skin_list)
 	var name_box := VBoxContainer.new()
 	name_box.add_theme_constant_override("separation", -10)
 	name_box.alignment = BoxContainer.ALIGNMENT_END
@@ -103,24 +127,34 @@ func _ready() -> void:
 	middle.add_child(_start)
 
 	# Right: the roster. Swipe anywhere (tiles included) or drag the bar.
-	var grid := GridContainer.new()
-	grid.columns = COLUMNS
-	grid.add_theme_constant_override("h_separation", TILE_GAP)
-	grid.add_theme_constant_override("v_separation", TILE_GAP + 6)
+	# Owned fighters first, the ones still to win below, best rarity last.
+	var roster := VBoxContainer.new()
+	roster.add_theme_constant_override("separation", 10)
+	body.add_child(roster)
+	roster.add_child(_build_chips())
+	var lists := VBoxContainer.new()
+	lists.add_theme_constant_override("separation", 8)
+	_owned_title = _section_title(UiKit.TEXT)
+	_locked_title = _section_title(UiKit.TEXT_DIM)
+	_owned_grid = _new_grid()
+	_locked_grid = _new_grid()
+	for c: Control in [_owned_title, _owned_grid, _locked_title, _locked_grid]:
+		lists.add_child(c)
 	var group := ButtonGroup.new()
 	var i: int = 0
-	for entry: Dictionary in CharacterRoster.CHARACTERS:
+	for entry: Dictionary in _sorted_roster():
 		var tile: Button = _make_tile(entry, group)
-		grid.add_child(tile)
+		_grid_for(entry["id"]).add_child(tile)
 		if i < 20:
 			UiKit.animate_in(tile, 0.05 + 0.025 * i, Vector2(40, 0), 0.35)
 		i += 1
+	_update_lists()
 	var pad := MarginContainer.new()
-	pad.add_theme_constant_override("margin_top", 18)
+	pad.add_theme_constant_override("margin_top", 4)
 	pad.add_theme_constant_override("margin_bottom", 10)
 	pad.add_theme_constant_override("margin_left", 6)
 	pad.add_theme_constant_override("margin_right", 16)
-	pad.add_child(grid)
+	pad.add_child(lists)
 	_grid_scroll = ScrollContainer.new()
 	_grid_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_grid_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_ALWAYS
@@ -128,7 +162,7 @@ func _ready() -> void:
 	_grid_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_grid_scroll.add_child(pad)
 	_style_scrollbar(_grid_scroll.get_v_scroll_bar())
-	body.add_child(_grid_scroll)
+	roster.add_child(_grid_scroll)
 
 	UiKit.animate_in(middle, 0.12, Vector2(0, 60), 0.5)
 	UiKit.animate_in(name_box, 0.2, Vector2(0, 40), 0.45)
@@ -147,6 +181,100 @@ func _process(delta: float) -> void:
 		_ability_icon.pivot_offset = _ability_icon.size / 2.0
 		_ability_icon.rotation = sin(_t * 1.6) * 0.05
 		_ability_icon.scale = Vector2.ONE * (1.0 + 0.03 * sin(_t * 2.4))
+
+
+func _new_grid() -> GridContainer:
+	var grid := GridContainer.new()
+	grid.columns = COLUMNS
+	grid.add_theme_constant_override("h_separation", TILE_GAP)
+	grid.add_theme_constant_override("v_separation", TILE_GAP)
+	return grid
+
+
+func _section_title(col: Color) -> Label:
+	var l: Label = UiKit.label("", 26, col, 6)
+	l.custom_minimum_size.y = 38
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	return l
+
+
+## Lowest rarity first, so the list climbs to the Legendaries. Inside a rarity,
+## level-road fighters come in the order they unlock.
+func _sorted_roster() -> Array:
+	var list: Array = CharacterRoster.CHARACTERS.duplicate()
+	var key := func(entry: Dictionary) -> int:
+		var id: String = entry["id"]
+		return EconomyCatalog.RARITIES.find(EconomyCatalog.rarity(id)) * 10000 \
+				+ EconomyCatalog.road_level(id) * 100 + CharacterRoster.CHARACTERS.find(entry)
+	list.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return key.call(a) < key.call(b))
+	return list
+
+
+func _grid_for(id: String) -> GridContainer:
+	return _owned_grid if PlayerProfile.data.is_owned(id) else _locked_grid
+
+
+## ALL and one button per rarity, each with how many of it the player has.
+func _build_chips() -> Control:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	for rarity: String in [""] + EconomyCatalog.RARITIES:
+		var b := Button.new()
+		b.focus_mode = Control.FOCUS_NONE
+		b.custom_minimum_size = Vector2(0, 74)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.add_theme_font_size_override("font_size", 19)
+		b.pressed.connect(_set_filter.bind(rarity))
+		UiKit.add_press_feedback(b)
+		_chips[rarity] = b
+		row.add_child(b)
+	return row
+
+
+func _set_filter(rarity: String) -> void:
+	_filter = rarity
+	_grid_scroll.scroll_vertical = 0
+	_update_lists()
+	Sound.play("ui_select", 0.5)
+
+
+## Moves tiles to the right list, applies the filter and counts.
+func _update_lists() -> void:
+	var have: Dictionary = {"": 0}
+	var total: Dictionary = {"": 0}
+	for id: String in _tiles:
+		var tile: Button = _tiles[id]
+		var rarity: String = EconomyCatalog.rarity(id)
+		tile.visible = _filter == "" or _filter == rarity
+		if tile.get_parent() != _grid_for(id):
+			tile.reparent(_grid_for(id), false)
+		for key: String in ["", rarity]:
+			total[key] = int(total.get(key, 0)) + 1
+			have[key] = int(have.get(key, 0)) + (1 if PlayerProfile.data.is_owned(id) else 0)
+	_owned_title.text = "YOUR HEROES  %d / %d" % [have[_filter], total[_filter]]
+	_locked_title.text = "STILL TO UNLOCK  %d" % (total[_filter] - have[_filter])
+	_owned_grid.visible = have[_filter] > 0
+	_locked_title.visible = have[_filter] < total[_filter]
+	_locked_grid.visible = _locked_title.visible
+	for key: String in _chips:
+		var b: Button = _chips[key]
+		var col: Color = EconomyCatalog.RARITY_COLORS.get(key, UiKit.TEXT)
+		b.text = "%s\n%d/%d" % ["ALL" if key == "" else key, have[key], total[key]]
+		var on: bool = key == _filter
+		var sb: StyleBoxFlat = UiKit.box(col if on else Color(col.darkened(0.75), 0.92), 14, col, 3)
+		sb.set_content_margin_all(4)
+		for state: String in ["normal", "hover", "pressed"]:
+			b.add_theme_stylebox_override(state, sb)
+		for state: String in ["font_color", "font_hover_color", "font_pressed_color"]:
+			b.add_theme_color_override(state, UiKit.BG if on else col.lightened(0.25))
+
+
+## 0..1: how close the player is to a locked fighter.
+func _closeness(id: String) -> float:
+	var p: PlayerProgress = PlayerProfile.data
+	if p.hero_price(id) > 0:
+		return clampf(float(p.coins) / p.hero_price(id), 0.0, 1.0)
+	return clampf(float(p.level) / maxi(1, EconomyCatalog.road_level(id)), 0.0, 1.0)
 
 
 ## A chunky, easy-to-grab scroll bar so it's obvious the list scrolls.
@@ -183,7 +311,9 @@ func _make_tile(entry: Dictionary, group: ButtonGroup) -> Button:
 	tile.mouse_filter = Control.MOUSE_FILTER_PASS
 	tile.action_mode = BaseButton.ACTION_MODE_BUTTON_RELEASE
 	var frame_tex: Texture2D = GameArt.card_frame(EconomyCatalog.rarity(id))
-	var normal: StyleBoxFlat = UiKit.box(Color(col.darkened(0.7), 0.95), 20, Color(col, 0.45), 3)
+	if frame_tex != null:
+		col = EconomyCatalog.RARITY_COLORS[EconomyCatalog.rarity(id)]
+	var normal: StyleBoxFlat = UiKit.box(Color(col.darkened(0.55), 0.95), 20, Color(col, 0.45), 3)
 	normal.set_content_margin_all(0)
 	var picked: StyleBoxFlat = UiKit.box(Color(col.darkened(0.35), 1.0), 20, Color.WHITE, 5)
 	picked.set_content_margin_all(0)
@@ -246,9 +376,23 @@ func _make_tile(entry: Dictionary, group: ButtonGroup) -> Button:
 		tile.add_child(name_label)
 
 	var lock: TextureRect = GameArt.rect(GameArt.ui("lock"))
-	UiKit.place(lock, Vector2(1, 1), Vector2(-50, -96), Vector2(44, 52))
+	UiKit.place(lock, Vector2(1, 0), Vector2(-46, 6), Vector2(38, 45))
 	tile.add_child(lock)
 	_locks[id] = lock
+
+	var looks: Array[String] = SkinCatalog.available(id)
+	if not looks.is_empty():
+		var tag := UiKit.label("SKIN" if looks.size() == 1 else "%d SKINS" % looks.size(), 16, UiKit.BG, 0)
+		tag.name = "SkinTag"
+		tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var tag_box: StyleBoxFlat = UiKit.box(EconomyCatalog.RARITY_COLORS[SkinCatalog.rarity(looks.back())], 8, Color.WHITE, 2)
+		tag_box.content_margin_left = 8
+		tag_box.content_margin_right = 8
+		tag_box.content_margin_top = 1
+		tag_box.content_margin_bottom = 1
+		tag.add_theme_stylebox_override("normal", tag_box)
+		UiKit.place(tag, Vector2.ZERO, Vector2(2, 2), Vector2(0, 26))
+		tile.add_child(tag)
 
 	tile.button_down.connect(func() -> void: _scroll_at_press = _grid_scroll.scroll_vertical)
 	tile.pressed.connect(_on_tile_pressed.bind(id))
@@ -256,7 +400,14 @@ func _make_tile(entry: Dictionary, group: ButtonGroup) -> Button:
 	badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	badge.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	UiKit.place(badge, Vector2(0.5, 0.0), Vector2(-70, -14), Vector2(140, 28))
+	# How to get it sits just above the name, over a bar that fills as the
+	# player gets closer, so the frame and the face stay clear.
+	var bar: ProgressBar = UiKit.progress_bar(0.0, UiKit.COIN, 28) as ProgressBar
+	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	UiKit.place(bar, Vector2(0.5, 1.0), Vector2(-60, -69), Vector2(120, 28))
+	tile.add_child(bar)
+	_progress[id] = bar
+	UiKit.place(badge, Vector2(0.5, 1.0), Vector2(-60, -69), Vector2(120, 28))
 	tile.add_child(badge)
 	_badges[id] = badge
 	_update_tile(id)
@@ -285,28 +436,32 @@ func _on_tile_pressed(id: String) -> void:
 func _update_tile(id: String) -> void:
 	var p: PlayerProgress = PlayerProfile.data
 	var art: TextureRect = _tile_art.get(id, null)
+	if art != null:
+		art.texture = GameArt.portrait(id, p.skin_of(id))
 	var badge: Label = _badges[id]
-	badge.visible = true
-	var col: Color = UiKit.TEXT
-	if p.is_owned(id):
-		badge.visible = false
-	elif p.is_trial(id):
-		badge.text = "FREE THIS WEEK"
+	var bar: ProgressBar = _progress[id]
+	badge.visible = not p.is_owned(id)
+	bar.visible = badge.visible
+	var col: Color = UiKit.COIN
+	bar.value = _closeness(id)
+	if p.is_trial(id):
+		badge.text = "FREE NOW"
 		col = UiKit.GOOD
+		bar.value = 1.0
 	elif EconomyCatalog.road_level(id) > 0:
 		badge.text = "LEVEL %d" % EconomyCatalog.road_level(id)
 		col = UiKit.ACCENT_2
+	elif p.coins >= p.hero_price(id):
+		badge.text = "UNLOCK"
+		col = UiKit.GOOD
 	else:
-		badge.text = UiKit.thousands(EconomyCatalog.price(id))
-		col = UiKit.COIN
-	badge.add_theme_color_override("font_color", col)
-	badge.add_theme_font_size_override("font_size", 17 if badge.text.length() <= 10 else 14)
-	var pill: StyleBoxTexture = GameArt.slice("badge_pill", Vector4(30, 30, 30, 30), 0.45)
-	if pill != null:
-		pill.modulate_color = Color.WHITE.lerp(col, 0.25)
-		badge.add_theme_stylebox_override("normal", pill)
-	else:
-		badge.add_theme_stylebox_override("normal", UiKit.box(Color(UiKit.BG, 0.94), 14, Color(col, 0.85), 2))
+		badge.text = UiKit.thousands(p.hero_price(id))
+	badge.add_theme_font_size_override("font_size", 19)
+	badge.add_theme_color_override("font_color", Color.WHITE)
+	bar.add_theme_stylebox_override("background", UiKit.box(Color(UiKit.BG, 0.92), 10, Color(col, 0.9), 2))
+	var fill: StyleBoxFlat = UiKit.box(col.darkened(0.35), 10, Color.TRANSPARENT, 0)
+	fill.set_content_margin_all(0)  # margins would make the bar look fuller than it is
+	bar.add_theme_stylebox_override("fill", fill)
 	var playable: bool = p.can_play(id)
 	(_locks[id] as Control).visible = not playable
 	if art != null:
@@ -331,6 +486,7 @@ func _build_card() -> Control:
 	box.add_child(_tagline)
 	_rarity_label = UiKit.label("", 20, UiKit.TEXT_DIM, 4)
 	_rarity_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_rarity_label.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	box.add_child(_rarity_label)
 
 	# Ability: the painted icon with its name, how to trigger it and what it does
@@ -372,6 +528,7 @@ func _build_card() -> Control:
 	_mastery_bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	mastery_row.add_child(_mastery_bar)
 	box.add_child(mastery_row)
+	_mastery_row = mastery_row
 
 	var record := HBoxContainer.new()
 	record.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -388,7 +545,37 @@ func _build_card() -> Control:
 		record.add_child(cell)
 		_record_values[field[0]] = v
 	box.add_child(record)
+	_record_box = record
+
+	# Shown instead of mastery and record until the fighter is unlocked
+	_unlock_box = VBoxContainer.new()
+	_unlock_box.add_theme_constant_override("separation", 10)
+	_unlock_label = UiKit.label("", 28, UiKit.TEXT, 5)
+	_unlock_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_unlock_box.add_child(_unlock_label)
+	_unlock_bar = UiKit.progress_bar(0.0, UiKit.COIN, 26) as ProgressBar
+	_unlock_box.add_child(_unlock_bar)
+	box.add_child(_unlock_box)
 	return box
+
+
+## A locked fighter's card says how to get it and how close the player is.
+func _update_unlock(id: String) -> void:
+	var p: PlayerProgress = PlayerProfile.data
+	var locked: bool = not p.is_owned(id)
+	_unlock_box.visible = locked
+	_mastery_row.visible = not locked
+	_record_box.visible = not locked
+	if not locked:
+		return
+	_unlock_bar.value = _closeness(id)
+	var cost: int = p.hero_price(id)
+	if cost > 0:
+		_unlock_label.text = "%s / %s COINS" % [UiKit.thousands(p.coins), UiKit.thousands(cost)]
+		if p.is_deal(id):
+			_unlock_label.text += "  •  %d%% OFF TODAY" % EconomyCatalog.HERO_OF_DAY_DISCOUNT
+	else:
+		_unlock_label.text = "FREE AT LEVEL %d  •  YOU ARE %d" % [EconomyCatalog.road_level(id), p.level]
 
 
 func _select(id: String, animate: bool = true) -> void:
@@ -396,16 +583,25 @@ func _select(id: String, animate: bool = true) -> void:
 	_picked = id
 	if PlayerProfile.data.can_play(id):
 		GameSettings.player_character = id
+	_skin = PlayerProfile.skin_of(id)
 	(_tiles[id] as Button).button_pressed = true
 	if _grid_scroll != null:
 		_grid_scroll.ensure_control_visible.call_deferred(_tiles[id])
 	_update_start()
 	var accent: Color = CharacterRoster.accent(id)
-	if changed:
-		_stage.set_character(id, animate)
+	_stage.set_character(id, animate, _skin)
+	_fill_skins()
 	var rarity: String = EconomyCatalog.rarity(id)
 	_rarity_label.text = rarity + ("  •  FREE THIS WEEK" if PlayerProfile.data.is_trial(id) else "")
-	_rarity_label.add_theme_color_override("font_color", EconomyCatalog.RARITY_COLORS.get(rarity, UiKit.TEXT_DIM))
+	_rarity_label.add_theme_color_override("font_color", UiKit.BG)
+	_rarity_label.add_theme_constant_override("outline_size", 0)
+	var ribbon: StyleBoxFlat = UiKit.box(EconomyCatalog.RARITY_COLORS[rarity], 12, Color.WHITE, 2)
+	ribbon.content_margin_left = 22
+	ribbon.content_margin_right = 22
+	ribbon.content_margin_top = 3
+	ribbon.content_margin_bottom = 3
+	_rarity_label.add_theme_stylebox_override("normal", ribbon)
+	_update_unlock(id)
 	var points: int = PlayerProfile.data.mastery_points(id)
 	var mlevel: int = EconomyCatalog.mastery_level(points)
 	_mastery_label.text = "MASTERY %d" % mlevel
@@ -417,8 +613,7 @@ func _select(id: String, animate: bool = true) -> void:
 	_name_label.add_theme_color_override("font_outline_color", accent.darkened(0.7))
 	_name_label.add_theme_color_override("font_shadow_color", Color(accent.darkened(0.4), 0.9))
 	_name_label.add_theme_color_override("font_color", accent.lightened(0.55))
-	_role_label.text = CharacterRoster.role(id).to_upper()
-	_role_label.add_theme_color_override("font_color", accent.lightened(0.3))
+	_show_role()
 	_tagline.text = "“%s”" % CharacterRoster.tagline(id)
 
 	_ability_icon.texture = GameArt.ability_icon(id)
@@ -449,6 +644,112 @@ func _select(id: String, animate: bool = true) -> void:
 		Sound.play("ui_select", 0.5)
 
 
+## The hero's role, or the name of the skin on show.
+func _show_role() -> void:
+	if _skin == "":
+		_role_label.text = CharacterRoster.role(_picked).to_upper()
+		_role_label.add_theme_color_override("font_color", CharacterRoster.accent(_picked).lightened(0.3))
+	else:
+		_role_label.text = "%s  •  %s SKIN" % [SkinCatalog.display_name(_skin), SkinCatalog.rarity(_skin)]
+		_role_label.add_theme_color_override("font_color", EconomyCatalog.RARITY_COLORS[SkinCatalog.rarity(_skin)])
+
+
+# --- Skins ---------------------------------------------------------------------------
+
+## The original look first, then the hero's skins, each a card with its picture,
+## name and what a tap does. Nothing for heroes without any.
+func _fill_skins() -> void:
+	for c: Node in _skin_list.get_children():
+		_skin_list.remove_child(c)
+		c.queue_free()
+	var skins: Array[String] = SkinCatalog.available(_picked)
+	if skins.is_empty():
+		return
+	var heading := UiKit.label("SKINS", 28, UiKit.ACCENT, 8)
+	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_skin_list.add_child(heading)
+	for id: String in [""] + skins:
+		_skin_list.add_child(_look_card(id))
+
+
+func _look_card(id: String) -> Button:
+	var p: PlayerProgress = PlayerProfile.data
+	var owned: bool = id == "" or p.has_item(id)
+	var worn: bool = p.skin_of(_picked) == id
+	var rim: Color = EconomyCatalog.RARITY_COLORS[EconomyCatalog.rarity(_picked) if id == "" else SkinCatalog.rarity(id)]
+	var shown: bool = id == _skin
+	var b := Button.new()
+	b.name = "Skin_" + id
+	b.focus_mode = Control.FOCUS_NONE
+	b.custom_minimum_size = SKIN_CARD
+	var style: StyleBoxFlat = UiKit.box(Color(rim.darkened(0.7), 0.95), 16, Color.WHITE if shown else Color(rim, 0.8), 6 if shown else 3)
+	for key: String in ["normal", "hover", "pressed", "hover_pressed"]:
+		b.add_theme_stylebox_override(key, style)
+	var art: TextureRect = GameArt.rect(GameArt.portrait(_picked, id))
+	art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	art.clip_contents = true
+	UiKit.full_rect(art)
+	art.offset_left = 7
+	art.offset_right = -7
+	art.offset_top = 7
+	art.offset_bottom = -64
+	b.add_child(art)
+	var look: String = "ORIGINAL" if id == "" else SkinCatalog.display_name(id)
+	var title := UiKit.label(look, UiKit.fit_size(look, 20, SKIN_CARD.x - 14, 13), Color.WHITE, 5)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	UiKit.place(title, Vector2(0, 1), Vector2(0, -64), Vector2(SKIN_CARD.x, 28))
+	b.add_child(title)
+	if owned:
+		var state := UiKit.label("WEARING" if worn else "TAP TO WEAR", 17, UiKit.GOOD if worn else UiKit.ACCENT_2, 4)
+		state.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		state.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		UiKit.place(state, Vector2(0, 1), Vector2(0, -35), Vector2(SKIN_CARD.x, 26))
+		b.add_child(state)
+	else:
+		var price: HBoxContainer = UiKit.currency(SkinCatalog.price(id), false, 20)
+		price.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		price.alignment = BoxContainer.ALIGNMENT_CENTER
+		UiKit.place(price, Vector2(0, 1), Vector2(0, -38), Vector2(SKIN_CARD.x, 30))
+		b.add_child(price)
+		var lock: TextureRect = GameArt.rect(GameArt.ui("lock"))
+		UiKit.place(lock, Vector2(1, 0), Vector2(-42, 6), Vector2(36, 43))
+		b.add_child(lock)
+	b.pressed.connect(_try_skin.bind(id))
+	return b
+
+
+## Shows a skin on the stage, and puts it on if it is owned.
+func _try_skin(id: String) -> void:
+	if id == _skin:
+		return
+	_skin = id
+	if id == "" or PlayerProfile.data.has_item(id):
+		PlayerProfile.wear_skin(_picked, id)
+		_update_tile(_picked)
+	_stage.set_character(_picked, true, id)
+	_show_role()
+	_update_start()
+	_fill_skins.call_deferred()  # not while the tapped button is still busy
+	Sound.play("ui_select", 0.5)
+
+
+func _open_skin() -> void:
+	var skin: String = _skin
+	var popup := SkinPopup.new(skin)
+	popup.closed.connect(func(bought: bool) -> void:
+		if not bought:
+			return
+		_update_tile(_picked)
+		_select(_picked, false)
+		RewardReveal.open(self, [{"kind": "skin", "item": skin}] as Array[Dictionary]))
+	var layer := CanvasLayer.new()  # over the header and tabs around this page
+	layer.layer = 14
+	popup.tree_exited.connect(layer.queue_free)
+	layer.add_child(popup)
+	add_child(layer)
+
+
 func _pop(c: Control, from: float) -> void:
 	c.pivot_offset = c.size / 2.0
 	c.scale = Vector2(from, from)
@@ -461,14 +762,16 @@ func _update_start() -> void:
 	var p: PlayerProgress = PlayerProfile.data
 	var id: String = _picked
 	_start.disabled = false
-	if p.can_play(id):
+	if _trying_on():
+		_start.text = "GET THIS SKIN"
+	elif p.can_play(id):
 		_start.text = confirm_text
-	elif EconomyCatalog.price(id) > 0:
-		var cost: int = EconomyCatalog.price(id)
+	elif p.hero_price(id) > 0:
+		var cost: int = p.hero_price(id)
 		if p.coins >= cost:
 			_start.text = "UNLOCK  •  %s COINS" % UiKit.thousands(cost)
 		else:
-			_start.text = "NEED %s COINS" % UiKit.thousands(cost)
+			_start.text = "%s MORE COINS TO GO" % UiKit.thousands(cost - p.coins)
 			_start.disabled = true
 	else:
 		_start.text = "UNLOCKS AT LEVEL %d" % EconomyCatalog.road_level(id)
@@ -476,12 +779,22 @@ func _update_start() -> void:
 	_start.add_theme_font_size_override("font_size", 50 if _start.text == confirm_text else 32)
 
 
+## A playable hero shown in a skin that isn't owned yet.
+func _trying_on() -> bool:
+	return _skin != "" and PlayerProfile.data.can_play(_picked) and not PlayerProfile.data.has_item(_skin)
+
+
 func _on_start() -> void:
+	if _trying_on():
+		_open_skin()
+		return
 	if PlayerProfile.data.can_play(_picked):
 		start_requested.emit()
 		return
 	if PlayerProfile.unlock(_picked):
-		_update_tile(_picked)
+		for id: String in _tiles:
+			_update_tile(id)  # the Coins just spent change every bar
+		_update_lists()
 		_stage.character_id = ""  # replay the entrance for the freshly unlocked fighter
 		_stage.set_character(_picked, true)
 		_select(_picked, true)

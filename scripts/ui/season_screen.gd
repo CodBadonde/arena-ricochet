@@ -42,6 +42,7 @@ func _ready() -> void:
 	var tab_row := HBoxContainer.new()
 	tab_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	_tab_buttons = UiKit.tabs(["SEASON PASS", "RANK"], _show_tab, 340)
+	RedDot.put(_tab_buttons[Tab.PASS], func() -> bool: return Attention.season(PlayerProfile.data) > 0)
 	for b: Button in _tab_buttons:
 		tab_row.add_child(b)
 	main.add_child(tab_row)
@@ -104,8 +105,10 @@ func _build_pass() -> Control:
 	mid.add_child(UiKit.label("%s / %s XP %s  •  XP comes from matches and challenges  •  %s" % [
 		UiKit.thousands(into), UiKit.thousands(need), goal, ends_text()], 24, UiKit.TEXT))
 	mid.add_child(UiKit.progress_bar(float(into) / float(need), UiKit.ACCENT, 22))
-	if p.fighter_picks > 0:
-		row.add_child(_action("PICK A FIGHTER", _open_picker))
+	if Attention.picks(p) > 0:
+		var pick: Button = _action("PICK A HERO", _open_picker)
+		RedDot.put(pick)
+		row.add_child(pick)
 	var waiting: Array[int] = p.unclaimed_tiers()
 	if not waiting.is_empty():
 		row.add_child(_action("CLAIM ALL (%d)" % waiting.size(), func() -> void: _claim(waiting)))
@@ -119,7 +122,6 @@ func _build_pass() -> Control:
 	_track = ScrollContainer.new()
 	_track.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_track.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	_track.scroll_deadzone = 12
 	lanes.add_child(_track)
 	var columns := HBoxContainer.new()
 	columns.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -207,6 +209,7 @@ func _column(t: int, tier: int) -> Control:
 			b.add_theme_font_size_override("font_size", 26)
 			b.mouse_filter = Control.MOUSE_FILTER_PASS
 			box.add_child(b)
+			RedDot.put(top, Callable(), ProgressScreen.CARD_CORNER)
 		elif reached:
 			box.add_child(_center(UiKit.label("CLAIMED", 20, UiKit.GOOD)))
 			top.modulate = Color(0.72, 0.72, 0.78)
@@ -273,7 +276,7 @@ static func _reward_text(reward: Dictionary) -> String:
 		"drop":
 			return "FREE DROP"
 		"pick":
-			return "RARE OR EPIC\nFIGHTER"
+			return "RARE OR EPIC\nHERO"
 		"title":
 			return "TITLE\n%s" % SeasonCatalog.item_name(SeasonCatalog.pass_title(PlayerProfile.data.season))
 		"border":

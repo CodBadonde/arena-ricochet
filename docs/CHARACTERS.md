@@ -13,7 +13,7 @@ P = Power, S = Speed, W = Weight, T = Toughness (1 to 5). Every character has 12
 | | Name | Role | P | S | W | T | Ability |
 |:-:|---|---|:-:|:-:|:-:|:-:|---|
 | <img src="../assets/characters/rammer.png" width="48" alt="Rammer"> | **Rammer** | Bruiser | 4 | 2 | 4 | 2 | Stampede (13 s) |
-| <img src="../assets/characters/dash.png" width="48" alt="Dash"> | **Dash** | Speedster | 2 | 4 | 2 | 4 | Nitro (8 s) |
+| <img src="../assets/characters/dash.png" width="48" alt="Dash"> | **Dash** | Speedster | 3 | 4 | 2 | 3 | Nitro (8 s) |
 | <img src="../assets/characters/spike.png" width="48" alt="Spike"> | **Spike** | Counter | 3 | 2 | 3 | 4 | Spike Shell (14 s) |
 | <img src="../assets/characters/volt.png" width="48" alt="Volt"> | **Volt** | Striker | 3 | 4 | 2 | 3 | Chain Lightning (15 s) |
 | <img src="../assets/characters/blaze.png" width="48" alt="Blaze"> | **Blaze** | Zoner | 4 | 3 | 2 | 3 | Fire Trail (15 s) |
@@ -92,9 +92,9 @@ Power ●●●●○ · Speed ●●○○○ · Weight ●●●●○ · Toug
 
 <img src="../assets/characters/dash.png" width="96" alt="Dash">
 
-Power ●●○○○ · Speed ●●●●○ · Weight ●●○○○ · Toughness ●●●●○
+Power ●●●○○ · Speed ●●●●○ · Weight ●●○○○ · Toughness ●●●○○
 
-**Nitro** (Mid-flight, 8 s cooldown): Tap while moving to boost back up to 70% of full launch speed in the direction you are already travelling. The rest of that flight hits 40% harder than a normal full-strength shot.
+**Nitro** (Mid-flight, 8 s cooldown): Tap while moving to boost back up to 80% of full launch speed in the direction you are already travelling. The rest of that flight hits 40% harder than a normal full-strength shot.
 
 - **Play it:** Fake a short shot, then Nitro into the player who relaxed. Also an escape.
 - **Beat it:** Light hits. Bait the Nitro, then punish him when he stops.
@@ -487,7 +487,7 @@ Power ●●●●○ · Speed ●●●●○ · Weight ●●○○○ · Toug
 
 ### Balance sims
 
-After D-047 (no sweeping, new start zones and power-ups) all 36 were run again: Normal bots, with power-ups. Duels: 140 each, from D-047, except the eight changed in D-059 and D-060 (210 to 280 each). The 4-player column was run again for D-060: all seven arenas with breakables, about 270 matches each. Fair is 50% and 25%; give or take 8 points on duels, 6 on 4-player.
+After D-047 (no sweeping, new start zones and power-ups) all 36 were run again: Normal bots, with power-ups. Duels: 140 each, from D-047, except the eight changed in D-059 and D-060 (210 to 280 each). Dash was run again for D-072. The 4-player column was run again for D-060: all seven arenas with breakables, about 270 matches each. Fair is 50% and 25%; give or take 8 points on duels, 6 on 4-player.
 
 `balance_sim.gd -- 30 characters:1` gives a quicker version. Bots don't play like people (they under-use speed and mobility), so treat this as a check that nobody runs away with it.
 
@@ -500,7 +500,7 @@ After D-047 (no sweeping, new start zones and power-ups) all 36 were run again: 
 | Candy | 51% | 32% |
 | Champ | 60% | 22% |
 | Chilli | 68% | 21% |
-| Dash | 36% | 21% |
+| Dash | 50% | 24% |
 | Disco | 59% | 31% |
 | Draco | 52% | 26% |
 | Fang | 54% | 22% |
@@ -530,7 +530,7 @@ After D-047 (no sweeping, new start zones and power-ups) all 36 were run again: 
 | Volt | 54% | 24% |
 | Wizard | 49% | 32% |
 
-Watch in playtests: Chilli, Knight, Robo, Saw and Steam in duels; Target, Gravity and Thorn in crowds. Frost and Shadow rarely win in crowds; Spore, Gravity, Frost, Storm and Dash lose most duels.
+Watch in playtests: Chilli, Knight, Robo, Saw and Steam in duels; Target, Gravity and Thorn in crowds. Frost and Shadow rarely win in crowds; Spore, Gravity, Frost and Storm lose most duels.
 
 
 ## Decisions (Conor approved the recommendations)

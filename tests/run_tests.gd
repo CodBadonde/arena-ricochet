@@ -30,6 +30,7 @@ func _initialize() -> void:
 	_test_mutual_ko_has_winner()
 	_test_exact_mutual_ko_tiebreak()
 	_test_audio_assets()
+	_test_battle_feel()
 	_test_featured_character_picks()
 	_test_bank_shot_tracking()
 	_test_economy_new_profile()
@@ -38,11 +39,20 @@ func _initialize() -> void:
 	_test_economy_level_road_and_unlocks()
 	_test_economy_challenges()
 	_test_economy_achievements_and_save()
+	_test_titles()
 	_test_unseen_rewards()
 	_test_safe_save()
+	_test_tumble_wall()
+	_test_tumble_shots()
+	_test_tumble_hero_and_end()
+	_test_tumble_every_day()
+	_test_tumble_pay()
+	_test_skins()
 	_test_season_dates_and_ranks()
+	_test_reminder_plan()
 	_test_trophies_from_matches()
 	_test_season_pass_rewards()
+	_test_attention()
 	_test_season_pass_pace()
 	_test_season_rollover()
 	_test_character_stats()
@@ -668,6 +678,22 @@ func _test_audio_assets() -> void:
 	_check(missing.is_empty(), "all %d sounds load %s" % [names.size(), str(missing) if missing else ""])
 
 
+## Big hits and the last knockout (D-068): rules only, and never slower than the
+## online clock can catch up with.
+func _test_battle_feel() -> void:
+	var t := SimTuning.new()
+	_check(BattleFeel.hit_size(t, 5.0) == BattleFeel.Hit.NORMAL and BattleFeel.hit_size(t, 14.0) == BattleFeel.Hit.SMASH \
+		and BattleFeel.hit_size(t, 20.0) == BattleFeel.Hit.CRUSH, "hits are sorted by damage")
+	var mine: float = BattleFeel.freeze(t, 14.0, BattleFeel.Hit.SMASH, true)
+	_check(mine > BattleFeel.freeze(t, 14.0, BattleFeel.Hit.SMASH, false), "only your own big hits freeze longer")
+	_check((t.crush_freeze + 0.14) * NetProtocol.TICK_RATE < NetMirror.MAX_LAG_TICKS, "freezes stay within what the online clock catches up")
+	_check(BattleFeel.streak_text(1) == "KO!" and BattleFeel.streak_text(9) == "MEGA KO!", "knockout streak names")
+	_check(BattleFeel.finale_speed(t, 0.05, true) == 0.0 and BattleFeel.finale_speed(t, 0.4, true) < 0.3 \
+		and BattleFeel.finale_speed(t, BattleFeel.winner_at(t, true), true) == 1.0, "last knockout: freeze, slow motion, full speed again")
+	_check(BattleFeel.finale_speed(t, 0.05, false) == 1.0, "no slow motion when the clock ends the match")
+	_check(BattleFeel.finale_length(t, true, true, true) < 4.0, "results come within four seconds")
+
+
 func _test_featured_character_picks() -> void:
 	var stats_script: GDScript = load("res://scripts/autoload/player_stats.gd")
 	var none: Dictionary = {}
@@ -725,6 +751,38 @@ func _test_season_dates_and_ranks() -> void:
 	_check(ok, "every Trophy count sits inside its own rank step")
 
 
+func _test_reminder_plan() -> void:
+	var p: PlayerProgress = PlayerProgress.create()
+	p.refresh("2026-12-22")  # a Tuesday
+	var plan: Array[Dictionary] = ReminderPlan.build("2026-12-22", 18, p, true, true)
+	_check(plan.size() == ReminderPlan.DAYS.size(), "reminders: one for each planned day")
+	_check(plan[0]["at"] == "2026-12-23T18:00:00", "reminders: the first is tomorrow, never today")
+	_check(plan[-1]["at"] == "2027-01-21T18:00:00", "reminders: dates run over the end of the year")
+	var days: Dictionary = {}
+	var clean: bool = true
+	for r: Dictionary in plan:
+		days[String(r["at"]).left(10)] = true
+		if "{" in r["title"] + r["text"] or r["title"] == "" or r["text"] == "":
+			clean = false
+	_check(days.size() == plan.size(), "reminders: never two on one day")
+	_check(clean, "reminders: every text is filled in")
+	_check(plan[0]["channel"] == ReminderPlan.DAILY and "150 Coins" in plan[0]["text"], "reminders: the usual one is about daily challenges")
+	_check(plan[5]["at"].begins_with("2026-12-28") and plan[5]["channel"] == ReminderPlan.EVENTS, "reminders: Monday is about the new free heroes")
+	_check(ReminderPlan.build("2026-12-22", 2, p, true, true)[0]["at"].ends_with("T10:00:00"), "reminders: not before 10:00")
+	_check(ReminderPlan.build("2026-12-22", 23, p, true, true)[0]["at"].ends_with("T20:00:00"), "reminders: not after 20:00")
+	_check(ReminderPlan.build("2026-12-22", 18, p, false, false).is_empty(), "reminders: both switches off means none")
+	var daily: Array[Dictionary] = ReminderPlan.build("2026-12-22", 18, p, true, false)
+	_check(daily.size() == plan.size() and daily.all(func(r: Dictionary) -> bool: return r["channel"] == ReminderPlan.DAILY), "reminders: events off leaves the daily ones")
+	var events: Array[Dictionary] = ReminderPlan.build("2027-01-16", 18, p, false, true)
+	_check("ends tomorrow" in events[0]["title"] and events[0]["at"].begins_with("2027-01-18"), "reminders: a season's last days")
+	_check(events[1]["title"] == "Season 2 has started" and events[1]["at"].begins_with("2027-01-20"), "reminders: a new season")
+	for id: String in CharacterRoster.ids():
+		p.owned[id] = true
+	_check(ReminderPlan.build("2026-12-22", 18, p, true, true).all(func(r: Dictionary) -> bool: return not "free" in r["title"]), "reminders: no free heroes for a player who owns them all")
+	p.drops_pending = 1
+	_check("Drop" in ReminderPlan.build("2026-12-22", 18, p, true, true)[0]["title"], "reminders: an unopened Drop comes first")
+
+
 func _test_trophies_from_matches() -> void:
 	for field: int in range(2, 9):
 		for start: int in [0, 200, 500, 800, 1200, 3000]:
@@ -754,6 +812,37 @@ func _test_trophies_from_matches() -> void:
 	var before: int = p.trophies
 	p.record_match(_summary(true, 0, {"ranked": false}), "2026-12-22")
 	_check(p.trophies == before, "private rooms don't move Trophies")
+
+
+## The red dots (D-064): on while something waits, off once it is done or taken.
+func _test_attention() -> void:
+	var p := PlayerProgress.create()
+	p.refresh("2026-12-22")
+	_check(Attention.dailies(p) == EconomyCatalog.DAILY_COUNT and Attention.tab("missions", p) > 0, "a new day's challenges put a dot on MISSIONS")
+	for c: Dictionary in p.daily:
+		c["done"] = true
+	_check(Attention.tab("missions", p) == 1, "today's side game keeps the dot")
+	p.record_tumble(1000, "2026-12-22")
+	_check(Attention.tab("missions", p) == 0, "finished challenges take it away, unfinished weekly ones don't bring it back")
+	p.drops_pending = 1
+	_check(Attention.tab("missions", p) == 1, "a Drop puts it back")
+	p.open_drop(RandomNumberGenerator.new())
+	_check(Attention.tab("missions", p) == 0, "opening the Drop takes it away")
+	p.pass_xp = SeasonCatalog.total_xp(25)
+	_check(Attention.tab("progress", p) == p.unclaimed_tiers().size() and Attention.season(p) > 0, "season rewards put a dot on PROGRESS")
+	for t: int in p.unclaimed_tiers():
+		p.claim_tier(t)
+	_check(Attention.tab("progress", p) == 1, "a fighter still to pick keeps it")
+	p.pick_fighter("alien")
+	_check(Attention.tab("progress", p) == 0, "nothing left to collect, no dot")
+	p.fighter_picks = 1
+	for id: String in CharacterRoster.ids():
+		p.owned[id] = true
+	_check(Attention.season(p) == 0, "a pick with no fighter left to choose has no dot")
+	for id: String in ["home", "heroes", "shop"]:
+		_check(Attention.tab(id, p) == 0, "%s has nothing to collect" % id)
+	p.refresh("2026-12-23")
+	_check(Attention.tab("missions", p) > 0, "the next day brings new challenges and the dot")
 
 
 func _test_season_pass_rewards() -> void:
@@ -849,6 +938,24 @@ func _test_economy_new_profile() -> void:
 	_check(p.owned.size() == 4 and p.is_owned("robo"), "new profile owns the 4 starters")
 	_check(EconomyCatalog.STARTERS.size() + EconomyCatalog.ROAD.size() + EconomyCatalog.PRICES.size() == CharacterRoster.count(),
 		"every character is a starter, a road unlock or for sale")
+	var counts: Dictionary = {}
+	for id: String in CharacterRoster.ids():
+		counts[EconomyCatalog.rarity(id)] = int(counts.get(EconomyCatalog.rarity(id), 0)) + 1
+	_check(counts == {"COMMON": 10, "RARE": 10, "EPIC": 9, "LEGENDARY": 7}, "36 heroes in four rarities")
+	var worst: int = 0
+	var climbs: bool = true
+	for road_level: int in EconomyCatalog.ROAD:
+		var rank: int = EconomyCatalog.RARITIES.find(EconomyCatalog.rarity(EconomyCatalog.ROAD[road_level]))
+		climbs = climbs and rank >= worst
+		worst = maxi(worst, rank)
+	_check(climbs and worst == 3, "the level road climbs to a Legendary")
+	for r: String in EconomyCatalog.RARITIES:
+		_check(EconomyCatalog.RARITY_COLORS.has(r), "%s has a colour" % r)
+	var old: PlayerProgress = PlayerProgress.from_dict({"level": 28, "owned": {"pharaoh": true}})
+	_check(old.is_owned("hive") and old.is_owned("pharaoh") and old.is_owned("champ"),
+		"a save from before the road's order changed gets the hero it is owed and keeps the other")
+	_check(not PlayerProgress.from_dict({"level": 26}).is_owned("hive"), "but nothing early")
+	_check(not "quake" in p.pick_options() and "volt" in p.pick_options(), "the season pick offers heroes sold for Coins")
 	var trials: Array[String] = PlayerProgress.trial_ids(p.week)
 	_check(trials.size() == 3 and p.can_play(trials[0]) and not p.is_owned(trials[0]), "3 free-trial characters this week")
 	_check(PlayerProgress.trial_ids(p.week + 1) != trials, "trial characters rotate weekly")
@@ -884,6 +991,24 @@ func _test_economy_daily_cap_and_drops() -> void:
 	_check(p.coins + p.gems >= before or reward["label"].ends_with("XP") or reward["label"].begins_with("TITLE"), "Drop reward is paid")
 	_check(reward.get("kind", "") in ["coins", "gems", "xp", "item"] and (reward["kind"] == "item" or int(reward["amount"]) > 0),
 		"Drop reward says what it is and how much, for the opening")
+	# Several at once: one prize of each kind, adding up to what was paid
+	p = PlayerProgress.create()
+	p.drops_pending = 60
+	var coins_from: int = p.coins
+	var prizes: Array[Dictionary] = []
+	var bonus: int = 0
+	while p.drops_pending > 0:
+		var was: int = p.coins
+		prizes.append(p.open_drop(rng))
+		if prizes[-1]["kind"] != "coins":  # level and achievement Coins
+			bonus += p.coins - was
+		else:
+			bonus += p.coins - was - int(prizes[-1]["amount"])
+	var merged: Array[Dictionary] = PlayerProgress.merge_drops(prizes)
+	var coin_prize: Dictionary = merged.filter(func(r: Dictionary) -> bool: return r["kind"] == "coins")[0]
+	_check(merged.size() <= 4 and int(coin_prize["amount"]) == p.coins - coins_from - bonus and coin_prize["label"] == "%d COINS" % coin_prize["amount"],
+		"OPEN ALL adds prizes of a kind together")
+	_check(int(merged[0]["odds"]) >= int(merged[-1]["odds"]), "the rarest prize comes last")
 	p.record_match(_summary(true, 0), "2026-12-22")
 	_check(p.wins_today == 1 and p.match_coins_today < EconomyCatalog.DAILY_MATCH_COIN_CAP, "daily counters reset on a new day")
 
@@ -899,9 +1024,11 @@ func _test_economy_level_road_and_unlocks() -> void:
 	_check(not p.unlock("volt"), "can't buy an owned character twice")
 	_check(not p.unlock("robo"), "starters aren't for sale")
 	p.coins = 600
-	_check(p.buy("title_bumper_car") and p.coins == 100, "buying a title spends Coins")
+	_check(not p.buy("title_bumper_car") and not p.buy("title_pocket_change"), "an earned title isn't for sale, and a title needs enough Coins")
+	p.coins = 1100
+	_check(p.buy("title_pocket_change") and p.coins == 100, "buying a title spends Coins")
 	_check(not p.buy("title_lucky"), "earned-only items can't be bought")
-	_check(p.equip("title_bumper_car") and p.title == "title_bumper_car", "equip an owned title")
+	_check(p.equip("title_pocket_change") and p.title == "title_pocket_change", "equip an owned title")
 	_check(not p.equip("border_gold"), "can't equip an item you don't own")
 	_check(p.avatar_id() == EconomyCatalog.STARTERS[0], "a new player has a starter as avatar")
 	_check(p.set_avatar("volt") and p.avatar_id() == "volt", "an owned fighter can be the avatar")
@@ -918,13 +1045,27 @@ func _test_economy_challenges() -> void:
 	_check(ids.size() == 3 and ids[0] != ids[1] and ids[1] != ids[2] and ids[0] != ids[2], "3 different daily challenges")
 	var rng := RandomNumberGenerator.new()
 	_check(p.reroll(0, rng) and not p.reroll(1, rng), "one free reroll a day")
-	_check(not p.daily[0]["id"] in [ids[1], ids[2]], "reroll gives a different challenge")
+	_check(not p.daily[0]["id"] in ids, "reroll gives a different challenge")
+	_check(p.daily[1]["id"] == ids[1] and p.daily[2]["id"] == ids[2], "reroll leaves the other two alone")
 	var coins_before: int = p.coins
 	for _i: int in 6:
 		p.record_match(_summary(true, 5, {"bank_hits": 1, "top_half": 1, "best_hit": 30, "paint_pct": 40, "field": 8}), "2026-12-21")
 	_check(p.daily.all(func(c: Dictionary) -> bool: return c["done"]), "daily challenges complete")
 	_check(p.weekly.filter(func(c: Dictionary) -> bool: return c["done"]).size() >= 2, "weekly challenges progress")
 	_check(p.coins > coins_before, "challenges pay Coins")
+	# The fifth weekly challenge pays the bonus and queues its page, once (D-072)
+	for c: Dictionary in p.weekly:
+		c["done"] = c["id"] != "w_kos"
+	p.weekly_bonus_claimed = false
+	p.unseen.clear()
+	var last: Dictionary = p.weekly.filter(func(c: Dictionary) -> bool: return not c["done"])[0]
+	last["progress"] = 19
+	var paid: Dictionary = p.record_match(_summary(false, 1), "2026-12-21")
+	var pages: Callable = func() -> int: return p.unseen.filter(func(r: Dictionary) -> bool: return r["kind"] == "weekly").size()
+	_check(p.weekly_bonus_claimed and pages.call() == 1 and paid["challenges"][-1].begins_with("ALL WEEKLY"), "finishing the week pays the bonus and gets a page")
+	p.record_match(_summary(false, 1), "2026-12-21")
+	_check(pages.call() == 1, "the weekly bonus comes once")
+	_check(PlayerProgress.merge_rewards([{"kind": "weekly", "amount": 200}] as Array[Dictionary])[-1] == {"kind": "coins", "amount": 200}, "its Coins count in the YOU GOT list")
 	p.refresh("2026-12-28")
 	_check(p.weekly.all(func(c: Dictionary) -> bool: return not c["done"]), "weekly challenges reset on Monday")
 
@@ -938,11 +1079,63 @@ func _test_economy_achievements_and_save() -> void:
 	_check(p.tiers_claimed("a_kos") == 1, "a tier is paid only once")
 	p.counters["bank_kos"] = 1000
 	p.check_achievements()
-	_check(p.has_item("title_bank_shot"), "gold tier gives its earned-only title")
+	_check(p.has_item("title_bank_shot") and p.has_item("title_ricochet_king"), "silver and gold tiers give their earned-only titles")
 	var copy: PlayerProgress = PlayerProgress.from_dict(p.to_dict())
 	_check(copy.coins == p.coins and copy.level == p.level and copy.has_item("title_bank_shot") and copy.daily.size() == 3,
 		"progress survives save and load")
 
+
+
+## Titles are earned with hard feats, or bought to show off Coins (D-074).
+func _test_titles() -> void:
+	for entry: Dictionary in EconomyCatalog.items_of("title"):
+		var id: String = entry["id"]
+		var ways: int = int(entry.get("default", false)) + int(int(entry.get("price", 0)) > 0) + int(entry.has("source")) + int(not EconomyCatalog.goal_of(id).is_empty())
+		_check(ways == 1 and entry["rarity"] in EconomyCatalog.RARITIES, "titles: %s has one way to get it and a rarity" % id)
+		_check(not "%" in PlayerProgress.title_how(id).replace("% of", "").replace("5% health", ""), "titles: %s says how: %s" % [id, PlayerProgress.title_how(id)])
+	_check(int(EconomyCatalog.item("title_full_house")["target"]) == CharacterRoster.ids().size(), "titles: FULL HOUSE needs every hero")
+	_check(PlayerProgress.title_how("title_wrecking_ball") == "Get 5,000 KOs" and PlayerProgress.title_how("m10_toxic") == "Mastery 10 with TOXIC", "titles: how to get them")
+
+	var p := PlayerProgress.create()
+	var feat: Dictionary = {"field": 8, "triple_ko": 1, "health_ratio": 0.04}
+	for unfair: Dictionary in [{"difficulty": 0}, {"ranked": false}]:
+		p.record_match(_summary(true, 5, feat.merged(unfair)), "2026-12-21")
+	_check(p.streak == 0 and not p.has_item("title_hat_trick") and not p.has_item("title_battle_boss"), "titles: Easy bots and private rooms don't count")
+	var report: Dictionary = p.record_match(_summary(true, 5, feat), "2026-12-21")
+	_check(p.has_item("title_hat_trick") and p.has_item("title_battle_boss") and p.stat_value("clutch_wins") == 1, "titles: feats in a fair battle give theirs")
+	_check("TITLE EARNED: HAT-TRICK HERO" in report["achievements"], "titles: the results say so")
+	for _i: int in 3:
+		p.record_match(_summary(true, 0), "2026-12-21")
+	p.record_match(_summary(false, 0, {"difficulty": 0}), "2026-12-21")
+	_check(p.streak == 4, "titles: an Easy battle leaves the streak alone")
+	p.record_leave(_summary(false, 0), "2026-12-21")
+	_check(p.streak == 0, "titles: walking out ends the streak")
+	p.coins = 25000
+	p.check_titles()
+	_check(p.has_item("title_coin_dragon"), "titles: holding 25,000 Coins gives COIN DRAGON")
+
+	# Saves from before D-074
+	var old: Dictionary = PlayerProgress.create().to_dict()
+	old.erase("new_looks")
+	old["items"]["title_bumper_car"] = true
+	old["title"] = "title_bumper_car"
+	old["achievements"] = {"a_streak": 3}
+	var q: PlayerProgress = PlayerProgress.from_dict(old)
+	q.check_titles()
+	_check(q.title == "title_bumper_car" and q.has_item("title_bumper_car"), "titles: a title bought earlier is kept")
+	_check(q.has_item("title_unstoppable") and q.has_item("title_on_fire") and q.unseen.size() == 2, "titles: tiers reached earlier hand over their titles")
+	q.check_titles()
+	_check(q.unseen.size() == 2, "titles: only once")
+
+	# Red dot until looked at or worn
+	_check(Attention.looks(q, "title") == 2 and Attention.looks(q, "border") == 0, "titles: new ones have a dot")
+	q.equip("title_on_fire")
+	_check(Attention.looks(q) == 1, "titles: wearing one clears its dot")
+	_check(q.see_looks(["title_unstoppable"] as Array[String]) and Attention.looks(q) == 0, "titles: looking clears it too")
+	p.coins = 5000
+	p.new_looks.clear()
+	p.buy("title_gold_collector")
+	_check(Attention.looks(p) == 0, "titles: a bought one has no dot")
 
 
 ## Big rewards wait to be shown, once each, and survive closing the app (D-056).
@@ -957,8 +1150,8 @@ func _test_unseen_rewards() -> void:
 	p.check_achievements()
 	p.check_achievements()
 	var kinds: Array = p.unseen.map(func(r: Dictionary) -> String: return r["kind"])
-	_check(kinds == ["fighter", "rank", "title"], "a rank and an earned title wait too, once each %s" % [kinds])
-	_check(PlayerProgress.from_dict(p.to_dict()).unseen.size() == 3, "they are still waiting after a restart")
+	_check(kinds == ["fighter", "rank", "title", "title"], "a rank and earned titles wait too, once each %s" % [kinds])
+	_check(PlayerProgress.from_dict(p.to_dict()).unseen.size() == 4, "they are still waiting after a restart")
 	var got: Array[Dictionary] = [{"kind": "coins", "amount": 100}, {"kind": "drop"}, {"kind": "coins", "amount": 150}, {"kind": "border", "item": "border_gold"}]
 	var tiles: Array[Dictionary] = PlayerProgress.merge_rewards(got)
 	_check(tiles.size() == 3 and tiles[1]["amount"] == 250 and tiles[2]["amount"] == 1, "the summary adds up Coins and Drops")
@@ -1429,6 +1622,13 @@ func _test_tutorial_steps() -> void:
 	_check(t.notify("damage", TutorialSteps.HIT_DAMAGE) and t.current_id() == "ability", "enough damage finishes the hit step")
 	_check(t.notify("ability") and t.current_id() == "win" and t.number() == 5, "using the ability moves on to the final fight")
 	_check(not t.notify("launch") and t.notify("won") and t.done(), "winning the match completes the tutorial")
+	for cid: String in CharacterRoster.ids():
+		var lesson := TutorialSteps.new(true)
+		lesson.index = 3
+		if "%" in lesson.text(cid).replace("%.", "").replace("% ", "") or not CharacterAbility.display_name(cid) in lesson.text(cid):
+			_check(false, "the ability lesson names the ability of %s" % cid)
+		if TutorialSteps.first_opponents(cid).size() != 3 or cid in TutorialSteps.first_opponents(cid):
+			_check(false, "the first battle has three other heroes for %s" % cid)
 	var off := TutorialSteps.new(false)
 	off.notify("launch")
 	off.notify("launch")
@@ -1492,6 +1692,47 @@ func _test_net_protocol() -> void:
 		"net: unknown modes fall back to Elimination")
 
 
+## Skins: bought once, worn by their own hero only, seen by others (D-071).
+func _test_skins() -> void:
+	var ids: Dictionary = {}
+	for skin: Dictionary in SkinCatalog.SKINS:
+		ids[skin["id"]] = true
+		_check(CharacterRoster.ids().has(skin["hero"]) and SkinCatalog.COIN_PRICES.has(skin["rarity"]) and SkinCatalog.GEM_PRICES.has(skin["rarity"])
+			and EconomyCatalog.RARITY_COLORS.has(skin["rarity"]), "skins: %s has a hero, a price and a colour" % skin["id"])
+	_check(ids.size() == SkinCatalog.SKINS.size(), "skins: every id is different")
+	for id: String in SkinCatalog.available():
+		var strip: Texture2D = load(SkinCatalog.art_path(id, "tokens"))
+		_check(strip.get_width() == strip.get_height() * TokenFace.COUNT, "skins: %s has all six expressions" % id)
+	var red: String = "skin_rammer_red_alert"
+	_check(red in SkinCatalog.available("rammer") and not red in SkinCatalog.available("robo"), "skins: listed for their own hero")
+
+	var p := PlayerProgress.create()
+	_check(p.skin_of("rammer") == "" and not p.wear_skin("rammer", red), "skins: can't be worn before they are bought")
+	p.coins = SkinCatalog.price(red) - 1
+	_check(not p.buy_skin(red) and p.coins == SkinCatalog.price(red) - 1, "skins: too few Coins buys nothing")
+	p.coins += 1
+	_check(p.buy_skin(red) and p.coins == 0 and p.skin_of("rammer") == red, "skins: buying one pays and puts it on")
+	p.coins = 100000
+	_check(not p.buy_skin(red) and p.coins == 100000, "skins: never paid for twice")
+	_check(not p.wear_skin("robo", red) and p.skin_of("robo") == "", "skins: only fit their own hero")
+	_check(not p.buy_skin("skin_toxic_hazmat") and not p.buy_skin("skin_nobody"), "skins: need the hero first")
+	p.gems = SkinCatalog.price("skin_robo_lime", true)
+	_check(p.buy_skin("skin_robo_lime", true) and p.gems == 0 and p.coins == 100000, "skins: Gems work too")
+
+	var save: Dictionary = SaveData.make(p, {}, "ANA", "rammer")
+	save["progress"]["skins"]["dash"] = 7
+	save["progress"]["skins"]["nobody"] = red
+	var loaded: PlayerProgress = PlayerProgress.from_dict(SaveData.clean(save)["progress"])
+	_check(loaded.skins == {"rammer": red, "robo": "skin_robo_lime"}, "skins: kept in an online save, broken ones dropped")
+	var look: Dictionary = PlayerLook.clean(PlayerLook.of(p, "rammer"))
+	_check(PlayerLook.skin_for(look, "rammer") == red and PlayerLook.skin_for(look, "dash") == "", "skins: others see it, on that hero only")
+	_check(p.wear_skin("rammer", "") and p.skin_of("rammer") == "" and p.has_item(red), "skins: taking one off keeps it")
+	var room := NetRoom.new("SKINS", 5)
+	room.add_member(1, "ANA", "robo", {})
+	room.set_look(1, PlayerLook.of(p, "robo"))
+	_check(room.lobby_info()["players"][0]["look"]["skin"] == "skin_robo_lime", "skins: changing one in the lobby shows it")
+
+
 ## Avatars, borders and titles reach the other phones, and only real ones (D-062).
 func _test_player_looks() -> void:
 	for id: String in ["border_gold", "m8_toxic", "border_season_1"]:
@@ -1502,10 +1743,10 @@ func _test_player_looks() -> void:
 		_check(PlayerLook.is_known(id, "title"), "look: %s is a title" % id)
 	for id: String in ["", "title_season_RUDE", "title_rank_1_rude", "title_rank_RUDE_gold", "m5_nobody", "title_season_1_2", "title_season_-1"]:
 		_check(not PlayerLook.is_known(id, "title"), "look: '%s' is refused as a title" % id)
-	var none: Dictionary = {"avatar": EconomyCatalog.STARTERS[0], "border": "border_none", "title": ""}
-	for bad: Variant in [null, 5, [], {"avatar": 3, "border": [], "title": {}}, {"avatar": "../x", "border": "res://x", "title": "HELLO"}]:
+	var none: Dictionary = {"avatar": EconomyCatalog.STARTERS[0], "border": "border_none", "title": "", "skin": ""}
+	for bad: Variant in [null, 5, [], {"avatar": 3, "border": [], "title": {}}, {"avatar": "../x", "border": "res://x", "title": "HELLO", "skin": "../x"}]:
 		_check(PlayerLook.clean(bad) == none, "look: %s falls back to the plain look" % str(bad))
-	var look: Dictionary = {"avatar": "toxic", "border": "m8_toxic", "title": "title_rank_1_champion"}
+	var look: Dictionary = {"avatar": "toxic", "border": "m8_toxic", "title": "title_rank_1_champion", "skin": "skin_robo_golden_king"}
 	_check(PlayerLook.clean(look) == look, "look: a real look is passed on unchanged")
 	_check(PlayerLook.of(PlayerProgress.create()) == PlayerLook.clean(PlayerLook.of(PlayerProgress.create())), "look: a new player's look is valid")
 	var hello: Array = [NetProtocol.C_HELLO, NetProtocol.VERSION, "WWWWWWWWWWWWWW", "alien", "f".repeat(32), look]
@@ -1723,6 +1964,23 @@ func _test_shop_fighter_of_the_day() -> void:
 		if p.is_owned(id) or EconomyCatalog.price(id) <= 0:
 			_check(false, "fighter of the day can be bought (%s)" % id)
 	_check(picks.size() > 5, "fighter of the day changes (%d different in 28 days)" % picks.size())
+	p.refresh("2026-12-01")
+	var deal: String = p.hero_of_day
+	var cost: int = p.hero_price(deal)
+	_check(p.is_deal(deal) and cost * 10 == EconomyCatalog.price(deal) * 9, "hero of the day is 10% off")
+	var other: String = "volt" if deal != "volt" else "fang"
+	_check(p.hero_price(other) == EconomyCatalog.price(other), "other heroes keep their price")
+	p.coins = cost - 1
+	_check(not p.unlock(deal), "the discounted price still has to be paid")
+	p.coins = cost
+	_check(p.unlock(deal) and p.coins == 0, "buying the hero of the day costs the discounted price")
+	p.refresh("2026-12-01")
+	_check(p.hero_of_day == deal and not p.is_deal(deal), "one discount a day, also after buying it")
+	p = PlayerProgress.from_dict(p.to_dict())
+	p.refresh("2026-12-02")
+	_check(p.hero_of_day != deal and p.is_deal(p.hero_of_day), "a new hero of the day tomorrow")
+	for entry: Dictionary in EconomyCatalog.ITEMS:
+		_check(EconomyCatalog.item_rarity(entry["id"]) in EconomyCatalog.RARITIES, "%s has a rarity" % entry["id"])
 	_check(EconomyCatalog.featured("2026-12-01", func(_id: String) -> bool: return true) == "", "no fighter of the day once everything is owned")
 
 
@@ -2297,3 +2555,150 @@ func _test_account_save_data() -> void:
 	_check(back.coins == PlayerProgress.create().coins and back.level == EconomyCatalog.MAX_LEVEL and back.trophies == 0 and not back.owned.has("nobody") and back.owned.has("boom") and back.daily.size() == EconomyCatalog.DAILY_COUNT and good["fighter"] == "", "account: anything this app can't use is left out")
 	_check(SaveData.clean({}).is_empty() and SaveData.clean({"format": 1, "progress": 4}).is_empty() and SaveData.is_newer_format({"format": SaveData.FORMAT + 1}), "account: a damaged or newer save is recognised")
 	_check(AccountProtocol.encode([1, "sync", {"save": save}]).size() < AccountProtocol.MAX_REQUEST / 2, "account: a save fits in one message")
+
+
+# --- Daily side game (D-063) --------------------------------------------------------
+
+## A board with an empty wall and nothing still to come, to set up by hand.
+func _bare_tumble() -> TumbleBoard:
+	var b := TumbleBoard.create(1)
+	b.cells = {}
+	b.reserve = 0
+	return b
+
+
+func _test_tumble_wall() -> void:
+	var a := TumbleBoard.create(TumbleCatalog.seed_of("2027-01-01"))
+	var b := TumbleBoard.create(TumbleCatalog.seed_of("2027-01-01"))
+	_check(a.cells == b.cells and a.current == b.current and a.kinds == b.kinds, "tumble: everyone gets the same wall on the same day")
+	_check(a.cells != TumbleBoard.create(TumbleCatalog.seed_of("2027-01-02")).cells, "tumble: the next day has another wall")
+	_check(a.cells.size() == TumbleCatalog.START_COLUMNS * TumbleBoard.ROWS and a.hanging().is_empty(), "tumble: the wall starts full")
+	var even: bool = true
+	for parity: int in 2:
+		a.parity = parity
+		for c: Vector2i in a.cells:
+			for n: Vector2i in a.neighbours(c):
+				even = even and is_equal_approx(a.at(c).distance_to(a.at(n)), TumbleBoard.SIZE) and a.neighbours(n).has(c)
+			var p: Vector2 = a.at(c)
+			even = even and p.y >= TumbleBoard.R - 0.01 and p.y <= TumbleBoard.FIELD.y - TumbleBoard.R + 0.01
+	_check(even, "tumble: neighbours touch, whichever columns are lower")
+	_check(a.at(Vector2i(TumbleCatalog.LIMIT - 1, 4)).x - TumbleBoard.R > TumbleBoard.line_x(), "tumble: the last safe column is behind the line")
+
+
+func _test_tumble_shots() -> void:
+	var b: TumbleBoard = _bare_tumble()
+	b.cells = {Vector2i(0, 4): 0, Vector2i(1, 4): 0, Vector2i(0, 8): 1}
+	b.current = 0
+	b.next = 1
+	var trail: Dictionary = b.trace(Vector2.RIGHT)
+	var r: Dictionary = b.shoot(Vector2.RIGHT)
+	_check(trail["cell"] == r["cell"] and trail["points"] == r["points"], "tumble: a shot goes exactly where the aim line shows")
+	_check(r["smashed"].size() == 3 and r["score"] == 30 and b.cells == {Vector2i(0, 8): 1}, "tumble: three of a kind smash")
+	_check(b.current == 1 and b.next == 1, "tumble: only fighters still in the wall are dealt")
+
+	b = _bare_tumble()
+	b.cells = {Vector2i(0, 4): 0, Vector2i(1, 4): 0, Vector2i(2, 4): 2, Vector2i(3, 4): 2, Vector2i(0, 0): 1}
+	b.cells[Vector2i(1, 3)] = 2
+	var hanging_before: int = b.hanging().size()
+	b.cells.erase(Vector2i(0, 4))
+	_check(hanging_before == 0 and b.hanging().size() == 4, "tumble: tokens cut off from the wall are left hanging")
+
+	b = _bare_tumble()
+	b.cells = {Vector2i(0, 4): 0}
+	b.current = 1
+	b.next = 2
+	_check(b.swap() and b.current == 2 and b.next == 1, "tumble: the next token can be swapped in")
+	var misses: int = b.misses_left
+	r = b.shoot(Vector2.RIGHT)
+	_check(r["smashed"].is_empty() and b.misses_left == misses - 1 and b.streak == 0, "tumble: a shot without a match is a miss")
+	b.misses_left = 1
+	var spots: Dictionary = {}
+	for c: Vector2i in b.cells:
+		spots[c] = b.at(c)
+	r = b.shoot(Vector2.from_angle(-0.5))
+	var straight: bool = r["moved"] == 1 and r["missed"]
+	for c: Vector2i in spots:
+		straight = straight and b.cells.has(c + Vector2i(1, 0)) and b.at(c + Vector2i(1, 0)).is_equal_approx(spots[c] - Vector2(TumbleBoard.COLUMN, 0))
+	_check(straight, "tumble: too many misses move the wall one column in, straight ahead")
+
+	# Bounces: the angle out is the angle in, and it stays on the field
+	b = _bare_tumble()
+	b.cells = {Vector2i(0, 0): 0}
+	var path: PackedVector2Array = b.trace(Vector2.from_angle(1.1))["points"]
+	var fair: bool = path.size() >= 3
+	for i: int in range(1, path.size() - 1):
+		var into: Vector2 = (path[i] - path[i - 1]).normalized()
+		var out: Vector2 = (path[i + 1] - path[i]).normalized()
+		fair = fair and absf(into.x - out.x) < 0.001 and absf(into.y + out.y) < 0.001
+		fair = fair and (is_equal_approx(path[i].y, TumbleBoard.R) or is_equal_approx(path[i].y, TumbleBoard.FIELD.y - TumbleBoard.R))
+	_check(fair, "tumble: shots bounce off the top and bottom like a mirror")
+
+
+func _test_tumble_hero_and_end() -> void:
+	var b: TumbleBoard = _bare_tumble()
+	for c: int in 5:
+		b.cells[Vector2i(c, 4)] = c % 3
+	b.cells[Vector2i(0, 0)] = 1
+	_check(not b.toggle_hero(), "tumble: your fighter needs charging first")
+	b.charge = TumbleCatalog.HERO_CHARGE
+	_check(b.toggle_hero() and b.hero_loaded and not b.swap(), "tumble: a charged fighter can be loaded")
+	var waiting: int = b.current
+	var r: Dictionary = b.shoot(Vector2.RIGHT)
+	_check(r["smashed"].size() == 5 and b.cells.size() == 1 and b.charge == 0 and not b.hero_loaded, "tumble: your fighter goes through everything in the way")
+	_check(b.current == waiting or not b.kinds_left().has(waiting), "tumble: and doesn't cost the waiting token")
+
+	b = _bare_tumble()
+	b.cells = {Vector2i(0, 4): 3, Vector2i(1, 4): 3}
+	b.current = 3
+	b.shoot(Vector2.RIGHT)
+	_check(b.over and b.won and b.score == 30 + b.clear_points and b.clear_points >= TumbleCatalog.POINTS_CLEAR, "tumble: clearing the wall wins with a bonus")
+	_check(b.shoot(Vector2.RIGHT).is_empty(), "tumble: no shots after the end")
+
+	b = _bare_tumble()
+	for c: int in TumbleCatalog.LIMIT:
+		b.cells[Vector2i(c, 4)] = c % 2
+	b.current = 5
+	b.shoot(Vector2.RIGHT)
+	_check(b.over and not b.won, "tumble: a token over the line ends the go")
+
+
+## Four months of walls, played to the end with scattered shots.
+func _test_tumble_every_day() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	var sound: bool = true
+	var ended: int = 0
+	for d: int in 120:
+		var b := TumbleBoard.create(TumbleCatalog.seed_of(Time.get_date_string_from_unix_time(1798761600 + d * 86400)))
+		while not b.over and b.shots < 400:
+			var before: int = b.cells.size() + b.reserve * TumbleBoard.ROWS
+			var r: Dictionary = b.shoot(Vector2.from_angle(rng.randf_range(-1.6, 1.6)))
+			sound = sound and b.hanging().is_empty() and (r["cell"] as Vector2i).x >= 0
+			sound = sound and (b.over or (b.kinds_left().has(b.current) and b.kinds_left().has(b.next)))
+			if b.reserve > 0 or not r["missed"]:
+				sound = sound and b.cells.size() + b.reserve * TumbleBoard.ROWS == before + 1 - r["smashed"].size() - r["tumbled"].size()
+		ended += 1 if b.over else 0
+	_check(sound, "tumble: no token is ever lost, doubled or left floating")
+	_check(ended == 120, "tumble: every wall can be played to an end (%d of 120)" % ended)
+
+
+func _test_tumble_pay() -> void:
+	var p := PlayerProgress.create()
+	var r: Dictionary = p.record_tumble(TumbleCatalog.STARS[1], "2027-01-01")
+	_check(r["stars"] == 2 and r["coins"] == TumbleCatalog.COINS_PLAY + 2 * TumbleCatalog.COINS_PER_STAR and p.coins == r["coins"], "tumble: the first go of the day pays by stars")
+	r = p.record_tumble(TumbleCatalog.STARS[2] + 5, "2027-01-01")
+	_check(r["coins"] == 0 and r["new_best"] and p.tumble_today == TumbleCatalog.STARS[2] + 5, "tumble: later goes only beat your best")
+	var back := PlayerProgress.from_dict(SaveData.clean(SaveData.make(p, {}, "A", "robo"))["progress"])
+	_check(back.tumble_paid and back.tumble_best == p.tumble_best, "tumble: it is saved with the account")
+	r = p.record_tumble(0, "2027-01-02")
+	_check(r["coins"] == TumbleCatalog.COINS_PLAY and p.tumble_today == 0 and p.tumble_best > 0, "tumble: the next day pays again")
+	r = p.record_tumble(TumbleCatalog.POINTS_CLEAR, "2027-01-03", true)
+	_check(r["stars"] == 3 and r["coins"] == TumbleCatalog.max_coins(), "tumble: clearing the wall gives every star, whatever the score")
+	_check(TumbleCatalog.max_coins() == 125, "tumble: at most 125 Coins a day")
+	var art: bool = true
+	for group: Array in TumbleCatalog.KINDS:
+		for id: String in group:
+			art = art and ResourceLoader.exists("res://assets/token_faces/%s.webp" % id)
+	for path: String in ["hall.jpg", "pad.png", "press.jpg"]:
+		art = art and ResourceLoader.exists("res://assets/tumble/" + path)
+	_check(art, "tumble: every fighter and the hall have their art")

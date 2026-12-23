@@ -11,8 +11,10 @@ const SFX_NAMES: Array[String] = [
 	"ab_power", "ab_charge", "ab_zap", "ab_freeze", "ab_fire", "ab_splat", "ab_boom",
 	"reward", "reward_big", "coins", "challenge_done",
 	"ab_warp", "ab_buzz", "ab_heal", "ab_magic", "ab_shield", "ab_wind",
+	"smash", "ko_final", "triumph",
+	"tt_land", "tt_pop", "tt_tumble", "tt_push",
 ]
-const MUSIC_NAMES: Array[String] = ["music_menu", "music_battle"]
+const MUSIC_NAMES: Array[String] = ["music_menu", "music_battle", "music_tumble"]
 const VOICES: int = 12
 ## Same sound can't restart faster than this (seconds), so pile-ups don't distort.
 const MIN_GAP: float = 0.045
@@ -33,6 +35,10 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_ensure_bus("Music")
 	_ensure_bus("SFX")
+	# Several loud sounds land together on a knockout: hold them just under clipping
+	var limiter := AudioEffectHardLimiter.new()
+	limiter.ceiling_db = -0.5
+	AudioServer.add_bus_effect(AudioServer.get_bus_index("Master"), limiter)
 	for n: String in SFX_NAMES + MUSIC_NAMES:
 		var s: AudioStream = load(AUDIO_DIR + n + ".ogg")
 		if s is AudioStreamOggVorbis and n.begins_with("music"):
@@ -98,7 +104,7 @@ func play_varied(sfx_name: String, volume: float = 1.0, pitch: float = 1.0, spre
 	play(sfx_name, volume, pitch * randf_range(1.0 - spread, 1.0 + spread))
 
 
-## Crossfades to a music loop ("menu" or "battle"); "" fades music out.
+## Crossfades to a music loop ("menu", "battle" or "tumble"); "" fades music out.
 func music(track: String, fade: float = 0.8) -> void:
 	var full: String = ("music_" + track) if track != "" else ""
 	if full == _music_name:

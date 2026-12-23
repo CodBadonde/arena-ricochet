@@ -19,6 +19,301 @@ Template:
 
 ---
 
+## 2026-12-23: Skins are easy to find on the hero screens
+**By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** #106, PR #108
+
+**Done**
+- On HEROES and when picking a hero for battle, heroes with skins have a SKIN tag on their tile.
+- Beside the hero there is now a SKINS list with a picture card per look: ORIGINAL first, then each skin, with WEARING, TAP TO WEAR or its price. It replaces the small round tokens, which Conor hadn't noticed.
+- A skin is always a look of its own hero, never a separate hero.
+- Checked that a worn title keeps its rarity colour on the title screen, profile, lobby and results.
+
+**Decisions** (also add to DECISIONS.md)
+- None; D-071 stays as it is.
+
+**Next up**
+- Conor's phone check, and his drawn skins.
+
+## 2026-12-23: Daily challenge RE-ROLL, with a warning
+**By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** #113, goes to main in the combined PR #108
+
+**Done**
+- The NEW button on a daily challenge says RE-ROLL. It first asks: one re-roll per day, RE-ROLL or BACK. It also says if progress on that challenge would be lost.
+- Only that challenge changes, and only its card moves. The line above the list says when the day's re-roll is used.
+- Checked with unit checks and real taps: `--ui-tour --screens=reroll`. Not on a phone yet.
+
+**Decisions** (also add to DECISIONS.md)
+- D-076.
+
+**Next up**
+- Conor's phone check in the combined build.
+
+## 2026-12-23: Token Tumble shows when your fighter is charged
+**By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** #96, goes in with the combined PR (#108)
+
+**Done**
+- When your fighter is fully charged they burst across the screen on a band of their colour with FULLY CHARGED!, then the power flies into their button. Aiming cuts it short.
+- Until it is used, the button glows and pulses under a bouncing arrow with a gold TAP TO UNLEASH! plate, and jumps after every shot.
+- "Reduce motion and flashes" keeps the band, arrow and plate, and leaves out the flash, sliding, rays turning and jumps.
+- Checked: unit checks, and whole goes played by script at three screen shapes, with reduced motion on and off. Not on a phone yet.
+
+**Decisions** (also add to DECISIONS.md)
+- D-077.
+
+**Next up**
+- Conor's phone check: is it clear enough, and not too much the third time?
+
+**Blockers / questions for Conor**
+- None.
+
+## 2026-12-23: Shop by rarity, 10% off the hero of the day, new prices
+**By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** #106, PR #108
+
+**Done**
+- Heroes, skins and borders in the shop are grouped by rarity, Legendary first.
+- The hero of the day is really 10% off, with the old price crossed out, in the shop and on HEROES. One a day.
+- Rare skins cost 5,000 Coins. Gem packs and Gem prices set a little under similar games.
+- Checked: unit checks and pictures of every shop tab. Not on a phone yet.
+
+**Decisions** (also add to DECISIONS.md)
+- D-073.
+
+**Next up**
+- Conor tests the combined build of PR #108 (shop, scrolling, titles).
+
+**Blockers / questions for Conor**
+- Are the new Gem numbers okay? They can change freely until Gems are on sale.
+
+## 2026-12-23: Lists scroll wherever the finger lands
+**By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** #112, goes to main in the combined PR #108
+
+**Done**
+- A swipe that starts on a card, picture or button now scrolls the list, in every menu. On PROGRESS and in the shop's titles and borders only about a third of swipes used to work.
+- A slightly shaky tap still presses. Before, on the hero and profile lists, the smallest finger movement cancelled it.
+- A tap that stops a list still gliding only stops it, so it can't buy something by accident.
+- Buttons no longer stay shrunk after a swipe that started on them.
+- Checked with simulated touches: `--headless --fixed-fps 60 -- --ui-tour --screens=scroll` swipes from 45 points on each list. Not on a phone yet.
+
+**Decisions** (also add to DECISIONS.md)
+- D-075.
+
+**Next up**
+- Conor's phone check of PROGRESS, titles and borders.
+
+**Blockers / questions for Conor**
+- None.
+
+## 2026-12-23: Titles that are hard to earn
+**By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** #111, goes to main in the combined PR #108
+
+**Done**
+- 21 titles are now earned with hard feats, each with its goal and a progress bar in the shop and on PROFILE. Examples: UNSTOPPABLE (10 wins in a row), HAT-TRICK HERO (3 KOs in one launch), BATTLE BOSS (win an 8-player battle with 5 KOs).
+- Four titles are for sale, all about Coins: POCKET CHANGE 1,000, GOLD COLLECTOR 5,000, HIGH ROLLER 15,000, TYCOON 40,000. COIN DRAGON is earned by holding 25,000 at once.
+- Titles have the four rarities and their colours, also under other players' names.
+- WALL BANGER, BUMPER CAR, FLOOR HOG and UNSTOPPABLE are no longer sold. Anyone who has one keeps it, and achievement tiers already reached hand over their new titles.
+- A new title or border has a red dot on your avatar, its PROFILE tab and itself, until you have looked at it or worn it.
+- Checked: unit checks, and screenshots with the dots followed by real taps. Not on a phone yet.
+
+**Decisions** (also add to DECISIONS.md)
+- D-074.
+
+**Next up**
+- See how fast real players get the hard ones; the targets are easy to change.
+
+**Blockers / questions for Conor**
+- Are the four Coin prices right?
+
+## 2026-12-22: Finishing touches
+**By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** #107, built on #105, goes to main in the combined PR with skins and rarities
+
+**Done**
+- Crates have SKIP and OPEN ALL, and a tap lands a prize that is still flying in.
+- Finishing all five weekly challenges gets its own page: they tick off one by one, then the bonus lands.
+- Dash wins half of simulated 1v1s (was 38%), and about as many 4-player battles as before.
+- Softer flashes, and a "Reduce motion and flashes" switch in Settings.
+- Checked: unit checks, simulated battles, and pictures of every new screen with the switch on and off. Not on a phone yet.
+
+**Decisions** (also add to DECISIONS.md)
+- D-072.
+
+**Next up**
+- Conor's phone check: does Dash feel right in a 1v1?
+
+**Blockers / questions for Conor**
+- None.
+
+## 2026-12-22: Hero skins
+**By:** Claude (Conor's main account) · **Milestone:** R3 · **PRs/Issues:** #106, one PR (contains #105 and what it contains, and the hero tiers)
+
+**Done**
+- Skins for heroes: looks only, never stats. A new SKINS tab in the shop, and a column of skin tokens beside the hero on HEROES to try them on. One page per skin shows it up close with a Coin and a Gem price.
+- The worn skin shows on the title screen, match setup, tokens in battle, the player strip, results, Token Tumble, and to other players online. It is kept in the online save.
+- Four skins to start, new colours made from Conor's own art: Rammer RED ALERT, Robo LIME CIRCUIT, Dash ULTRAVIOLET, Spike COLD STEEL.
+- Four drawn skins are listed but hidden until their art arrives: Rammer IRON BULL, Spike CACTUS, Toxic HAZMAT, Robo GOLDEN KING. Two pictures each, brought in with `tools/art/import_skin.py`.
+- Checked: unit checks, and the whole flow in screenshots at two screen shapes. Not on a phone yet.
+
+**Decisions** (also add to DECISIONS.md)
+- D-071 (prices are Claude's proposal).
+
+**Next up**
+- Conor's token sheets and hero pictures for the four drawn skins.
+- Emotes still show the hero's original face while a skin is worn.
+
+**Blockers / questions for Conor**
+- Are the prices right? Rare 2,000 Coins or 99 Gems, Epic 12,000 or 599, Legendary 20,000 or 999.
+
+## 2026-12-22: Hero rarities and a clearer HEROES screen
+**By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** #109 (contains #105 and everything in it)
+
+**Done**
+- Four rarities for the 36 heroes: Common, Rare, Epic, Legendary. Starter and Road are no longer rarities.
+- HEROES and CHOOSE HERO: your heroes first, locked ones below, rarity filters with counts, and a bar on every locked hero that fills towards its price or level.
+- Pharaoh is now the level 30 hero and Hive level 27. Saves already past a level get its hero.
+- Checked: unit checks, and pictures of every screen that shows heroes. Not on a phone yet.
+
+**Decisions** (also add to DECISIONS.md)
+- D-070.
+
+**Next up**
+- Conor's phone check. Skins follow and use the same rarities.
+
+**Blockers / questions for Conor**
+- None.
+
+## 2026-12-22: A better first 10 minutes
+**By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** #103, one PR (contains #98, #100, #101 and #104)
+
+**Done**
+- The tutorial card closes on a tap (Conor's idea) or when you start aiming, and leaves a slim goal line on the top wall. The dummy only starts fighting once the last card is closed.
+- SKIP is a small button under pause. The old one covered a corner of the arena where the dummy ended up.
+- The tutorial leads straight into an easy first battle instead of the full match setup page. Winning gives a Drop, and usually level 2 with a new hero.
+- The notification question now comes after that first battle, not before the game has been seen.
+- Every screen says "hero"; before it was hero, fighter and character.
+- Checked: unit checks, and the whole first session played by script with real taps at two screen shapes. Not on a phone yet.
+
+**Decisions** (also add to DECISIONS.md)
+- D-069.
+
+**Next up**
+- Conor's phone check. To see it as a new player: clear the app's data, or Settings, developer tools, reset progress and then PLAY TUTORIAL.
+
+**Blockers / questions for Conor**
+- None.
+
+## 2026-12-22: Battles feel bigger
+**By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** #102, one PR (contains #98, #100 and #101)
+
+**Done**
+- The hardest hits get their own look, sound and vibration: starburst, shock rings, cracks in the floor and SMASH! or CRUSHED!.
+- Knocked out tokens fly off from the hit instead of spinning on the spot, and quick knockouts count up (DOUBLE KO!).
+- The last knockout plays in slow motion with the camera moving in, then turns to the winner: spotlight, confetti, fanfare. A tap skips to the results.
+- Three new sounds, and a limiter so several loud sounds at once can't distort.
+- Checked: unit checks, the online test with two players and a dropped connection, the tutorial played by script, and pictures of winning, losing and running out of time. Not on a phone yet.
+
+**Decisions** (also add to DECISIONS.md)
+- D-068.
+
+**Next up**
+- Conor's phone check: is it smooth, and is the ending too long or too short?
+
+**Blockers / questions for Conor**
+- None.
+
+## 2026-12-22: Token Tumble in its own painted hall
+**By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** #96, PR #98 (contains #100 and #101)
+
+**Done**
+- Conor's three pictures are in: one hall instead of the borrowed arena floor, blocks and matchmaking picture, a new launch circle, and an iron press that shoves the wall.
+- The torches and furnace flicker, and the furnace flares when the press moves. The rails sit where the hall's walls meet the floor, so shots bounce where the walls appear to be.
+- Checked: unit checks, and whole goes played by script at four screen shapes. Not on a phone yet.
+
+**Decisions** (also add to DECISIONS.md)
+- D-067.
+
+**Next up**
+- Conor's phone check, then merge PR 98.
+
+**Blockers / questions for Conor**
+- None.
+
+## 2026-12-22: Token Tumble, after Conor's first play
+**By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** #96, one PR (contains #98, #100 and #101)
+
+**Done**
+- Clearing the wall now gives all three stars, and so the full 125 Coins on the first go of the day. The screen before a go says so.
+- The waiting token sits in the middle of its stone circle, and so does the next one. The painted shadow had pushed the stone off centre.
+- Conor has the prompts and references for three new pictures: one whole scene, the launch circle and the pushing wall.
+
+**Decisions** (also add to DECISIONS.md)
+- D-066.
+
+**Next up**
+- Cut and add the three pictures when they arrive, in place of the borrowed backgrounds.
+
+**Blockers / questions for Conor**
+- The three pictures.
+
+## 2026-12-22: Phone notifications
+**By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** #99, its own PR (contains #100 and #98)
+
+**Done**
+- On first launch the coach asks to turn on notifications, before the tutorial. TURN ON brings up Android's own question. NOT NOW is asked once more, three days later at the earliest.
+- A reminder when the daily challenges have reset, at the hour you last played (between 10:00 and 20:00). Mondays name the week's free heroes, and there is one before a season ends and one when the next starts.
+- One a day at most, only on days you haven't opened the game: every day for a week, then day 14 and day 30, then silence.
+- SETTINGS has NOTIFICATIONS with two switches, and a button to turn them on if the phone blocks them. Developer tools have TEST NOTIFICATION.
+- The Android build now uses Gradle, because reminders need a little Java (docs/ANDROID_BUILD.md). It checks that the APK really contains them.
+- Checked: unit checks, the Java part against real Android code on the build server, and pictures of both screens. Not on a phone yet.
+
+**Decisions** (also add to DECISIONS.md)
+- D-065.
+
+**Next up**
+- Conor's phone check: the question, and one real reminder.
+
+**Blockers / questions for Conor**
+- None.
+
+## 2026-12-22: Red dots on everything that needs attention
+**By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** #97, its own PR (contains #98)
+
+**Done**
+- A red dot leads from the title screen to the thing itself: bottom tab, then sub-tab, then the item. It goes as soon as the thing is done or collected.
+- MISSIONS: today's unfinished challenges, today's side game and Drops to open. PROGRESS: season rewards to claim and a free fighter to pick. Avatar and settings: only when the account needs a decision or the game needs an update.
+- PROGRESS has a SEASON button, because season rewards could only be reached from the title screen and the dot led nowhere.
+- The number on MISSIONS is now a plain dot like the rest. The Drop count is still on the crate and the OPEN button.
+- Fixed: a saved free pick with no fighter left to choose no longer shows as a reward for ever.
+- Checked: unit checks, and a script that follows the dots with real taps until none are left, at two screen shapes. Not on a phone yet.
+
+**Decisions** (also add to DECISIONS.md)
+- D-064.
+
+**Next up**
+- Conor's phone check of the dots and Token Tumble.
+
+**Blockers / questions for Conor**
+- Weekly challenges have no dot, because it would stay on most of the week. Say if you want one.
+
+## 2026-12-22: Token Tumble, the daily side game
+**By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** #96, its own PR
+
+**Done**
+- New daily side game on MISSIONS: a wall of fighter tokens comes in from the right, you fire from the left and bounce shots off the top and bottom. Three of the same fighter smash; whatever is left hanging tumbles for extra points.
+- Aim line with bounces, next token and swap, misses that move the wall in, points that grow with smashes in a row, and your own fighter as a charged shot that goes straight through.
+- The same wall for everyone each day, in one of five arenas. Tokens pull faces as things happen. Own music and four new sounds.
+- The first finished go of the day pays 50 Coins plus 25 for each star (at most 125). Later goes are for fun. MISSIONS shows a red number until today's go is played.
+- Checked: 1,035 unit checks, a script that plays whole goes with real touches at three screen shapes, and 160 computer-played goes to set the difficulty. Not on a phone yet.
+
+**Decisions** (also add to DECISIONS.md)
+- D-063.
+
+**Next up**
+- Tune the length, difficulty and Coins from Conor's play notes.
+
+**Blockers / questions for Conor**
+- Is it fun, and is a go the right length?
+
+---
+
 ## 2026-12-22: Other players see your avatar, border and title
 **By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** #94, its own PR (contains #93)
 

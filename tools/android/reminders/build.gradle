@@ -1,0 +1,50 @@
+// Only tests the reminders library: `gradle -p tools/android/reminders test`.
+// The library itself is built by tools/android/build_reminders.sh.
+plugins { id 'java' }
+
+repositories {
+    mavenCentral()
+    google()
+}
+
+// Robolectric needs a few Android libraries (.aar) whose classes plain Java
+// can't read, so their classes.jar files are unpacked next to it.
+configurations { androidLibs }
+
+def unpackLibs = tasks.register('unpackLibs') {
+    def libs = configurations.androidLibs
+    def out = layout.buildDirectory.dir('android-libs')
+    inputs.files(libs)
+    outputs.dir(out)
+    doLast {
+        libs.files.findAll { it.name.endsWith('.aar') }.each { aar ->
+            copy {
+                from(zipTree(aar)) { include 'classes.jar' }
+                into out
+                rename { aar.name.replace('.aar', '.jar') }
+            }
+        }
+    }
+}
+
+dependencies {
+    // The Android classes; Robolectric swaps in working ones when the tests run
+    implementation 'org.robolectric:android-all:14-robolectric-10818077'
+    androidLibs 'androidx.test:monitor:1.8.0'
+    androidLibs 'androidx.test.espresso:espresso-idling-resource:3.7.0'
+    testRuntimeOnly fileTree(layout.buildDirectory.dir('android-libs')) { builtBy unpackLibs }
+    testImplementation 'org.robolectric:robolectric:4.16'
+    testImplementation 'junit:junit:4.13.2'
+}
+
+sourceSets {
+    main.java.srcDirs = ['java']
+    test.java.srcDirs = ['test']
+}
+
+test {
+    testLogging {
+        events 'passed', 'failed'
+        exceptionFormat 'full'
+    }
+}

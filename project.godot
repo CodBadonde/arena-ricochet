@@ -26,6 +26,7 @@ Sound="*res://scripts/autoload/sound.gd"
 Haptics="*res://scripts/autoload/haptics.gd"
 Online="*res://scripts/autoload/online.gd"
 Account="*res://scripts/autoload/account.gd"
+Reminders="*res://scripts/autoload/reminders.gd"
 
 [display]
 
@@ -40,6 +41,8 @@ window/energy_saving/keep_screen_on=true
 
 [gui]
 
+; how far a finger may wander in a tap before it becomes a scroll (D-075)
+common/default_scroll_deadzone=18
 theme/custom_font="res://assets/fonts/RussoOne-Regular.ttf"
 theme/default_font_antialiasing=1
 

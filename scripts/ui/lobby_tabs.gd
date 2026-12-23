@@ -17,8 +17,6 @@ const SIDE_MIN: float = 72.0
 
 var _here: String
 var _content: MarginContainer  # lined up with the bar's ends
-var _badge: PanelContainer
-var _badge_text: Label
 
 
 ## `here` is the lit tab.
@@ -57,8 +55,6 @@ func _ready() -> void:
 	add_theme_constant_override("separation", 8)
 	for t: Array in TABS:
 		add_child(_make_tab(t[0], t[1]))
-	PlayerProfile.changed.connect(refresh)
-	refresh()
 
 
 func _make_tab(id: String, text: String) -> Button:
@@ -84,30 +80,5 @@ func _make_tab(id: String, text: String) -> Button:
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(l)
 	b.add_child(box)
-	if id == "missions":
-		_badge = PanelContainer.new()
-		_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var dot := StyleBoxFlat.new()
-		dot.bg_color = Color("e8232f")
-		dot.border_color = Color.WHITE
-		dot.set_border_width_all(3)
-		dot.set_corner_radius_all(22)
-		_badge.add_theme_stylebox_override("panel", dot)
-		_badge.custom_minimum_size = Vector2(44, 44)
-		_badge.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-		_badge.offset_left = -58
-		_badge.offset_right = -14
-		_badge.offset_top = -8
-		_badge.offset_bottom = 36
-		_badge_text = UiKit.label("", 24, Color.WHITE)
-		_badge_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		_badge.add_child(_badge_text)
-		b.add_child(_badge)
+	RedDot.put(b, func() -> bool: return Attention.tab(id, PlayerProfile.data) > 0, Vector2(26, 10))
 	return b
-
-
-## The red number on MISSIONS: Drops waiting to be opened.
-func refresh() -> void:
-	var drops: int = PlayerProfile.data.drops_pending
-	_badge.visible = drops > 0
-	_badge_text.text = str(drops)

@@ -50,6 +50,7 @@ Why only two: every extra currency (keys, tokens, credits, dust) makes the shop 
 | Weekly challenge set (all 5) | 600 |
 | Achievements | 50 to 500 each |
 | Daily Ricochet Drops (up to 3 a day, see section 6) | ~60 on average |
+| Token Tumble, first go of the day (D-063) | 50, plus 25 for each of three stars (clearing the wall gives all three, D-066) |
 
 An average match pays about 45 Coins. Simulated weekly earnings:
 
@@ -65,40 +66,33 @@ The match cap keeps grinders from racing too far ahead; challenges are where mos
 
 ### Gems
 
-Roughly 100 Gems = $1. Bigger packs give bonus Gems.
+Roughly 130 Gems = $1. Bigger packs give bonus Gems. The price points are the ones every similar game uses; each pack holds 7 to 10% more Gems than the same pack in Clash of Clans (500 / 1,200 / 2,500 / 6,500 / 14,000 from $4.99 up). Changed in D-073.
 
 | Pack | Price | Gems |
 |---|---|---|
-| Handful | $0.99 | 80 |
-| Pouch | $4.99 | 450 |
-| Bag | $9.99 | 950 |
-| Chest | $19.99 | 2,000 |
-| Vault | $49.99 | 5,200 |
-| Hoard | $99.99 | 11,000 |
+| Handful | $0.99 | 100 |
+| Pouch | $4.99 | 550 |
+| Bag | $9.99 | 1,300 |
+| Chest | $19.99 | 2,700 |
+| Vault | $49.99 | 7,000 |
+| Hoard | $99.99 | 15,000 |
 
-Free Gems: about 150 a month from the free Pass track, achievements and Drops, about half a Rare skin, but **not** enough to buy the Pass with Gems (the Pass is sold for real money only, as Brawl Stars changed to in 2024; otherwise one purchase pays for every future Pass).
+Free Gems: about 150 a month from the free Pass track, achievements and Drops, under a third of a Rare skin, but **not** enough to buy the Pass with Gems (the Pass is sold for real money only, as Brawl Stars changed to in 2024; otherwise one purchase pays for every future Pass).
 
 ## 3. Characters: what is locked and how to unlock
 
 36 characters (18 at launch plus Conor's second wave of 18, D-027), sorted into price groups. The groups only set the price; they are **not** power levels (stats and abilities: [CHARACTERS.md](CHARACTERS.md)). Which character goes in which group is up to Conor.
 
-| How you get it | Count | Coins | Gems |
-|---|---|---|---|
-| Free from the start | 4 | – | – |
-| Free from the level road (levels 2, 3, 5, 7, 10, 12, 15, 18, 21, 24, 27, 30) | 12 | – | – |
-| Rare | 7 | 3,000 | 150 |
-| Epic | 7 | 6,000 | 300 |
-| Legendary | 6 | 9,000 | 450 |
+Rarity and how a hero is unlocked are two separate things (D-070). Rarity sets the look and the price:
 
-First-pass grouping (simple to play first, trickier ones later):
+| Rarity | Colour | Heroes for Coins | Coins | Gems | Free heroes |
+|---|---|---|---|---|---|
+| Common (10) | Green | – | – | – | Start: Robo, Rammer, Dash, Spike. Levels: Champ (2), Tide (3), Blaze (5), Frost (7), Saw (10), Candy (12) |
+| Rare (10) | Blue | Volt, Toxic, Spore, Fang, Jester, Chilli, Target | 3,000 | 300 | Quake (15), Knight (18), Storm (21) |
+| Epic (9) | Purple | Magnet, Gravity, Boom, Steam, Disco, Alien, Biker | 6,000 | 600 | Thorn (24), Hive (27) |
+| Legendary (7) | Gold | Shadow, Void, Draco, Shogun, Wizard, Shark | 9,000 | 900 | Pharaoh (30) |
 
-- **Starter (4):** Robo, Rammer, Dash, Spike
-- **Level road (12):** Champ (2), Tide (3), Blaze (5), Frost (7), Saw (10), Candy (12), Quake (15), Knight (18), Storm (21), Thorn (24), Pharaoh (27), Hive (30)
-- **Rare (7):** Volt, Toxic, Spore, Fang, Jester, Chilli, Target
-- **Epic (7):** Magnet, Gravity, Boom, Steam, Disco, Alien, Biker
-- **Legendary (6):** Shadow, Void, Draco, Shogun, Wizard, Shark
-
-Second-wave placement: simple, readable abilities go on the level road (Candy, Knight, Storm, Thorn, Pharaoh, Hive) so the road keeps giving a character every few levels up to 30; the trickiest (Draco, Shogun, Wizard, Shark) are Legendary.
+The level road climbs through the rarities and ends on a free Legendary.
 
 Other ways in:
 - **Pass tier 25 (free track):** pick any locked Rare or Epic, or 2,000 Coins if you own them all.
@@ -111,20 +105,22 @@ All cosmetic. Ideas that fit this game in particular:
 
 | Item | What it is | Typical price |
 |---|---|---|
-| **Character skins** | Redrawn token art (e.g. Frost "Ember", Robo "Gold Plated"); some animated | Rare 299 / Epic 599 / Legendary 999 Gems (about $3 / $6 / $10); some basic recolours 2,000 Coins |
+| **Character skins** | Redrawn token art (e.g. Frost "Ember", Robo "Gold Plated"); some animated | Rare (new colours) 500 Gems or 5,000 Coins / Epic 1,000 or 12,000 / Legendary 1,900 or 20,000 (D-071, D-073, built) |
 | **Launch trails** | What streams behind you in flight (sparks, bubbles, comet tail) | 99 to 249 Gems |
 | **Impact effects** | The burst when you hit someone (stars, confetti, lightning) | 149 to 299 Gems |
 | **KO effects** | What happens when you knock someone out (firework, ghost, shatter) | 199 to 499 Gems |
 | **Paint styles** | Patterns for Paint and Capture modes (stripes, splats, footprints), always in your own colour | 99 to 249 Gems |
 | **Avatar borders** | Frame around your picture in lobbies and results | 1,000 Coins to 299 Gems; best ones earned only |
-| **Titles** | Text under your name ("Bank Shot Artist") | Mostly earned from achievements and mastery; some in the Pass |
+| **Titles** | Text under your name ("Bank Shot Artist"), coloured by rarity | Mostly earned with hard feats, achievements and mastery; one in the Pass; four money titles for 1,000 to 40,000 Coins (D-074) |
 | **Emotes / stickers** | Quick reactions in the lobby, on KO, on the results screen | 49 to 99 Gems |
 | **Player card banners** | Background of your profile card | 500 Coins to 149 Gems |
 | **Bundles** | Skin + trail + border at a discount | Usually 20 to 30% off |
 
 **Maps are not sold** (fairness rule 4). Instead: new arenas arrive free for everyone, seasonal arena variants (e.g. Ice Temple at night) appear in rotation, and arena-themed cosmetics (an Ice Temple trail, border and banner) can be sold alongside each new arena.
 
-**Shop layout:** a "Featured" slot (changes weekly), a "Daily deals" row of 4 items (changes each day), the full catalogue browsable at any time, and Gem packs. No timers on items in the main catalogue.
+**Built (D-073):** heroes, skins and borders are grouped by rarity, best first. The hero of the day is 10% off, one a day per player.
+
+**Shop layout (plan):** a "Featured" slot (changes weekly), a "Daily deals" row of 4 items (changes each day), the full catalogue browsable at any time, and Gem packs. No timers on items in the main catalogue.
 
 **Starter pack:** one-time, $1.99: 300 Gems, an Epic character of your choice, and a starter border. Shown after the 5th match, not on first launch.
 
@@ -149,9 +145,9 @@ Pricing follows the Brawl Stars ladder ($3.48 Pass / $5.23 Plus in mid-2025) set
 
 ## 6. Daily and weekly challenges
 
-- **3 daily challenges**, new each day at local midnight. 50 Coins + 150 Pass XP each. One free reroll a day (more for 20 Gems).
-- **5 weekly challenges**, harder, new each Monday. 600 Coins + 1,000 Pass XP for the set.
-- **Ricochet Drops:** your 1st, 3rd and 6th win each day give a free Drop. Tap to open: a random reward (mostly Coins and Pass XP, sometimes a cosmetic or a few Gems). The odds are shown on the Drop before you open it. Drops are **never sold** and can't be bought with Gems, so this is a free reward, not a loot box. (Brawl Stars' Starr Drops, Clash Royale's Lucky Drops and Stumble Guys' Stumble Drops all work this way.) Check Brazil's under-18 rules before launch there.
+- **3 daily challenges**, new each day at local midnight. 50 Coins + 150 Pass XP each. One free re-roll a day in total: it swaps the one challenge you press RE-ROLL on, after a warning (D-076). More for 20 Gems is an idea, not built.
+- **5 weekly challenges**, harder, new each Monday. 600 Coins + 1,000 Pass XP for the set. Finishing all five gets its own celebration page (D-072).
+- **Ricochet Drops:** your 1st, 3rd and 6th win each day give a free Drop. Tap to open, SKIP, or OPEN ALL when several wait (D-072): a random reward (mostly Coins and Pass XP, sometimes a cosmetic or a few Gems). The odds are shown on the Drop before you open it. Drops are **never sold** and can't be bought with Gems, so this is a free reward, not a loot box. (Brawl Stars' Starr Drops, Clash Royale's Lucky Drops and Stumble Guys' Stumble Drops all work this way.) Check Brazil's under-18 rules before launch there.
 - **Login calendar:** 7-day loop of small rewards. Missing a day pauses it; it never resets to day 1 (no punishment for a day off).
 
 Example challenge pool, built from what the simulation already tracks:
@@ -251,7 +247,7 @@ Checked against Brawl Stars and Clash Royale (Supercell), Stumble Guys (Scopely)
 | Power upgrades | Brawl Stars and Clash Royale sell levels and upgrades. Unite's stat-boosting held items were widely called pay-to-win. | **Deliberately not copied.** This is the biggest difference: we give up upgrade revenue to stay skill-based. |
 | Random rewards | Free daily drops for wins: Brawl Stars Starr Drops, Clash Royale Lucky Drops (replaced chests in 2025), Stumble Guys Stumble Drops. | *Added:* free Ricochet Drops for wins 1, 3 and 6, odds shown, never sold. |
 | Season pass | Brawl Stars Brawl Pass / Plus. Clash Royale Gold $5.99 / Diamond $11.99 (since 2023). Stumble Pass. All monthly-ish with about 50 tiers. | $4.99 / $9.99 a month, 50 tiers. Within the range for a newer game. |
-| Skin prices | Brawl Stars (Aug 2026): Epic 149, Mythic 199, Legendary 299 Gems, roughly $8 to $17 at its Gem pack rates. | *Raised* to about $3 / $6 / $10. Still cheaper while we have fewer players. |
+| Skin prices | Brawl Stars (Aug 2026): Epic 149, Mythic 199, Legendary 299 Gems, roughly $8 to $17 at its Gem pack rates. | Rare 500, Epic 1,000, Legendary 1,900 Gems: about $3.80 / $7.70 / $14.60 at our $9.99 pack rate. Brawl Stars at its own $9.99 pack rate: Super Rare 79 Gems is $4.60, Epic $8.80, Legendary $17.60. So ours are 12 to 18% lower (D-073). |
 | Maps | None sell maps; all arenas are free. | Same. |
 | Ads | Supercell games: none. Stumble Guys' revenue was all purchases in 2022 reporting. | *Changed:* no ads at launch. |
 | New players | Brawl Stars starts with one brawler and unlocks more quickly; its early-reward buffs improved retention. | *Changed:* 4 to start, 6 more from levels 2 to 15. |
@@ -259,6 +255,9 @@ Checked against Brawl Stars and Clash Royale (Supercell), Stumble Guys (Scopely)
 
 ## Sources
 
+- TopUpList, [Brawl Stars Gem packs, 2026](https://topuplist.com/blogs/detail/brawl-stars-gems-price-best-value-packs-2026), and AxeeTech, [Brawl Stars Gems to USD](https://axeetech.com/brawl-stars-gems-to-usd-calculator/) (November 2026): 80 Gems $4.99, 170 $9.99, 360 $19.99, 950 $49.99, 2,000 $99.99. Third-party lists that agree with each other.
+- TopUpList, [Clash of Clans Gem packs, 2026](https://topuplist.com/blogs/detail/clash-of-clans-gems-price-best-value-packs-2026). Third-party list.
+- MobileMatters, [Brawl Stars skin rarities](https://mobilematters.gg/brawl-stars/brawl-stars-guide-to-skin-rarities) (2024): Rare 29, Super Rare 79; Epic, Mythic and Legendary match the August 2026 release notes below.
 - Supercell, [2025 in review (Brawl Stars)](https://supercell.com/en/games/brawlstars/blog/community/2025-in-review-franks-blog-post): Kaze pricing backlash, Trophy Road early-reward buffs.
 - Supercell, [Incoming changes to the Brawl Pass](https://supercell.com/en/games/brawlstars/blog/news/incoming-changes-to-the-brawl-pass/): Pass no longer bought with Gems from 2024.
 - Sportskeeda, [Brawl Stars Season 40 Brawl Pass cost](https://www.sportskeeda.com/mobile-games/brawl-stars-season-40-brawl-pass-cost-rewards): $3.48 / $5.23 pricing, 50 tiers.

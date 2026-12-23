@@ -3,6 +3,20 @@ extends Node2D
 ## One-shot visual effects: sparks, shock rings, floating damage numbers,
 ## elimination bursts. Pure presentation, driven by simulation signals.
 
+## Below 1 in slow motion (set by Match): sparks and rings hang in the air.
+var speed: float = 1.0:
+	set(value):
+		if is_equal_approx(speed, value):
+			return
+		speed = value
+		for child: Node in get_children():
+			if child is CPUParticles2D:
+				(child as CPUParticles2D).speed_scale = speed
+		_tweens = _tweens.filter(func(tw: Tween) -> bool: return tw.is_valid())
+		for tw: Tween in _tweens:
+			tw.set_speed_scale(maxf(speed, 0.01))
+
+var _tweens: Array[Tween] = []
 var _rings: Array[Dictionary] = []
 var _flashes: Array[Dictionary] = []
 var _bolts: Array[Dictionary] = []
@@ -16,14 +30,19 @@ func _ready() -> void:
 	z_index = 6
 	_spark_tex = _make_dot_texture(16)
 	_shard_tex = _make_shard_texture()
+	child_entered_tree.connect(func(child: Node) -> void:
+		if child is CPUParticles2D:
+			(child as CPUParticles2D).speed_scale = speed)
 
 
 func _process(delta: float) -> void:
+	var real: float = delta
+	delta *= speed
 	for ring: Dictionary in _rings:
 		ring["t"] += delta
 	_rings = _rings.filter(func(r: Dictionary) -> bool: return r["t"] < r["life"])
 	for f: Dictionary in _flashes:
-		f["t"] += delta
+		f["t"] += maxf(delta, real * 0.5)  # white light would hide a slow-motion hit
 	_flashes = _flashes.filter(func(f: Dictionary) -> bool: return f["t"] < f["life"])
 	for b: Dictionary in _bolts:
 		b["t"] += delta
@@ -103,9 +122,82 @@ func sparks(pos: Vector2, color_a: Color, color_b: Color, strength: float) -> vo
 
 
 ## A bright burst at an impact point.
-func flash(pos: Vector2, radius: float, color: Color, life: float) -> void:
+func flash(pos: Vector2, radius: float, color: Color, life: float, rays: int = 8) -> void:
 	_flashes.append({"pos": pos, "r": radius, "color": color, "life": life, "t": 0.0,
-		"rays": 8, "rot": randf() * TAU})
+		"rays": rays, "rot": randf() * TAU})
+
+
+## Clears the rings and light of the hit itself, so the finale's own can be read.
+func clear_rings() -> void:
+	_rings.clear()
+	_flashes.clear()
+
+
+## A big hit (D-068): a wide starburst, two shock rings, and sparks thrown out both
+## sides of the contact point. `n` points from one fighter to the other.
+func smash(pos: Vector2, n: Vector2, color_a: Color, color_b: Color, crushing: bool) -> void:
+	var big: float = 1.0 if crushing else 0.65
+	flash(pos, 60.0 + 60.0 * big, Color(1.0, 0.85, 0.45), 0.28 + 0.1 * big, 14)
+	ring(pos, Color(1, 1, 1, 0.95), 20.0, 170.0 + 170.0 * big, 0.38, 12.0 + 10.0 * big)
+	ring(pos, Color(1.0, 0.7, 0.25, 0.9), 10.0, 110.0 + 130.0 * big, 0.55, 8.0 + 8.0 * big)
+	for side: float in [-1.0, 1.0]:
+		var p := CPUParticles2D.new()
+		p.position = pos
+		p.texture = _shard_tex
+		p.one_shot = true
+		p.explosiveness = 1.0
+		p.amount = int(10 + 14 * big)
+		p.lifetime = 0.5 + 0.2 * big
+		p.direction = n.orthogonal() * side
+		p.spread = 24.0
+		p.gravity = Vector2.ZERO
+		p.initial_velocity_min = 500.0
+		p.initial_velocity_max = 1100.0 + 700.0 * big
+		p.damping_min = 900.0
+		p.damping_max = 1700.0
+		p.angular_velocity_min = -500.0
+		p.angular_velocity_max = 500.0
+		p.scale_amount_min = 0.8
+		p.scale_amount_max = 2.0
+		var grad := Gradient.new()
+		grad.set_color(0, Color(1.0, 0.95, 0.75))
+		grad.set_color(1, Color(color_a if side < 0.0 else color_b, 0.0))
+		p.color_ramp = grad
+		add_child(p)
+		p.emitting = true
+		p.finished.connect(p.queue_free)
+
+
+## Paper and sparks thrown up around the winner.
+func confetti(pos: Vector2, accent: Color) -> void:
+	for col: Color in [accent.lightened(0.2), UiKit.ACCENT, Color.WHITE]:
+		var p := CPUParticles2D.new()
+		p.position = pos
+		p.texture = _shard_tex
+		p.one_shot = true
+		p.explosiveness = 0.92
+		p.amount = 26
+		p.lifetime = 1.7
+		p.direction = Vector2.UP
+		p.spread = 75.0
+		p.gravity = Vector2(0, 620.0)
+		p.initial_velocity_min = 260.0
+		p.initial_velocity_max = 780.0
+		p.damping_min = 120.0
+		p.damping_max = 260.0
+		p.angular_velocity_min = -600.0
+		p.angular_velocity_max = 600.0
+		p.angle_max = 360.0
+		p.scale_amount_min = 0.7
+		p.scale_amount_max = 1.5
+		var grad := Gradient.new()
+		grad.set_color(0, col)
+		grad.set_color(1, Color(col, 0.0))
+		grad.add_point(0.7, col)
+		p.color_ramp = grad
+		add_child(p)
+		p.emitting = true
+		p.finished.connect(p.queue_free)
 
 
 ## Spinning chips of colour thrown out by hard hits.
@@ -210,12 +302,12 @@ func ring(pos: Vector2, color: Color, r0: float, r1: float, life: float, width: 
 	_rings.append({"pos": pos, "color": color, "r0": r0, "r1": r1, "life": life, "t": 0.0, "width": width})
 
 
-func damage_number(pos: Vector2, amount: float, color: Color) -> void:
+func damage_number(pos: Vector2, amount: float, color: Color, big: bool = false) -> void:
 	if amount < 0.5:
 		return
 	var l := Label.new()
 	l.text = str(roundi(amount))
-	var size: int = int(clampf(30.0 + amount * 1.6, 30.0, 96.0))
+	var size: int = int(clampf((30.0 + amount * 1.6) * (1.45 if big else 1.0), 30.0, 96.0))
 	l.add_theme_font_size_override("font_size", size)
 	l.add_theme_color_override("font_color", color)
 	l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
@@ -226,6 +318,9 @@ func damage_number(pos: Vector2, amount: float, color: Color) -> void:
 	add_child(l)
 	var drift := Vector2(randf_range(-40, 40), -110.0 - amount)
 	var tw: Tween = l.create_tween()
+	_tweens = _tweens.filter(func(old: Tween) -> bool: return old.is_valid())
+	_tweens.append(tw)
+	tw.set_speed_scale(maxf(speed, 0.01))
 	tw.set_parallel(true)
 	tw.tween_property(l, "scale", Vector2.ONE, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	tw.tween_property(l, "position", l.position + drift, 0.9).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)

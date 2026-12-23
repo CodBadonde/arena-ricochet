@@ -20,6 +20,7 @@ var _pause: Button
 var _ability: AbilityButton
 var _emote: EmoteButton
 var _connection: Label
+var _finale: FinaleBanner
 
 
 func _ready() -> void:
@@ -32,6 +33,7 @@ func _ready() -> void:
 	_status = StatusStrip.new()
 	_status.world = game.world
 	_status.player = game.player
+	_status.looks = game.looks()
 	UiKit.full_rect(_status)
 	_status.visible = not game.tutorial
 	_status.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -71,7 +73,8 @@ func _ready() -> void:
 	_center_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(_center_label)
 
-	_hint = UiKit.label("Touch anywhere, pull back to aim, release to launch. Round button = your ability", 30, UiKit.TEXT, 10)
+	_hint = UiKit.label("Break crates to charge your ability. Cross a glowing spring to heal." if game.first_battle
+		else "Touch anywhere, pull back to aim, release to launch. Round button = your ability", 30, UiKit.TEXT, 10)
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	# Over the bottom wall, below whoever starts at the south
 	UiKit.place(_hint, Vector2(0.5, 1.0), Vector2(-700, -62), Vector2(1400, 50))
@@ -133,6 +136,10 @@ func ability_button_rect() -> Rect2:
 	return _ability.get_global_rect()
 
 
+func pause_button_rect() -> Rect2:
+	return _pause.get_global_rect()
+
+
 func ability_pressed() -> void:
 	_ability.pressed()
 
@@ -180,6 +187,27 @@ func on_eliminated(body: SimBody, by: SimBody) -> void:
 	if body == game.player and not game.world.finished:
 		flash_message("KNOCKED OUT", UiKit.DANGER, 0.8)
 		get_tree().create_timer(1.4).timeout.connect(_show_player_out)
+
+
+## The match is over: buttons and status make way for the last knockout (D-068).
+func start_finale(word: String, color: Color, hold: float) -> void:
+	_clear_overlay()
+	_ability.body = null
+	if _message_tween:
+		_message_tween.kill()
+	for c: CanvasItem in [_status, _feed, _timer, _hint, _pause, _center_label, _ability, _emote]:
+		c.hide()
+	_finale = FinaleBanner.new()
+	_root.add_child(_finale)
+	_finale.show_word(word, color, hold)
+
+
+func show_finale_winner(text: String, color: Color, above: bool) -> void:
+	_finale.show_winner(text, color, above)
+
+
+func end_finale() -> void:
+	_finale.hide()
 
 
 # --- Overlays ---------------------------------------------------------------------
@@ -242,7 +270,7 @@ func _fighter_under(rect: Rect2) -> bool:
 
 
 func open_pause_menu() -> void:
-	if _results_shown:
+	if _results_shown or game.world.finished:
 		return
 	game.set_paused(true)
 	var box: VBoxContainer = _make_overlay()
@@ -277,6 +305,8 @@ func is_overlay_open() -> bool:
 func handle_back() -> void:
 	if _results_shown or _player_out_shown:
 		game.exit_requested.emit("menu")
+	elif _finale != null:
+		game.skip_finale()
 	elif _overlay != null:
 		close_pause_menu()
 	else:
@@ -302,10 +332,7 @@ func _show_player_out() -> void:
 func show_results() -> void:
 	_results_shown = true
 	_clear_overlay()
-	_ability.body = null
-	for c: CanvasItem in [_status, _feed, _timer, _hint, _pause, _center_label, _ability, _emote]:
-		c.hide()
-	var results := ResultsScreen.new(game.world, game.player, game.looks())
+	var results := ResultsScreen.new(game.world, game.player, game.looks(), game.world.winner == game.player)
 	results.choice_made.connect(func(target: String) -> void: game.exit_requested.emit(target))
 	_overlay = results
 	_root.add_child(results)

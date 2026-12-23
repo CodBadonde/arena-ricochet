@@ -17,6 +17,7 @@ var owned: Dictionary = {}  # character id -> true
 var items: Dictionary = {}  # item id -> true
 var title: String = "title_rookie"
 var border: String = "border_none"
+var skins: Dictionary = {}  # character id -> the skin it wears (owned ones are in items)
 ## Who the player is, apart from the fighter they play (D-061): the name others
 ## see and the picture, any owned fighter's portrait. Empty until PlayerProfile
 ## fills them in.
@@ -33,6 +34,7 @@ var rerolls_used: int = 0
 var wins_today: int = 0
 var match_coins_today: int = 0
 var drops_pending: int = 0
+var hero_of_day: String = ""  # today's discounted hero, also after buying it
 
 var week: int = -1
 var weekly: Array = []
@@ -48,11 +50,18 @@ var pass_xp: int = 0  # this season
 var pass_claimed: Dictionary = {}  # tier -> true
 var pass_bonuses: int = 0  # Coin bonuses paid after the last tier
 var fighter_picks: int = 0  # free Rare or Epic fighters still to choose
+# The daily side game (TumbleCatalog, D-063)
+var tumble_today: int = 0  # best score today
+var tumble_paid: bool = false  # today's go has paid its Coins
+var tumble_best: int = 0  # best score ever
 ## What the last season paid out, until the player has seen it ({} = nothing).
 var season_report: Dictionary = {}
 ## Fighters, ranks, titles and borders already given that the player hasn't been
 ## shown yet (RewardReveal). Saved, so closing the app early doesn't hide them.
 var unseen: Array = []
+## Titles and borders the player got but hasn't looked at on PROFILE yet
+## (id -> true). They have a red dot there (Attention).
+var new_looks: Dictionary = {}
 
 const SAVE_KEYS: Array[String] = [
 	"coins", "gems", "level", "xp", "owned", "items", "title", "border", "mastery",
@@ -60,12 +69,18 @@ const SAVE_KEYS: Array[String] = [
 	"match_coins_today", "drops_pending", "week", "weekly", "weekly_bonus_claimed",
 	"trophies", "season_best", "best_trophies", "season_matches", "season", "pass_xp",
 	"pass_claimed", "pass_bonuses", "fighter_picks", "season_report", "unseen",
-	"player_name", "avatar",
+	"player_name", "avatar", "skins", "hero_of_day", "tumble_today", "tumble_paid", "tumble_best",
+	"new_looks",
 ]
 
 
+## DEATH DEFIER: winning with this share of your health left, or less.
+const CLUTCH_HEALTH: float = 0.05
+## BATTLE BOSS: KOs in one won 8-player battle.
+const BOSS_KOS: int = 5
+
 ## Rewards that get a page of their own (RewardReveal).
-const BIG_REWARDS: Array[String] = ["fighter", "rank", "title", "border"]
+const BIG_REWARDS: Array[String] = ["weekly", "fighter", "rank", "title", "border", "skin"]
 
 
 static func create() -> PlayerProgress:
@@ -92,6 +107,10 @@ static func from_dict(d: Dictionary) -> PlayerProgress:
 			p.set(key, d[key])
 	for id: String in EconomyCatalog.STARTERS:
 		p.owned[id] = true
+	# Anyone past a level owns its hero, also when the road's order has changed
+	for road_level: int in EconomyCatalog.ROAD:
+		if p.level >= road_level:
+			p.owned[EconomyCatalog.ROAD[road_level]] = true
 	return p
 
 
@@ -110,6 +129,8 @@ func refresh(date: String) -> void:
 		rerolls_used = 0
 		wins_today = 0
 		match_coins_today = 0
+		tumble_today = 0
+		tumble_paid = false
 		daily = []
 		var rng := RandomNumberGenerator.new()
 		rng.seed = hash(date + "/daily")
@@ -117,6 +138,9 @@ func refresh(date: String) -> void:
 		for _i: int in EconomyCatalog.DAILY_COUNT:
 			var pick: Dictionary = pool.pop_at(rng.randi_range(0, pool.size() - 1))
 			daily.append({"id": pick["id"], "progress": 0, "done": false})
+		hero_of_day = ""
+	if hero_of_day == "":
+		hero_of_day = EconomyCatalog.featured(day, is_owned)
 	var w: int = week_of(date)
 	if w != week:
 		week = w
@@ -172,9 +196,20 @@ func can_play(id: String) -> bool:
 	return is_owned(id) or is_trial(id)
 
 
+## Whether the hero of the day's discount applies to `id`.
+func is_deal(id: String) -> bool:
+	return id != "" and id == hero_of_day and not is_owned(id) and EconomyCatalog.price(id) > 0
+
+
+## What a Coin character costs this player today, 0 if it isn't for sale.
+func hero_price(id: String) -> int:
+	var cost: int = EconomyCatalog.price(id)
+	return EconomyCatalog.discounted(cost) if is_deal(id) else cost
+
+
 ## Spends Coins on a Coin character. False if not for sale or too few Coins.
 func unlock(id: String) -> bool:
-	var cost: int = EconomyCatalog.price(id)
+	var cost: int = hero_price(id)
 	if is_owned(id) or cost <= 0 or coins < cost:
 		return false
 	coins -= cost
@@ -186,8 +221,27 @@ func unlock(id: String) -> bool:
 func _give_item(id: String, why: String) -> void:
 	if has_item(id):
 		return
-	items[id] = true
+	_add_look(id)
 	unseen.append({"kind": item_type(id), "item": id, "why": why})
+
+
+## A title or border that wasn't bought: it is new until looked at.
+func _add_look(id: String) -> void:
+	if not has_item(id):
+		new_looks[id] = true
+	items[id] = true
+
+
+func is_new_look(id: String) -> bool:
+	return new_looks.get(id, false) and has_item(id)
+
+
+## Titles and borders that have been looked at. True if that changed anything.
+func see_looks(ids: Array[String]) -> bool:
+	var changed: bool = false
+	for id: String in ids:
+		changed = new_looks.erase(id) or changed
+	return changed
 
 
 static func item_type(id: String) -> String:
@@ -215,7 +269,43 @@ func equip(item_id: String) -> bool:
 		border = item_id
 	else:
 		title = item_id
+	new_looks.erase(item_id)
 	return true
+
+
+# --- Skins (SkinCatalog, D-071) ---------------------------------------------------
+
+## Pays with Coins or Gems and puts the skin on. Only for heroes you own.
+func buy_skin(id: String, with_gems: bool = false) -> bool:
+	var entry: Dictionary = SkinCatalog.entry(id)
+	if entry.is_empty() or has_item(id) or not is_owned(entry["hero"]):
+		return false
+	var cost: int = SkinCatalog.price(id, with_gems)
+	if (gems if with_gems else coins) < cost:
+		return false
+	if with_gems:
+		gems -= cost
+	else:
+		coins -= cost
+	items[id] = true
+	return wear_skin(entry["hero"], id)
+
+
+## Puts an owned skin on its hero; "" goes back to the original look.
+func wear_skin(hero: String, id: String) -> bool:
+	if id == "":
+		skins.erase(hero)
+		return true
+	if not has_item(id) or not SkinCatalog.fits(id, hero):
+		return false
+	skins[hero] = id
+	return true
+
+
+## The skin a hero wears, "" for the original look.
+func skin_of(hero: String) -> String:
+	var id: String = str(skins.get(hero, ""))
+	return id if has_item(id) and SkinCatalog.fits(id, hero) else ""
 
 
 ## The picture to show: a new player's is the first starter.
@@ -240,6 +330,43 @@ static func title_text(item_id: String) -> String:
 	if item_id.begins_with("m10_"):
 		return EconomyCatalog.mastery_title(item_id.trim_prefix("m10_"), 10)
 	return String(EconomyCatalog.item(item_id).get("name", ""))
+
+
+## How special a title is, one of EconomyCatalog.RARITIES.
+static func title_rarity(item_id: String) -> String:
+	if item_id.begins_with("m10_"):
+		return "LEGENDARY"
+	if item_id.begins_with("m5_"):
+		return "RARE"
+	if item_id.begins_with("title_rank_"):
+		return "EPIC" if item_id.ends_with("_platinum") else "LEGENDARY"
+	if SeasonCatalog.is_season_item(item_id):
+		return "EPIC"
+	return String(EconomyCatalog.item(item_id).get("rarity", "COMMON"))
+
+
+static func title_color(item_id: String) -> Color:
+	return EconomyCatalog.RARITY_COLORS[title_rarity(item_id)]
+
+
+## How to get a title: "Win 100 battles". "" for one that is always there.
+static func title_how(item_id: String) -> String:
+	if item_id.begins_with("m5_") or item_id.begins_with("m10_"):
+		return "Mastery %s with %s" % ["5" if item_id.begins_with("m5_") else "10", CharacterRoster.display_name(item_id.get_slice("_", 1))]
+	if SeasonCatalog.is_season_item(item_id):
+		return "Season reward"
+	var entry: Dictionary = EconomyCatalog.item(item_id)
+	if entry.has("how"):
+		var how: String = entry["how"]
+		return how % _thousands(int(EconomyCatalog.goal_of(item_id)["target"])) if "%s" in how else how
+	return String(entry.get("source", ""))
+
+
+static func _thousands(n: int) -> String:
+	var text: String = str(n)
+	for at: int in range(text.length() - 3, 0, -3):
+		text = text.insert(at, ",")
+	return text
 
 
 static func border_color(item_id: String) -> Color:
@@ -321,6 +448,8 @@ func stat_value(stat: String) -> int:
 	match stat:
 		"owned":
 			return owned.size()
+		"coins":
+			return coins
 		"mastery5":
 			return mastery5_count()
 	return int(counters.get(stat, 0))
@@ -339,13 +468,35 @@ func check_achievements() -> Array[String]:
 		while t < 3 and value >= int(a["tiers"][t]):
 			coins += EconomyCatalog.ACHIEVEMENT_COINS[t]
 			var line: String = "%s %s  +%d" % [a["name"].to_upper(), EconomyCatalog.TIER_NAMES[t], EconomyCatalog.ACHIEVEMENT_COINS[t]]
-			if t == 2 and a.has("gold"):
-				_give_item(a["gold"], "%s GOLD" % a["name"].to_upper())
-				line += "  +%s" % EconomyCatalog.item(a["gold"])["name"]
+			var prize: String = a.get(EconomyCatalog.TIER_ITEMS[t], "")
+			if prize != "":
+				_give_item(prize, _tier_name(a, t))
+				line += "  +%s" % EconomyCatalog.item(prize)["name"]
 			out.append(line)
 			t += 1
 		achievements[a["id"]] = t
+	out.append_array(check_titles())
 	return out
+
+
+## Gives titles earned with a feat of their own, and items that were added to an
+## achievement tier after the player had reached it. Returns lines for the report.
+func check_titles() -> Array[String]:
+	var out: Array[String] = []
+	for entry: Dictionary in EconomyCatalog.ITEMS:
+		if entry.has("stat") and not has_item(entry["id"]) and stat_value(entry["stat"]) >= int(entry["target"]):
+			_give_item(entry["id"], title_how(entry["id"]).to_upper())
+			out.append("TITLE EARNED: %s" % entry["name"])
+	for a: Dictionary in EconomyCatalog.ACHIEVEMENTS:
+		for t: int in tiers_claimed(a["id"]):
+			var prize: String = a.get(EconomyCatalog.TIER_ITEMS[t], "")
+			if prize != "":
+				_give_item(prize, _tier_name(a, t))
+	return out
+
+
+static func _tier_name(a: Dictionary, tier: int) -> String:
+	return "%s %s" % [String(a["name"]).to_upper(), EconomyCatalog.TIER_NAMES[tier]]
 
 
 # --- Matches ------------------------------------------------------------------------
@@ -369,11 +520,25 @@ static func summary_from_match(world: SimWorld, player: SimBody, capture: bool) 
 		"bank_hits": player.bank_hits,
 		"bank_kos": player.bank_kos,
 		"multi_ko": 1 if player.best_flight_kos >= 2 else 0,
+		"triple_ko": 1 if player.best_flight_kos >= 3 else 0,
 		"health_ratio": player.health_ratio() if player.alive else 0.0,
 		"paint_pct": paint_pct,
 		"capture": capture,
 		"difficulty": world.tuning.bot_difficulty,
 	}
+
+
+## Battles where the hardest feats count: against Normal bots or better, and
+## not in private rooms, where friends could let each other win.
+static func is_fair(s: Dictionary) -> bool:
+	return s.get("ranked", true) and int(s.get("difficulty", 1)) >= 1
+
+
+## Leaving a battle before it is over ends a win streak, like losing it.
+func record_leave(s: Dictionary, date: String) -> int:
+	if is_fair(s):
+		streak = 0
+	return record_placement(s, date)
 
 
 ## Applies a finished match: Coins, XP, mastery, challenges, Drops and
@@ -424,15 +589,23 @@ func record_match(s: Dictionary, date: String) -> Dictionary:
 		counters[key] = int(counters.get(key, 0)) + int(s.get(key, 0))
 	counters["best_hit"] = maxi(int(counters.get("best_hit", 0)), int(s.get("best_hit", 0)))
 	counters["paint_total"] = int(counters.get("paint_total", 0)) + int(s.get("paint_pct", 0))
-	streak = streak + 1 if won else 0
-	counters["best_streak"] = maxi(int(counters.get("best_streak", 0)), streak)
-	if won:
-		if float(s.get("health_ratio", 0.0)) >= 0.999:
-			counters["full_health_wins"] = int(counters.get("full_health_wins", 0)) + 1
-		if int(s.get("field", 0)) >= 8:
-			counters["eight_wins"] = int(counters.get("eight_wins", 0)) + 1
-		if s.get("capture", false):
-			counters["capture_wins"] = int(counters.get("capture_wins", 0)) + 1
+	if won and s.get("capture", false):
+		_count("capture_wins")
+	if is_fair(s):
+		streak = streak + 1 if won else 0
+		counters["best_streak"] = maxi(int(counters.get("best_streak", 0)), streak)
+		if int(s.get("triple_ko", 0)) > 0:
+			_count("triple_ko")
+		if won:
+			var health: float = float(s.get("health_ratio", 0.0))
+			if health >= 0.999:
+				_count("full_health_wins")
+			elif health > 0.0 and health <= CLUTCH_HEALTH:
+				_count("clutch_wins")
+			if int(s.get("field", 0)) >= 8:
+				_count("eight_wins")
+				if kos >= BOSS_KOS:
+					_count("boss_wins")
 
 	# Challenges
 	var gained_xp: int = EconomyCatalog.XP_MATCH + EconomyCatalog.XP_PER_KO * kos + (EconomyCatalog.XP_WIN if won else 0)
@@ -449,6 +622,7 @@ func record_match(s: Dictionary, date: String) -> Dictionary:
 	if not weekly_bonus_claimed and not weekly.is_empty() and weekly.all(func(c: Dictionary) -> bool: return c["done"]):
 		weekly_bonus_claimed = true
 		coins += EconomyCatalog.WEEKLY_SET_BONUS
+		unseen.append({"kind": "weekly", "amount": EconomyCatalog.WEEKLY_SET_BONUS})
 		report["challenges"].append("ALL WEEKLY CHALLENGES  +%d" % EconomyCatalog.WEEKLY_SET_BONUS)
 
 	# Mastery
@@ -483,6 +657,10 @@ func record_match(s: Dictionary, date: String) -> Dictionary:
 	return report
 
 
+func _count(stat: String) -> void:
+	counters[stat] = int(counters.get(stat, 0)) + 1
+
+
 ## Moves one challenge on with a match summary. True when it just finished.
 static func _advance(c: Dictionary, s: Dictionary) -> bool:
 	if c["done"]:
@@ -498,6 +676,21 @@ static func _advance(c: Dictionary, s: Dictionary) -> bool:
 		c["done"] = true
 		return true
 	return false
+
+
+# --- Daily side game --------------------------------------------------------------
+
+## Applies a finished go of TOKEN TUMBLE. Only the first of the day pays.
+func record_tumble(score: int, date: String, won: bool = false) -> Dictionary:
+	refresh(date)
+	var report: Dictionary = {"coins": 0, "stars": TumbleCatalog.stars(score, won), "new_best": score > tumble_best}
+	if not tumble_paid:
+		tumble_paid = true
+		report["coins"] = TumbleCatalog.coins_for(score, won)
+		coins += int(report["coins"])
+	tumble_today = maxi(tumble_today, score)
+	tumble_best = maxi(tumble_best, score)
+	return report
 
 
 # --- Ranks ------------------------------------------------------------------------
@@ -541,7 +734,7 @@ func _end_season() -> void:
 		coins += int(report["coins"])
 		if rank >= SeasonCatalog.SEASON_TITLE_RANK:
 			report["title"] = SeasonCatalog.rank_title(season, rank)
-			items[report["title"]] = true
+			_add_look(report["title"])
 	trophies = SeasonCatalog.after_reset(trophies)
 	report["trophies"] = trophies
 	season_best = trophies
@@ -598,10 +791,10 @@ func claim_tier(tier: int) -> Dictionary:
 			drops_pending += 1
 		"title":
 			reward["item"] = SeasonCatalog.pass_title(season)
-			items[reward["item"]] = true
+			_add_look(reward["item"])
 		"border":
 			reward["item"] = SeasonCatalog.pass_border(season)
-			items[reward["item"]] = true
+			_add_look(reward["item"])
 		"pick":
 			if pick_options().is_empty():
 				coins += SeasonCatalog.PICK_FALLBACK_COINS
@@ -618,7 +811,7 @@ static func merge_rewards(rewards: Array[Dictionary]) -> Array[Dictionary]:
 	for r: Dictionary in rewards:
 		if r["kind"] in BIG_REWARDS:
 			out.append(r)
-		if r["kind"] == "rank":
+		if r["kind"] in ["rank", "weekly"]:
 			sums["coins"] += int(r["amount"])
 		elif sums.has(r["kind"]):
 			sums[r["kind"]] += int(r.get("amount", 1))
@@ -644,7 +837,7 @@ static func split_line(line: String) -> Array:
 func pick_options() -> Array[String]:
 	var out: Array[String] = []
 	for id: String in CharacterRoster.ids():
-		if not is_owned(id) and EconomyCatalog.rarity(id) in SeasonCatalog.PICK_RARITIES:
+		if not is_owned(id) and EconomyCatalog.price(id) > 0 and EconomyCatalog.rarity(id) in SeasonCatalog.PICK_RARITIES:
 			out.append(id)
 	return out
 
@@ -694,7 +887,25 @@ func open_drop(rng: RandomNumberGenerator) -> Dictionary:
 				reward["kind"] = "coins"
 				reward["amount"] = int(pick["fallback_coins"])
 			else:
-				items[pick["item"]] = true
+				_add_look(pick["item"])
 				reward["label"] = "TITLE: %s" % EconomyCatalog.item(pick["item"])["name"]
 	reward["achievements"] = check_achievements()
 	return reward
+
+
+## Several opened Drops as one prize of each kind, best odds last. Titles stay apart.
+static func merge_drops(rewards: Array[Dictionary]) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for r: Dictionary in rewards:
+		var same: Array[Dictionary] = out.filter(func(o: Dictionary) -> bool: return o["kind"] == r["kind"] and r["kind"] != "item")
+		if same.is_empty():
+			out.append(r.duplicate(true))
+			continue
+		var into: Dictionary = same[0]
+		into["amount"] = int(into["amount"]) + int(r["amount"])
+		into["label"] = "%d %s" % [into["amount"], String(into["label"]).get_slice(" ", 1)]
+		into["odds"] = mini(int(into["odds"]), int(r["odds"]))
+		for key: String in ["levels", "achievements"]:
+			into[key] = into.get(key, []) + r.get(key, [])
+	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a["odds"]) > int(b["odds"]))
+	return out

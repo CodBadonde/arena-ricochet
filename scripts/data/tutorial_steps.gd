@@ -1,6 +1,6 @@
 class_name TutorialSteps
 extends RefCounted
-## The first-launch tutorial's lesson plan (D-038): which step the player is on
+## The first-launch tutorial's lesson plan (D-038, D-069): which step the player is on
 ## and which game event finishes it. Pure data and rules, so it can be tested
 ## headless; TutorialCoach shows it and feeds it events from the match.
 
@@ -21,32 +21,41 @@ const MIN_BOUNCE_SPEED: float = 250.0
 const DUMMY_FINAL_HEALTH: float = 0.5
 const PLAYER_FLOOR: float = 0.35
 const PLAYER_REFILL: float = 0.7
+## The first battle: the other starter heroes, on Easy, with this share of their
+## health. An Easy bot in the player's seat wins about 85% of these, a Normal one nearly all.
+const FIRST_BATTLE_HEALTH: float = 0.5
 
+## "goal" is the short line that stays up once the card is closed.
 const STEPS: Array[Dictionary] = [
 	{
 		"id": "aim",
 		"title": "AIM & LAUNCH",
+		"goal": "PULL BACK AND LET GO",
 		"text": "Touch anywhere and pull back like a slingshot. Pull further for more power. Let go to launch!",
 	},
 	{
 		"id": "bounce",
 		"title": "BOUNCE OFF WALLS",
+		"goal": "LAUNCH INTO A WALL",
 		"text": "Walls and stone bounce you around. Once you stop, launch into a wall: the aim line shows the bounce.",
 	},
 	{
 		"id": "hit",
 		"title": "SMASH THE DUMMY",
+		"goal": "RAM THE DUMMY",
 		"text": "Ram the dummy. Wait for the ring around you to fill: a settled launch hits much harder than a rushed one.",
 	},
 	{
 		"id": "ability",
 		"title": "USE YOUR ABILITY",
-		"text": "Your ability is charged: tap the round button. Some fire at once, some power up your next launch. It recharges, faster when you deal damage.",
+		"goal": "TAP THE ROUND BUTTON",
+		"text": "%s is charged: tap the round button. %s.",
 	},
 	{
 		"id": "win",
 		"title": "LAST ONE STANDING",
-		"text": "The dummy fights back now. Knock it out to win the match!",
+		"goal": "KNOCK OUT THE DUMMY",
+		"text": "The dummy fights back once you close this. Knock it out to win!",
 	},
 ]
 
@@ -65,12 +74,26 @@ static func dummy_for(player_character: String) -> String:
 	return "rammer" if player_character == "robo" else "robo"
 
 
+static func first_opponents(player_character: String) -> Array[String]:
+	var out: Array[String] = EconomyCatalog.STARTERS.filter(func(id: String) -> bool: return id != player_character)
+	return out.slice(0, 3)
+
+
 func done() -> bool:
 	return index >= STEPS.size()
 
 
 func current() -> Dictionary:
 	return {} if done() else STEPS[index]
+
+
+## The current lesson, about the ability of the hero being played.
+func text(character_id: String) -> String:
+	var out: String = current().get("text", "")
+	if current_id() == "ability":
+		var about: String = CharacterAbility.text(character_id).get_slice(". ", 0).trim_suffix(".")
+		return out % [CharacterAbility.display_name(character_id), about]
+	return out
 
 
 func current_id() -> String:

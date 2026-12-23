@@ -149,6 +149,14 @@ func set_character(peer: int, character: String) -> void:
 		send_lobby()
 
 
+## A new look for someone waiting in the lobby, such as another skin.
+func set_look(peer: int, look: Dictionary) -> void:
+	var i: int = member_index(peer)
+	if i >= 0 and state == State.LOBBY and members[i]["look"] != look:
+		members[i]["look"] = look
+		send_lobby()
+
+
 func lobby_info(extra: Dictionary = {}) -> Dictionary:
 	var players: Array = []
 	for m: Dictionary in members:

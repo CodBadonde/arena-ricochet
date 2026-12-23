@@ -317,7 +317,7 @@ func _open_mode_window(i: int, from_button: Control) -> void:
 		clock.size = Vector2(140, 64)
 		win.add_child(clock)
 	var flash := ColorRect.new()
-	flash.color = Color(col.lightened(0.6), 0.85)
+	flash.color = Color(col.lightened(0.3), 0.0 if GameSettings.reduced_motion else 0.5)
 	UiKit.full_rect(flash)
 	flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	clip.add_child(flash)
@@ -438,7 +438,7 @@ func _hero_column() -> Control:
 	stage.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	stage.clip_contents = true
 	col.add_child(stage)
-	stage.set_character(id, false)
+	stage.set_character(id, false, PlayerProfile.skin_of(id))
 	var tap := Button.new()
 	tap.flat = true
 	tap.name = "Hero"

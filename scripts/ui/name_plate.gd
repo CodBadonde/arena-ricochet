@@ -19,4 +19,4 @@ static func paint(on: CanvasItem, box: Rect2, look: Dictionary, player_name: Str
 	var y: float = box.get_center().y - tall / 2.0 + name_size * 0.72
 	on.draw_string(font, Vector2(left, y), player_name, HORIZONTAL_ALIGNMENT_LEFT, room, name_size, name_color)
 	if title != "":
-		on.draw_string(font, Vector2(left, y + gap + title_size * 0.72), title, HORIZONTAL_ALIGNMENT_LEFT, room, title_size, UiKit.ACCENT)
+		on.draw_string(font, Vector2(left, y + gap + title_size * 0.72), title, HORIZONTAL_ALIGNMENT_LEFT, room, title_size, PlayerProgress.title_color(String(look["title"])))

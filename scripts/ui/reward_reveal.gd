@@ -1,11 +1,11 @@
 class_name RewardReveal
 extends Control
-## Shows what the player just got (D-056): a page for each fighter, rank, title
-## and border, then everything else as tiles. Every reward here is already paid
-## and saved, so skipping, leaving or closing the app loses nothing.
+## Shows what the player just got (D-056): a page for each fighter, rank, title,
+## border, skin and finished week, then everything else as tiles. Every reward here is
+## already paid and saved, so skipping, leaving or closing the app loses nothing.
 ##
 ## Rewards are dictionaries: {"kind": "fighter", "id"}, {"kind": "rank",
-## "trophies", "amount"}, {"kind": "title" | "border", "item"}, {"kind":
+## "trophies", "amount"}, {"kind": "weekly", "amount"}, {"kind": "title" | "border" | "skin", "item"}, {"kind":
 ## "coins" | "gems", "amount"} or {"kind": "drop", "amount"}. "why" is an
 ## optional line saying what earned it.
 
@@ -139,6 +139,8 @@ func _close(action: String) -> void:
 
 func _big_page(r: Dictionary) -> Control:
 	match r["kind"]:
+		"weekly":
+			return _weekly_page(r)
 		"fighter":
 			return _fighter_page(r)
 		"rank":
@@ -146,6 +148,11 @@ func _big_page(r: Dictionary) -> Control:
 			badge.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 			var col: Color = SeasonCatalog.rank_color(int(r["trophies"]))
 			return _item_page(r, "NEW RANK", badge, _name_of(r), UiKit.readable(col), "")
+		"skin":
+			var stage := HeroStage.new()
+			stage.custom_minimum_size = Vector2(760, 560)
+			stage.set_character(SkinCatalog.entry(r["item"])["hero"], true, r["item"])
+			return _item_page(r, "NEW SKIN", stage, _name_of(r), EconomyCatalog.RARITY_COLORS[SkinCatalog.rarity(r["item"])], "")
 		"border":
 			var frame: Control = GameArt.avatar(PlayerProfile.data.avatar_id(), r["item"], 340.0)
 			frame.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
@@ -153,7 +160,7 @@ func _big_page(r: Dictionary) -> Control:
 	# A title has no picture: show it as others will see it, under your avatar
 	var who: Control = GameArt.avatar(PlayerProfile.data.avatar_id(), PlayerProfile.data.border, 280.0)
 	who.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	return _item_page(r, "NEW TITLE", who, _name_of(r), UiKit.ACCENT, r["item"])
+	return _item_page(r, "NEW TITLE", who, _name_of(r), PlayerProgress.title_color(r["item"]), r["item"])
 
 
 func _fighter_page(r: Dictionary) -> Control:
@@ -173,12 +180,10 @@ func _fighter_page(r: Dictionary) -> Control:
 	text.alignment = BoxContainer.ALIGNMENT_CENTER
 	text.add_theme_constant_override("separation", 14)
 	row.add_child(text)
-	text.add_child(UiKit.label("NEW FIGHTER", 40, UiKit.ACCENT_2, 10))
+	text.add_child(UiKit.label("NEW HERO", 40, UiKit.ACCENT_2, 10))
 	text.add_child(UiKit.label(CharacterRoster.display_name(id), 120, accent.lightened(0.5), 22))
 	var rarity: String = EconomyCatalog.rarity(id)
-	var what: String = CharacterRoster.role(id).to_upper()
-	if EconomyCatalog.price(id) > 0:
-		what = "%s  •  %s" % [rarity, what]
+	var what: String = "%s  •  %s" % [rarity, CharacterRoster.role(id).to_upper()]
 	if r.has("why"):
 		what += "  •  %s" % r["why"]
 	text.add_child(UiKit.label(what, 30, EconomyCatalog.RARITY_COLORS[rarity], 6))
@@ -200,7 +205,7 @@ func _fighter_page(r: Dictionary) -> Control:
 	text.add_child(gap)
 	var use: Button = null
 	if GameSettings.player_character != id:
-		use = UiKit.with_sound(UiKit.button("USE FIGHTER", func() -> void:
+		use = UiKit.with_sound(UiKit.button("USE HERO", func() -> void:
 			if not _ready_for_tap():
 				return
 			GameSettings.player_character = id
@@ -209,6 +214,56 @@ func _fighter_page(r: Dictionary) -> Control:
 	text.add_child(_buttons(use, BoxContainer.ALIGNMENT_BEGIN))
 	UiKit.animate_in(text, 0.15, Vector2(90, 0), 0.4)
 	return margin
+
+
+## All five weekly challenges done: they tick off one by one, then the bonus lands.
+func _weekly_page(r: Dictionary) -> Control:
+	var page: Control = UiKit.full_rect(Control.new())
+	if not GameSettings.reduced_motion:
+		var confetti := ResultsScreen.Confetti.new()
+		confetti.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		page.add_child(UiKit.full_rect(confetti))
+	var box: VBoxContainer = _column()
+	page.add_child(box)
+	_centered(box, "WEEK COMPLETE!", 96, UiKit.ACCENT)
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 90)
+	box.add_child(row)
+	var trophy: TextureRect = GameArt.rect(GameArt.ui("trophy"), Vector2(360, 360))
+	var glow := Glow.new(UiKit.ACCENT, _soft)
+	glow.add_child(trophy)
+	row.add_child(glow)
+	var list := VBoxContainer.new()
+	list.alignment = BoxContainer.ALIGNMENT_CENTER
+	list.add_theme_constant_override("separation", 14)
+	row.add_child(list)
+	var ticks: Tween = page.create_tween()
+	ticks.tween_interval(0.45)
+	for entry: Dictionary in EconomyCatalog.WEEKLY:
+		var line := HBoxContainer.new()
+		line.add_theme_constant_override("separation", 20)
+		var tick: TextureRect = GameArt.rect(GameArt.icon("check"), Vector2(54, 54))
+		tick.modulate.a = 0.0
+		line.add_child(tick)
+		line.add_child(UiKit.label(String(entry["text"]).to_upper(), 34, UiKit.TEXT, 6))
+		list.add_child(line)
+		ticks.tween_callback(Sound.play.bind("ui_confirm", 0.6))
+		ticks.tween_callback(Haptics.tick)
+		ticks.tween_property(tick, "modulate:a", 1.0, 0.16)
+	var bonus := HBoxContainer.new()
+	bonus.alignment = BoxContainer.ALIGNMENT_CENTER
+	bonus.add_theme_constant_override("separation", 20)
+	bonus.add_child(UiKit.label("WEEKLY BONUS", 40, UiKit.ACCENT_2, 8))
+	bonus.add_child(UiKit.currency(int(r["amount"]), false, 64, UiKit.COIN))
+	bonus.modulate.a = 0.0
+	box.add_child(bonus)
+	ticks.tween_callback(Sound.play.bind("coins", 0.9))
+	ticks.tween_property(bonus, "modulate:a", 1.0, 0.25)
+	_centered(box, "Five new challenges every Monday.", 26, UiKit.TEXT_DIM)
+	box.add_child(_buttons(null))
+	_land(trophy)
+	return page
 
 
 func _item_page(r: Dictionary, heading: String, art: Control, name_text: String, color: Color, equip_id: String) -> Control:
@@ -279,6 +334,10 @@ func _tile(r: Dictionary) -> Control:
 			art = GameArt.rect(GameArt.portrait(r["id"]), px)
 		"rank":
 			art = RankBadge.new(int(r["trophies"]), 140.0)
+		"skin":
+			art = GameArt.rect(GameArt.portrait(SkinCatalog.entry(r["item"])["hero"], r["item"]), px)
+		"weekly":
+			art = GameArt.rect(GameArt.ui("trophy"), px)
 		"border":
 			art = GameArt.avatar(PlayerProfile.data.avatar_id(), r["item"], 140.0)
 		"gems":
@@ -298,12 +357,16 @@ func _tile(r: Dictionary) -> Control:
 
 static func _name_of(r: Dictionary) -> String:
 	match r["kind"]:
+		"weekly":
+			return "WEEK COMPLETE"
 		"fighter":
 			return CharacterRoster.display_name(r["id"])
 		"rank":
 			return SeasonCatalog.RANKS[SeasonCatalog.rank_index(int(r["trophies"]))]["name"]
 		"title":
 			return PlayerProgress.title_text(r["item"])
+		"skin":
+			return SkinCatalog.display_name(r["item"])
 		"border":
 			return "%s BORDER" % PlayerProgress.border_name(r["item"])
 		"gems":
@@ -390,6 +453,8 @@ func _buttons(extra: Button, align: BoxContainer.AlignmentMode = BoxContainer.AL
 
 ## The prize drops into place once.
 func _land(art: Control) -> void:
+	if GameSettings.reduced_motion:
+		return
 	art.pivot_offset = art.custom_minimum_size / 2.0
 	art.scale = Vector2(0.3, 0.3)
 	var tw: Tween = art.create_tween()

@@ -7,12 +7,22 @@ extends Node
 ##   rules (countdown beacon, steady ring, idle warning; D-046, D-047),
 ##   arenas (every arena right after GO with 8 fighters), starts (one arena with 2 to 8 fighters),
 ##   home (title screen with wide and thin fighters, and rewards waiting), taps (every title screen button),
+##   dots (the red dots, followed from tab to item with real taps, until all are gone; D-064),
 ##   setup (BATTLE! for solo, private and online), profile (avatar, border and title),
 ##   heroes (the roster, and that every card fits above the tabs),
 ##   tabs (walks the bottom tab bar and shoots each screen), fighters (all 36 on the title screen),
 ##   idle (the title screen's movement, then a tap on the crate),
 ##   rewards (every reward screen: after a match, on the title screen, season, shop, crate, back button),
 ##   account (the account screen; needs `--account --account-server=127.0.0.1:7778` and a server running),
+##   reminders (the notification question and its settings; D-065),
+##   tumble (the daily side game, played with real touches: intro, aiming, smashes, results),
+##   epic (a smash, a knockout and the last knockout, shot moment by moment; D-068),
+##   reroll (swapping a daily challenge: the warning, BACK, RE-ROLL; D-076),
+##   touches (crate SKIP and OPEN ALL, the finished week, then all of it with reduced motion; D-072),
+##   epicloss, epictime (losing the last one; a match that ends on the clock),
+##   rarity (the roster by rarity, owned and locked),
+##   scroll (swipes and taps all over every list in the menus; needs no display:
+##   `--headless --fixed-fps 60`. Prints SCRIPT ERROR for any that doesn't work; D-075),
 ##   faces (token expressions, once there is art for them)
 
 var _dir: String = "user://shots"
@@ -37,6 +47,8 @@ func _wait(seconds: float) -> void:
 
 
 func _shot(name: String) -> void:
+	if DisplayServer.get_name() == "headless":
+		return
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_jpg("%s/%s.jpg" % [_dir, name], 0.9)
 	print("shot ", name)
@@ -97,6 +109,32 @@ func _do_home() -> void:
 	await _shot("home_rewards")
 	GameSettings.play_mode = ""
 	GameSettings.player_character = before
+
+
+func _do_reminders() -> void:
+	Reminders.demo = true
+	GameSettings.reminder_asks = 0
+	PlayerProfile.data.counters["matches"] = 1  # it comes after the first battle
+	_main._show_loading(_main._make_menu)
+	var ask: ReminderAsk = null
+	while ask == null:
+		await _wait(0.2)
+		for n: Node in get_tree().get_nodes_in_group("popup"):
+			if n is ReminderAsk:
+				ask = n
+	await _wait(1.0)
+	await _shot("reminders_ask")
+	await _tap(_main.current_screen(), "NotNow")
+	await _wait(2.0)
+	print("after NOT NOW: menu %s, asks again today %s" % [_main.current_screen() is MainMenu, Reminders.should_ask()])
+	_main.open_settings()
+	await _wait(1.0)
+	var row: Control = _main._settings_layer.find_children("*", "ScrollContainer", true, false)[0]
+	(row as ScrollContainer).scroll_vertical = 1000
+	await _wait(0.3)
+	await _shot("reminders_settings")
+	_main.close_settings()
+	Reminders.demo = false
 
 
 ## Presses every button on the title screen with a real tap and prints where it
@@ -174,6 +212,8 @@ func _do_profile() -> void:
 	var p: PlayerProgress = PlayerProfile.data
 	for id: String in ["border_gold", "border_lava", "title_unstoppable", "border_season_1"]:
 		p.items[id] = true
+	p.counters.merge({"kos": 342, "bank_kos": 61, "wins": 88, "damage": 41250, "bank_hits": 212, "multi_ko": 4}, true)
+	p.items.erase("title_bank_shot")
 	_main.show_menu()
 	await _wait(1.8)
 	await _tap(_main.current_screen(), "Profile")
@@ -225,6 +265,85 @@ func _do_tabs() -> void:
 	print("tab Progress from season -> ", (_main.current_screen().get_script() as Script).get_global_name())
 
 
+## Prints what has a red dot on the open screen, named after what it sits on.
+func _dots(where: String) -> void:
+	await _wait(0.2)
+	var on: Array[String] = []
+	for d: Node in _main.find_children("RedDot*", "RedDot", true, false):
+		if (d as Control).is_visible_in_tree() and not d.is_queued_for_deletion():
+			var b: Node = d.get_parent()
+			on.append(str(b.get("text")) if b is Button and b.get("text") != "" else str(b.name) if b is Button else b.get_class())
+	print("dots ", where, ": ", on)
+	await _shot("dots_" + where)
+
+
+func _do_dots() -> void:
+	var p: PlayerProgress = PlayerProfile.data
+	for c: Dictionary in p.daily:
+		c["done"] = false
+	p.daily[0]["done"] = true
+	p.drops_pending = 1
+	p.tumble_paid = false
+	p.pass_claimed = {}
+	p.fighter_picks = 0  # left over from an earlier run
+	p.pass_xp = SeasonCatalog.total_xp(25)
+	Account.state = Account.State.CHOICE
+	Account.choice_put_off = true
+	_main.show_menu()
+	await _wait(2.0)
+	await _dots("home")
+	await _tap(_main.current_screen(), "Missions")
+	await _wait(1.8)
+	await _dots("missions")
+	PlayerProfile.open_drop()
+	(_main.current_screen() as ProgressScreen).show_tab(0)
+	await _dots("missions_drop_opened")
+	for c: Dictionary in p.daily:
+		c["done"] = true
+	PlayerProfile.record_tumble(1000)
+	await _tap(_main.current_screen(), "Progress")
+	await _wait(1.8)
+	await _dots("progress")
+	await _tap(_main.current_screen(), "Season")
+	await _wait(1.8)
+	await _dots("season")
+	for t: int in p.unclaimed_tiers():
+		PlayerProfile.claim_tier(t)
+	(_main.current_screen() as SeasonScreen).show_tab(0)
+	await _dots("season_claimed")
+	PlayerProfile.pick_fighter(p.pick_options()[0])
+	p.drops_pending = 0  # tiers 5 and 15 gave one each
+	PlayerProfile.changed.emit()
+	(_main.current_screen() as SeasonScreen).show_tab(0)
+	await _dots("season_picked")
+	_main.show_profile()
+	await _wait(1.8)
+	await _dots("profile")
+	_main.open_settings()
+	await _wait(0.6)
+	await _dots("settings")
+	_main.close_settings()
+	Account.state = Account.State.NO_SERVER
+	Account.changed.emit()
+	_main.show_menu()
+	await _wait(2.0)
+	await _dots("home_all_done")
+	# A new title: avatar, TITLE tab, the title itself, then gone once left
+	p.items.erase("title_hat_trick")
+	p.counters["triple_ko"] = 1
+	PlayerProfile.debug_add_coins(0)
+	p.unseen.clear()
+	_main.show_menu()
+	await _wait(2.0)
+	await _dots("home_new_title")
+	await _tap(_main.current_screen(), "Profile")
+	await _wait(1.8)
+	(_main.current_screen() as ProfileScreen).show_tab(2)
+	await _dots("profile_new_title")
+	(_main.current_screen() as ProfileScreen).show_tab(1)
+	await _dots("profile_title_seen")
+
+
 ## HEROES has the least height: every fighter's card must end above the tabs.
 func _do_heroes() -> void:
 	_main.show_heroes()
@@ -240,6 +359,10 @@ func _do_heroes() -> void:
 	screen.fighter._select("rammer", false)
 	await _wait(0.5)
 	await _shot("heroes")
+	PlayerProfile.refresh()
+	screen.fighter._select(PlayerProfile.data.hero_of_day, false)
+	await _wait(0.5)
+	await _shot("heroes_deal")
 
 
 func _do_idle() -> void:
@@ -281,6 +404,102 @@ func _tap(menu: Node, button: String) -> void:
 		await _wait(0.1)
 
 
+## The daily side game from its card in MISSIONS: every shot is a real touch at the
+## best target a quick search finds. `--day=N` picks another day's wall and
+## `--lose` aims as badly as it can.
+func _do_tumble() -> void:
+	if "--still" in OS.get_cmdline_user_args():
+		GameSettings.reduced_motion = true
+	PlayerProfile.data.tumble_paid = false
+	_main.show_progress()
+	await _wait(1.6)
+	await _shot("tumble_missions")
+	await _tap(_main.current_screen(), "Tumble")
+	await _wait(2.0)
+	var game: TumbleScreen = _main.current_screen()
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--day="):
+			game._seed = int(arg.trim_prefix("--day="))
+			game._light = TumbleCatalog.light(game._seed)
+			game._start()
+			await _wait(1.0)
+	await _shot("tumble_intro")
+	await _tap(game, "Play")
+	await _wait(1.2)
+	var coins: int = PlayerProfile.data.coins
+	var seen: Dictionary = {}
+	while not game.board.over and game.board.shots < 90:
+		while not game.field.can_fire():
+			await get_tree().process_frame
+		if game.board.hero_ready() and not game.board.hero_loaded:
+			if not seen.has("charged"):
+				seen["charged"] = true
+				await _wait(0.5)
+				await _shot("tumble_charged")
+				await _wait(1.12)
+				await _shot("tumble_power")
+				await _wait(0.6)
+				await _shot("tumble_ready")
+			await _tap(game, "Hero")
+		var best := Vector2.RIGHT
+		var most: float = -INF
+		for i: int in 41:
+			var dir := Vector2.from_angle(lerpf(-1.3, 1.3, i / 40.0))
+			var trial: TumbleBoard = game.board.copy()
+			var r: Dictionary = trial.shoot(dir)
+			var value: float = r["smashed"].size() + 1.5 * r["tumbled"].size() - 0.02 * r["cell"].x + (0.5 if r["points"].size() > 2 else 0.0)
+			if "--lose" in OS.get_cmdline_user_args():
+				value = -absf(value - 1.0) - r["smashed"].size() * 9.0
+			if value > most:
+				most = value
+				best = dir
+		var to_screen: Transform2D = get_viewport().get_screen_transform() * game.field.get_global_transform()
+		var sling: bool = game.board.shots % 3 == 1
+		var start: Vector2 = TumbleBoard.LAUNCHER if sling else TumbleBoard.LAUNCHER + best * 500.0 + Vector2(0, 30)
+		var end: Vector2 = TumbleBoard.LAUNCHER - best * 150.0 if sling else TumbleBoard.LAUNCHER + best * 500.0
+		_touch(to_screen * start, true)
+		await _wait(0.05)
+		_drag(to_screen * end)
+		await _wait(0.12)
+		var kind: String = "hero" if game.board.hero_loaded else ("sling" if sling else ("bank" if absf(best.y) > 0.6 else "aim"))
+		if not seen.has(kind):
+			seen[kind] = true
+			await _shot("tumble_aim_" + kind)
+		var before: int = game.board.shots
+		_touch(to_screen * end, false)
+		await _wait(0.05)
+		if game.board.shots == before:
+			print("SHOT NOT FIRED ", kind)
+			break
+		if kind == "hero":
+			await _wait(0.12)
+			await _shot("tumble_hero")
+		while not game.field._flight.is_empty():
+			await get_tree().process_frame
+		if most >= 8.0 and seen.get("big", 0) < 3:
+			seen["big"] = seen.get("big", 0) + 1
+			await _wait(0.28)
+			await _shot("tumble_big_%d" % seen["big"])
+			await _wait(0.3)
+			await _shot("tumble_big_%db" % seen["big"])
+	print("tumble: won ", game.board.won, ", ", game.board.score, " points in ", game.board.shots, " shots")
+	await _wait(1.0)
+	await _shot("tumble_end")
+	await _wait(3.6)
+	await _shot("tumble_results")
+	print("tumble paid ", PlayerProfile.data.coins - coins)
+	await _tap(game, "Again")
+	await _wait(1.5)
+	await _shot("tumble_again")
+	_main._handle_back()
+	await _wait(0.6)
+	await _shot("tumble_pause")
+	await _tap(game, "FinishNow")
+	await _wait(1.6)
+	await _shot("tumble_missions_paid")
+	print("after leaving -> ", (_main.current_screen().get_script() as Script).get_global_name())
+
+
 func _do_drop() -> void:
 	PlayerProfile.data.drops_pending = 2
 	var popup := DropPopup.new()
@@ -298,6 +517,70 @@ func _do_drop() -> void:
 	await _wait(1.6)
 	await _shot("drop_4_prize")
 	popup._close()
+
+
+## Crate SKIP and OPEN ALL with real taps, the finished week, reduced motion.
+func _do_touches() -> void:
+	var p: PlayerProgress = PlayerProfile.data
+	for still: bool in [false, true]:
+		var tag: String = "_still" if still else ""
+		GameSettings.reduced_motion = still
+		_main.show_menu()
+		await _wait(0.2)
+		await _shot("touches_wipe" + tag)
+		await _wait(1.6)
+		p.drops_pending = 4
+		var popup := DropPopup.new()
+		_main.current_screen()._root.add_child(popup)
+		await _wait(0.9)
+		await _shot("touches_closed" + tag)
+		await _tap(popup, "Skip")
+		popup._close()  # before the slow screenshot: this is the second half of a double tap
+		print("touches: a double tap leaves the prize up ", not popup.is_queued_for_deletion(), ", left ", p.drops_pending)
+		await _shot("touches_skip" + tag)
+		await _wait(0.6)
+		await _shot("touches_skipped" + tag)
+		await _tap(popup, "OpenAll")
+		await _wait(0.6)
+		await _shot("touches_all" + tag)
+		print("touches: all opened, left ", p.drops_pending, ", landed ", popup._arriving.is_empty())
+		popup._close()
+		await _wait(0.3)
+		p.drops_pending = 1
+		popup = DropPopup.new()
+		_main.current_screen()._root.add_child(popup)
+		await _wait(0.8)
+		for i: int in 3:
+			popup._tap()
+			await _wait(0.05)
+		await _shot("touches_flash" + tag)
+		await _wait(0.1)
+		popup._finish_arriving()
+		await _shot("touches_landed" + tag)
+		await _wait(0.5)
+		popup._close()
+		await _wait(0.3)
+		var week: Array[Dictionary] = [{"kind": "weekly", "amount": EconomyCatalog.WEEKLY_SET_BONUS}, {"kind": "rank", "trophies": 120, "amount": 100}]
+		RewardReveal.open(_main.current_screen(), week)
+		await _wait(0.75)
+		await _shot("touches_week_early" + tag)
+		await _wait(1.6)
+		await _shot("touches_week" + tag)
+		_reveal()._skip()
+		await _wait(0.5)
+		await _shot("touches_week_tiles" + tag)
+		_reveal()._close("")
+		await _wait(0.4)
+	_main.open_settings()
+	await _wait(0.6)
+	(_main._settings_layer.find_children("*", "ScrollContainer", true, false)[0] as ScrollContainer).scroll_vertical = 620
+	await _wait(0.3)
+	await _shot("touches_settings")
+	_main.close_settings()
+	GameSettings.reduced_motion = true
+	await _do_epic()
+	GameSettings.reduced_motion = false
+	GameSettings.save_settings()
 
 
 func _reveal() -> RewardReveal:
@@ -417,10 +700,84 @@ func _do_shop() -> void:
 	shop._scroll.scroll_vertical = 460
 	await _wait(0.3)
 	await _shot("shop_0b")
-	for i: int in [1, 2, 3]:
+	shop._scroll.ensure_control_visible(shop._content.find_child("Card_" + PlayerProfile.data.hero_of_day, true, false))
+	await _wait(0.3)
+	await _shot("shop_0c")
+	for i: int in [1, 2, 3, 4]:
+		shop._scroll.scroll_vertical = 0
 		shop.show_tab(i)
 		await _wait(0.4)
 		await _shot("shop_%d" % i)
+
+
+## Buys a skin in the shop, tries another on in HEROES, then wears them in battle,
+## on the results, in a lobby and in the side game.
+func _do_skins() -> void:
+	PlayerProfile.debug_add_coins(12000)
+	for id: String in ["skin_rammer_red_alert", "skin_robo_lime"]:
+		PlayerProfile.data.items.erase(id)
+	_main.show_shop()
+	await _wait(1.2)
+	var shop: ShopScreen = _main.current_screen()
+	shop.show_tab(1)
+	await _wait(0.4)
+	await _shot("skins_shop")
+	shop._open_skin("skin_rammer_red_alert")
+	await _wait(1.0)
+	await _shot("skins_popup")
+	(shop.find_child("BuyCoins", true, false) as Button).pressed.emit()
+	await _wait(1.2)
+	await _shot("skins_bought")
+	_reveal().handle_back()
+	await _wait(0.4)
+	await _shot("skins_shop_after")
+	GameSettings.player_character = "robo"
+	_main.show_heroes()
+	await _wait(1.8)
+	var heroes: CharacterSelect = (_main.current_screen() as OnlineFighterScreen).fighter
+	heroes._try_skin("skin_robo_lime")
+	await _wait(1.0)
+	await _shot("skins_try")
+	heroes._on_start()
+	await _wait(0.8)
+	await _shot("skins_try_popup")
+	(heroes.find_child("BuyCoins", true, false) as Button).pressed.emit()
+	await _wait(0.8)
+	_reveal().handle_back()
+	await _wait(0.6)
+	await _shot("skins_try_after")
+	heroes._select("rammer", true)
+	await _wait(0.8)
+	await _shot("skins_heroes_rammer")
+	_main.show_menu()
+	await _wait(1.5)
+	await _shot("skins_home")
+	_main.show_online()
+	await _wait(1.5)
+	var online: OnlineScreen = _main.current_screen()
+	var players: Array = []
+	for hero: String in ["rammer", "robo"]:
+		players.append({"peer": players.size() + 1, "name": hero.to_upper(), "character": hero, "look": PlayerLook.of(PlayerProfile.data, hero), "host": hero == "rammer"})
+	online._show_lobby({"code": "K4XZS", "mode": 0, "players": players, "you_host": true})
+	await _wait(1.0)
+	await _shot("skins_lobby")
+	await _start(3, "rammer")
+	await _shot("skins_battle")
+	var layer := CanvasLayer.new()
+	layer.layer = 50
+	add_child(layer)
+	var world := SimWorld.new(ArenaLayout.arena_03(), SimTuning.new())
+	for hero: String in ["rammer", "robo", "dash"]:
+		var b: SimBody = world.add_body(hero, hero != "rammer", hero.to_upper(), world.bodies.size())
+		b.placement = world.bodies.size()
+	world.winner = world.bodies[0]
+	layer.add_child(ResultsScreen.new(world, world.bodies[0], {0: PlayerLook.of(PlayerProfile.data, "rammer"), 1: PlayerLook.of(PlayerProfile.data, "robo")}))
+	await _wait(2.6)
+	await _shot("skins_results")
+	layer.queue_free()
+	_main.show_tumble()
+	await _wait(1.5)
+	await _shot("skins_tumble")
 
 
 func _do_progress() -> void:
@@ -431,6 +788,36 @@ func _do_progress() -> void:
 		(_main.current_screen() as ProgressScreen).show_tab(i)
 		await _wait(0.4)
 		await _shot("progress_%d" % i)
+
+
+## The daily re-roll with real taps: BACK must change nothing, RE-ROLL only the
+## challenge it was pressed on, once.
+func _do_reroll() -> void:
+	var p: PlayerProgress = PlayerProfile.data
+	var ids := func() -> Array: return p.daily.map(func(c: Dictionary) -> String: return c["id"])
+	_main.show_progress()
+	p.daily[1]["progress"] = 1
+	var before: Array = ids.call()
+	await _wait(1.5)
+	await _shot("reroll_list")
+	for button: String in ["Back", "Swap"]:
+		await _tap(_main.current_screen(), "Reroll1")
+		await _wait(0.8)
+		await _shot("reroll_ask")
+		if _main.current_screen().find_child(button, true, false) == null:
+			push_error("the re-roll question did not open")
+			return
+		await _tap(_main.current_screen(), button)
+		await _wait(1.0)
+		var now: Array = ids.call()
+		var ok: bool = now == before and p.can_reroll() if button == "Back" else \
+				now[0] == before[0] and now[1] != before[1] and now[2] == before[2] and not p.can_reroll()
+		print("reroll %s: %s -> %s %s" % [button, before, now, "ok" if ok else "WRONG"])
+		if not ok:
+			push_error("re-roll %s went wrong" % button)
+	if _main.current_screen().find_child("Reroll*", true, false) != null:
+		push_error("a re-roll button is still there after the day's re-roll")
+	await _shot("reroll_done")
 
 
 func _do_season() -> void:
@@ -560,6 +947,62 @@ func _do_emotes() -> void:
 	await _shot("emotes")
 
 
+## Puts everyone but the player and `target` out of the way, and hits `target`.
+func _ram(game: Match, target: SimBody, health: float) -> void:
+	var me: SimBody = game.player
+	var c: Vector2 = game.layout.bounds.get_center() + Vector2(-60, 230)
+	for b: SimBody in game.world.bodies:
+		b.velocity = Vector2.ZERO
+	me.position = c - Vector2(520, 0)
+	target.position = c
+	target.health = health
+	me.at_rest = true
+	me.steady = 1.0
+	game.world.launch(me.id, Vector2(1, 0.03), 1.0)
+
+
+func _moments(name: String, seconds: Array) -> void:
+	var at: float = 0.0
+	for s: float in seconds:
+		await _wait(s - at)
+		at = s
+		await _shot("%s_%03d" % [name, roundi(s * 100.0)])
+
+
+func _do_epic() -> void:
+	var game: Match = await _start(3, "rammer")
+	game.bots_active = false
+	var foes: Array[SimBody] = []
+	for b: SimBody in game.world.bodies:
+		if b != game.player:
+			foes.append(b)
+	_ram(game, foes[0], 100.0)
+	await _moments("smash", [0.22, 0.3, 0.45, 0.8, 1.5])
+	await _wait(1.0)
+	_ram(game, foes[0], 1.0)
+	await _moments("ko", [0.22, 0.35, 0.6, 1.0])
+	foes[1].health = 0.0
+	await _wait(1.5)
+	_ram(game, foes[2], 1.0)
+	await _moments("final", [0.22, 0.3, 0.5, 0.8, 1.2, 1.7, 2.0, 2.4, 3.0, 3.8, 5.5])
+
+
+func _do_epicloss() -> void:
+	var game: Match = await _start(1, "rammer")
+	game.bots_active = false
+	_ram(game, game.world.bodies[1], 100.0)
+	game.player.health = 1.0
+	await _moments("loss", [0.3, 0.8, 1.8, 2.6, 5.0])
+
+
+func _do_epictime() -> void:
+	GameSettings.paint_mode = GameSettings.PAINT_CAPTURE
+	var game: Match = await _start(3, "dash")
+	game.world.time_limit = game.world.match_time + 0.1
+	await _moments("time", [0.4, 0.9, 1.6, 2.4, 4.0])
+	GameSettings.paint_mode = GameSettings.PAINT_OFF
+
+
 func _do_results() -> void:
 	for won: bool in [true, false]:
 		GameSettings.paint_mode = GameSettings.PAINT_OFF if won else GameSettings.PAINT_CAPTURE
@@ -573,7 +1016,7 @@ func _do_results() -> void:
 		await _wait(5.0)
 		await _shot("results_" + ("win" if won else "capture"))
 		for b: Node in get_tree().root.find_children("*", "Button", true, false):
-			if (b as Button).text in ["REMATCH", "CHARACTERS", "MENU"] and (b as Button).is_visible_in_tree():
+			if (b as Button).text in ["REMATCH", "HEROES", "MENU"] and (b as Button).is_visible_in_tree():
 				var r: Rect2 = (b as Button).get_global_rect()
 				print((b as Button).text, " y ", roundi(r.position.y), "-", roundi(r.end.y), " of ", get_viewport().get_visible_rect().size.y)
 				if r.end.y > get_viewport().get_visible_rect().size.y:
@@ -928,3 +1371,210 @@ func _do_account() -> void:
 	await _shot("account_8_choice")
 	Account.choice = {}
 	_main._handle_back()
+
+
+## The hero roster for someone part-way through: some heroes won, one
+## affordable, one locked by level.
+func _do_rarity() -> void:
+	var p: PlayerProgress = PlayerProfile.data
+	p.level = 8
+	p.xp = 300
+	p.coins = 4335
+	for id: String in ["champ", "tide", "blaze", "frost", "volt", "magnet"]:
+		p.owned[id] = true
+	GameSettings.player_character = "blaze"
+	_main.show_heroes()
+	await _wait(2.5)
+	await _shot("heroes_owned")
+	var select: CharacterSelect = (_main.current_screen() as OnlineFighterScreen).fighter
+	for id: String in ["draco", "toxic", "saw"]:
+		select._select(id, false)
+		await _wait(1.0)
+		await _shot("heroes_" + id)
+	select._grid_scroll.scroll_vertical = 100000
+	await _wait(0.5)
+	await _shot("heroes_end")
+
+
+# --- Scrolling ------------------------------------------------------------------------
+
+## Every list in the menus: swipes from points all over it must scroll it and
+## press nothing, taps with a slightly shaky finger must press, and a tap that
+## stops a list still gliding must not.
+func _do_scroll() -> void:
+	get_window().size = Vector2i(2340, 1080)  # headless starts square
+	await _wait(0.2)
+	var p: PlayerProgress = PlayerProfile.data
+	p.level = 8
+	p.pass_xp = SeasonCatalog.total_xp(8)
+	p.fighter_picks = 1
+	PlayerProfile.debug_add_coins(400000)  # so the shop's buttons can be pressed
+	GameSettings.dev_tools = true
+	for id: String in CharacterRoster.ids().slice(0, 12):  # a collection that needs scrolling
+		for prefix: String in ["m5_", "m8_", "m10_"]:
+			p.items[prefix + id] = true
+	for i: int in ProgressScreen.TABS.size():
+		_main.show_progress(i)
+		await _check_lists("progress " + ProgressScreen.TABS[i])
+	for i: int in ShopScreen.TABS.size():
+		_main.show_shop()
+		await _wait(1.0)
+		(_main.current_screen() as ShopScreen).show_tab(i)
+		await _check_lists("shop " + ShopScreen.TABS[i])
+	for i: int in ProfileScreen.TABS.size():
+		_main.show_profile()
+		await _wait(1.0)
+		(_main.current_screen() as ProfileScreen).show_tab(i)
+		await _check_lists("profile " + ProfileScreen.TABS[i])
+	_main.show_season()
+	await _check_lists("season pass")
+	_main.show_heroes()
+	await _check_lists("heroes")
+	_main.show_setup(MatchSetup.Step.FIGHTER)
+	await _check_lists("setup hero")
+	_main.show_menu()
+	await _wait(1.0)
+	var picker := FighterPickPopup.new()
+	_main.current_screen().add_child(picker)
+	await _check_lists("pick a hero", picker)
+	picker.queue_free()
+	var rewards: Array[Dictionary] = []
+	for id: String in CharacterRoster.ids():
+		rewards.append({"kind": "fighter", "id": id})
+	var reveal: RewardReveal = RewardReveal.open(_main.current_screen(), rewards)
+	await _wait(0.5)
+	reveal._shown_at = -1.0
+	reveal._skip()
+	await _check_lists("reward tiles", reveal)
+	reveal.queue_free()
+	_main.open_settings()
+	await _check_lists("settings", _main._settings_layer)
+	_main.close_settings()
+
+
+func _check_lists(what: String, root: Node = null) -> void:
+	await _wait(1.6)
+	if root == null:
+		root = _main.current_screen()
+	var found: bool = false
+	for node: Node in root.find_children("*", "ScrollContainer", true, false):
+		var list := node as ScrollContainer
+		if list.is_visible_in_tree():
+			found = true
+			await _check_list(what, list)
+	if not found:
+		printerr("SCRIPT ERROR: scroll: no list on ", what)
+
+
+func _check_list(what: String, list: ScrollContainer) -> void:
+	var sideways: bool = list.vertical_scroll_mode == ScrollContainer.SCROLL_MODE_DISABLED
+	var bar: ScrollBar = list.get_h_scroll_bar() if sideways else list.get_v_scroll_bar()
+	var room: float = bar.max_value - bar.page
+	if room < 4.0:
+		print("scroll: %s fits, nothing to scroll (max %s page %s, list %s, screen %s)" % [what, bar.max_value, bar.page, list.size, get_viewport().get_visible_rect().size])
+		return
+	# Count presses instead of buying things
+	var presses: Array[String] = []
+	var buttons: Array[BaseButton] = []
+	for node: Node in list.find_children("*", "BaseButton", true, false):
+		var b := node as BaseButton
+		for c: Dictionary in b.pressed.get_connections():
+			b.pressed.disconnect(c["callable"])
+		b.pressed.connect(func() -> void: presses.append(String(b.name)))
+		buttons.append(b)
+	var area: Rect2 = list.get_global_rect()
+	var stuck: Dictionary = {}
+	var tries: int = 0
+	var scrolled: int = 0
+	for gx: int in 9:
+		for gy: int in 5:
+			bar.value = room / 2.0
+			await get_tree().process_frame
+			var from: Vector2 = area.position + area.size * Vector2((gx + 0.5) / 9.0, (gy + 0.5) / 5.0)
+			var on: Control = _control_at(list, from)
+			if on is Range:
+				continue  # sliders and scroll bars keep their own drags
+			tries += 1
+			var before: float = bar.value
+			var way: float = 1.0 if (gx + gy) % 2 == 0 else -1.0
+			await _swipe(from, (Vector2(180, 0) if sideways else Vector2(0, 180)) * way, true)
+			if absf(bar.value - before) >= minf(100.0, room / 2.0 - 2.0):
+				scrolled += 1
+			else:
+				var key: String = "nothing" if on == null else on.get_class()
+				stuck[key] = int(stuck.get(key, 0)) + 1
+	var by_swipe: int = presses.size()
+	await _wait(0.5)
+	var squashed: int = buttons.filter(func(b: BaseButton) -> bool: return b.is_visible_in_tree() and not b.scale.is_equal_approx(Vector2.ONE)).size()
+
+	# Taps
+	var taps: int = 0
+	var missed: int = 0
+	var glided: int = 0
+	bar.value = 0.0
+	await _wait(0.2)
+	for b: BaseButton in buttons:
+		var at: Vector2 = b.get_global_rect().get_center()
+		if b.disabled or not b.is_visible_in_tree() or not area.grow(-30).has_point(at) or taps >= 12:
+			continue
+		taps += 1
+		presses.clear()
+		await _swipe(at, Vector2(5, 7), false)
+		missed += int(presses.size() != 1)
+		await _wait(0.1)
+	# A flick, then a finger down while it glides
+	for i: int in 3:
+		bar.value = 0.0
+		await _wait(0.2)
+		await _swipe(area.get_center(), Vector2(-300, 0) if sideways else Vector2(0, -300), false)
+		await get_tree().process_frame
+		var speed: float = bar.value
+		await get_tree().process_frame
+		speed = bar.value - speed
+		presses.clear()
+		for b: BaseButton in buttons:
+			var at: Vector2 = b.get_global_rect().get_center()
+			if speed > 1.0 and b.is_visible_in_tree() and not b.disabled and area.grow(-30).has_point(at):
+				_touch(get_viewport().get_screen_transform() * at, true)
+				await get_tree().process_frame
+				_touch(get_viewport().get_screen_transform() * at, false)
+				await get_tree().process_frame
+				glided += presses.size()
+				break
+		await _wait(0.3)
+	print("scroll: %s: %d of %d swipes scroll, %d pressed something; %d of %d taps work; %d pressed while gliding; %d left squashed %s" % [
+		what, scrolled, tries, by_swipe, taps - missed, taps, glided, squashed, stuck if not stuck.is_empty() else ""])
+	if scrolled < tries or by_swipe > 0 or missed > 0 or glided > 0 or squashed > 0:
+		printerr("SCRIPT ERROR: scroll: ", what)
+
+
+## A real finger: down, along in steps, up. `hold` rests before letting go, so
+## the list doesn't glide on.
+func _swipe(from: Vector2, by: Vector2, hold: bool) -> void:
+	var to_screen: Transform2D = get_viewport().get_screen_transform()
+	_touch(to_screen * from, true)
+	await get_tree().process_frame
+	for i: int in 8:
+		var e := InputEventScreenDrag.new()
+		e.index = 0
+		e.position = to_screen * (from + by * (i + 1) / 8.0)
+		e.relative = to_screen.basis_xform(by / 8.0)
+		Input.parse_input_event(e)
+		await get_tree().process_frame
+	if hold:
+		await _wait(0.2)
+	_touch(to_screen * (from + by), false)
+	await get_tree().process_frame
+
+
+## The control a finger at `at` lands on.
+func _control_at(root: Control, at: Vector2) -> Control:
+	var kids: Array[Node] = root.get_children(true)
+	kids.reverse()
+	for n: Node in kids:
+		var c := n as Control
+		if c != null and c.visible:
+			var hit: Control = _control_at(c, at)
+			if hit != null:
+				return hit
+	return root if root.mouse_filter != Control.MOUSE_FILTER_IGNORE and root.get_global_rect().has_point(at) else null

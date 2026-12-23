@@ -16,6 +16,8 @@ const SIDE: float = 8.0
 
 var world: SimWorld
 var player: SimBody
+## Body id -> PlayerLook, for the skins.
+var looks: Dictionary = {}
 ## Set by MatchHud: use the side walls instead of the top row.
 var side_layout: bool = false
 ## Where the right-hand column starts (below the pause button and clock).
@@ -94,7 +96,7 @@ func _draw_chip(r: Rect2, b: SimBody, leader: int) -> void:
 			draw_rect(Rect2(r.position + Vector2(20, base_h - 10), Vector2(r.size.x - 20, r.size.y - base_h + 10)), Color(0.06, 0.08, 0.12, 0.8 * alpha))
 		_card.modulate_color = Color(1.3, 1.12, 0.75, alpha) if mine else Color(1, 1, 1, 0.55 + 0.45 * alpha)
 		draw_style_box(_card, Rect2(r.position, Vector2(r.size.x, base_h)))
-	var faces: Texture2D = GameArt.token_faces(b.character_id)
+	var faces: Texture2D = GameArt.token_faces(b.character_id, PlayerLook.skin_for(looks.get(b.id, {}), b.character_id))
 	if faces != null:
 		draw_texture_rect_region(faces, icon, TokenFace.body_region(faces.get_size(), TokenFace.NORMAL), Color(1, 1, 1, alpha))
 	else:

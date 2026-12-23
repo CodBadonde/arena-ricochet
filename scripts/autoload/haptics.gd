@@ -35,6 +35,19 @@ func hit(strength: float) -> void:
 	pulse(int(25 + 70 * s), 0.45 + 0.55 * s)
 
 
+## Your own big hit: a hard slam with an echo.
+func smash(crushing: bool) -> void:
+	pulse(130 if crushing else 90, 1.0)
+	_later(0.17, 60 if crushing else 35, 0.6)
+
+
+## The winner's moment, in time with the fanfare.
+func triumph() -> void:
+	pulse(70, 0.8)
+	_later(0.16, 70, 0.8)
+	_later(0.32, 260, 1.0)
+
+
 func knockout() -> void:
 	pulse(320, 1.0)
 

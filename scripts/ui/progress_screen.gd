@@ -5,11 +5,16 @@ extends Control
 
 signal back_requested
 signal tab_picked(id: String)
+signal season_requested
+## PLAY on the daily side game's card.
+signal tumble_requested
 
 const TABS: Array[String] = ["CHALLENGES", "LEVEL ROAD", "ACHIEVEMENTS", "MASTERY"]
 
 const CHALLENGES: int = 0
 const LEVEL_ROAD: int = 1
+## Puts a red dot on the frame of a card, outside its content.
+const CARD_CORNER := Vector2(-8, 2)
 
 ## The tab to open on. CHALLENGES is the MISSIONS screen, on its own; the others
 ## share the PROGRESS screen (D-054).
@@ -42,6 +47,12 @@ func _ready() -> void:
 
 	var tab_row := HBoxContainer.new()
 	tab_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	# The season has a screen of its own; this is the way to it from PROGRESS
+	var season: Button = UiKit.tabs(["SEASON"], func(_i: int) -> void: season_requested.emit(), 300)[0]
+	season.name = "Season"
+	season.toggle_mode = false
+	RedDot.put(season, func() -> bool: return Attention.season(PlayerProfile.data) > 0)
+	tab_row.add_child(season)
 	_tab_buttons = UiKit.tabs(TABS, _show_tab, 300)
 	for b: Button in _tab_buttons:
 		tab_row.add_child(b)
@@ -98,6 +109,7 @@ static func _time_to_midnight() -> String:
 
 func _build_challenges() -> void:
 	var p: PlayerProgress = PlayerProfile.data
+	_content.add_child(_tumble_card())
 	var cols := HBoxContainer.new()
 	cols.add_theme_constant_override("separation", 30)
 	_content.add_child(cols)
@@ -106,9 +118,9 @@ func _build_challenges() -> void:
 	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	left.add_theme_constant_override("separation", 12)
 	cols.add_child(left)
-	left.add_child(UiKit.label("DAILY  •  new in %s  •  %d free reroll%s left" % [
-		_time_to_midnight(), EconomyCatalog.FREE_REROLLS_PER_DAY - p.rerolls_used,
-		"" if EconomyCatalog.FREE_REROLLS_PER_DAY - p.rerolls_used == 1 else "s"], 26, UiKit.ACCENT_2))
+	var rerolls: int = EconomyCatalog.FREE_REROLLS_PER_DAY - p.rerolls_used
+	left.add_child(UiKit.label("DAILY  •  new in %s  •  %s" % [_time_to_midnight(),
+		"%d re-roll%s left" % [rerolls, "" if rerolls == 1 else "s"] if rerolls > 0 else "re-roll used today"], 26, UiKit.ACCENT_2))
 	for i: int in p.daily.size():
 		left.add_child(_challenge_row(p.daily[i], EconomyCatalog.DAILY_COINS, i))
 
@@ -134,6 +146,8 @@ func _build_challenges() -> void:
 	open.disabled = p.drops_pending <= 0
 	open.custom_minimum_size.y = 90
 	open.add_theme_font_size_override("font_size", 34)
+	if p.drops_pending > 0:
+		RedDot.put(open)
 	drow.add_child(open)
 	left.add_child(drops)
 
@@ -148,9 +162,49 @@ func _build_challenges() -> void:
 		right.add_child(_challenge_row(c, EconomyCatalog.WEEKLY_COINS, -1))
 
 
+## The daily side game: today's fighters, what it pays and PLAY.
+func _tumble_card() -> Control:
+	var p: PlayerProgress = PlayerProfile.data
+	var day: int = TumbleCatalog.seed_of(PlayerProfile.today())
+	var card := PanelContainer.new()
+	var skin: LobbyBox = LobbyBox.make(Color("5a2f8cf5"), Color("241447f5"), UiKit.ACCENT if not p.tumble_paid else Color("8a76b8"), Vector2(20, 20), Vector2(26, 4))
+	if not p.tumble_paid:
+		skin.glow = Color(UiKit.ACCENT, 0.25)
+	card.add_theme_stylebox_override("panel", skin)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 22)
+	card.add_child(row)
+	var pile := TumblePile.new(TumbleCatalog.kinds(day))
+	row.add_child(pile)
+	var text := VBoxContainer.new()
+	text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	text.alignment = BoxContainer.ALIGNMENT_CENTER
+	text.add_theme_constant_override("separation", 0)
+	row.add_child(text)
+	text.add_child(UiKit.label(TumbleCatalog.NAME, 36, UiKit.ACCENT, 10))
+	text.add_child(UiKit.label("Match three to smash the wall. A new wall every day.", 22, UiKit.TEXT))
+	if p.tumble_paid:
+		text.add_child(UiKit.label("Coins earned today  •  best today %s  •  new wall in %s" % [UiKit.thousands(p.tumble_today), _time_to_midnight()], 22, UiKit.GOOD))
+	else:
+		var pays := HBoxContainer.new()
+		pays.add_child(UiKit.label("Today's first go pays up to", 22, UiKit.TEXT))
+		pays.add_child(UiKit.currency(TumbleCatalog.max_coins(), false, 24, UiKit.COIN))
+		text.add_child(pays)
+	var play := UiKit.primary_button("PLAY" if not p.tumble_paid else "PLAY AGAIN", func() -> void: tumble_requested.emit(), 320, UiKit.GOOD)
+	play.name = "Tumble"
+	play.custom_minimum_size.y = 88
+	play.add_theme_font_size_override("font_size", 38)
+	play.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	RedDot.put(play, func() -> bool: return Attention.side_game(PlayerProfile.data) > 0)
+	row.add_child(play)
+	return card
+
+
 func _challenge_row(c: Dictionary, reward: int, reroll_index: int) -> Control:
 	var def: Dictionary = EconomyCatalog.challenge(c["id"])
 	var card := _card(UiKit.GOOD if c["done"] else UiKit.PANEL_LIGHT)
+	if reroll_index >= 0:
+		card.name = "Daily%d" % reroll_index
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 18)
 	card.add_child(row)
@@ -177,13 +231,33 @@ func _challenge_row(c: Dictionary, reward: int, reroll_index: int) -> Control:
 	row.add_child(text)
 	row.add_child(UiKit.currency(reward, false, 28, UiKit.COIN if not c["done"] else UiKit.TEXT_DIM))
 	if reroll_index >= 0 and not c["done"] and PlayerProfile.data.can_reroll():
-		var b: Button = UiKit.button("NEW", func() -> void:
-			if PlayerProfile.reroll(reroll_index):
-				_show_tab(0), 130)
+		var b: Button = UiKit.button("RE-ROLL", _ask_reroll.bind(reroll_index), 170)
+		b.name = "Reroll%d" % reroll_index
 		b.custom_minimum_size.y = 72
 		b.add_theme_font_size_override("font_size", 24)
 		row.add_child(b)
+	if reroll_index >= 0 and not c["done"]:
+		RedDot.put(card, Callable(), CARD_CORNER)
 	return card
+
+
+func _ask_reroll(index: int) -> void:
+	var popup := RerollPopup.new(index)
+	popup.closed.connect(_rerolled.bind(index))
+	add_child(popup)
+
+
+## Rebuilds the list where it stands; only the swapped challenge moves.
+func _rerolled(swapped: bool, index: int) -> void:
+	var at: int = _scroll.scroll_vertical
+	for c: Node in _content.get_children():
+		_content.remove_child(c)
+		c.queue_free()
+	_build_challenges()
+	_scroll.set_deferred("scroll_vertical", at)
+	if swapped:
+		var card: Control = _content.find_child("Daily%d" % index, true, false)
+		UiKit.animate_in(card, 0.05, Vector2(90, 0), 0.4)
 
 
 func _open_drops() -> void:
@@ -253,7 +327,7 @@ func _build_achievements() -> void:
 	var total: int = 0
 	for a: Dictionary in EconomyCatalog.ACHIEVEMENTS:
 		total += p.tiers_claimed(a["id"])
-	_content.add_child(UiKit.label("%d of %d tiers earned  •  bronze +%d, silver +%d, gold +%d Coins  •  gold rewards can't be bought" % [
+	_content.add_child(UiKit.label("%d of %d tiers earned  •  bronze +%d, silver +%d, gold +%d Coins  •  these titles and borders can't be bought" % [
 		total, EconomyCatalog.ACHIEVEMENTS.size() * 3, EconomyCatalog.ACHIEVEMENT_COINS[0],
 		EconomyCatalog.ACHIEVEMENT_COINS[1], EconomyCatalog.ACHIEVEMENT_COINS[2]], 26, UiKit.ACCENT_2))
 	var grid := GridContainer.new()
@@ -293,8 +367,15 @@ func _build_achievements() -> void:
 		bar_row.add_child(bar)
 		bar_row.add_child(UiKit.label("COMPLETE" if t >= 3 else "%s / %s" % [UiKit.thousands(value), UiKit.thousands(target)], 20, UiKit.TEXT_DIM))
 		text.add_child(bar_row)
-		if a.has("gold"):
-			text.add_child(UiKit.label("Gold: %s" % EconomyCatalog.item(a["gold"])["name"], 18, UiKit.ACCENT))
+		var prizes := HBoxContainer.new()
+		prizes.add_theme_constant_override("separation", 24)
+		for i: int in 3:
+			var prize: String = a.get(EconomyCatalog.TIER_ITEMS[i], "")
+			if prize != "":
+				prizes.add_child(UiKit.label("%s: %s %s" % [EconomyCatalog.TIER_NAMES[i], EconomyCatalog.item(prize)["name"],
+					PlayerProgress.item_type(prize).to_upper()], 18, UiKit.GOOD if p.has_item(prize) else EconomyCatalog.TIER_COLORS[i]))
+		if prizes.get_child_count() > 0:
+			text.add_child(prizes)
 		var pips := HBoxContainer.new()
 		pips.add_theme_constant_override("separation", 8)
 		for i: int in 3:
@@ -311,7 +392,7 @@ func _build_achievements() -> void:
 # --- Mastery -----------------------------------------------------------------------
 
 func _build_mastery() -> void:
-	_content.add_child(UiKit.label("Play a character to master it  •  +%d Coins a level  •  level 5 title, level 8 border, level 10 master title" % EconomyCatalog.MASTERY_LEVEL_COINS, 26, UiKit.ACCENT_2))
+	_content.add_child(UiKit.label("Play a hero to master them  •  +%d Coins a level  •  level 5 title, level 8 border, level 10 master title" % EconomyCatalog.MASTERY_LEVEL_COINS, 26, UiKit.ACCENT_2))
 	var p: PlayerProgress = PlayerProfile.data
 	var grid := GridContainer.new()
 	grid.columns = 6
@@ -352,3 +433,23 @@ func _build_mastery() -> void:
 		var hi: int = EconomyCatalog.MASTERY_LEVELS[mini(lv, 9)]
 		box.add_child(UiKit.progress_bar(1.0 if lv >= 10 else float(points - lo) / float(maxi(1, hi - lo)), CharacterRoster.accent(id), 10))
 		grid.add_child(card)
+
+
+## Today's fighters in a small honeycomb, for the side game's card.
+class TumblePile extends Control:
+	var _ids: Array[String]
+
+	func _init(ids: Array[String]) -> void:
+		_ids = ids
+		custom_minimum_size = Vector2(262, 108)
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+
+	func _draw() -> void:
+		var across: float = 60.0
+		for i: int in 7:
+			var top: bool = i < 4
+			var at := Vector2(38.0 + (i if top else i - 4 + 0.5) * across, 28.0 if top else 28.0 + across * 0.87)
+			var strip: Texture2D = GameArt.token_faces(_ids[i % _ids.size()])
+			var cell := Vector2(across, across) / TokenFace.BODY_FILL
+			draw_texture_rect_region(strip, Rect2(at - cell / 2.0, cell), TokenFace.region(strip.get_size(), [0, 2, 3, 0, 1, 4, 2][i]))

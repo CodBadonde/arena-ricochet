@@ -91,6 +91,22 @@ jobs:
           done
           cat ~/.config/godot/editor_settings-4.8.tres
 
+      # Phone notifications (D-065): the Java library is tested on real Android
+      # code, then built into addons/ for the Gradle export to pick up.
+      - name: Cache Gradle downloads
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+            ~/.m2/repository
+          key: gradle-${{ env.GODOT_RELEASE }}-${{ hashFiles('tools/android/reminders/build.gradle') }}
+
+      - name: Test and build the reminders library
+        run: |
+          gradle -p tools/android/reminders test --console=plain
+          tools/android/build_reminders.sh
+
       - name: Import project
         run: ~/godot/godot --headless --path . --import
 
@@ -120,9 +136,21 @@ jobs:
         run: |
           mkdir -p build
           export GODOT_ANDROID_KEYSTORE_DEBUG_PATH="$HOME/keystore/debug.keystore"
-          ~/godot/godot --headless --path . --export-debug "Android" "build/arena-ricochet-0.1.${{ github.run_number }}.apk"
+          ~/godot/godot --headless --path . --install-android-build-template --export-debug "Android" "build/arena-ricochet-0.1.${{ github.run_number }}.apk"
           ls -la build
           test -s "build/arena-ricochet-0.1.${{ github.run_number }}.apk"
+
+      # Without the library the game still runs, just silently without reminders
+      - name: Check the APK can send reminders
+        run: |
+          apk="build/arena-ricochet-0.1.${{ github.run_number }}.apk"
+          tools_dir="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
+          "$tools_dir/aapt2" dump badging "$apk" | grep -E "^package|sdkVersion|targetSdk|uses-permission|native-code"
+          "$tools_dir/aapt2" dump xmltree --file AndroidManifest.xml "$apk" > manifest.txt
+          grep -q "com.codbadonde.reminders.ReminderReceiver" manifest.txt
+          grep -q "android.permission.POST_NOTIFICATIONS" manifest.txt
+          "$tools_dir/aapt2" dump resources "$apk" | grep -q "drawable/ic_reminder"
+          rm manifest.txt
 
       # The game server as a pack for the stock Godot 4.8 Linux binary (docs/ONLINE.md)
       - name: Export server pack

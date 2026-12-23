@@ -1,15 +1,22 @@
 class_name PlayerLook
 extends RefCounted
-## How a player looks to everyone else (D-062): {"avatar", "border", "title"},
-## all ids. Phones send theirs to the server, which passes on only ids the game
+## How a player looks to everyone else (D-062): {"avatar", "border", "title",
+## "skin"}, all ids. "skin" is the one their hero wears (D-071), "" for none. Phones send theirs to the server, which passes on only ids the game
 ## knows, so nobody can put their own text or pictures on other screens.
 ## An empty look means "no player": bots have none.
 
 const NO_BORDER: String = "border_none"
 
 
-static func of(progress: PlayerProgress) -> Dictionary:
-	return {"avatar": progress.avatar_id(), "border": progress.border, "title": progress.title}
+static func of(progress: PlayerProgress, hero: String = "") -> Dictionary:
+	return {"avatar": progress.avatar_id(), "border": progress.border, "title": progress.title, "skin": progress.skin_of(hero)}
+
+
+## The skin to draw `hero` in. A look can still hold the last hero's skin for a
+## moment after its player picks another one.
+static func skin_for(look: Dictionary, hero: String) -> String:
+	var id: String = str(look.get("skin", ""))
+	return id if SkinCatalog.fits(id, hero) else ""
 
 
 ## A look that is safe to show, whatever a phone sent.
@@ -18,10 +25,12 @@ static func clean(value: Variant) -> Dictionary:
 	var avatar: String = _text(sent, "avatar")
 	var border: String = _text(sent, "border")
 	var title: String = _text(sent, "title")
+	var skin: String = _text(sent, "skin")
 	return {
 		"avatar": avatar if CharacterRoster.ids().has(avatar) else EconomyCatalog.STARTERS[0],
 		"border": border if is_known(border, "border") else NO_BORDER,
 		"title": title if is_known(title, "title") else "",
+		"skin": skin if not SkinCatalog.entry(skin).is_empty() else "",
 	}
 
 

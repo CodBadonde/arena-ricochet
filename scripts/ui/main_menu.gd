@@ -99,6 +99,8 @@ func _show_waiting() -> void:
 		var reveal: RewardReveal = RewardReveal.open_waiting(self)
 		if reveal != null:
 			reveal.closed.connect(func(_action: String) -> void: _after_reveal())
+		else:
+			_ask_reminders()
 
 
 ## This phone and the account were both played apart: the player picks one.
@@ -111,8 +113,17 @@ func _ask_which_save() -> bool:
 
 ## The fighter, title or border may have been switched in the reveal.
 func _after_reveal() -> void:
-	_stage.set_character(GameSettings.player_character)
+	_stage.set_character(GameSettings.player_character, true, PlayerProfile.skin_of(GameSettings.player_character))
 	_refresh()
+	_ask_reminders()
+
+
+## Asks about notifications once there is something to come back for: after the
+## first battle, never before the game has been seen (D-069).
+func _ask_reminders() -> void:
+	if int(PlayerProfile.data.counters.get("matches", 0)) > 0 and Reminders.should_ask() \
+			and get_tree().get_nodes_in_group("popup").all(func(n: Node) -> bool: return n.is_queued_for_deletion()):
+		_root.add_child(ReminderAsk.new())
 
 
 ## What BATTLE! starts: ONLINE until the player picks something else (Conor).
@@ -183,7 +194,6 @@ func _refresh() -> void:
 	_drop_holder.add_child(_drop_card())
 	_right.add_child(_missions_card())
 	_right.add_child(_season_card())
-	_nav.refresh()
 	_show_mode()
 
 
@@ -278,6 +288,7 @@ func _top_bar() -> Control:
 	gear_icon.offset_right = -13
 	gear_icon.offset_bottom = -13
 	gear.add_child(gear_icon)
+	RedDot.put(gear, Account.needs_attention)
 	bar.add_child(gear)
 	return bar
 
@@ -303,7 +314,7 @@ func _me() -> Control:
 	picture.add_child(edit)
 	row.add_child(picture)
 	row.add_child(_text_stack([UiKit.label(Online.player_name(), 32, UiKit.TEXT, 6),
-		UiKit.label(PlayerProgress.title_text(p.title), 22, UiKit.ACCENT, 5)], -2))
+		UiKit.label(PlayerProgress.title_text(p.title), 22, PlayerProgress.title_color(p.title), 5)], -2))
 	var b := Button.new()
 	b.name = "Profile"
 	b.focus_mode = Control.FOCUS_NONE
@@ -311,6 +322,7 @@ func _me() -> Control:
 		b.add_theme_stylebox_override(key, StyleBoxEmpty.new())
 	b.pressed.connect(func() -> void: profile_pressed.emit())
 	part.add_child(b)
+	RedDot.put(picture, func() -> bool: return Account.needs_attention() or Attention.looks(PlayerProfile.data) > 0, Vector2(12, 12))
 	return part
 
 
@@ -489,6 +501,7 @@ func _drop_card() -> Control:
 	words.custom_minimum_size.y = 108
 	row.add_child(words)
 	row.add_child(_drop_pips(p.wins_today))
+	RedDot.put(card, func() -> bool: return Attention.drops(PlayerProfile.data) > 0, Vector2(22, 8))
 	return card
 
 
@@ -532,7 +545,7 @@ func _build_hero() -> void:
 	_stage.pose_height = 0.95
 	_stage.heroic = 0.1
 	_hero.add_child(_stage)
-	_stage.set_character(id, false)
+	_stage.set_character(id, false, PlayerProfile.skin_of(id))
 	_hero.add_sibling(_scene.front)  # motes that pass in front of the fighter
 
 	var shade := GameArt.rect(HeroStage._radial_texture())  # keeps the name readable over the lit floor
@@ -643,6 +656,7 @@ func _missions_card() -> Control:
 	all.custom_minimum_size.y = 48
 	all.name = "ViewAll"
 	box.add_child(all)
+	RedDot.put(card, func() -> bool: return Attention.dailies(PlayerProfile.data) > 0, Vector2(-14, -6))
 	return card
 
 
@@ -673,7 +687,7 @@ func _mission_row(c: Dictionary) -> Control:
 func _season_card() -> Control:
 	var p: PlayerProgress = PlayerProfile.data
 	var tier: int = p.pass_tier()
-	var waiting: int = p.unclaimed_tiers().size() + p.fighter_picks
+	var waiting: int = Attention.season(p)
 	var card := PanelContainer.new()
 	# Purple and gold, so it doesn't read as part of the navy challenges above
 	var skin: LobbyBox = LobbyBox.make(Color("4a2f78f5"), Color("20143cf5"), Color("c79a3e"), Vector2(18, 18), Vector2(24, 14))
@@ -695,6 +709,7 @@ func _season_card() -> Control:
 			func() -> void: season_pressed.emit(SeasonScreen.Tab.PASS))
 		claim.custom_minimum_size.y = 84
 		box.add_child(claim)
+		RedDot.put(card, func() -> bool: return Attention.season(PlayerProfile.data) > 0, Vector2(-14, -4))
 		return card
 	if tier < SeasonCatalog.PASS_TIERS:
 		var from: int = SeasonCatalog.total_xp(tier)

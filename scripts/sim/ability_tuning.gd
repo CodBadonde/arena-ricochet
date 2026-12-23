@@ -27,7 +27,7 @@ extends Resource
 
 @export_group("Dash: Nitro")
 ## Speed after Nitro, as a share of Dash's full-power launch speed.
-@export var nitro_speed: float = 0.7
+@export var nitro_speed: float = 0.8
 ## Damage multiplier for the rest of that flight.
 @export var nitro_power: float = 1.4
 

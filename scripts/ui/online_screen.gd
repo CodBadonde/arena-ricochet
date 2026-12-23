@@ -110,11 +110,11 @@ func _build_you() -> Control:
 	stage.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	stage.clip_contents = true
 	box.add_child(stage)
-	stage.set_character(cid, false)
+	stage.set_character(cid, false, PlayerProfile.skin_of(cid))
 	var fighter := UiKit.label(CharacterRoster.display_name(cid), 50, accent.lightened(0.35), 12)
 	fighter.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(fighter)
-	var change: Button = UiKit.button("CHANGE FIGHTER", func() -> void: fighter_requested.emit(), 0)
+	var change: Button = UiKit.button("CHANGE HERO", func() -> void: fighter_requested.emit(), 0)
 	change.custom_minimum_size.y = 80
 	change.add_theme_font_size_override("font_size", 28)
 	box.add_child(change)

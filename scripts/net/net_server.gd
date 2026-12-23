@@ -259,6 +259,9 @@ func _handle(peer: int, bytes: PackedByteArray) -> void:
 		NetProtocol.C_PROFILE:
 			info["name"] = NetProtocol.clean_name(msg[1] if msg.size() > 1 else "")
 			info["look"] = PlayerLook.clean(msg[2] if msg.size() > 2 else {})
+			var room: NetRoom = rooms.get(info["room"], null)
+			if room != null:
+				room.set_look(peer, info["look"])
 		NetProtocol.C_CHARACTER:
 			var cid: String = str(msg[1]) if msg.size() > 1 else ""
 			if CharacterRoster.ids().has(cid):

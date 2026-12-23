@@ -39,7 +39,7 @@ func _ready() -> void:
 	var main := VBoxContainer.new()
 	main.add_theme_constant_override("separation", 18)
 	margin.add_child(main)
-	main.add_child(UiKit.screen_header("HEROES" if heroes else "CHOOSE FIGHTER", go_back))
+	main.add_child(UiKit.screen_header("HEROES" if heroes else "CHOOSE HERO", go_back))
 
 	var holder := Control.new()
 	holder.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -57,6 +57,7 @@ func _ready() -> void:
 
 func _confirm() -> void:
 	GameSettings.save_settings()
+	Online.client.set_profile(Online.player_name(), Online.my_look())
 	Online.client.set_character(GameSettings.player_character)
 	done.emit()
 

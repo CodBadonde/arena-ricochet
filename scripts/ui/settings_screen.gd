@@ -11,6 +11,8 @@ signal tutorial_requested
 const PLAYER_ROWS: Array[String] = ["max_drag_distance", "screen_shake"]
 
 var _account_note: Label
+var _reminder_note: Label
+var _reminder_button: Button
 var _version: Label
 var _version_taps: int = 0
 var _version_tap_ms: int = 0
@@ -59,6 +61,7 @@ func _ready() -> void:
 	account.add_theme_constant_override("separation", 24)
 	var open_account: Button = UiKit.button("ACCOUNT", func() -> void: add_child(AccountPopup.new()), 400)
 	open_account.name = "Account"
+	RedDot.put(open_account, Account.needs_attention)
 	account.add_child(open_account)
 	_account_note = UiKit.label(AccountPopup.status_line(), 26, UiKit.TEXT_DIM)
 	_account_note.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -88,8 +91,13 @@ func _ready() -> void:
 	for row: Dictionary in GameSettings.TUNING_UI:
 		if row.get("key", "") in PLAYER_ROWS:
 			list.add_child(_make_slider(row))
+	list.add_child(_make_check("reduced_motion", "Reduce motion and flashes", func() -> bool: return GameSettings.reduced_motion,
+		func(v: bool) -> void: GameSettings.reduced_motion = v))
 	list.add_child(_make_check("show_emotes", "Show other players' emotes", func() -> bool: return GameSettings.show_emotes,
 		func(v: bool) -> void: GameSettings.show_emotes = v))
+
+	if Reminders.available():
+		_build_reminder_rows(list)
 
 	if GameSettings.dev_tools:
 		_build_dev_rows(list)
@@ -110,6 +118,36 @@ func _ready() -> void:
 	footer.add_child(UiKit.with_sound(UiKit.primary_button("DONE", func() -> void: closed.emit(), 300), ""))
 	col.add_child(footer)
 	_refresh_all()
+
+
+func _build_reminder_rows(list: VBoxContainer) -> void:
+	list.add_child(_section("NOTIFICATIONS"))
+	var line := HBoxContainer.new()
+	line.add_theme_constant_override("separation", 24)
+	_reminder_button = UiKit.primary_button("TURN ON", Reminders.ask_permission.bind(true), 400, UiKit.GOOD)
+	line.add_child(_reminder_button)
+	_reminder_note = UiKit.label("", 26, UiKit.TEXT_DIM)
+	_reminder_note.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	line.add_child(_reminder_note)
+	list.add_child(line)
+	list.add_child(_make_check("remind_daily", "Daily challenges have reset", func() -> bool: return GameSettings.remind_daily,
+		func(v: bool) -> void:
+			GameSettings.remind_daily = v
+			Reminders.refresh()))
+	list.add_child(_make_check("remind_events", "Free heroes and seasons", func() -> bool: return GameSettings.remind_events,
+		func(v: bool) -> void:
+			GameSettings.remind_events = v
+			Reminders.refresh()))
+	if not Reminders.changed.is_connected(_on_reminders_changed):
+		Reminders.changed.connect(_on_reminders_changed)
+	_on_reminders_changed()
+
+
+func _on_reminders_changed() -> void:
+	var on: bool = Reminders.allowed()
+	_reminder_button.visible = not on
+	_reminder_note.text = "One a day at most, and only on days you haven't played." if on \
+		else "Your phone isn't showing notifications from this game."
 
 
 func _on_account_changed() -> void:
@@ -195,6 +233,10 @@ func _build_dev_rows(list: VBoxContainer) -> void:
 		PlayerProfile.debug_add_xp(SeasonCatalog.total_xp(mini(p.pass_tier() + 5, SeasonCatalog.PASS_TIERS)) - p.pass_xp)
 		status.text = "Season tier: %d" % p.pass_tier(), 340))
 	list.add_child(season_tools)
+	if Reminders.available():
+		list.add_child(UiKit.button("TEST NOTIFICATION", func() -> void:
+			Reminders.send_test()
+			status.text = "Leave the game now: it comes in about %d seconds" % Reminders.TEST_DELAY_S, 460))
 
 
 

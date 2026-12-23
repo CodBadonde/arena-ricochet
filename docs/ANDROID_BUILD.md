@@ -18,8 +18,9 @@ Pull requests also build an APK and publish it as a **Preview: PR #N** pre-relea
 1. Downloads Godot 4.8 stable and its export templates from the official GitHub release (cached).
 2. Prepares a debug keystore (from the `ANDROID_DEBUG_KEYSTORE_BASE64` repo secret if set, otherwise generated once and kept in the Actions cache) and writes Godot editor settings pointing at the runner's Android SDK and JDK 17.
 3. Imports the project and runs the headless simulation tests (`tests/run_tests.gd`).
-4. Sets `version/code` to the workflow run number and exports `build/arena-ricochet-0.1.N.apk` (arm64, debug, no Gradle build).
-5. Uploads the APK as an artifact; on `main` also creates a pre-release `test-build-N` with the APK attached.
+4. Tests and builds the reminders library into `addons/reminders.aar` (see below).
+5. Sets `version/code` to the workflow run number and exports `build/arena-ricochet-0.1.N.apk` (arm64, debug, Gradle build).
+6. Checks the APK contains the reminders library, then uploads it as an artifact; on `main` also creates a pre-release `test-build-N` with the APK attached.
 
 ### Making the debug key permanent (optional)
 
@@ -35,7 +36,15 @@ Paste the output into **Settings → Secrets and variables → Actions → New r
 
 ## Building locally
 
-Install Godot 4.8 stable, its export templates, Android SDK (build-tools) and JDK 17. In **Editor Settings → Export → Android** set the SDK and JDK paths, then **Project → Export → Android → Export Project** (debug). App ID: `com.codbadonde.arenaricochet`.
+Install Godot 4.8 stable, its export templates, Android SDK (build-tools) and JDK 17. In **Editor Settings → Export → Android** set the SDK and JDK paths, run `tools/android/build_reminders.sh` and **Project → Install Android Build Template**, then **Project → Export → Android → Export Project** (debug). App ID: `com.codbadonde.arenaricochet`.
+
+## The reminders library (D-065)
+
+Phone notifications need a piece of Java that Android can wake while the game is closed. It is in `tools/android/reminders` and has no dependencies. Godot's Gradle build includes every `.aar` in `addons/`, so nothing else is set up. `addons/reminders.aar` is built, not committed.
+
+- Build: `tools/android/build_reminders.sh` (needs `ANDROID_HOME`, or pass an `android.jar`)
+- Test: `gradle -p tools/android/reminders test`
+- On a phone: Settings, tap the version number seven times, TEST NOTIFICATION, then leave the game. Closing the game with *Force stop* cancels reminders until it is opened again; that is Android's rule.
 
 ## Testing without a phone
 

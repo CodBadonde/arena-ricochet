@@ -26,6 +26,7 @@ const BREATH: float = 0.012
 @export var heroic: float = 0.0
 
 var character_id: String = ""
+var skin_id: String = ""  # "" = as painted
 
 var _tex: Texture2D
 var _old_tex: Texture2D
@@ -50,16 +51,18 @@ func _ready() -> void:
 		_sparks.append(Vector3(rng.randf(), rng.randf(), rng.randf_range(0.12, 0.3)))
 
 
-func set_character(id: String, animate: bool = true) -> void:
-	if id == character_id and _tex != null:
+func set_character(id: String, animate: bool = true, skin: String = "") -> void:
+	if id == character_id and skin == skin_id and _tex != null:
 		return
-	_old_tex = _tex if animate else null
+	_old_tex = _tex if animate and not GameSettings.reduced_motion else null
 	_old_accent = _accent
 	_old_anchor = _anchor
 	character_id = id
-	_tex = GameArt.pose(id)
+	skin_id = skin
+	_tex = GameArt.pose(id, skin)
 	_anchor = CharacterRoster.pose_anchor(id)
 	_accent = CharacterRoster.accent(id)
+	animate = animate and not GameSettings.reduced_motion
 	_in = 0.0 if animate else 1.0
 	_out = 0.0
 

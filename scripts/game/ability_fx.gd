@@ -90,6 +90,8 @@ var fx: FxLayer
 var player: SimBody
 ## Sound and vibration on (off for the main-menu backdrop).
 var feedback: bool = true
+## Below 1 in slow motion (set by Match).
+var speed: float = 1.0
 
 var _time: float = 0.0
 var _top: Node2D
@@ -215,11 +217,18 @@ func callout(pos: Vector2, text: String, color: Color, big: bool, sub: String = 
 	tw.chain().tween_callback(box.queue_free)
 
 
+## Takes down the pop-up words (the last knockout has its own lettering).
+func clear_callouts() -> void:
+	for box: Node in _top.get_children():
+		box.queue_free()
+
+
 # --- Per frame ---------------------------------------------------------------------
 
 func _process(delta: float) -> void:
 	if world == null:
 		return
+	delta *= speed
 	_time += delta
 	for body: SimBody in world.bodies:
 		var s: Dictionary = _get_state(body)
