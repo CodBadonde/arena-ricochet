@@ -270,14 +270,19 @@ static func add_press_feedback(b: BaseButton) -> void:
 	if b.has_meta("_feedback"):
 		return
 	b.set_meta("_feedback", true)
+	var spring_back := func() -> void:
+		var tw: Tween = b.create_tween()
+		tw.tween_property(b, "scale", Vector2.ONE, 0.28).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
 	b.button_down.connect(func() -> void:
 		b.pivot_offset = b.size / 2.0
 		var tw: Tween = b.create_tween()
 		tw.tween_property(b, "scale", Vector2(0.94, 0.94), 0.06).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-		Haptics.tick())
-	b.button_up.connect(func() -> void:
-		var tw: Tween = b.create_tween()
-		tw.tween_property(b, "scale", Vector2.ONE, 0.28).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT))
+		Haptics.tick()
+		# A press that turns into a scroll never gets a button_up
+		var list: ScrollContainer = TouchScroll.list_of(b)
+		if list != null and not list.scroll_started.is_connected(spring_back):
+			list.scroll_started.connect(spring_back, CONNECT_ONE_SHOT))
+	b.button_up.connect(spring_back)
 	b.pressed.connect(func() -> void:
 		var sfx: String = b.get_meta("sfx", "ui_select" if b.toggle_mode else "ui_click")
 		if sfx != "":

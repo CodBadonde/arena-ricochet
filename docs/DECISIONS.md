@@ -600,3 +600,10 @@ The Android export loaded `default_tuning.tres` with `abilities = null` (the edi
 - Gem packs: 100 / 550 / 1,300 / 2,700 / 7,000 / 15,000 at the same dollar prices. Skins: 500 / 1,000 / 1,900 Gems. In real money that is a little under Brawl Stars (ECONOMY section 14). Heroes: 10 Coins to a Gem, so 300 / 600 / 900.
 **Alternatives considered:** Lowest rarity first, as on HEROES (the shop would open on ten Commons that can't be bought); a new hero of the day after each purchase (everything would be 10% off in turn).
 **Consequences:** Gems still can't be bought or spent on heroes. When they can, the 10% should apply there too. Moving the phone's clock changes the hero of the day until the server decides it (#77).
+
+## D-075: One rule makes every list scroll
+**Date:** 2026-12-23 · **Status:** Accepted · **Decided by:** Conor (the problem), Claude (how)
+**Context:** Conor struggled to scroll the menus. Godot's panels and buttons keep a touch to themselves, so a swipe only worked if it started in a gap. Where that had been fixed by hand, any movement at all turned a tap into a scroll.
+**Decision:** `TouchScroll.adopt` (called from main.gd for every new node) passes touches from anything inside a ScrollContainer on to the list. Sliders, scroll bars and text boxes keep their own drags. A finger can wander 18 units (about 1.2 mm on Conor's phone) before a tap becomes a scroll. A touch that stops a gliding list presses nothing.
+**Alternatives considered:** Setting it card by card, as before: easy to forget on each new screen.
+**Consequences:** New lists need only a plain ScrollContainer. Add new menus with a list to the `scroll` tour in tests/ui_tour.gd.

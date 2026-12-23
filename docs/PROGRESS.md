@@ -37,6 +37,25 @@ Template:
 **Blockers / questions for Conor**
 - Are the new Gem numbers okay? They can change freely until Gems are on sale.
 
+## 2026-12-23: Lists scroll wherever the finger lands
+**By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** #112, goes to main in the combined PR #108
+
+**Done**
+- A swipe that starts on a card, picture or button now scrolls the list, in every menu. On PROGRESS and in the shop's titles and borders only about a third of swipes used to work.
+- A slightly shaky tap still presses. Before, on the hero and profile lists, the smallest finger movement cancelled it.
+- A tap that stops a list still gliding only stops it, so it can't buy something by accident.
+- Buttons no longer stay shrunk after a swipe that started on them.
+- Checked with simulated touches: `--headless --fixed-fps 60 -- --ui-tour --screens=scroll` swipes from 45 points on each list. Not on a phone yet.
+
+**Decisions** (also add to DECISIONS.md)
+- D-075.
+
+**Next up**
+- Conor's phone check of PROGRESS, titles and borders.
+
+**Blockers / questions for Conor**
+- None.
+
 ## 2026-12-22: Finishing touches
 **By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** #107, built on #105, goes to main in the combined PR with skins and rarities
 
