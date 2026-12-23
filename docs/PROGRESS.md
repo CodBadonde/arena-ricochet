@@ -19,6 +19,24 @@ Template:
 
 ---
 
+## 2026-12-23: Skins are easy to find on the hero screens
+**By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** #106, PR #108
+
+**Done**
+- On HEROES and when picking a hero for battle, heroes with skins have a SKIN tag on their tile.
+- Beside the hero there is now a SKINS list with a picture card per look: ORIGINAL first, then each skin, with WEARING, TAP TO WEAR or its price. It replaces the small round tokens, which Conor hadn't noticed.
+- A skin is always a look of its own hero, never a separate hero.
+- Checked that a worn title keeps its rarity colour on the title screen, profile, lobby and results.
+
+**Decisions** (also add to DECISIONS.md)
+- None; D-071 stays as it is.
+
+**Next up**
+- Conor's phone check, and his drawn skins.
+
+**Blockers / questions for Conor**
+- None.
+
 ## 2026-12-23: Shop by rarity, 10% off the hero of the day, new prices
 **By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** #106, PR #108
 

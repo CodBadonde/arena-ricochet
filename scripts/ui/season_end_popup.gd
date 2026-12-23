@@ -34,7 +34,7 @@ func _ready() -> void:
 	if int(_report.get("coins", 0)) > 0:
 		box.add_child(UiKit.currency(int(_report["coins"]), false, 46, UiKit.COIN))
 	if _report.has("title"):
-		_line(box, "NEW TITLE: %s" % SeasonCatalog.item_name(_report["title"]), 30, UiKit.GOOD)
+		_line(box, "NEW TITLE: %s" % SeasonCatalog.item_name(_report["title"]), 30, PlayerProgress.title_color(_report["title"]))
 	if int(_report["claimed"]) > 0:
 		var n: int = int(_report["claimed"])
 		_line(box, "%d unclaimed pass reward%s added for you" % [n, "" if n == 1 else "s"], 26, UiKit.TEXT)

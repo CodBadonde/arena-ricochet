@@ -9,8 +9,9 @@ extends Control
 ## their price or level; picking one turns NEXT into an UNLOCK button.
 ## Free-trial characters can be played.
 
-## Heroes with skins (D-071) show them as round tokens down the left edge of the
-## stage. A tap tries one on; NEXT turns into GET SKIN while it isn't owned.
+## Heroes with skins (D-071) have a SKIN tag on their tile and a card per look down
+## the left edge of the stage. A tap puts on an owned one or shows one to buy; NEXT
+## turns into GET THIS SKIN while it isn't owned.
 
 ## The player confirmed a playable fighter.
 signal start_requested
@@ -20,7 +21,7 @@ const TILE_SIZE: Vector2 = Vector2(146, 172)
 const TILE_GAP: int = 14
 const SCROLLBAR_WIDTH: int = 30
 const CARD_WIDTH: float = 560.0
-const SKIN_SIZE: float = 112.0
+const SKIN_CARD: Vector2 = Vector2(156, 190)
 ## Finger travel (px) after which a touch on a tile counts as a scroll, not a pick.
 const TAP_SLOP: float = 18.0
 const GREY_SHADER: String = """
@@ -94,7 +95,7 @@ func _ready() -> void:
 	stage_box.add_child(_stage)
 	_skin_list = VBoxContainer.new()
 	_skin_list.add_theme_constant_override("separation", 12)
-	UiKit.place(_skin_list, Vector2.ZERO, Vector2(4, 20), Vector2(SKIN_SIZE, 0))
+	UiKit.place(_skin_list, Vector2.ZERO, Vector2(4, 6), Vector2(SKIN_CARD.x, 0))
 	stage_box.add_child(_skin_list)
 	var name_box := VBoxContainer.new()
 	name_box.add_theme_constant_override("separation", -10)
@@ -379,6 +380,20 @@ func _make_tile(entry: Dictionary, group: ButtonGroup) -> Button:
 	tile.add_child(lock)
 	_locks[id] = lock
 
+	var looks: Array[String] = SkinCatalog.available(id)
+	if not looks.is_empty():
+		var tag := UiKit.label("SKIN" if looks.size() == 1 else "%d SKINS" % looks.size(), 16, UiKit.BG, 0)
+		tag.name = "SkinTag"
+		tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var tag_box: StyleBoxFlat = UiKit.box(EconomyCatalog.RARITY_COLORS[SkinCatalog.rarity(looks.back())], 8, Color.WHITE, 2)
+		tag_box.content_margin_left = 8
+		tag_box.content_margin_right = 8
+		tag_box.content_margin_top = 1
+		tag_box.content_margin_bottom = 1
+		tag.add_theme_stylebox_override("normal", tag_box)
+		UiKit.place(tag, Vector2.ZERO, Vector2(2, 2), Vector2(0, 26))
+		tile.add_child(tag)
+
 	tile.button_down.connect(func() -> void: _scroll_at_press = _grid_scroll.scroll_vertical)
 	tile.pressed.connect(_on_tile_pressed.bind(id))
 	var badge := UiKit.label("", 17, UiKit.TEXT, 5)
@@ -641,7 +656,8 @@ func _show_role() -> void:
 
 # --- Skins ---------------------------------------------------------------------------
 
-## The original look first, then the hero's skins; nothing for heroes without any.
+## The original look first, then the hero's skins, each a card with its picture,
+## name and what a tap does. Nothing for heroes without any.
 func _fill_skins() -> void:
 	for c: Node in _skin_list.get_children():
 		_skin_list.remove_child(c)
@@ -649,26 +665,58 @@ func _fill_skins() -> void:
 	var skins: Array[String] = SkinCatalog.available(_picked)
 	if skins.is_empty():
 		return
+	var heading := UiKit.label("SKINS", 28, UiKit.ACCENT, 8)
+	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_skin_list.add_child(heading)
 	for id: String in [""] + skins:
-		var b := Button.new()
-		b.name = "Skin_" + id
-		b.focus_mode = Control.FOCUS_NONE
-		b.custom_minimum_size = Vector2(SKIN_SIZE, SKIN_SIZE)
-		var rim: Color = UiKit.TEXT_DIM if id == "" else EconomyCatalog.RARITY_COLORS[SkinCatalog.rarity(id)]
-		var shown: bool = id == _skin
-		var style: StyleBoxFlat = UiKit.box(Color(UiKit.BG, 0.85), int(SKIN_SIZE / 2.0), Color.WHITE if shown else Color(rim, 0.8), 6 if shown else 4)
-		for key: String in ["normal", "hover", "pressed", "hover_pressed"]:
-			b.add_theme_stylebox_override(key, style)
-		var art: TextureRect = GameArt.rect(GameArt.token_icon(_picked, id))
-		UiKit.full_rect(art)
-		b.add_child(art)
-		if id != "" and not PlayerProfile.data.has_item(id):
-			art.modulate = Color(0.75, 0.75, 0.8)
-			var lock: TextureRect = GameArt.rect(GameArt.ui("lock"))
-			UiKit.place(lock, Vector2(1, 1), Vector2(-38, -44), Vector2(38, 46))
-			b.add_child(lock)
-		b.pressed.connect(_try_skin.bind(id))
-		_skin_list.add_child(b)
+		_skin_list.add_child(_look_card(id))
+
+
+func _look_card(id: String) -> Button:
+	var p: PlayerProgress = PlayerProfile.data
+	var owned: bool = id == "" or p.has_item(id)
+	var worn: bool = p.skin_of(_picked) == id
+	var rim: Color = EconomyCatalog.RARITY_COLORS[EconomyCatalog.rarity(_picked) if id == "" else SkinCatalog.rarity(id)]
+	var shown: bool = id == _skin
+	var b := Button.new()
+	b.name = "Skin_" + id
+	b.focus_mode = Control.FOCUS_NONE
+	b.custom_minimum_size = SKIN_CARD
+	var style: StyleBoxFlat = UiKit.box(Color(rim.darkened(0.7), 0.95), 16, Color.WHITE if shown else Color(rim, 0.8), 6 if shown else 3)
+	for key: String in ["normal", "hover", "pressed", "hover_pressed"]:
+		b.add_theme_stylebox_override(key, style)
+	var art: TextureRect = GameArt.rect(GameArt.portrait(_picked, id))
+	art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	art.clip_contents = true
+	UiKit.full_rect(art)
+	art.offset_left = 7
+	art.offset_right = -7
+	art.offset_top = 7
+	art.offset_bottom = -64
+	b.add_child(art)
+	var look: String = "ORIGINAL" if id == "" else SkinCatalog.display_name(id)
+	var title := UiKit.label(look, UiKit.fit_size(look, 20, SKIN_CARD.x - 14, 13), Color.WHITE, 5)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	UiKit.place(title, Vector2(0, 1), Vector2(0, -64), Vector2(SKIN_CARD.x, 28))
+	b.add_child(title)
+	if owned:
+		var state := UiKit.label("WEARING" if worn else "TAP TO WEAR", 17, UiKit.GOOD if worn else UiKit.ACCENT_2, 4)
+		state.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		state.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		UiKit.place(state, Vector2(0, 1), Vector2(0, -35), Vector2(SKIN_CARD.x, 26))
+		b.add_child(state)
+	else:
+		var price: HBoxContainer = UiKit.currency(SkinCatalog.price(id), false, 20)
+		price.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		price.alignment = BoxContainer.ALIGNMENT_CENTER
+		UiKit.place(price, Vector2(0, 1), Vector2(0, -38), Vector2(SKIN_CARD.x, 30))
+		b.add_child(price)
+		var lock: TextureRect = GameArt.rect(GameArt.ui("lock"))
+		UiKit.place(lock, Vector2(1, 0), Vector2(-42, 6), Vector2(36, 43))
+		b.add_child(lock)
+	b.pressed.connect(_try_skin.bind(id))
+	return b
 
 
 ## Shows a skin on the stage, and puts it on if it is owned.
