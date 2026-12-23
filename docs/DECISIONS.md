@@ -607,3 +607,16 @@ The Android export loaded `default_tuning.tres` with `abilities = null` (the edi
 **Decision:** `TouchScroll.adopt` (called from main.gd for every new node) passes touches from anything inside a ScrollContainer on to the list. Sliders, scroll bars and text boxes keep their own drags. A finger can wander 18 units (about 1.2 mm on Conor's phone) before a tap becomes a scroll. A touch that stops a gliding list presses nothing.
 **Alternatives considered:** Setting it card by card, as before: easy to forget on each new screen.
 **Consequences:** New lists need only a plain ScrollContainer. Add new menus with a list to the `scroll` tour in tests/ui_tour.gd.
+
+## D-074: Titles are earned with hard feats; the ones for sale are about Coins
+**Date:** 2026-12-23 · **Status:** Accepted, targets and prices Proposed · **Decided by:** Conor (mostly hard gameplay unlocks, a few to buy that relate to Coins), Claude (the list, targets and prices)
+**Context:** Four of nine titles were sold for 500 to 1,500 Coins, so a title said little about the player. Half of the achievements gave no title or border.
+**Decision:**
+- Silver and gold achievement tiers give titles, and five titles have a goal of their own (DEATH DEFIER, COIN DRAGON, HAT-TRICK HERO, BATTLE BOSS, FULL HOUSE). Each shows its goal and progress.
+- Only money titles are sold: POCKET CHANGE 1,000, GOLD COLLECTOR 5,000, HIGH ROLLER 15,000, TYCOON 40,000. The price is the statement. COIN DRAGON is the opposite: hold 25,000 without spending.
+- Titles have the heroes' four rarities, for how hard they are to get, and are drawn in that colour everywhere.
+- Win streaks, full-health wins, 8-player wins and the battle feats count only in fair battles: Normal bots or better, not private rooms. Others leave a streak as it was; walking out of a fair battle ends it.
+- Nothing is taken away: titles bought before stay, and counters keep their value.
+- New titles and borders get a red dot until looked at or worn (D-064).
+**Alternatives considered:** Titles at gold only: in 180 simulated battles with Normal bots nobody won on full health and hardly anyone scored two KOs in one launch, so 50 of either would be out of reach; those titles sit on silver (10). Unlocking money titles by Coins earned in total: that comes with playing anyway.
+**Consequences:** Targets are in `EconomyCatalog` (ITEMS and ACHIEVEMENTS). The phone still decides what is earned until rewards are worked out on the server (#77).

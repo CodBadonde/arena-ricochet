@@ -211,6 +211,8 @@ func _do_profile() -> void:
 	var p: PlayerProgress = PlayerProfile.data
 	for id: String in ["border_gold", "border_lava", "title_unstoppable", "border_season_1"]:
 		p.items[id] = true
+	p.counters.merge({"kos": 342, "bank_kos": 61, "wins": 88, "damage": 41250, "bank_hits": 212, "multi_ko": 4}, true)
+	p.items.erase("title_bank_shot")
 	_main.show_menu()
 	await _wait(1.8)
 	await _tap(_main.current_screen(), "Profile")
@@ -325,6 +327,20 @@ func _do_dots() -> void:
 	_main.show_menu()
 	await _wait(2.0)
 	await _dots("home_all_done")
+	# A new title: avatar, TITLE tab, the title itself, then gone once left
+	p.items.erase("title_hat_trick")
+	p.counters["triple_ko"] = 1
+	PlayerProfile.debug_add_coins(0)
+	p.unseen.clear()
+	_main.show_menu()
+	await _wait(2.0)
+	await _dots("home_new_title")
+	await _tap(_main.current_screen(), "Profile")
+	await _wait(1.8)
+	(_main.current_screen() as ProfileScreen).show_tab(2)
+	await _dots("profile_new_title")
+	(_main.current_screen() as ProfileScreen).show_tab(1)
+	await _dots("profile_title_seen")
 
 
 ## HEROES has the least height: every fighter's card must end above the tabs.
@@ -342,6 +358,10 @@ func _do_heroes() -> void:
 	screen.fighter._select("rammer", false)
 	await _wait(0.5)
 	await _shot("heroes")
+	PlayerProfile.refresh()
+	screen.fighter._select(PlayerProfile.data.hero_of_day, false)
+	await _wait(0.5)
+	await _shot("heroes_deal")
 
 
 func _do_idle() -> void:

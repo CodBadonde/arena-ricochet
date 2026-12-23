@@ -377,7 +377,7 @@ func _standings(ranked: Array[SimBody]) -> Control:
 			names.add_child(nm)
 			var title: String = PlayerLook.title_of(looks[b.id])
 			if title != "":
-				names.add_child(UiKit.label(title, 17, UiKit.ACCENT))
+				names.add_child(UiKit.label(title, 17, PlayerProgress.title_color(looks[b.id]["title"])))
 			who.add_child(names)
 			var fighter: TextureRect = GameArt.rect(GameArt.portrait(b.character_id, _skin(b)), Vector2(fs + 16, fs + 16))
 			fighter.size_flags_vertical = Control.SIZE_SHRINK_CENTER

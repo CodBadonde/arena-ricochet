@@ -31,6 +31,12 @@ static func season(p: PlayerProgress) -> int:
 	return p.unclaimed_tiers().size() + picks(p)
 
 
+## New titles or borders to look at on PROFILE; both when `type` is "".
+static func looks(p: PlayerProgress, type: String = "") -> int:
+	return p.new_looks.keys().filter(func(id: String) -> bool:
+		return p.is_new_look(id) and type in ["", PlayerProgress.item_type(id)]).size()
+
+
 ## Everything behind one tab of the bottom bar (LobbyTabs.TABS).
 static func tab(id: String, p: PlayerProgress) -> int:
 	match id:

@@ -307,7 +307,7 @@ func _build_achievements() -> void:
 	var total: int = 0
 	for a: Dictionary in EconomyCatalog.ACHIEVEMENTS:
 		total += p.tiers_claimed(a["id"])
-	_content.add_child(UiKit.label("%d of %d tiers earned  •  bronze +%d, silver +%d, gold +%d Coins  •  gold rewards can't be bought" % [
+	_content.add_child(UiKit.label("%d of %d tiers earned  •  bronze +%d, silver +%d, gold +%d Coins  •  these titles and borders can't be bought" % [
 		total, EconomyCatalog.ACHIEVEMENTS.size() * 3, EconomyCatalog.ACHIEVEMENT_COINS[0],
 		EconomyCatalog.ACHIEVEMENT_COINS[1], EconomyCatalog.ACHIEVEMENT_COINS[2]], 26, UiKit.ACCENT_2))
 	var grid := GridContainer.new()
@@ -347,8 +347,15 @@ func _build_achievements() -> void:
 		bar_row.add_child(bar)
 		bar_row.add_child(UiKit.label("COMPLETE" if t >= 3 else "%s / %s" % [UiKit.thousands(value), UiKit.thousands(target)], 20, UiKit.TEXT_DIM))
 		text.add_child(bar_row)
-		if a.has("gold"):
-			text.add_child(UiKit.label("Gold: %s" % EconomyCatalog.item(a["gold"])["name"], 18, UiKit.ACCENT))
+		var prizes := HBoxContainer.new()
+		prizes.add_theme_constant_override("separation", 24)
+		for i: int in 3:
+			var prize: String = a.get(EconomyCatalog.TIER_ITEMS[i], "")
+			if prize != "":
+				prizes.add_child(UiKit.label("%s: %s %s" % [EconomyCatalog.TIER_NAMES[i], EconomyCatalog.item(prize)["name"],
+					PlayerProgress.item_type(prize).to_upper()], 18, UiKit.GOOD if p.has_item(prize) else EconomyCatalog.TIER_COLORS[i]))
+		if prizes.get_child_count() > 0:
+			text.add_child(prizes)
 		var pips := HBoxContainer.new()
 		pips.add_theme_constant_override("separation", 8)
 		for i: int in 3:
