@@ -19,6 +19,25 @@ Template:
 
 ---
 
+## 2026-12-23: Login gifts for 14 days
+**By:** Claude (Conor's main account) · **Milestone:** M5 · **PRs/Issues:** #116, goes to main in the combined PR with the first-start tour
+
+**Done**
+- DAILY GIFTS: one gift a day for 14 days, ending with a free Rare skin. It has a card on the title screen, red dots, a countdown to the next gift and tomorrow's reminder.
+- Opens by itself once on a new day, after the first battle.
+- Settings, test tools: NEXT LOGIN GIFT makes the next day's gift ready, to see all 14 without waiting.
+- Checked with unit checks and by claiming all 14 days with real taps at 2340x1080 and 1920x1080. Not on a phone yet.
+
+**Decisions** (also add to DECISIONS.md)
+- D-081.
+
+**Next up**
+- A new set of gifts for each season, if Conor likes this one.
+
+**Blockers / questions for Conor**
+- None.
+
+---
 ## 2026-12-23: The game is now called Slam Stones
 **By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** in the combined PR
 

@@ -9,10 +9,16 @@ extends Control
 signal claimed
 signal back_requested
 
+## About how wide a card is; see _fit_cards.
 const CARD_W: float = 292.0
 const PRIZE_W: float = 440.0
 const TAG_H: float = 58.0
 const GAP: int = 18
+## Top and bottom of each kind's card.
+const CARD_COLORS: Dictionary = {
+	"coins": [Color("b8731a"), Color("3d1f0c")], "gems": [Color("a8236f"), Color("360c33")],
+	"drop": [Color("6236b8"), Color("1c1044")], "skin": [Color("2377c9"), Color("0c1f4d")],
+}
 const KIND_COLORS: Dictionary = {"coins": Color("ffb52e"), "gems": Color("ff4fb0"), "drop": Color("a45cff"), "skin": Color("45a8ff")}
 
 ## The last day's gift as first shown, so the card keeps showing the skin once
@@ -25,6 +31,7 @@ var _note: MarginContainer
 var _clock: Label
 var _main: VBoxContainer
 var _busy: bool = false
+var _card_w: float = CARD_W
 
 
 func _ready() -> void:
@@ -66,6 +73,7 @@ func _ready() -> void:
 	_note.custom_minimum_size.y = 74
 	_main.add_child(_note)
 	_rebuild()
+	_strip.resized.connect(_fit_cards)
 	UiKit.animate_in(_main, 0.05, Vector2(0, 40))
 	var tick := Timer.new()
 	tick.wait_time = 1.0
@@ -80,10 +88,10 @@ func _build_backdrop() -> void:
 	bg.texture = GameArt.ui("lobby")
 	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	bg.modulate = Color(0.62, 0.55, 0.95)
+	bg.modulate = Color(0.85, 0.75, 1.0)
 	add_child(UiKit.full_rect(bg))
 	var shade := TextureRect.new()
-	shade.texture = UiKit.gradient_texture([Color("0b0a1ee6"), Color("1a103a99"), Color("0b0a1ef2")], [0.0, 0.5, 1.0])
+	shade.texture = UiKit.gradient_texture([Color("0b0a1ecc"), Color("1a103a66"), Color("0b0a1ed9")], [0.0, 0.5, 1.0])
 	shade.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	shade.stretch_mode = TextureRect.STRETCH_SCALE
 	add_child(UiKit.full_rect(shade))
@@ -105,10 +113,22 @@ func _rebuild() -> void:
 	_scroll_to_next.call_deferred(false)
 
 
+## Cards as wide as it takes to end the row on half a card, which shows there is
+## more to the right.
+func _fit_cards() -> void:
+	var pitch: float = _strip.size.x / (maxf(1.0, roundf(_strip.size.x / (CARD_W + GAP) - 0.45)) + 0.45)
+	if is_equal_approx(_card_w, pitch - GAP):
+		return
+	_card_w = pitch - GAP
+	for c: Node in _cards.get_children():
+		(c as Control).custom_minimum_size.x = _card_w
+	_scroll_to_next.call_deferred(false)
+
+
 ## Puts the next gift second from the left, so the last one claimed shows too.
 func _scroll_to_next(glide: bool) -> void:
 	await get_tree().process_frame
-	var goal: int = roundi(maxf(0.0, PlayerProfile.data.gifts_claimed - 1.0) * (CARD_W + GAP))
+	var goal: int = roundi(maxf(0.0, PlayerProfile.data.gifts_claimed - 1.0) * (_card_w + GAP))
 	if glide and not GameSettings.reduced_motion:
 		create_tween().tween_property(_strip, "scroll_horizontal", goal, 0.5).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	else:
@@ -123,13 +143,18 @@ func _card(day: int) -> Control:
 	var next: bool = day == p.gifts_claimed + 1
 	var ready_now: bool = next and p.gift_ready()
 	var tint: Color = KIND_COLORS[gift["kind"]]
+	var faces: Array = CARD_COLORS[gift["kind"]]
 
 	var col := VBoxContainer.new()
 	col.name = "Day%d" % day
-	col.custom_minimum_size.x = PRIZE_W if last else CARD_W
+	col.custom_minimum_size.x = PRIZE_W if last else _card_w
 	col.add_theme_constant_override("separation", 6)
 	col.add_child(_tag(next, ready_now, last))
-	var skin: LobbyBox = LobbyBox.make(Color("2c3560").lerp(tint, 0.2), Color("12162c").lerp(tint, 0.08), Color("7a89ad"), Vector2(26, 26), Vector2(14, 14))
+	var skin: LobbyBox = LobbyBox.make(faces[0], faces[1], tint.lerp(Color.WHITE, 0.25), Vector2(26, 26), Vector2(14, 14))
+	if taken:
+		skin.top = skin.top.darkened(0.55)
+		skin.bottom = skin.bottom.darkened(0.45)
+		skin.rim = Color("5c6684")
 	if last:
 		skin.rim = UiKit.ACCENT
 		skin.rim_width = 4.0
@@ -324,6 +349,7 @@ class GiftArt extends Control:
 	var _tint: Color
 	var _live: bool
 	var _tex: Texture2D
+	var _token: Texture2D  # a skin changes this too
 	var _spots: Array[Vector2] = [Vector2.ZERO]
 	var _piece: float = 0.86  # of the shorter side
 	var _t: float = 0.0
@@ -348,6 +374,7 @@ class GiftArt extends Control:
 					_spots = [Vector2(-0.3, -0.24), Vector2(0.24, 0.18)]
 					_piece = 0.66
 			"skin":
+				_token = GameArt.token_icon(SkinCatalog.entry(gift["item"])["hero"], gift["item"])
 				_tex = GameArt.pose(SkinCatalog.entry(gift["item"])["hero"], gift["item"])
 				_piece = 1.0
 
@@ -363,7 +390,7 @@ class GiftArt extends Control:
 			_:
 				at.assign(PILE)
 		_spots = at
-		_piece = 0.42 if count <= 4 else 0.36
+		_piece = 0.46 if count <= 4 else 0.4
 
 	func _ready() -> void:
 		clip_contents = false
@@ -376,13 +403,13 @@ class GiftArt extends Control:
 	func _draw() -> void:
 		var mid: Vector2 = size / 2.0
 		var short: float = minf(size.x, size.y)
-		var r: float = short * (0.72 if _live else 0.62)
+		var r: float = short * 0.62  # stays off the next card
 		draw_texture_rect(_soft, Rect2(mid - Vector2(r, r), Vector2(r, r) * 2.0), false, Color(_tint, 0.75 if _live else 0.45))
 		if _live:
 			var clear := Color(_tint.lightened(0.4), 0.0)
 			for i: int in RAYS:
 				var a: float = TAU * i / RAYS + _t * 0.25
-				var tip: float = short * 0.62
+				var tip: float = short * 0.6
 				draw_polygon(PackedVector2Array([mid, mid + Vector2.from_angle(a - 0.11) * tip, mid + Vector2.from_angle(a + 0.11) * tip]),
 					PackedColorArray([Color(_tint.lightened(0.4), 0.42), clear, clear]))
 		if _tex == null:
@@ -397,3 +424,7 @@ class GiftArt extends Control:
 			var at: Vector2 = mid + spot * px - px / 2.0 + Vector2(0, bob)
 			draw_texture_rect(_tex, Rect2(at + Vector2(0, 7), px), false, Color(0, 0, 0, 0.35))
 			draw_texture_rect(_tex, Rect2(at, px), false)
+		if _token != null and size.y > 300.0:
+			var token := Rect2(size.x - 122.0, size.y - 128.0, 124.0, 124.0)
+			draw_circle(token.get_center() + Vector2(0, 5), 66.0, Color(0, 0, 0, 0.5), true, -1.0, true)
+			draw_texture_rect(_token, token, false)

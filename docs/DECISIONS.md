@@ -662,3 +662,15 @@ The Android export loaded `default_tuning.tres` with `abilities = null` (the edi
 **Decision:** The game is Slam Stones, two words, with Conor's new logo on the title and loading screens. The Android app ID is `com.codbadonde.slamstones`. The bull app icon stays.
 **Alternatives considered:** Keeping Arena Ricochet; Slamlings; Bash Bulls.
 **Consequences:** Phones treat it as a new app: it installs next to Arena Ricochet and starts with fresh progress. The repo, the APK file names and the server's file, service and certificate names still say `arena-ricochet`, so download links and scripts keep working; players never see them. Older log entries keep the old name.
+
+## D-081: Fourteen days of login gifts
+**Date:** 2026-12-23 · **Status:** Accepted · **Decided by:** Conor (14 days of gifts: Coins, small Gem amounts, a basic skin on day 14), Claude (amounts and rules)
+**Context:** Nothing rewarded simply coming back the next day. Conor sent another game's 14-day gift screen as the example.
+**Decision:** `LoginGifts` holds the list: 1,700 Coins, 50 Gems and 5 Drops over 13 days, then a free Rare skin.
+- One gift a day, from local midnight, in order. A missed day loses nothing: the next gift waits (`PlayerProgress.gift_ready`).
+- Once per player; the card leaves the title screen after day 14. Existing players get it too.
+- Day 14 is the first Rare skin the player doesn't have, for a hero they own, and goes straight on. Someone with all of them gets 2,500 Coins.
+- DAILY GIFTS (`GiftScreen`) opens from a card on the title screen, and by itself once on a new day, after the first battle. It has red dots on the card, the HOME tab and the gift.
+- Tomorrow's reminder names the waiting gift.
+**Alternatives considered:** Losing the streak after a missed day (punishes the players we most want back); a calendar that repeats for ever (would hand out every Rare skin; a new list each season is a better follow-up); letting the player pick the skin (nothing to look forward to on the card).
+**Consequences:** Moving the phone's date claims gifts early, like the other daily rewards, until rewards are worked out on the server (#77).
