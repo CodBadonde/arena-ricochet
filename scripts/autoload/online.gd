@@ -217,17 +217,29 @@ func host_here() -> bool:
 	return true
 
 
+## True once there is a public server for everyone (NetProtocol.OFFICIAL_SERVER).
+func servers_open() -> bool:
+	return NetProtocol.OFFICIAL_SERVER != ""
+
+
+## Only battles there move Trophies once it is open (D-078).
+func on_official_server() -> bool:
+	return servers_open() and client.address == NetProtocol.OFFICIAL_SERVER
+
+
 ## Until there is a public server, an empty (or this phone's own) address means
 ## games are hosted here.
 func uses_own_phone() -> bool:
-	return GameSettings.server_address.strip_edges() in ["", "127.0.0.1"]
+	var address: String = GameSettings.server_address.strip_edges()
+	return address == "127.0.0.1" or (address == "" and not servers_open())
 
 
 ## Where to play, starting the server inside the app first if it is needed.
 ## "" if that failed (the `failed` signal says why).
 func play_address() -> String:
 	if not uses_own_phone():
-		return GameSettings.server_address.strip_edges()
+		var address: String = GameSettings.server_address.strip_edges()
+		return address if address != "" else NetProtocol.OFFICIAL_SERVER
 	return "127.0.0.1" if host_here() else ""
 
 

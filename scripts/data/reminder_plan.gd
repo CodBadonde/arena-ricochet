@@ -67,7 +67,7 @@ static func _event(date: String, p: PlayerProgress) -> Dictionary:
 	var season: int = SeasonCatalog.season_of(date)
 	if SeasonCatalog.season_of(add_days(date, -1)) != season:
 		return _note(EVENTS, "Season %d has started" % season, "A new season pass is open, with new rewards to earn.")
-	if SeasonCatalog.days_left(season, date) == SEASON_WARNING_DAYS:
+	if season > 0 and SeasonCatalog.days_left(season, date) == SEASON_WARNING_DAYS:
 		return _note(EVENTS, "Season %d ends tomorrow night" % season, "Last chance to climb the ranks and the season pass.")
 	var week: int = PlayerProgress.week_of(date)
 	if PlayerProgress.week_of(add_days(date, -1)) != week:

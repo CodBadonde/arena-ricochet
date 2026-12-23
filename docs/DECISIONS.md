@@ -635,6 +635,27 @@ The Android export loaded `default_tuning.tres` with `abilities = null` (the edi
 **Alternatives considered:** Only a louder button (still in the corner of the eye); showing it only the first time (the charge fills several times a go, and each is worth using).
 **Consequences:** None online. Uses the fighter's pose, or their skin's.
 
+## D-078: Ranks reward online play, and nobody loses Trophies
+**Date:** 2026-12-23 · **Status:** Accepted · **Decided by:** Conor (online only with bots filling seats; 1v1, 4 and 8 players; no losses; Champion within reach; bigger 8-player rewards; an easier Season 1), Claude (numbers)
+**Context:** Solo battles paid full Trophies, so Champion could be farmed with easy 1v1 wins. In 4,800 simulated battles a good player won 80% of 1v1s but 16% of 8-player battles, which paid them less. An average player could not reach Champion at all. Conor saw those figures and asked for no losses.
+**Decision:** Changes D-042.
+- Every battle you fight in pays Trophies, and none are taken away: 1v1 12/1, 4 players 18/7/3/1, 8 players 36/14/8/5/4/3/2/1. Leaving while still in, or not fighting, pays nothing.
+- Ranks: Silver 100, Gold 300, Platinum 650, Diamond 1,200, Champion 2,000.
+- A new season starts two ranks lower, but not below Silver. Without losses, halving would let everyone drift up to Champion.
+- Season 1 pays 25% more. It has no date yet (`SeasonCatalog.season_one_start` is empty): until launch it is the preseason, which pays the same and ends with everyone at zero.
+- A season reward and title need 10 ranked battles.
+- Quick match has three sizes: 1v1, 4 and 8 players, in both modes. Bots fill empty seats.
+- Once `NetProtocol.OFFICIAL_SERVER` is filled in, only quick matches there pay Trophies. From Platinum they count by the share of real rivals, at least a quarter (half in Season 1). Until then solo battles count, so testers can rank up.
+**Alternatives considered:** Small losses (Conor said no); real players only (long waits while the game is new); keeping 1,600 for Champion (too quick without losses).
+**Consequences:** Rank now shows time played as well as skill, so a leaderboard should compare Trophies beyond Champion. Network protocol VERSION 13. Titles and win streaks still count in solo battles. Trophies are still worked out on the phone (#77). The figures come from computer players: check them after launch.
+
+## D-079: Token Tumble starts with a countdown
+**Date:** 2026-12-23 · **Status:** Accepted · **Decided by:** Conor (3, 2, 1, GO! that builds suspense), Claude (how)
+**Context:** A go started the moment PLAY was tapped, with no build-up.
+**Decision:** `TumbleCountdown` keeps time and draws the numbers; `TumbleField` slams the wall in by thirds and holds back shots until GO!. It runs before every go, also PLAY AGAIN, and takes just under three seconds. Leaving during it doesn't use up the day's go.
+**Alternatives considered:** Only numbers over a finished wall (no suspense); a shorter one for PLAY AGAIN (the wall slamming in is worth seeing each time, and it is short already).
+**Consequences:** None for rules, pay or online.
+
 ## D-080: The game is called Slam Stones
 **Date:** 2026-12-23 · **Status:** Accepted · **Decided by:** Conor · **Supersedes:** the app ID in D-010
 **Context:** Several games on Google Play already use "Ricochet", which is also a registered US trademark for video games. The app ID can't change after the first upload to Google Play, so the name had to be settled first.

@@ -45,6 +45,8 @@ var trophies: int = 0
 var season_best: int = 0  # most Trophies held this season
 var best_trophies: int = 0  # most ever
 var season_matches: int = 0
+## Battles this season that could move Trophies; a season reward needs enough of them.
+var season_ranked: int = 0
 var season: int = 0
 var pass_xp: int = 0  # this season
 var pass_claimed: Dictionary = {}  # tier -> true
@@ -67,7 +69,7 @@ const SAVE_KEYS: Array[String] = [
 	"coins", "gems", "level", "xp", "owned", "items", "title", "border", "mastery",
 	"counters", "achievements", "streak", "day", "daily", "rerolls_used", "wins_today",
 	"match_coins_today", "drops_pending", "week", "weekly", "weekly_bonus_claimed",
-	"trophies", "season_best", "best_trophies", "season_matches", "season", "pass_xp",
+	"trophies", "season_best", "best_trophies", "season_matches", "season_ranked", "season", "pass_xp",
 	"pass_claimed", "pass_bonuses", "fighter_picks", "season_report", "unseen",
 	"player_name", "avatar", "skins", "hero_of_day", "tumble_today", "tumble_paid", "tumble_best",
 	"new_looks",
@@ -150,9 +152,10 @@ func refresh(date: String) -> void:
 			weekly.append({"id": entry["id"], "progress": 0, "done": false})
 	var s: int = SeasonCatalog.season_of(date)
 	if s > season:  # only forwards: turning the phone's clock back changes nothing
-		if season > 0:
-			_end_season()
+		_end_season()
 		season = s
+	elif SeasonCatalog.season_one_start == "":
+		season = 0  # test saves from when season 1 had a date belong to the preseason
 
 
 func can_reroll() -> bool:
@@ -531,7 +534,7 @@ static func summary_from_match(world: SimWorld, player: SimBody, capture: bool) 
 ## Battles where the hardest feats count: against Normal bots or better, and
 ## not in private rooms, where friends could let each other win.
 static func is_fair(s: Dictionary) -> bool:
-	return s.get("ranked", true) and int(s.get("difficulty", 1)) >= 1
+	return not s.get("private", false) and int(s.get("difficulty", 1)) >= 1
 
 
 ## Leaving a battle before it is over ends a win streak, like losing it.
@@ -552,7 +555,8 @@ func record_match(s: Dictionary, date: String) -> Dictionary:
 		"level_before": level, "xp_before": xp, "level_rewards": [],
 		"challenges": [], "achievements": [], "drops": 0,
 		"mastery_before": 0, "mastery_after": 0, "character": s.get("character", ""),
-		"took_part": bool(s.get("took_part", true)), "trophies_before": trophies, "trophies": 0, "pass_tier_before": pass_tier(),
+		"took_part": bool(s.get("took_part", true)), "ranked": bool(s.get("ranked", true)),
+		"counted": SeasonCatalog.counted_share(float(s.get("real_share", 1.0)), trophies, season), "trophies_before": trophies, "trophies": 0, "pass_tier_before": pass_tier(),
 	}
 	var coins_before: int = coins
 	report["trophies"] = record_placement(s, date)
@@ -696,13 +700,16 @@ func record_tumble(score: int, date: String, won: bool = false) -> Dictionary:
 # --- Ranks ------------------------------------------------------------------------
 
 ## Moves Trophies for a finished (or abandoned) match and returns the change.
-## Private rooms pass "ranked": false, so friends can't trade wins.
+## Private rooms pass "ranked": false, so friends can't trade wins, and so do
+## solo battles once the servers are open (D-078).
 func record_placement(s: Dictionary, date: String) -> int:
 	refresh(date)
 	season_matches += 1
 	if not s.get("ranked", true):
 		return 0
-	var change: int = SeasonCatalog.trophy_change(int(s.get("placement", 0)), int(s.get("field", 0)), int(s.get("difficulty", 1)), trophies, bool(s.get("took_part", true)))
+	season_ranked += 1
+	var change: int = SeasonCatalog.trophies_for(int(s.get("placement", 0)), int(s.get("field", 0)), int(s.get("difficulty", 1)), trophies,
+		bool(s.get("took_part", true)), season, float(s.get("real_share", 1.0)))
 	trophies += change
 	season_best = maxi(season_best, trophies)
 	return change
@@ -728,17 +735,19 @@ func _end_season() -> void:
 	for tier: int in unclaimed_tiers():
 		claim_tier(tier)
 		report["claimed"] = int(report["claimed"]) + 1
-	if season_matches > 0:
+	if season_ranked >= SeasonCatalog.SEASON_REWARD_BATTLES:
 		var rank: int = SeasonCatalog.rank_index(season_best)
 		report["coins"] = int(SeasonCatalog.RANKS[rank]["season"])
 		coins += int(report["coins"])
 		if rank >= SeasonCatalog.SEASON_TITLE_RANK:
 			report["title"] = SeasonCatalog.rank_title(season, rank)
 			_add_look(report["title"])
-	trophies = SeasonCatalog.after_reset(trophies)
+	# Preseason Trophies could come from solo battles, so season 1 starts everyone at zero
+	trophies = SeasonCatalog.after_reset(trophies) if season > 0 else 0
 	report["trophies"] = trophies
 	season_best = trophies
 	season_matches = 0
+	season_ranked = 0
 	pass_xp = 0
 	pass_claimed = {}
 	pass_bonuses = 0

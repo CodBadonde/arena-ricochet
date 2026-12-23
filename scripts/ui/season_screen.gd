@@ -38,7 +38,7 @@ func _ready() -> void:
 	var main := VBoxContainer.new()
 	main.add_theme_constant_override("separation", 16)
 	margin.add_child(main)
-	main.add_child(UiKit.screen_header("SEASON %d" % PlayerProfile.data.season, func() -> void: back_requested.emit()))
+	main.add_child(UiKit.screen_header(SeasonCatalog.season_name(PlayerProfile.data.season), func() -> void: back_requested.emit()))
 	var tab_row := HBoxContainer.new()
 	tab_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	_tab_buttons = UiKit.tabs(["SEASON PASS", "RANK"], _show_tab, 340)
@@ -69,6 +69,8 @@ func _show_tab(index: int) -> void:
 
 static func ends_text() -> String:
 	var days: int = SeasonCatalog.days_left(PlayerProfile.data.season, PlayerProfile.today())
+	if days < 0:
+		return "Season 1 starts at launch"
 	return "Last day" if days <= 1 else "%d days left" % days
 
 
@@ -378,11 +380,22 @@ func _build_rank() -> Control:
 	var reached: int = SeasonCatalog.rank_index(p.season_best)
 	for i: int in range(SeasonCatalog.RANKS.size() - 1, -1, -1):
 		right.add_child(_rank_row(i, i == reached, i <= reached))
-	var info := UiKit.label("%s. Your best rank sets the reward. Trophies above %d are halved for the next season. Finish in the top half to gain Trophies, in the bottom half to lose some. During a season you never drop out of a rank. Trophies are saved on this phone until online accounts and a worldwide leaderboard arrive." % [
-		ends_text(), SeasonCatalog.SEASON_RESET_ABOVE], 22, UiKit.TEXT)
+	var info := UiKit.label(rules_text(p.season), 22, UiKit.TEXT)
 	info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	right.add_child(info)
 	return row
+
+
+static func rules_text(season: int) -> String:
+	var out: Array[String] = ["%s." % ends_text(),
+		"Every battle pays Trophies and you never lose any. 8-player wins pay the most."]
+	out.append("Only online quick matches count, and from Platinum they count less when bots fill the seats." if Online.servers_open()
+		else "Solo battles count only until our servers open.")
+	if SeasonCatalog.is_first_season(season):
+		out.append("This season pays 25% more.")
+	out.append("Play %d ranked battles to get your best rank's reward." % SeasonCatalog.SEASON_REWARD_BATTLES)
+	out.append("Season 1 starts everyone at zero." if season == 0 else "The next season starts %d ranks lower, but not below Silver." % SeasonCatalog.RESET_RANKS)
+	return " ".join(out)
 
 
 func _rank_row(i: int, current: bool, reached: bool) -> Control:

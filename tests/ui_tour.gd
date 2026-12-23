@@ -178,6 +178,8 @@ func _do_setup() -> void:
 		var setup: MatchSetup = _main.current_screen()
 		await _tap(setup, "Mode1")
 		await _tap(setup, "Arena_ice_temple")
+		if kind == "online":
+			await _tap(setup, "Seats8")
 		await _wait(1.0)
 		await _shot("setup_" + kind)
 		await _tap(setup, "ChangeHero")
@@ -196,13 +198,13 @@ func _do_setup() -> void:
 			if kind == "private":
 				Online.leave()
 				continue
-			await _wait(NetProtocol.QUICK_WAIT + 3.0)
+			await _wait(NetProtocol.QUICK_WAIT_BIG + 3.0)
 			now = _main.current_screen()
 		if not now is Match:
 			print("setup ", kind, " STUCK on ", (now.get_script() as Script).get_global_name())
 			continue
 		var game: Match = now as Match
-		print("setup ", kind, " -> match in ", game.layout.id, ", paint ", game.world.paint != null, ", as ", game.player.character_id)
+		print("setup ", kind, " -> match in ", game.layout.id, ", paint ", game.world.paint != null, ", as ", game.player.character_id, ", fighters ", game.world.bodies.size())
 	GameSettings.play_mode = ""
 	GameSettings.paint_mode = GameSettings.PAINT_OFF
 
@@ -360,8 +362,11 @@ func _do_heroes() -> void:
 	await _wait(0.5)
 	await _shot("heroes")
 	PlayerProfile.refresh()
+	PlayerProfile.debug_add_coins(1234567)  # the longest line the card has to fit
 	screen.fighter._select(PlayerProfile.data.hero_of_day, false)
 	await _wait(0.5)
+	if screen.fighter._grid_scroll.get_global_rect().end.x > screen.size.x:
+		push_error("the roster runs off the screen")
 	await _shot("heroes_deal")
 
 
@@ -425,7 +430,18 @@ func _do_tumble() -> void:
 			await _wait(1.0)
 	await _shot("tumble_intro")
 	await _tap(game, "Play")
-	await _wait(1.2)
+	for i: int in 4:
+		while game._countdown._step < i:
+			await get_tree().process_frame
+		await _wait(0.22)
+		await _shot("tumble_count_%d" % (3 - i))
+		if i == 1:  # paused, the count waits
+			game._pause()
+			await _wait(1.0)
+			if game._countdown._step != 1:
+				print("COUNT NOT HELD BY PAUSE")
+			game._close_overlay()
+	await _wait(0.8)
 	var coins: int = PlayerProfile.data.coins
 	var seen: Dictionary = {}
 	while not game.board.over and game.board.shots < 90:
@@ -826,6 +842,7 @@ func _do_season() -> void:
 	p.season_best = 372
 	p.best_trophies = 372
 	p.season_matches = 40
+	p.season_ranked = 40
 	p.pass_xp = 0
 	PlayerProfile.debug_add_xp(SeasonCatalog.total_xp(26) + 200)
 	for t: int in range(1, 23):
@@ -854,6 +871,10 @@ func _do_season() -> void:
 	screen._track.scroll_horizontal = 99999
 	await _wait(0.3)
 	await _shot("season_pass_end")
+	screen.show_tab(SeasonScreen.Tab.RANK)
+	await _wait(0.5)
+	await _shot("season_rank")
+	screen.show_tab(SeasonScreen.Tab.PASS)
 	screen._claim(p.unclaimed_tiers())
 	await _wait(0.6)
 	var popup: FighterPickPopup = get_tree().root.find_children("*", "FighterPickPopup", true, false)[0]
@@ -862,10 +883,8 @@ func _do_season() -> void:
 	await _shot("season_pick")
 	popup._confirm()
 	print("picked fighter owned: ", p.is_owned("alien"), ", picks left ", p.fighter_picks)
-	screen.show_tab(SeasonScreen.Tab.RANK)
-	await _wait(0.5)
-	await _shot("season_rank")
-	p.refresh("2027-01-25")
+	SeasonCatalog.season_one_start = "2026-12-21"  # launch day: the preseason ends
+	p.refresh("2027-01-01")
 	_main.show_menu()
 	await _wait(2.0)
 	await _shot("season_end")

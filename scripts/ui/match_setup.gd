@@ -478,9 +478,16 @@ func _bottom_row() -> Control:
 	else:
 		var note := UiKit.label(_online_note(), 24, UiKit.TEXT)
 		note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		note.custom_minimum_size.x = 700  # as above
+		note.custom_minimum_size.x = 700 if _kind == "private" else 300  # as above
 		note.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		note.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		if _kind == "online":
+			var sizes: Array[Button] = _choice_buttons(NetProtocol.QUICK_SIZES.map(func(n: int) -> String: return "1V1" if n == 2 else "%d PLAYERS" % n),
+				func(i: int) -> void: GameSettings.quick_seats = NetProtocol.QUICK_SIZES[i])
+			for i: int in sizes.size():
+				sizes[i].name = "Seats%d" % NetProtocol.QUICK_SIZES[i]
+			sizes[NetProtocol.QUICK_SIZES.find(NetProtocol.valid_seats(GameSettings.quick_seats))].button_pressed = true
+			row.add_child(_option_group("BATTLE", sizes))
 		row.add_child(note)
 		var rooms: Button = UiKit.button("JOIN WITH A CODE" if _kind == "private" else "ROOMS & WI-FI", func() -> void:
 			GameSettings.save_settings()
@@ -501,7 +508,7 @@ func _online_note() -> String:
 		return "Friends join with your room code." + (" Until our servers open, they need to be on your Wi-Fi." if Online.uses_own_phone() else "")
 	if Online.uses_own_phone():
 		return "Our servers aren't open yet, so bots take the other seats and your arena is always picked."
-	return "Up to %d players. Everyone votes for an arena and one vote is drawn." % NetProtocol.QUICK_SEATS
+	return "8-player wins pay most. Everyone votes for an arena and one vote is drawn."
 
 
 func _traps_text() -> String:

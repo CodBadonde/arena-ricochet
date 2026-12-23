@@ -29,6 +29,7 @@ var _wall_note: Label
 var _streak: Label
 var _hero_button: HeroButton
 var _moment: ChargeMoment
+var _countdown: TumbleCountdown
 var _overlay: Control
 var _touch: int = -1
 var _from := Vector2.ZERO
@@ -315,6 +316,7 @@ func _open_overlay(alpha: float) -> VBoxContainer:
 	_close_overlay()
 	_touch = -1
 	field.stop_aim()
+	_hold_countdown(true)
 	_overlay = UiKit.full_rect(Control.new())
 	_overlay.add_child(UiKit.dim_layer(alpha))
 	add_child(_overlay)
@@ -326,8 +328,15 @@ func _open_overlay(alpha: float) -> VBoxContainer:
 	return box
 
 
+## The count waits while the game is paused.
+func _hold_countdown(on: bool) -> void:
+	if is_instance_valid(_countdown):
+		_countdown.set_process(not on)
+
+
 func _close_overlay() -> void:
 	if _overlay != null:
+		_hold_countdown(false)
 		_overlay.queue_free()
 		_overlay = null
 
@@ -386,8 +395,28 @@ func _show_intro() -> void:
 func _play() -> void:
 	_close_overlay()
 	_playing = true
-	Sound.play("go", 0.8)
-	field._word(Vector2(TumbleBoard.FIELD.x * 0.42, TumbleBoard.FIELD.y * 0.42), "SMASH THE WALL!", 110, UiKit.ACCENT, 0.05, 0.9)
+	field.draw_back()
+	Sound.music("", 0.3)  # quiet until GO!
+	_countdown = TumbleCountdown.new()
+	_countdown.middle = field.position + TumbleBoard.FIELD * Vector2(0.46, 0.5)
+	_countdown.beat.connect(_on_count)
+	_countdown.go.connect(_on_go)
+	_stage.add_child(_countdown)
+
+
+func _on_count(number: int) -> void:
+	field.slam_in(number)
+	Sound.play("count", 1.0, 1.0 + (3 - number) * 0.12)
+	Sound.play("tt_push", 0.8, 0.9 + (3 - number) * 0.08)
+	Haptics.pulse(80, 0.8)
+
+
+func _on_go() -> void:
+	field.open()
+	Sound.play("go")
+	Sound.play("smash", 0.7)
+	Sound.music("tumble", 0.05)
+	Haptics.launch(1.0)
 
 
 func _pause() -> void:

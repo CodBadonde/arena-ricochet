@@ -26,13 +26,15 @@ func _ready() -> void:
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 12)
 	card.add_child(box)
-	_line(box, "SEASON %d IS OVER" % int(_report["season"]), 50, UiKit.ACCENT)
+	_line(box, "%s IS OVER" % SeasonCatalog.season_name(int(_report["season"])), 50, UiKit.ACCENT)
 	var badge := RankBadge.new(best, 230.0)
 	badge.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	box.add_child(badge)
 	_line(box, "BEST RANK: %s" % SeasonCatalog.rank_name(best), 40, UiKit.readable(SeasonCatalog.rank_color(best)))
 	if int(_report.get("coins", 0)) > 0:
 		box.add_child(UiKit.currency(int(_report["coins"]), false, 46, UiKit.COIN))
+	else:
+		_line(box, "A season reward needs %d ranked battles" % SeasonCatalog.SEASON_REWARD_BATTLES, 26, UiKit.TEXT_DIM)
 	if _report.has("title"):
 		_line(box, "NEW TITLE: %s" % SeasonCatalog.item_name(_report["title"]), 30, PlayerProgress.title_color(_report["title"]))
 	if int(_report["claimed"]) > 0:

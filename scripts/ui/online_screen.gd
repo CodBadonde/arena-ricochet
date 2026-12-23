@@ -151,13 +151,22 @@ func _build_home() -> VBoxContainer:
 	for t: Button in tabs:
 		tab_row.add_child(t)
 	tabs[1 if _mode() == NetProtocol.MODE_CAPTURE else 0].button_pressed = true
+	var sizes: Array[Button] = UiKit.tabs(NetProtocol.QUICK_SIZES.map(func(n: int) -> String: return NetProtocol.size_name(n)),
+		func(i: int) -> void: GameSettings.quick_seats = NetProtocol.QUICK_SIZES[i], 220)
+	var size_row := HBoxContainer.new()
+	size_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	size_row.add_theme_constant_override("separation", 20)
+	for t: Button in sizes:
+		size_row.add_child(t)
+	sizes[NetProtocol.QUICK_SIZES.find(NetProtocol.valid_seats(GameSettings.quick_seats))].button_pressed = true
 	quick_box.add_child(tab_row)
+	quick_box.add_child(size_row)
 	var quick: Button = UiKit.primary_button("QUICK MATCH", _quick_match, 780, UiKit.GOOD)
 	quick.custom_minimum_size.y = 150
 	quick.add_theme_font_size_override("font_size", 68)
 	quick.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	quick_box.add_child(quick)
-	var quick_note := UiKit.label("Up to %d players. Bots take any empty seats." % NetProtocol.QUICK_SEATS, 26, UiKit.TEXT)
+	var quick_note := UiKit.label("Bots take any empty seats. The biggest battles pay the most Trophies.", 26, UiKit.TEXT)
 	quick_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	quick_box.add_child(quick_note)
 
@@ -262,7 +271,7 @@ func _mode() -> int:
 
 
 func _quick_match() -> void:
-	_go([NetProtocol.C_QUICK, _mode(), GameSettings.arena_id])
+	_go([NetProtocol.C_QUICK, _mode(), GameSettings.arena_id, GameSettings.quick_seats])
 
 
 func _create_room() -> void:
@@ -356,7 +365,7 @@ func _show_lobby(info: Dictionary) -> void:
 	var players: Array = info.get("players", [])
 	var queue: bool = info.get("queue", false)
 	var hosting: bool = info.get("you_host", false)
-	var seat_count: int = maxi(NetProtocol.QUICK_SEATS, players.size()) if queue else NetProtocol.MAX_PLAYERS
+	var seat_count: int = maxi(int(info.get("seats", NetProtocol.QUICK_DEFAULT)), players.size()) if queue else NetProtocol.MAX_PLAYERS
 	var bot_seats: int = 0
 	_host_row.visible = hosting
 	# You already have a seat, and the art behind leaves its middle free for this
@@ -365,7 +374,7 @@ func _show_lobby(info: Dictionary) -> void:
 	if queue:
 		var wait: int = ceili(float(info.get("wait", 0.0)))
 		_lobby_title.text = "FINDING PLAYERS"
-		_lobby_note.text = "%s  •  %s" % [mode_name, "starts in %d s or when full" % wait if wait > 0 else "starting"]
+		_lobby_note.text = "%s  •  %s  •  %s" % [mode_name, NetProtocol.size_name(seat_count), "starts in %d s or when full" % wait if wait > 0 else "starting"]
 		# Bots take the empty seats one by one in the last seconds
 		bot_seats = clampi(seat_count - players.size() - wait + 1, 0, seat_count - players.size())
 	else:

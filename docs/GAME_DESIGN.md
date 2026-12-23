@@ -106,7 +106,7 @@ Health is shown above each character and in a player status interface. A player 
 - Player elimination and spectator mode.
 - **The server is authoritative** for gameplay physics, damage and match outcomes. Clients send launch inputs (direction + power), the server simulates and broadcasts state; clients interpolate and may predict their own character.
 
-The simulation is kept **separate from input and presentation** (D-004), which is what lets it run on the server. The online groundwork (D-037, [ONLINE.md](ONLINE.md)) is built: headless server, quick match (bots fill empty seats after 8 s), private rooms with 5-letter join codes, a bot takes over a fighter whose player drops, and a "host on this phone" option for Wi-Fi play. Online matches use the default physics.
+The simulation is kept **separate from input and presentation** (D-004), which is what lets it run on the server. The online groundwork (D-037, [ONLINE.md](ONLINE.md)) is built: headless server, quick match for 2, 4 or 8 (bots fill empty seats after 8 to 12 s), private rooms with 5-letter join codes, a bot takes over a fighter whose player drops, and a "host on this phone" option for Wi-Fi play. Online matches use the default physics.
 
 ## 6. Initial game mode: Free-for-all elimination
 

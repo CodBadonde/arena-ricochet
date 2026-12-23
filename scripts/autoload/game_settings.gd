@@ -59,6 +59,8 @@ var opponent_count: int = 3
 var arena_id: String = "random"
 ## Floor traps in offline matches (D-044). Online matches always have them.
 var traps_on: bool = true
+## Quick match size: one of NetProtocol.QUICK_SIZES.
+var quick_seats: int = 4
 var show_debug: bool = false
 ## Floor paint (D-012): PAINT_OFF (Elimination) or PAINT_CAPTURE (timed, coverage wins, low damage;
 ## D-033). PAINT_ON (paint as a bonus score) still works but is no longer offered.
@@ -143,6 +145,7 @@ func save_settings() -> void:
 	cfg.set_value("match", "arena_id", arena_id)
 	cfg.set_value("match", "paint_mode", paint_mode)
 	cfg.set_value("match", "traps_on", traps_on)
+	cfg.set_value("match", "quick_seats", quick_seats)
 	cfg.set_value("prefs", "music_volume", music_volume)
 	cfg.set_value("prefs", "sfx_volume", sfx_volume)
 	cfg.set_value("prefs", "vibration", vibration)
@@ -180,6 +183,7 @@ func load_settings() -> void:
 	if paint_mode == PAINT_ON:
 		paint_mode = PAINT_OFF  # Paint Brawl was dropped from the menus (D-033)
 	traps_on = bool(cfg.get_value("match", "traps_on", true))
+	quick_seats = NetProtocol.valid_seats(cfg.get_value("match", "quick_seats", 4))
 	music_volume = clampf(cfg.get_value("prefs", "music_volume", music_volume), 0.0, 1.0)
 	sfx_volume = clampf(cfg.get_value("prefs", "sfx_volume", sfx_volume), 0.0, 1.0)
 	vibration = cfg.get_value("prefs", "vibration", vibration)

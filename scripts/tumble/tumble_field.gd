@@ -33,6 +33,8 @@ var aiming: bool = false
 var aim_dir := Vector2.RIGHT
 ## How far the token is pulled back on the launcher, for slingshot shots.
 var pull: float = 0.0
+## True from the countdown until GO!: no shots, and nothing on the launcher.
+var waiting: bool = false
 
 var _tokens: Dictionary = {}  # cell -> {"k", "p", "v", "home", "wait", "mood", "mood_t", "pulse"}
 var _pops: Array[Dictionary] = []
@@ -123,7 +125,37 @@ func _add_token(cell: Vector2i, kind: int, wait: float) -> void:
 # --- Playing ------------------------------------------------------------------------
 
 func can_fire() -> bool:
-	return not board.over and _flight.is_empty() and _busy <= 0.0
+	return not waiting and not board.over and _flight.is_empty() and _busy <= 0.0
+
+
+## The wall draws back into the machine for the countdown.
+func draw_back() -> void:
+	waiting = true
+	for cell: Vector2i in _tokens:
+		_tokens[cell]["wait"] = 0.02 * cell.x
+		_tokens[cell]["home"] = Vector2(TumbleBoard.FIELD.x + 80.0 + TumbleBoard.COLUMN * 2.0, board.at(cell).y)
+
+
+## On each count the press slams a third of the wall in, front columns first.
+func slam_in(number: int) -> void:
+	for cell: Vector2i in _tokens:
+		var third: int = clampi(ceili((cell.x + 1) * 3.0 / TumbleCatalog.START_COLUMNS), 1, 3)
+		if third == number:
+			var tok: Dictionary = _tokens[cell]
+			tok["home"] = board.at(cell)
+			tok["wait"] = 0.012 * absf(cell.y - 4.0)
+			tok["pulse"] = 1.0
+			_feel(tok, TokenFace.HIT, 0.6)
+	_shove(20.0)
+
+
+## GO!: the first token rolls onto the launcher.
+func open() -> void:
+	waiting = false
+	_load_t = 0.0
+	_rail_glow = [1.0, 1.0]
+	_shake = 24.0
+	_fx.ring(TumbleBoard.LAUNCHER, light, 60.0, 420.0, 0.6, 22.0)
 
 
 ## Shows where a shot this way would go.
@@ -405,12 +437,17 @@ func _slide(s: Dictionary) -> void:
 			var cell := Vector2i(c, r)
 			if board.cells.has(cell):
 				_add_token(cell, board.cells[cell], (n - 1 - c) * 0.05 + absf(r - 4.0) * 0.012)
-	_wall_kick = 34.0
-	_shake = maxf(_shake, 10.0)
-	for r: int in 5:
-		_fx.dust(Vector2(TumbleBoard.FIELD.x - 6.0, (r + 0.5) * TumbleBoard.FIELD.y / 5.0), 0.8, Vector2.LEFT)
+	_shove(10.0)
 	Sound.play("tt_push", 0.95)
 	Haptics.pulse(140, 0.8)
+
+
+## The press lurches forward.
+func _shove(shake: float) -> void:
+	_wall_kick = 34.0
+	_shake = maxf(_shake, shake)
+	for r: int in 5:
+		_fx.dust(Vector2(TumbleBoard.FIELD.x - 6.0, (r + 0.5) * TumbleBoard.FIELD.y / 5.0), 0.8, Vector2.LEFT)
 
 
 func _move_loose(delta: float) -> void:
@@ -693,7 +730,7 @@ func _draw_launcher() -> void:
 	_front.draw_string_outline(font, NEXT + Vector2(-60, 92), "NEXT", HORIZONTAL_ALIGNMENT_CENTER, 120, 26, 8, Color.BLACK)
 	_front.draw_string(font, NEXT + Vector2(-60, 92), "NEXT", HORIZONTAL_ALIGNMENT_CENTER, 120, 26, UiKit.TEXT)
 	_draw_misses()
-	if board.over and _flight.is_empty():
+	if waiting or (board.over and _flight.is_empty()):
 		return
 	# After a shot the next token rolls up; after a swap the two change places
 	var k: float = 1.0 - pow(1.0 - minf(_load_t, _swap_t), 3.0)

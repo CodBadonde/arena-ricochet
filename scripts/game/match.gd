@@ -1109,30 +1109,44 @@ func _on_winner_shown() -> void:
 func _match_summary() -> Dictionary:
 	var s: Dictionary = PlayerProgress.summary_from_match(world, player, world.time_limit > 0.0)
 	s["ranked"] = is_ranked()
+	s["private"] = is_private()
+	s["real_share"] = real_share()
 	return s
 
 
-## Matches that move Trophies (D-042): offline and quick match, not private rooms.
+func is_private() -> bool:
+	return net != null and not bool(net.setup.get("quick", true))
+
+
+## Matches that move Trophies (D-078): quick matches on our own server. Until
+## that server is open, solo and quick matches on the phone count instead.
 func is_ranked() -> bool:
-	return net == null or bool(net.setup.get("quick", true))
+	if is_private():
+		return false
+	return not Online.servers_open() or (net != null and Online.on_official_server())
 
 
-## The Trophies leaving right now would cost or give: your placement if you are
-## already out, otherwise last place. 0 before GO and after the match.
-func leave_change() -> int:
-	if attract or tutorial or player == null or _recorded or not is_ranked() or countdown_active():
-		return 0
-	var place: int = player.placement if player.placement > 0 else world.bodies.size()
-	var fought: bool = bool(PlayerProgress.summary_from_match(world, player, world.time_limit > 0.0)["took_part"])
-	return SeasonCatalog.trophy_change(place, world.bodies.size(), world.tuning.bot_difficulty, PlayerProfile.data.trophies, fought)
+## How many of your rivals were people when the battle began, 0 to 1. Bots count
+## as people until the servers are open: there is nobody else to play.
+func real_share() -> float:
+	if net == null or not Online.servers_open():
+		return 1.0
+	return NetProtocol.real_share(net.setup.get("bodies", []))
 
 
-## Leaving early counts, or quitting would be the way to never lose Trophies.
+## True if leaving right now gives up this battle's Trophies: you are still in it.
+func leaving_forfeits() -> bool:
+	return not (attract or tutorial or player == null or _recorded or not is_ranked() or countdown_active()) and player.placement <= 0
+
+
+## Leaving counts as last place without Trophies while you are still in; once you
+## are out, your place pays as usual.
 func _record_leaving() -> void:
-	if attract or tutorial or player == null or _recorded or not is_ranked() or countdown_active():
+	if attract or tutorial or player == null or _recorded or is_private() or countdown_active():
 		return
 	_recorded = true
 	var s: Dictionary = _match_summary()
 	if player.placement <= 0:
 		s["placement"] = world.bodies.size()
+		s["took_part"] = false
 	PlayerProfile.record_leave(s)

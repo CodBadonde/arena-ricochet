@@ -36,6 +36,56 @@ Template:
 - Buy slamstones.com. The new app installs next to the old one and starts with fresh progress; the old one can be uninstalled.
 
 ---
+## 2026-12-23: New rank rules, and 1v1, 4 and 8-player online battles
+**By:** Claude (Conor's main account) · **Milestone:** R1 · **PRs/Issues:** #114
+
+**Done**
+- Simulated 4,800 battles and whole seasons, and compared other games. Conor then asked for no Trophy losses and a reachable Champion.
+- New payouts, ranks, season reset and Season 1 bonus. An average player with 10 battles a day, 6 days a week, reaches Champion in about 24 days in Season 1.
+- Online battles come in three sizes: 1v1, 4 and 8 players.
+- Season 1 waits for launch. Until then the game shows PRESEASON.
+- Checked with unit checks, the online smoke test, and real 1v1 and 8-player matches between four test phones. Not on a phone yet.
+
+**Decisions** (also add to DECISIONS.md)
+- D-078.
+
+**Next up**
+- When the server opens: fill in `NetProtocol.OFFICIAL_SERVER`, which makes Trophies online only, and set `SEASON_ONE_START` at launch.
+- Trophies worked out on the server (#77).
+
+## 2026-12-23: Skins show the token you play with
+**By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** follows #106, goes to main in the next combined PR
+
+**Done**
+- On HEROES and when picking a hero, the battle token stands beside the hero, marked IN BATTLE, and changes with the skin on show. Every card in the SKINS list shows its token too.
+- A skin's own page shows YOUR TOKEN IN BATTLE: the original, an arrow, then the skin's, with some of its expressions.
+- The shop's skin cards have a bigger token, marked IN BATTLE.
+- Fixed: on 16:9 screens the hero of the day's price line pushed the hero list off the right edge.
+- Checked in pictures at 2340x1080 and 1920x1080. Not on a phone yet.
+
+**Decisions** (also add to DECISIONS.md)
+- None.
+
+**Next up**
+- Conor's drawn skins.
+
+## 2026-12-23: A countdown before Token Tumble
+**By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** goes in with the combined ranks PR
+
+**Done**
+- PLAY and PLAY AGAIN now start with 3, 2, 1, GO!. The music stops, the hall goes dark and the wall draws back into the machine. Each count lights the hall up a little and the press slams a third of the wall in. On GO! the music starts and the first token rolls onto the launcher.
+- It takes just under three seconds, waits while the game is paused, and a finger already aiming at GO! carries on.
+- "Reduce motion and flashes" keeps the numbers and leaves out the rays, shockwaves, shaking and zoom.
+- Checked: unit checks, and whole goes played by script at three screen shapes, with reduced motion on and off. Not on a phone yet.
+
+**Decisions** (also add to DECISIONS.md)
+- D-079.
+
+**Next up**
+- Conor's phone check.
+
+**Blockers / questions for Conor**
+- None.
 
 ## 2026-12-23: Skins are easy to find on the hero screens
 **By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** #106, PR #108
