@@ -6,6 +6,10 @@ extends Control
 ## the body slowly growing and shrinking a little.
 ## Switching characters swipes the old one out and slams the new one in with
 ## a white flash and a shockwave on the floor ring.
+##
+## The light is wider than the stage and must never end in a straight line: don't
+## clip a stage. Beside other panels call `light_behind`; inside a framed card set
+## `light_fits`.
 
 const RAYS: int = 14
 const SPARKS: int = 26
@@ -20,6 +24,8 @@ const BREATH: float = 0.012
 @export var floor_at: float = 0.95
 ## Spotlight and turning rays; off where the scene behind brings its own light.
 @export var spotlight: bool = true
+## Fades the light out inside the stage, for a stage in a framed card.
+@export var light_fits: bool = false
 ## How flat the floor rings lie; match the floor behind when there is one.
 @export var floor_tilt: float = 0.26
 ## Makes the chest and head this much bigger than the legs (0 = as painted).
@@ -39,6 +45,7 @@ var _in: float = 1.0   # 0 -> 1 entrance of the current pose
 var _out: float = 1.0  # 0 -> 1 exit of the previous pose
 var _sparks: Array[Vector3] = []  # x (0..1), phase, speed
 var _glow: Texture2D
+var _light: Control  # draws the light instead of the stage, see light_behind
 
 
 func _ready() -> void:
@@ -49,6 +56,20 @@ func _ready() -> void:
 	rng.seed = 7
 	for i: int in SPARKS:
 		_sparks.append(Vector3(rng.randf(), rng.randf(), rng.randf_range(0.12, 0.3)))
+
+
+## Moves the light under `layer`'s later siblings, so it shines out behind the
+## panels next to the hero instead of over them. `layer` is a full-screen control
+## just above the background. The light follows the stage and goes with it.
+func light_behind(layer: Control) -> void:
+	_light = Control.new()
+	_light.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_light.draw.connect(func() -> void:
+		if _tex != null and is_visible_in_tree():
+			_light.draw_set_transform_matrix(_light.get_global_transform().affine_inverse() * get_global_transform())
+			_draw_spotlight(_light, _light_accent()))
+	layer.add_child(_light)
+	tree_exiting.connect(_light.queue_free)
 
 
 func set_character(id: String, animate: bool = true, skin: String = "") -> void:
@@ -72,22 +93,23 @@ func _process(delta: float) -> void:
 	_in = minf(1.0, _in + delta / 0.5)
 	_out = minf(1.0, _out + delta / 0.22)
 	queue_redraw()
+	if _light != null:
+		_light.queue_redraw()
 
 
 func _draw() -> void:
 	if _tex == null:
 		return
-	var accent: Color = _old_accent.lerp(_accent, _ease_out(_in))
+	var accent: Color = _light_accent()
 	var floor_y: float = size.y * floor_at
 	var cx: float = size.x * 0.5
 	var h: float = size.y * pose_height
-	var center := Vector2(cx, floor_y - h * 0.5)
 
-	if spotlight:
-		_draw_spotlight(center, accent)
+	if spotlight and _light == null:
+		_draw_spotlight(self, accent)
 
 	# Floor: shadow, glowing rings, and a shockwave when a new fighter lands
-	var fw: float = minf(size.x * 0.42, h * 0.42)
+	var fw: float = minf(size.x * (0.34 if light_fits else 0.42), h * 0.42)
 	if spotlight:
 		_ellipse(Vector2(cx, floor_y), fw * 1.0, Color(0, 0, 0, 0.5), true)
 	else:
@@ -124,18 +146,31 @@ func _draw() -> void:
 
 
 ## Glow and light rays behind the character.
-func _draw_spotlight(center: Vector2, accent: Color) -> void:
+func _draw_spotlight(on: CanvasItem, accent: Color) -> void:
+	var center := Vector2(size.x * 0.5, size.y * (floor_at - pose_height * 0.5))
 	var gr: float = maxf(size.x, size.y) * 0.62
-	draw_texture_rect(_glow, Rect2(center - Vector2(gr, gr), Vector2(gr, gr) * 2.0), false, Color(accent, 0.55))
+	var strength: float = 1.0
+	if light_fits:  # an oval that ends at the stage's edges
+		gr = size.y * 0.5 / 1.15
+		strength = 1.8  # the hero covers most of it
+		center = Vector2.ZERO
+		on.draw_set_transform(size * 0.5, 0.0, Vector2(size.x / size.y, 1.0))
+	on.draw_texture_rect(_glow, Rect2(center - Vector2(gr, gr), Vector2(gr, gr) * 2.0), false, Color(accent, 0.55 * strength))
 	var ray_len: float = gr * 1.15
 	for i: int in RAYS:
 		var a: float = _t * 0.12 + TAU * i / RAYS
 		var w: float = 0.09 + 0.04 * sin(_t * 0.9 + i * 1.7)
 		var p1: Vector2 = center + Vector2.from_angle(a - w) * ray_len
 		var p2: Vector2 = center + Vector2.from_angle(a + w) * ray_len
-		var alpha: float = 0.10 + 0.05 * sin(_t * 1.3 + i)
-		draw_polygon(PackedVector2Array([center, p1, p2]),
+		var alpha: float = (0.10 + 0.05 * sin(_t * 1.3 + i)) * strength
+		on.draw_polygon(PackedVector2Array([center, p1, p2]),
 			PackedColorArray([Color(accent.lightened(0.4), alpha), Color(accent, 0.0), Color(accent, 0.0)]))
+	if light_fits:
+		on.draw_set_transform(Vector2.ZERO)
+
+
+func _light_accent() -> Color:
+	return _old_accent.lerp(_accent, _ease_out(_in))
 
 
 ## Puts the body (not the picture) over the floor ring with the soles on the

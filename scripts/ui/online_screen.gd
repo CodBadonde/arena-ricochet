@@ -111,7 +111,7 @@ func _build_you() -> Control:
 	card.add_child(box)
 	var stage := HeroStage.new()
 	stage.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	stage.clip_contents = true
+	stage.light_fits = true
 	box.add_child(stage)
 	stage.set_character(cid, false, PlayerProfile.skin_of(cid))
 	var fighter := UiKit.label(CharacterRoster.display_name(cid), 50, accent.lightened(0.35), 12)

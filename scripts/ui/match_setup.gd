@@ -35,6 +35,7 @@ var fighter: CharacterSelect
 var _kind: String = MainMenu.play_mode()
 var _title: Label
 var _page_holder: Control
+var _light_layer: Control  # the hero's light, behind every panel
 var _page: Control
 var _count_label: Label
 var _mode_buttons: Array[Button] = []
@@ -72,6 +73,10 @@ func _ready() -> void:
 	UiKit.full_rect(bg)
 	add_child(bg)
 	add_child(UiKit.dim_layer(0.82))
+	_light_layer = Control.new()
+	_light_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	UiKit.full_rect(_light_layer)
+	add_child(_light_layer)
 
 	var margin := MarginContainer.new()
 	UiKit.full_rect(margin)
@@ -436,7 +441,7 @@ func _hero_column() -> Control:
 	var col: VBoxContainer = _column("HERO" if _kind == "solo" else "HERO  •  FIRST CHOICE", HERO_W)
 	var stage := HeroStage.new()
 	stage.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	stage.clip_contents = true
+	stage.light_behind(_light_layer)
 	col.add_child(stage)
 	stage.set_character(id, false, PlayerProfile.skin_of(id))
 	var tap := Button.new()

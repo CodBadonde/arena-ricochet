@@ -19,6 +19,25 @@ Template:
 
 ---
 
+## 2026-12-23: No square edges in the light behind heroes
+**By:** Claude (Conor's main account) · **Milestone:** M2 · **PRs/Issues:** #123, PR #124
+
+**Done**
+- Match setup: the light behind the hero spreads out behind the arena cards and the wall, instead of stopping at a square.
+- PLAY ONLINE home: the light is an oval that fades out inside the card, and the floor rings stay inside the frame.
+- Looked at the shop, HEROES, mastery, skins and new hero screens: no hard edges found. Token Tumble was only checked in code (not clipped).
+
+**Decisions** (also add to DECISIONS.md)
+- Conor's rule, no sharp edges anywhere: never clip a `HeroStage`. Use `light_behind` beside panels, `light_fits` inside a framed card. Check with `--ui-tour --screens=light`.
+
+**Next up**
+- Google sign-in.
+
+**Blockers / questions for Conor**
+- None.
+
+---
+
 ## 2026-12-23: A new match lobby with hero picks
 **By:** Claude (Conor's main account) · **Milestone:** M2 · **PRs/Issues:** #123, in one PR with #119 and #121
 

@@ -25,6 +25,7 @@ extends Node
 ##   rarity (the roster by rarity, owned and locked),
 ##   scroll (swipes and taps all over every list in the menus; needs no display:
 ##   `--headless --fixed-fps 60`. Prints SCRIPT ERROR for any that doesn't work; D-075),
+##   light (no hard edges in the light behind heroes),
 ##   lobby (looking for players, a room, picks and last look for 2, 4 and 8 players, then a real one with taps; D-086),
 ##   faces (token expressions, once there is art for them)
 
@@ -239,6 +240,25 @@ func _do_taps() -> void:
 		if now is MatchSetup:
 			text = ((now as MatchSetup)._title as Label).text
 			print("    ", text)
+
+
+## Every screen where a hero stands beside or inside other panels: the light must
+## fade out, never end in a straight line.
+func _do_light() -> void:
+	for id: String in ["rammer", "draco"]:
+		PlayerProfile.data.owned[id] = true
+		GameSettings.player_character = id
+		_main.show_setup()
+		await _wait(2.2)
+		await _shot("light_setup_" + id)
+		_main.show_online()
+		await _wait(1.8)
+		await _shot("light_online_" + id)
+	PlayerProfile.data.hero_of_day = "toxic"
+	_main.show_shop()
+	await _wait(1.8)
+	await _shot("light_shop")
+	GameSettings.player_character = "rammer"
 
 
 ## The match setup for each kind of battle: real taps on the mode, an arena and
