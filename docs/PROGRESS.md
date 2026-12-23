@@ -20,7 +20,7 @@ Template:
 ---
 
 ## 2026-12-23: A new match lobby with hero picks
-**By:** Claude (Conor's main account) · **Milestone:** M2 · **PRs/Issues:** #123
+**By:** Claude (Conor's main account) · **Milestone:** M2 · **PRs/Issues:** #123, in one PR with #119 and #121
 
 **Done**
 - Every online match now has a full-screen lobby: a banner per player with their hero, avatar, border, name and title. 1v1, 4 and 8 players each have their own layout.
@@ -31,6 +31,29 @@ Template:
 
 **Decisions** (also add to DECISIONS.md)
 - D-086.
+
+**Next up**
+- Google sign-in.
+
+**Blockers / questions for Conor**
+- None.
+
+---
+
+## 2026-12-23: Achievements, borders and titles say what to do and what they give
+**By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** #121, replaces #120
+
+**Done**
+- ACHIEVEMENTS: each card states the goal in words, shows progress, and lists what Bronze, Silver and Gold give. A reached tier has a CLAIM button and a red dot; CLAIM ALL takes the lot.
+- Tapping a locked border or title shows it on your avatar, how to get it, how far you are, and a button to the right page. The profile sorts them into yours, to earn, in the shop, season and hero mastery.
+- MASTERY: tap a hero for a page with the hero full size, the two titles and the border they give, and how points are earned.
+- The results show a tier you just reached, or else the achievement you are closest to.
+- Seven achievements have new targets (list in ECONOMY.md section 7). Nothing already earned is taken away.
+- Fixed: a season tier whose border you already own pays 1,000 Coins; the shop's Gems note mentions login gifts; the level road no longer shows an empty bar at level 30; on 16:9 screens the results could run off the right side after a battle without damage.
+- Checked with 1,498 unit checks and with real taps at 2340x1080 and 1920x1080 (`--ui-tour --screens=goals,profile,results`). Not on a phone yet.
+
+**Decisions** (also add to DECISIONS.md)
+- D-085.
 
 **Next up**
 - Google sign-in.

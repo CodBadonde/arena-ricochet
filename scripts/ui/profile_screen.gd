@@ -7,11 +7,13 @@ extends Control
 
 signal back_requested
 signal tab_picked(id: String)
+## The player wants to see what earns a title or border.
+signal goal_requested(item: String)
 
 const TABS: Array[String] = ["AVATAR", "BORDER", "TITLE"]
 const CARD_W: float = 560.0
 const TAP_SLOP: float = 12.0
-const PICK_HINTS: Array[String] = ["Pick any hero you own.", "Pick the frame around your avatar.", "Pick the line under your name."]
+const PICK_HINTS: Array[String] = ["Pick any hero you own.", "Pick the frame around your avatar. Tap a locked one to see how to get it.", "Pick the line under your name. Tap a locked one to see how to get it."]
 
 var _card: VBoxContainer
 var _look: Control  # the avatar and title, rebuilt after each pick
@@ -164,8 +166,8 @@ func _show_tab(index: int) -> void:
 	_fill()
 
 
-## Owned ones first, new ones at the very front, then the locked ones. Titles go
-## by rarity, best first.
+## Owned ones first, new ones at the very front, then the locked ones by where
+## they come from. Titles go by rarity, best first.
 func _fill() -> void:
 	for c: Node in _scroll.get_children():
 		_scroll.remove_child(c)
@@ -175,13 +177,12 @@ func _fill() -> void:
 	for side: String in ["top", "bottom"]:
 		pad.add_theme_constant_override("margin_" + side, 12)
 	_scroll.add_child(pad)
-	var flow := HFlowContainer.new()
-	flow.alignment = FlowContainer.ALIGNMENT_CENTER
-	flow.add_theme_constant_override("h_separation", 16)
-	flow.add_theme_constant_override("v_separation", 16)
-	pad.add_child(flow)
+	var list := VBoxContainer.new()
+	list.add_theme_constant_override("separation", 16)
+	pad.add_child(list)
 	var p: PlayerProgress = PlayerProfile.data
 	if _tab == 0:
+		var flow: HFlowContainer = _section(list, "")
 		var ids: Array[String] = CharacterRoster.ids()
 		for owned: bool in [true, false]:
 			for id: String in ids:
@@ -190,18 +191,56 @@ func _fill() -> void:
 		return
 	var type: String = "border" if _tab == 1 else "title"
 	var have: Array[String] = p.owned_of(type)
-	var locked: Array[String] = []
-	for entry: Dictionary in EconomyCatalog.items_of(type):
-		if not p.has_item(entry["id"]):
-			locked.append(entry["id"])
 	if type == "title":
 		have = TitleCard.sorted(have)
-		locked = TitleCard.sorted(locked)
 	have = _new_here + have.filter(func(id: String) -> bool: return not id in _new_here)
+	var mine: HFlowContainer = _section(list, "YOURS")
 	for id: String in have:
-		flow.add_child(_choice(id, true, id in [p.border, p.title]))
-	for id: String in locked:
-		flow.add_child(_choice(id, false, false))
+		mine.add_child(_choice(id, true, id in [p.border, p.title]))
+	for group: Array in _locked(type):
+		var ids: Array[String] = group[1]
+		if ids.is_empty():
+			continue
+		var flow: HFlowContainer = _section(list, group[0])
+		for id: String in ids:
+			flow.add_child(_choice(id, false, false))
+
+
+## A heading and the cards under it.
+func _section(list: Container, heading: String) -> HFlowContainer:
+	if heading != "":
+		var l: Label = _centered(list, heading, 28, UiKit.ACCENT)
+		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var flow := HFlowContainer.new()
+	flow.alignment = FlowContainer.ALIGNMENT_CENTER
+	flow.add_theme_constant_override("h_separation", 16)
+	flow.add_theme_constant_override("v_separation", 16)
+	list.add_child(flow)
+	return flow
+
+
+## Everything still to get, as [heading, ids]. Of a hero's two mastery titles only
+## the next one is listed.
+func _locked(type: String) -> Array[Array]:
+	var p: PlayerProgress = PlayerProfile.data
+	var earn: Array[String] = []
+	var buy: Array[String] = []
+	for entry: Dictionary in EconomyCatalog.items_of(type):
+		if not p.has_item(entry["id"]):
+			(buy if int(entry.get("price", 0)) > 0 else earn).append(entry["id"])
+	var season: Array[String] = SeasonCatalog.items_of(p.season).filter(func(id: String) -> bool:
+		return PlayerProgress.item_type(id) == type and not p.has_item(id))
+	var mastery: Array[String] = []
+	for hero: String in CharacterRoster.ids():
+		for level: int in PlayerProgress.MASTERY_ITEM_LEVELS:
+			var id: String = "m%d_%s" % [level, hero]
+			if PlayerProgress.item_type(id) == type and not p.has_item(id):
+				mastery.append(id)
+				break
+	if type == "title":
+		earn = TitleCard.sorted(earn)
+		buy = TitleCard.sorted(buy)
+	return [["TO EARN", earn], ["IN THE SHOP", buy], ["%s REWARDS" % SeasonCatalog.season_name(p.season), season], ["HERO MASTERY", mastery]]
 
 
 func _choice(id: String, owned: bool, picked: bool) -> Button:
@@ -210,7 +249,7 @@ func _choice(id: String, owned: bool, picked: bool) -> Button:
 	b.focus_mode = Control.FOCUS_NONE
 	# PASS lets a swipe that starts here also reach the scroll list
 	b.mouse_filter = Control.MOUSE_FILTER_PASS
-	b.custom_minimum_size = [Vector2(172, 172), Vector2(236, 250), Vector2(480, 132)][_tab]
+	b.custom_minimum_size = [Vector2(172, 172), Vector2(236, 276), Vector2(480, 132)][_tab]
 	var normal: StyleBoxFlat = UiKit.box(Color(UiKit.PANEL, 0.92), 20, UiKit.GOOD if picked else Color(UiKit.ACCENT_2, 0.3), 6 if picked else 3)
 	for key: String in ["normal", "hover", "pressed", "hover_pressed"]:
 		b.add_theme_stylebox_override(key, normal)
@@ -233,10 +272,14 @@ func _choice(id: String, owned: bool, picked: bool) -> Button:
 			var n: Label = _centered(inside, PlayerProgress.border_name(id), 22 if PlayerProgress.border_name(id).length() < 14 else 17, UiKit.readable(PlayerProgress.border_color(id)))
 			n.clip_text = true
 			n.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			if picked:
+				_centered(inside, "WEARING", 18, UiKit.GOOD)
+			elif not owned:
+				inside.add_child(_border_status(id))
 		2:
 			TitleCard.fill(inside, id, true)
 	if not owned:
-		inside.modulate = Color(0.5, 0.5, 0.56) if _tab < 2 else Color(0.78, 0.78, 0.82)
+		inside.modulate = Color(0.5, 0.5, 0.56) if _tab == 0 else Color(0.8, 0.8, 0.84)
 		var lock: TextureRect = GameArt.rect(GameArt.ui("lock"))
 		UiKit.place(lock, Vector2(1, 0), Vector2(-46, 6), Vector2(38, 46))
 		b.add_child(lock)
@@ -245,12 +288,27 @@ func _choice(id: String, owned: bool, picked: bool) -> Button:
 	return b
 
 
-## A tap picks it, or says how to get it. A swipe only scrolls.
+## Under a locked border: its price, or how far along you are.
+func _border_status(id: String) -> Control:
+	var cost: int = int(EconomyCatalog.item(id).get("price", 0))
+	if cost > 0:
+		return UiKit.currency(cost, false, 20, UiKit.COIN)
+	var goal: Dictionary = PlayerProfile.data.look_goal(id)
+	var l: Label = UiKit.label("%s / %s" % [UiKit.thousands(mini(int(goal["value"]), int(goal["target"]))), UiKit.thousands(int(goal["target"]))], 18, UiKit.TEXT, 4)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return l
+
+
+## A tap picks it, or shows how to get it. A swipe only scrolls.
 func _pick(id: String, owned: bool) -> void:
 	if absf(_scroll.scroll_vertical - _scroll_at_press) > TAP_SLOP:
 		return
 	if not owned:
-		_hint.text = _how_to_get(id)
+		if _tab == 0:
+			_hint.text = _how_to_get(id)
+		else:
+			_open_look(id)
 		return
 	if _tab == 0:
 		PlayerProfile.set_avatar(id)
@@ -262,14 +320,19 @@ func _pick(id: String, owned: bool) -> void:
 	Sound.play("ui_confirm", 0.6)
 
 
-func _how_to_get(id: String) -> String:
-	if _tab == 0:
-		var fighter: String = CharacterRoster.display_name(id)
-		var road: int = EconomyCatalog.road_level(id)
-		return "%s unlocks at level %d." % [fighter, road] if road > 0 else "Unlock %s in the SHOP to use this avatar." % fighter
-	var entry: Dictionary = EconomyCatalog.item(id)
-	if entry.has("how"):
-		return "%s%s." % [PlayerProgress.title_how(id), TitleCard.FAIR_NOTE if entry.get("fair", false) else ""]
-	if entry.has("source"):
-		return "Earned with: %s." % entry["source"]
-	return "%s Coins in the SHOP." % UiKit.thousands(int(entry.get("price", 0)))
+func _open_look(id: String) -> void:
+	var popup := LookPopup.new(id)
+	popup.closed.connect(func(where: String) -> void:
+		if where == "goal":
+			goal_requested.emit(id)
+		elif where == "bought":
+			_show_look()
+			_fill.call_deferred()
+			RewardReveal.open(self, [{"kind": PlayerProgress.item_type(id), "item": id}] as Array[Dictionary]))
+	add_child(popup)
+
+
+func _how_to_get(hero: String) -> String:
+	var fighter: String = CharacterRoster.display_name(hero)
+	var road: int = EconomyCatalog.road_level(hero)
+	return "%s unlocks at level %d." % [fighter, road] if road > 0 else "Unlock %s in the SHOP to use this avatar." % fighter

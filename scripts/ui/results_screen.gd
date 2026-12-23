@@ -828,16 +828,19 @@ func _rewards(report: Dictionary) -> Control:
 			pulse.tween_property(open, "modulate", Color(1.25, 1.25, 1.25), 0.5)
 			pulse.tween_property(open, "modulate", Color.WHITE, 0.5)
 
-	var breakdown := UiKit.label("  •  ".join(parts), 20, UiKit.TEXT_DIM)
-	breakdown.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	col.add_child(breakdown)
-	col.add_child(SeasonResult.new(report))
-
 	# Everything else this match unlocked
 	var events: Array[String] = []
 	for key: String in ["rank_rewards", "level_rewards", "challenges", "achievements"]:
 		for line: String in report[key]:
 			events.append(line)
+	# ALL REWARDS lists the Coins line by line too, so there's no need for both
+	if events.is_empty() or report.get("capped", false):
+		var breakdown := UiKit.label("  •  ".join(parts), 20, UiKit.TEXT_DIM)
+		breakdown.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		col.add_child(breakdown)
+	col.add_child(SeasonResult.new(report))
+	if not report.get("tiers", []).is_empty() or String(report.get("nearest", "")) != "":
+		col.add_child(AchievementLine.new(report))
 	if not events.is_empty():
 		col.add_child(_events_row(report, events))
 		if not report["challenges"].is_empty():

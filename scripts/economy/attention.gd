@@ -3,7 +3,7 @@ extends RefCounted
 ## What gets a red dot (D-064): things to collect now, and today's challenges
 ## and side game until they are done. Every dot on the way to something asks here, so the tab,
 ## the sub-tab and the item always agree. Long goals (weekly challenges,
-## achievements, levels) have no dot: it would never go away.
+## unfinished achievements, levels) have no dot: it would never go away.
 ## Something new to collect: add it to the screen it lives on.
 
 
@@ -31,6 +31,11 @@ static func season(p: PlayerProgress) -> int:
 	return p.unclaimed_tiers().size() + picks(p)
 
 
+## Achievement tiers to claim.
+static func achievements(p: PlayerProgress) -> int:
+	return p.claimable_tiers()
+
+
 ## Today's login gift.
 static func gifts(p: PlayerProgress) -> int:
 	return 1 if p.gift_ready() else 0
@@ -50,5 +55,5 @@ static func tab(id: String, p: PlayerProgress) -> int:
 		"missions":
 			return dailies(p) + side_game(p) + drops(p)
 		"progress":
-			return season(p)
+			return season(p) + achievements(p)
 	return 0

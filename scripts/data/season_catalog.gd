@@ -69,6 +69,9 @@ const PASS_BONUS_XP: int = 3000
 const PASS_BONUS_COINS: int = 500
 ## The tier 25 pick when you already own every Rare and Epic fighter.
 const PICK_FALLBACK_COINS: int = 2000
+## The last tier's Coins for a player who already has its border: the preseason
+## gives season 1's (D-085).
+const BORDER_FALLBACK_COINS: int = 1000
 const PICK_RARITIES: Array[String] = ["RARE", "EPIC"]
 
 const PASS_COINS_EARLY: int = 100
@@ -255,6 +258,32 @@ static func is_season_item(id: String) -> bool:
 	return id.begins_with("title_season_") or id.begins_with("border_season_") or id.begins_with("title_rank_")
 
 
+## The tier with the season's "title" or "border".
+static func tier_with(kind: String) -> int:
+	for tier: int in PASS_FREE:
+		if PASS_FREE[tier]["kind"] == kind:
+			return tier
+	return 0
+
+
+## Index into RANKS of a rank title ("title_rank_1_gold"), -1 for anything else.
+static func rank_of_title(id: String) -> int:
+	if not id.begins_with("title_rank_"):
+		return -1
+	for i: int in RANKS.size():
+		if id.ends_with("_" + String(RANKS[i]["id"])):
+			return i
+	return -1
+
+
+## The titles and border that can be earned in a season.
+static func items_of(season: int) -> Array[String]:
+	var out: Array[String] = [pass_title(season), pass_border(season)]
+	for i: int in range(SEASON_TITLE_RANK, RANKS.size()):
+		out.append(rank_title(season, i))
+	return out
+
+
 static func item_name(id: String) -> String:
 	if id.begins_with("title_season_"):
 		return "%s STAR" % season_name(int(id.trim_prefix("title_season_")))
@@ -272,7 +301,4 @@ static func border_color(id: String) -> Color:
 
 ## The tier where you choose a hero for free.
 static func pick_tier() -> int:
-	for tier: int in PASS_FREE:
-		if PASS_FREE[tier]["kind"] == "pick":
-			return tier
-	return 0
+	return tier_with("pick")

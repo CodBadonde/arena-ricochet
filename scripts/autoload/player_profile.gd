@@ -89,6 +89,13 @@ func claim_tier(tier: int) -> Dictionary:
 	return reward
 
 
+## The lowest waiting tier of an achievement, [] if none is.
+func claim_achievement(id: String) -> Array[Dictionary]:
+	var rewards: Array[Dictionary] = data.claim_achievement(id)
+	_saved(not rewards.is_empty())
+	return rewards
+
+
 ## Today's login gift, {} if it was already taken or `hero` still has to be chosen.
 func claim_gift(hero: String = "") -> Dictionary:
 	data.refresh(today())

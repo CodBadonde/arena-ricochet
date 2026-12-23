@@ -41,6 +41,7 @@ func _initialize() -> void:
 	_test_economy_challenges()
 	_test_economy_achievements_and_save()
 	_test_titles()
+	_test_clear_goals()
 	_test_unseen_rewards()
 	_test_safe_save()
 	_test_tumble_wall()
@@ -1161,16 +1162,71 @@ func _test_economy_achievements_and_save() -> void:
 	var p := PlayerProgress.create()
 	p.counters["kos"] = 49
 	p.record_match(_summary(false, 1), "2026-12-21")
-	_check(p.tiers_claimed("a_kos") == 1, "50 KOs gives Knockout Artist bronze")
+	_check(p.claimable_tiers("a_kos") == 1 and p.tiers_claimed("a_kos") == 0, "50 KOs makes Knockout Artist bronze ready to claim")
+	var before: int = p.coins
+	_check(p.claim_achievement("a_kos").size() == 1 and p.coins == before + EconomyCatalog.ACHIEVEMENT_COINS[0], "claiming it pays its Coins")
 	p.record_match(_summary(false, 1), "2026-12-21")
-	_check(p.tiers_claimed("a_kos") == 1, "a tier is paid only once")
+	before = p.coins
+	_check(p.claim_achievement("a_kos").is_empty() and p.coins == before and p.claim_achievement("nothing").is_empty(), "a tier is paid only once")
 	p.counters["bank_kos"] = 1000
-	p.check_achievements()
+	_check(p.claimable_tiers("a_bank") == 3 and not p.has_item("title_bank_shot"), "a title waits to be claimed")
+	while not p.claim_achievement("a_bank").is_empty():
+		pass
 	_check(p.has_item("title_bank_shot") and p.has_item("title_ricochet_king"), "silver and gold tiers give their earned-only titles")
 	var copy: PlayerProgress = PlayerProgress.from_dict(p.to_dict())
 	_check(copy.coins == p.coins and copy.level == p.level and copy.has_item("title_bank_shot") and copy.daily.size() == 3,
 		"progress survives save and load")
 
+
+
+## What players see about achievements, titles and borders ties together (D-085).
+func _test_clear_goals() -> void:
+	var given: Dictionary = {}
+	for a: Dictionary in EconomyCatalog.ACHIEVEMENTS:
+		for t: int in 3:
+			_check(not "%s" in EconomyCatalog.tier_goal(a, t) and (t == 0 or int(a["tiers"][t]) > int(a["tiers"][t - 1])), "goals: %s: %s" % [a["id"], EconomyCatalog.tier_goal(a, t)])
+			var prize: String = a.get(EconomyCatalog.TIER_ITEMS[t], "")
+			if prize != "":
+				_check(not EconomyCatalog.item(prize).is_empty() and not given.has(prize), "goals: %s is a real item, given once" % prize)
+				given[prize] = true
+	_check(EconomyCatalog.tier_goal(EconomyCatalog.achievement("a_eight"), 0) == "Win a battle of 8 players", "goals: a target of 1 reads naturally")
+	_check(PlayerProgress.look_how("title_painter") == "Paint 10,000% of the floor, all battles added up", "goals: percent signs")
+	var p := PlayerProgress.create()
+	p.refresh("2026-12-22")
+	var looks: Array[String] = SeasonCatalog.items_of(p.season)
+	for entry: Dictionary in EconomyCatalog.ITEMS:
+		if not entry.get("default", false) and int(entry.get("price", 0)) == 0:
+			looks.append(entry["id"])
+	for hero: String in CharacterRoster.ids():
+		for level: int in PlayerProgress.MASTERY_ITEM_LEVELS:
+			looks.append("m%d_%s" % [level, hero])
+	for id: String in looks:
+		_check(PlayerProgress.look_how(id) != "" and (id == "title_lucky" or int(p.look_goal(id)["target"]) > 0), "goals: %s says how to get it and how far you are" % id)
+
+	# Winning with half your health, and what the results point at
+	p.counters["kos"] = 48
+	var r: Dictionary = p.record_match(_summary(true, 1, {"health_ratio": 0.5, "best_hit": 10}), "2026-12-22")
+	_check(p.stat_value("healthy_wins") == 1, "goals: half your health is enough for Untouchable")
+	_check(r["tiers"] == [{"id": "a_flawless", "tier": 0}] and r["nearest"] == "a_kos", "goals: the results say what was reached and what is close %s %s" % [r["tiers"], r["nearest"]])
+	_check(Attention.achievements(p) == 1 and Attention.tab("progress", p) >= 1, "goals: a tier to claim has a dot")
+	p.claim_achievement("a_flawless")
+	_check(Attention.achievements(p) == 0, "goals: claiming clears it")
+	_check(p.record_match(_summary(false, 0, {"best_hit": 10}), "2026-12-22")["tiers"].is_empty(), "goals: a tier is announced once")
+
+	# Saves from before
+	var old: Dictionary = PlayerProgress.create().to_dict()
+	old["counters"] = {"full_health_wins": 1, "damage": 60000}
+	old["achievements"] = {"a_flawless": 1, "a_dmg": 1, "a_owned": 3}
+	old["items"]["border_collector"] = true
+	var q: PlayerProgress = PlayerProgress.from_dict(old)
+	_check(q.stat_value("healthy_wins") == 1 and q.claimable_tiers("a_flawless") == 0, "goals: full-health wins still count, and aren't paid twice")
+	_check(q.claimable_tiers("a_dmg") == 1 and q.claim_achievement("a_dmg")[1]["item"] == "title_bumper_car", "goals: an easier target can be claimed straight away")
+	_check(q.claimable_tiers("a_owned") == 0 and q.tiers_claimed("a_owned") == 3 and q.has_item("border_collector"), "goals: a harder target takes nothing away")
+
+	# Season 1's border again for someone who got it in the preseason
+	p.items["border_season_1"] = true
+	p.pass_xp = SeasonCatalog.total_xp(SeasonCatalog.PASS_TIERS)
+	_check(p.claim_tier(SeasonCatalog.PASS_TIERS) == {"kind": "coins", "amount": SeasonCatalog.BORDER_FALLBACK_COINS}, "goals: a border you own pays Coins instead")
 
 
 ## Titles are earned with hard feats, or bought to show off Coins (D-074).
@@ -1179,9 +1235,9 @@ func _test_titles() -> void:
 		var id: String = entry["id"]
 		var ways: int = int(entry.get("default", false)) + int(int(entry.get("price", 0)) > 0) + int(entry.has("source")) + int(not EconomyCatalog.goal_of(id).is_empty())
 		_check(ways == 1 and entry["rarity"] in EconomyCatalog.RARITIES, "titles: %s has one way to get it and a rarity" % id)
-		_check(not "%" in PlayerProgress.title_how(id).replace("% of", "").replace("5% health", ""), "titles: %s says how: %s" % [id, PlayerProgress.title_how(id)])
+		_check(not "%" in PlayerProgress.look_how(id).replace("% of", "").replace("5% health", ""), "titles: %s says how: %s" % [id, PlayerProgress.look_how(id)])
 	_check(int(EconomyCatalog.item("title_full_house")["target"]) == CharacterRoster.ids().size(), "titles: FULL HOUSE needs every hero")
-	_check(PlayerProgress.title_how("title_wrecking_ball") == "Get 5,000 KOs" and PlayerProgress.title_how("m10_toxic") == "Mastery 10 with TOXIC", "titles: how to get them")
+	_check(PlayerProgress.look_how("title_wrecking_ball") == "Knock out 5,000 rivals" and PlayerProgress.look_how("m10_toxic") == "Reach mastery 10 with TOXIC", "titles: how to get them")
 
 	var p := PlayerProgress.create()
 	var feat: Dictionary = {"field": 8, "triple_ko": 1, "health_ratio": 0.04}
@@ -1233,12 +1289,12 @@ func _test_unseen_rewards() -> void:
 	p.trophies = 130
 	p.take_rank_rewards()
 	p.take_rank_rewards()
-	p.counters["bank_kos"] = 1000
-	p.check_achievements()
-	p.check_achievements()
+	p.counters["triple_ko"] = 1
+	p.check_titles()
+	p.check_titles()
 	var kinds: Array = p.unseen.map(func(r: Dictionary) -> String: return r["kind"])
-	_check(kinds == ["fighter", "rank", "title", "title"], "a rank and earned titles wait too, once each %s" % [kinds])
-	_check(PlayerProgress.from_dict(p.to_dict()).unseen.size() == 4, "they are still waiting after a restart")
+	_check(kinds == ["fighter", "rank", "title"], "a rank and earned titles wait too, once each %s" % [kinds])
+	_check(PlayerProgress.from_dict(p.to_dict()).unseen.size() == 3, "they are still waiting after a restart")
 	var got: Array[Dictionary] = [{"kind": "coins", "amount": 100}, {"kind": "drop"}, {"kind": "coins", "amount": 150}, {"kind": "border", "item": "border_gold"}]
 	var tiles: Array[Dictionary] = PlayerProgress.merge_rewards(got)
 	_check(tiles.size() == 3 and tiles[1]["amount"] == 250 and tiles[2]["amount"] == 1, "the summary adds up Coins and Drops")

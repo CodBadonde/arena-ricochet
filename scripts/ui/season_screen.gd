@@ -191,7 +191,7 @@ func _column(t: int, tier: int) -> Control:
 	col.add_theme_constant_override("separation", 10)
 	col.mouse_filter = Control.MOUSE_FILTER_PASS
 
-	var reward: Dictionary = SeasonCatalog.free_reward(t)
+	var reward: Dictionary = p.tier_reward(t)
 	var claimable: bool = p.can_claim(t)
 	var top: Control
 	if reward.is_empty():

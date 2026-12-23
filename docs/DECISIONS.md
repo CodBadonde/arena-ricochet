@@ -707,6 +707,18 @@ The Android export loaded `default_tuning.tres` with `abilities = null` (the edi
 **Alternatives considered:** Saving an unused pick for later (more to track, and the waiting gift already does it); offering level road Rares too (they come free anyway); 110 each plus 50 (finishing the set would hardly feel like a bonus).
 **Consequences:** Hero prices stay as they are until there are real players to learn from.
 
+## D-085: Achievements are claimed, and every border and title says how to get it
+**Date:** 2026-12-23 · **Status:** Accepted · **Decided by:** Conor (clear screens and fairer goals), Claude (targets and details)
+**Context:** Conor couldn't tell what achievements asked for, what they gave, or what borders needed. Cards never stated the goal, locked borders only named a tier, and the 108 mastery titles and borders weren't listed anywhere. Some goals were out of reach: in 3,760 simulated bot battles no hit reached 45 damage (Big One Silver was 45), a full-health win came about once in 750, and 1,000,000 damage takes about 10,000 battles.
+**Decision:**
+- Achievement tiers are claimed by hand, with a red dot until they are. Changes D-074, where they were given automatically. Titles for single feats and mastery are still given at once.
+- Every locked look answers three questions in one tap: how, how far, and where to go.
+- New targets: Big One 20 / 30 / 40, Heavy Hitter 10,000 / 50,000 / 250,000, Bank Shot 10 / 50 / 250, Survivor 10 / 100 / 500, Painter 500 / 2,500 / 10,000, Collector 10 / 20 / 30. Untouchable asks for a win with half health or more (was full health), 1 / 10 / 25 times.
+- Tiers and items already earned stay earned. Full-health wins count towards the new Untouchable.
+- A season border the player already owns pays 1,000 Coins.
+**Alternatives considered:** Clearer screens with the old targets (several would still be out of reach); one long collection page for everything (more to scroll, and it hides where each thing is earned).
+**Consequences:** `PlayerProgress.achievements` now holds the tiers claimed, not reached. A new achievement needs a goal in words in `EconomyCatalog`. Collector Gold is harder than before (30 heroes, was 18), because there are now 36. The targets come from bots, so check them again against real players.
+
 ## D-086: Heroes are picked in the match lobby, one of each per match
 **Date:** 2026-12-23 · **Status:** Accepted · **Decided by:** Conor (a banner per player, a timer, one of each hero), Claude (times and details)
 **Context:** Conor wants the online lobby to look amazing for 1v1, 4 and 8 players, with a marked area per player and hero picks against a clock "like Dota 2". Before this, people came with a hero and two could bring the same one.

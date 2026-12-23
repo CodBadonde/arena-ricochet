@@ -167,7 +167,11 @@ Example challenge pool, built from what the simulation already tracks:
 
 ## 7. Achievements
 
-Permanent goals with Bronze / Silver / Gold steps. Rewards are Coins, a few Gems, and **titles and borders you can't buy**, which is what makes them worth showing off. About 40 at launch in five groups:
+Permanent goals with Bronze / Silver / Gold steps. Rewards are Coins, a few Gems, and **titles and borders you can't buy**, which is what makes them worth showing off.
+
+**Built (D-085):** 14 achievements with three tiers each. The player claims each tier in PROGRESS, which shows the goal, the progress and what every tier gives. Current targets are in `EconomyCatalog.ACHIEVEMENTS`; the ones set from simulated battles are Biggest hit 20 / 30 / 40, Damage 10k / 50k / 250k, Wall-bounce KOs 10 / 50 / 250, Wins 10 / 100 / 500, Floor painted 500 / 2,500 / 10,000 %, Heroes owned 10 / 20 / 30, and Wins with half health or more 1 / 10 / 25.
+
+The original plan, about 40 in five groups (targets above replace these):
 
 | Group | Examples (Bronze / Silver / Gold) | Top reward |
 |---|---|---|
