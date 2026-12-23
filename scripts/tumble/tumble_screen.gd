@@ -28,6 +28,7 @@ var _wall_bar: ProgressBar
 var _wall_note: Label
 var _streak: Label
 var _hero_button: HeroButton
+var _moment: ChargeMoment
 var _overlay: Control
 var _touch: int = -1
 var _from := Vector2.ZERO
@@ -224,11 +225,22 @@ func _process(delta: float) -> void:
 func _on_landed(result: Dictionary) -> void:
 	var was_ready: bool = _hero_button.ready_now
 	_update_hud()
-	if _hero_button.ready_now and not was_ready:
-		Sound.play("reward", 0.8)
+	if _hero_button.ready_now and not board.over:
+		if was_ready:
+			_hero_button.nudge()  # still waiting to be used
+		else:
+			_show_charged()
 	if result["missed"] and not board.over:
 		_touch = -1
 		field.stop_aim()
+
+
+func _show_charged() -> void:
+	_moment = ChargeMoment.new(_hero, PlayerProfile.skin_of(_hero))
+	_moment.band_y = field.position.y + TumbleBoard.FIELD.y * 0.68
+	_moment.button_at = _panel.position + _hero_button.position + HeroButton.MIDDLE
+	_moment.arrived.connect(_hero_button.nudge)
+	_stage.add_child(_moment)
 
 
 # --- Touch --------------------------------------------------------------------------
@@ -247,6 +259,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				field.swap()
 				return
 			_touch = touch.index
+			if is_instance_valid(_moment):
+				_moment.cut_short()
 			_from = at
 			_sling = at.x < TumbleBoard.LAUNCHER.x + 110.0
 			_aim(at)
@@ -566,12 +580,16 @@ class StarBar extends Control:
 
 ## Your own fighter in a ring that fills up; tap it when it is full.
 class HeroButton extends Button:
+	const MIDDLE := Vector2(125.0, 126.0)
+	const RAYS: int = 12
+
 	var ready_now: bool = false
 	var loaded: bool = false
 	var _id: String
 	var _ratio: float = 0.0
 	var _shown: float = 0.0
 	var _t: float = 0.0
+	var _nudge: float = 0.0  # 1 to 0 after each nudge
 
 	func _init(id: String) -> void:
 		_id = id
@@ -587,33 +605,69 @@ class HeroButton extends Button:
 		loaded = on
 		ready_now = charge >= TumbleCatalog.HERO_CHARGE
 
+	## A jump and a shockwave, so a charged fighter isn't forgotten.
+	func nudge() -> void:
+		if ready_now and not loaded:
+			_nudge = 1.0
+
 	func _process(delta: float) -> void:
 		_t += delta
+		_nudge = move_toward(_nudge, 0.0, delta * 1.6)
 		_shown = move_toward(_shown, _ratio, delta * 1.5)
 		queue_redraw()
 
 	func _draw() -> void:
-		var at := Vector2(size.x / 2.0, 126.0)
+		var still: bool = GameSettings.reduced_motion
+		var waiting: bool = ready_now and not loaded
+		var at: Vector2 = MIDDLE
 		var col: Color = UiKit.readable(CharacterRoster.accent(_id))
-		var beat: float = 0.5 + 0.5 * sin(_t * 6.0)
+		var beat: float = 0.5 if still else 0.5 + 0.5 * sin(_t * 6.0)
+		if waiting:
+			_draw_call(at, col, still)
+		var grow: float = 1.0
+		if waiting and not still:
+			grow += 0.04 * beat + 0.16 * sin(_nudge * PI)
+		draw_set_transform(at, 0.0, Vector2(grow, grow))
 		if ready_now:
 			for i: int in 4:
-				draw_circle(at, 116.0 + i * 7.0 + 5.0 * beat, Color(col, 0.14))
-		draw_circle(at, 114.0, Color(0.03, 0.04, 0.08, 0.92))
-		draw_arc(at, 104.0, 0.0, TAU, 64, Color(1, 1, 1, 0.13), 15.0, true)
+				draw_circle(Vector2.ZERO, 116.0 + i * 7.0 + 5.0 * beat, Color(col, 0.18))
+		draw_circle(Vector2.ZERO, 114.0, Color(0.03, 0.04, 0.08, 0.92))
+		draw_arc(Vector2.ZERO, 104.0, 0.0, TAU, 64, Color(1, 1, 1, 0.13), 15.0, true)
 		if _shown > 0.0:
-			draw_arc(at, 104.0, -PI / 2.0, -PI / 2.0 + TAU * _shown, 64, col, 15.0, true)
+			draw_arc(Vector2.ZERO, 104.0, -PI / 2.0, -PI / 2.0 + TAU * _shown, 64, col, 15.0, true)
 		var strip: Texture2D = GameArt.token_faces(_id, PlayerProfile.skin_of(_id))
-		var px: float = 176.0 / TokenFace.BODY_FILL * (1.0 + (0.05 * beat if ready_now else 0.0))
-		draw_texture_rect_region(strip, Rect2(at - Vector2(px, px) / 2.0, Vector2(px, px)),
+		var px: float = 176.0 / TokenFace.BODY_FILL
+		draw_texture_rect_region(strip, Rect2(-Vector2(px, px) / 2.0, Vector2(px, px)),
 			TokenFace.region(strip.get_size(), TokenFace.LAUNCH if ready_now else TokenFace.NORMAL), Color.WHITE if ready_now else Color(0.5, 0.52, 0.62))
-		var text: String = "TAP TO PUT BACK" if loaded else ("TAP TO UNLEASH!" if ready_now else CharacterRoster.display_name(_id))
+		draw_set_transform(Vector2.ZERO)
 		var font: Font = UiKit.font()
+		if waiting:
+			draw_style_box(UiKit.box(UiKit.ACCENT, 20, Color.WHITE, 4), Rect2(-12, 240, size.x + 24, 54))
+			draw_string(font, Vector2(-12, 277), "TAP TO UNLEASH!", HORIZONTAL_ALIGNMENT_CENTER, size.x + 24, 27, Color("1a1206"))
+			return
+		var text: String = "TAP TO PUT BACK" if loaded else CharacterRoster.display_name(_id)
 		draw_string_outline(font, Vector2(-20, 276), text, HORIZONTAL_ALIGNMENT_CENTER, size.x + 40, 27, 9, Color.BLACK)
-		draw_string(font, Vector2(-20, 276), text, HORIZONTAL_ALIGNMENT_CENTER, size.x + 40, 27, col if ready_now else UiKit.TEXT)
+		draw_string(font, Vector2(-20, 276), text, HORIZONTAL_ALIGNMENT_CENTER, size.x + 40, 27, col if loaded else UiKit.TEXT)
 		if not ready_now:
 			draw_string_outline(font, Vector2(-20, 304), "%d%% charged" % roundi(_shown * 100.0), HORIZONTAL_ALIGNMENT_CENTER, size.x + 40, 21, 7, Color.BLACK)
 			draw_string(font, Vector2(-20, 304), "%d%% charged" % roundi(_shown * 100.0), HORIZONTAL_ALIGNMENT_CENTER, size.x + 40, 21, UiKit.TEXT_DIM)
+
+	## Rays, shockwaves and an arrow that keep calling until it is tapped.
+	func _draw_call(at: Vector2, col: Color, still: bool) -> void:
+		for i: int in RAYS:
+			var a: float = TAU * i / RAYS + (0.0 if still else _t * 0.5)
+			var far: float = 178.0 if i % 2 == 0 else 158.0
+			draw_polygon(PackedVector2Array([at, at + Vector2.from_angle(a - 0.12) * far, at + Vector2.from_angle(a + 0.12) * far]),
+				PackedColorArray([Color(col, 0.75), Color(col, 0.0), Color(col, 0.0)]))
+		if not still:
+			var wave: float = fmod(_t * 0.8, 1.0)
+			draw_arc(at, 116.0 + 60.0 * wave, 0.0, TAU, 64, Color(col, 0.7 * (1.0 - wave)), 7.0, true)
+			if _nudge > 0.0:
+				draw_arc(at, 116.0 + 260.0 * (1.0 - _nudge), 0.0, TAU, 72, Color(col.lightened(0.4), _nudge), 16.0 * _nudge + 1.0, true)
+		var tip: Vector2 = at - Vector2(0, 134.0 + (6.0 if still else 16.0 * absf(sin(_t * 4.5))))
+		for edge: Array in [[7.0, Color.BLACK], [0.0, UiKit.ACCENT]]:
+			var o: float = edge[0]
+			draw_colored_polygon(PackedVector2Array([tip + Vector2(0, o * 1.4), tip + Vector2(-34 - o * 1.6, -36 - o * 0.7), tip + Vector2(34 + o * 1.6, -36 - o * 0.7)]), edge[1])
 
 
 ## The little pictures on the intro's three cards.

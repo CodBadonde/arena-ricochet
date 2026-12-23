@@ -620,3 +620,10 @@ The Android export loaded `default_tuning.tres` with `abilities = null` (the edi
 - New titles and borders get a red dot until looked at or worn (D-064).
 **Alternatives considered:** Titles at gold only: in 180 simulated battles with Normal bots nobody won on full health and hardly anyone scored two KOs in one launch, so 50 of either would be out of reach; those titles sit on silver (10). Unlocking money titles by Coins earned in total: that comes with playing anyway.
 **Consequences:** Targets are in `EconomyCatalog` (ITEMS and ACHIEVEMENTS). The phone still decides what is earned until rewards are worked out on the server (#77).
+
+## D-077: A full charge in Token Tumble takes over the screen
+**Date:** 2026-12-23 · **Status:** Accepted · **Decided by:** Conor (a big effect), Claude (how)
+**Context:** Conor didn't notice for a while that his fighter was fully charged. The button only glowed, in a corner, while he watched the wall.
+**Decision:** `ChargeMoment` shows the fighter across the screen for about a second and a half, every time the charge fills. It never blocks touches, and aiming cuts it short. After that the button keeps calling until it is tapped, and jumps after each shot. It respects reduced motion.
+**Alternatives considered:** Only a louder button (still in the corner of the eye); showing it only the first time (the charge fills several times a go, and each is worth using).
+**Consequences:** None online. Uses the fighter's pose, or their skin's.
