@@ -7,6 +7,8 @@ extends Node
 
 ## BATTLE!, or the line that says what it starts: mode, arena and hero first.
 signal setup_pressed
+## The big button; everything else that starts a battle is `setup_pressed`.
+signal battle_pressed
 ## Your avatar and name.
 signal profile_pressed
 signal settings_pressed
@@ -119,9 +121,10 @@ func _after_reveal() -> void:
 
 
 ## Asks about notifications once there is something to come back for: after the
-## first battle, never before the game has been seen (D-069).
+## first battle, never before the game has been seen (D-069). A new player is
+## asked by the guided tour instead, right after the first daily gift.
 func _ask_reminders() -> void:
-	if int(PlayerProfile.data.counters.get("matches", 0)) > 0 and Reminders.should_ask() \
+	if not Tour.due() and not Tour.is_running() and int(PlayerProfile.data.counters.get("matches", 0)) > 0 and Reminders.should_ask() \
 			and get_tree().get_nodes_in_group("popup").all(func(n: Node) -> bool: return n.is_queued_for_deletion()):
 		_root.add_child(ReminderAsk.new())
 
@@ -392,7 +395,7 @@ func _build_left() -> void:
 func _battle_button() -> Button:
 	var b := Button.new()
 	b.focus_mode = Control.FOCUS_NONE
-	b.pressed.connect(func() -> void: setup_pressed.emit())
+	b.pressed.connect(func() -> void: battle_pressed.emit())
 	for key: String in ["normal", "hover", "pressed", "hover_pressed"]:
 		var plate := StyleBoxTexture.new()  # Conor's painted plate
 		plate.texture = GameArt.ui("button_battle")

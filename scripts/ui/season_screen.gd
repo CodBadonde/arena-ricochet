@@ -42,6 +42,7 @@ func _ready() -> void:
 	var tab_row := HBoxContainer.new()
 	tab_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	_tab_buttons = UiKit.tabs(["SEASON PASS", "RANK"], _show_tab, 340)
+	_tab_buttons[Tab.RANK].name = "RankTab"
 	RedDot.put(_tab_buttons[Tab.PASS], func() -> bool: return Attention.season(PlayerProfile.data) > 0)
 	for b: Button in _tab_buttons:
 		tab_row.add_child(b)
@@ -119,6 +120,7 @@ func _build_pass() -> Control:
 	var lanes := HBoxContainer.new()
 	lanes.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	lanes.add_theme_constant_override("separation", 16)
+	lanes.name = "PassTrack"
 	box.add_child(lanes)
 	lanes.add_child(_lane_names())
 	_track = ScrollContainer.new()
@@ -353,6 +355,7 @@ func _build_rank() -> Control:
 	var col: Color = SeasonCatalog.rank_color(p.trophies)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 24)
+	row.name = "RankPage"
 
 	var you: PanelContainer = UiKit.framed_card(col)
 	you.custom_minimum_size.x = 640

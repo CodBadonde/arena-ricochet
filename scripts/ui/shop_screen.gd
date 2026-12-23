@@ -175,6 +175,7 @@ func _featured(id: String) -> Control:
 	var accent: Color = CharacterRoster.accent(id)
 	var rarity: String = EconomyCatalog.rarity(id)
 	var card := PanelContainer.new()
+	card.name = "HeroOfDay"
 	card.custom_minimum_size.y = 400
 	card.add_theme_stylebox_override("panel", UiKit.framed_box(accent, 0.8, 0.3))
 	card.clip_contents = true

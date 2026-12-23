@@ -142,6 +142,7 @@ func _ready() -> void:
 	# Owned fighters first, the ones still to win below, best rarity last.
 	var roster := VBoxContainer.new()
 	roster.add_theme_constant_override("separation", 10)
+	roster.name = "Roster"
 	body.add_child(roster)
 	roster.add_child(_build_chips())
 	var lists := VBoxContainer.new()

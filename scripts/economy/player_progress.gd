@@ -64,6 +64,11 @@ var unseen: Array = []
 ## Titles and borders the player got but hasn't looked at on PROFILE yet
 ## (id -> true). They have a red dot there (Attention).
 var new_looks: Dictionary = {}
+## The guided tour of the menus (TourSteps, D-082): chapters finished.
+var tour: int = 0
+var tour_done: bool:
+	get:
+		return tour >= TourSteps.CHAPTERS.size()
 
 const SAVE_KEYS: Array[String] = [
 	"coins", "gems", "level", "xp", "owned", "items", "title", "border", "mastery",
@@ -72,7 +77,7 @@ const SAVE_KEYS: Array[String] = [
 	"trophies", "season_best", "best_trophies", "season_matches", "season_ranked", "season", "pass_xp",
 	"pass_claimed", "pass_bonuses", "fighter_picks", "season_report", "unseen",
 	"player_name", "avatar", "skins", "hero_of_day", "tumble_today", "tumble_paid", "tumble_best",
-	"new_looks",
+	"new_looks", "tour",
 ]
 
 
@@ -107,6 +112,9 @@ static func from_dict(d: Dictionary) -> PlayerProgress:
 	for key: String in SAVE_KEYS:
 		if d.has(key):
 			p.set(key, d[key])
+	# Whoever played before there was a tour knows the menus
+	if not d.has("tour") and int(p.counters.get("matches", 0)) > 0:
+		p.tour = TourSteps.CHAPTERS.size()
 	for id: String in EconomyCatalog.STARTERS:
 		p.owned[id] = true
 	# Anyone past a level owns its hero, also when the road's order has changed

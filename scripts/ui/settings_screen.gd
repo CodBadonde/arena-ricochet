@@ -6,6 +6,8 @@ extends Control
 signal closed
 ## "PLAY TUTORIAL" pressed: main.gd closes this and starts the tutorial (D-038).
 signal tutorial_requested
+## Watch the guided tour of the menus again.
+signal tour_requested
 
 ## Tuning rows every player sees; the rest need developer tools.
 const PLAYER_ROWS: Array[String] = ["max_drag_distance", "screen_shake"]
@@ -77,6 +79,15 @@ func _ready() -> void:
 	learn_note.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	learn.add_child(learn_note)
 	list.add_child(learn)
+	var look := HBoxContainer.new()
+	look.add_theme_constant_override("separation", 24)
+	var tour: Button = UiKit.button("MENU TOUR", func() -> void: tour_requested.emit(), 400)
+	tour.name = "MenuTour"
+	look.add_child(tour)
+	var look_note := UiKit.label("Your coach shows you around again: gifts, heroes, shop, season and missions.", 26, UiKit.TEXT_DIM)
+	look_note.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	look.add_child(look_note)
+	list.add_child(look)
 	list.add_child(_section("SOUND & VIBRATION"))
 	list.add_child(_pref_slider("Music volume", "music_volume", 0.0, 1.0))
 	list.add_child(_pref_slider("Sound effects volume", "sfx_volume", 0.0, 1.0))

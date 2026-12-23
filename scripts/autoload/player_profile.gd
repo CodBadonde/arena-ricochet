@@ -156,6 +156,12 @@ func reroll(index: int) -> bool:
 	return _saved(data.reroll(index, _rng))
 
 
+## The guided tour has reached `chapter` (TourSteps).
+func save_tour(chapter: int) -> void:
+	data.tour = maxi(data.tour, chapter)
+	_save()
+
+
 func open_drop() -> Dictionary:
 	var reward: Dictionary = data.open_drop(_rng)
 	_saved(not reward.is_empty())

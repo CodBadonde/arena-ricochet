@@ -2,7 +2,8 @@ extends Node
 ## Debug-only: plays the first-launch tutorial with fake touches, saving a
 ## screenshot at every step, and quits with code 1 if any step stalls. Then it
 ## goes on as a new player would: the first battle (a bot plays for you), the
-## results, the title screen and the notification question.
+## results and the guided tour of the menus (D-082), tapped through to its end.
+## `--menu-tour` starts at the guided tour.
 ## Run (needs a display, e.g. xvfb-run):
 ##   godot --path . --resolution 2340x1080 -- --tutorial --tutorial-tour --shots=/tmp/shots
 ## Never active in normal play (main.gd only loads it with --tutorial-tour).
@@ -84,6 +85,17 @@ func _wait_rest() -> void:
 
 func _run() -> void:
 	await _wait(0.6)
+	if "--menu-tour" in OS.get_cmdline_user_args():
+		Reminders.demo = true
+		GameSettings.reminder_asks = 0
+		PlayerProfile.data.counters["matches"] = 1
+		PlayerProfile.data.drops_pending = 1
+		PlayerProfile.data.pass_xp = 180
+		_main.show_menu()
+		if await _play_menu_tour():
+			print("TUTORIAL TOUR OK")
+			get_tree().quit(0)
+		return
 	var game: Match = _game()
 	if game == null or not game.tutorial:
 		_fail("tutorial did not open")
@@ -151,17 +163,14 @@ func _run() -> void:
 	await _wait(6.5)
 	await _shot("f3_results")
 	print("first battle: won %s in %d s" % [game.player_won(), roundi(game.world.match_time)])
-	game.exit_requested.emit("menu")
-	await _wait(3.5)
-	for i: int in 6:  # heroes, ranks and so on to collect first
-		var popups: Array[Node] = get_tree().get_nodes_in_group("popup")
-		await _shot("f4_menu_%d" % i)
-		if popups.is_empty() or popups[-1] is ReminderAsk:
-			break
-		popups[-1].call("handle_back")
-		await _wait(1.5)
-	if get_tree().get_nodes_in_group("popup").filter(func(n: Node) -> bool: return n is ReminderAsk).is_empty():
-		_fail("no notification question after the first battle")
+	if not PlayerProfile.last_report.is_empty():
+		for i: int in 6:  # rewards first
+			if get_tree().get_nodes_in_group("popup").is_empty():
+				break
+			get_tree().get_nodes_in_group("popup")[-1].call("handle_back")
+			await _wait(1.0)
+	await _press("Continue")
+	if not await _play_menu_tour():
 		return
 	print("TUTORIAL TOUR OK")
 	get_tree().quit(0)
@@ -198,14 +207,82 @@ func _tap(at: Vector2) -> void:
 
 func _press(button: String) -> void:
 	var b: Control = _main.find_child(button, true, false) as Control
+	if b == null:
+		printerr("SCRIPT ERROR: no button ", button)
+		return
+	await _press_at(b.get_global_rect().get_center())
+
+
+func _press_at(at: Vector2) -> void:
 	for down: bool in [true, false]:
 		var e := InputEventMouseButton.new()
 		e.button_index = MOUSE_BUTTON_LEFT
-		e.position = b.get_global_rect().get_center()
+		e.position = at
 		e.global_position = e.position
 		e.pressed = down
 		Input.parse_input_event(e)
 		await _wait(0.1)
+
+
+## Taps through the guided tour the way a player does: the lit thing, or the
+## button on the bubble. Popups are closed with their own button.
+func _play_menu_tour() -> bool:
+	await _wait(2.0)
+	var asked: bool = false
+	var guide: bool = false
+	var seen: Array[String] = []
+	var still: float = 0.0
+	var shot: int = 0
+	while still < 12.0:
+		await _wait(0.5)
+		still += 0.5
+		var popups: Array[Node] = get_tree().get_nodes_in_group("popup").filter(func(n: Node) -> bool: return not n.is_queued_for_deletion())
+		if not popups.is_empty():
+			await _wait(2.2)
+			if not is_instance_valid(popups[-1]) or popups[-1].is_queued_for_deletion():
+				continue
+			shot += 1
+			await _shot("m%02d_%s" % [shot, popups[-1].get_script().get_global_name()])
+			asked = asked or popups[-1] is ReminderAsk
+			guide = guide or popups[-1] is UnlockGuide
+			popups[-1].call("handle_back")
+			still = 0.0
+			continue
+		if not Tour.is_running():
+			break
+		var tour: Tour = Tour._running
+		if not tour._shown:
+			continue
+		await _wait(0.9)  # let it land
+		if not tour._shown:
+			continue
+		still = 0.0
+		shot += 1
+		var step: Dictionary = tour._step
+		var bubble := Rect2(tour._bubble.position, tour._bubble.size)
+		if not get_viewport().get_visible_rect().encloses(bubble):
+			printerr("SCRIPT ERROR: the bubble is off the screen: ", step["title"])
+		if TourSteps.taps_target(step) and bubble.intersects(tour._hole):
+			printerr("SCRIPT ERROR: the bubble covers what to tap: ", step["title"])
+		seen.append(step["title"])
+		await _shot("m%02d_%s" % [shot, String(step["title"]).to_snake_case().validate_filename()])
+		if TourSteps.taps_target(step):
+			await _press_at(Vector2(6, 6))  # everything else is locked
+			if not is_instance_valid(tour) or tour._step != step:
+				printerr("SCRIPT ERROR: a tap beside it moved the tour on: ", step["title"])
+			await _press_at(tour._target.get_global_rect().get_center())
+		else:
+			await _press("TourNext")
+	print("tour steps: ", seen)
+	if Tour.is_running() or not PlayerProfile.data.tour_done:
+		_fail("the guided tour did not finish")
+		return false
+	if not asked or not guide or seen.size() < 17:
+		_fail("the guided tour left something out: question %s, heroes page %s, %d steps" % [asked, guide, seen.size()])
+		return false
+	await _wait(1.5)
+	await _shot("m99_after")
+	return true
 
 
 func _fail(why: String) -> void:

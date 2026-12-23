@@ -46,6 +46,7 @@ func _ready() -> void:
 		add_child(load("res://tests/account_bot.gd").new())
 	elif "--net-bot" in args:
 		add_child(load("res://tests/net_bot.gd").new())
+	Tour.enabled = not debug_tour or "--tutorial-tour" in args
 	Online.match_ready.connect(_start_online_match)
 	Online.match_lost.connect(func(text: String) -> void:
 		Online.lost_message = text
@@ -127,6 +128,37 @@ func current_screen() -> Node:
 	return _screen
 
 
+## Which screen is up, by the names TourSteps uses ("" for the others).
+func screen_id() -> String:
+	if _screen is MainMenu:
+		return "home"
+	if _screen is OnlineFighterScreen and (_screen as OnlineFighterScreen).heroes:
+		return "heroes"
+	if _screen is ShopScreen:
+		return "shop"
+	if _screen is SeasonScreen:
+		return "season"
+	if _screen is ProgressScreen:
+		return "missions" if (_screen as ProgressScreen).first_tab == ProgressScreen.CHALLENGES else "progress"
+	return ""
+
+
+## Between two screens.
+func is_busy() -> bool:
+	return _transition.busy
+
+
+func settings_open() -> bool:
+	return _settings_layer != null
+
+
+## The guided tour of the menus (D-082): by itself after the first battle, or
+## again from Settings.
+func start_tour(replay: bool = false) -> void:
+	if not Tour.is_running():
+		add_child(Tour.new(self, replay))
+
+
 func show_menu() -> void:
 	_set_screen(_make_menu)
 
@@ -135,13 +167,24 @@ func _make_menu() -> Node:
 	Online.stop_hosting()  # a server inside the app only runs while you play online
 	var menu := MainMenu.new()
 	menu.setup_pressed.connect(show_setup)
+	menu.battle_pressed.connect(_on_battle_pressed)
 	menu.settings_pressed.connect(open_settings)
 	menu.missions_pressed.connect(show_progress)
 	menu.tab_picked.connect(go_tab)
 	menu.season_pressed.connect(show_season)
 	menu.profile_pressed.connect(show_profile)
 	menu.fighter_pressed.connect(show_heroes)
+	if Tour.due():
+		start_tour.call_deferred()
 	return menu
+
+
+## Whoever left before finishing a battle still gets the easy first one.
+func _on_battle_pressed() -> void:
+	if Tour.enabled and int(PlayerProfile.data.counters.get("matches", 0)) == 0:
+		start_first_battle()
+	else:
+		show_setup()
 
 
 ## The tab bar (LobbyTabs). Tapping the screen you are on does nothing.
@@ -355,6 +398,10 @@ func open_settings() -> void:
 	var screen := SettingsScreen.new()
 	screen.closed.connect(close_settings)
 	screen.tutorial_requested.connect(start_tutorial)
+	screen.tour_requested.connect(func() -> void:
+		_set_screen(func() -> Node:
+			start_tour.call_deferred(true)
+			return _make_menu()))
 	_settings_layer.add_child(screen)
 	add_child(_settings_layer)
 	UiKit.animate_in(screen, 0.0, Vector2(0, 60), 0.35)
@@ -380,6 +427,8 @@ func _handle_back() -> void:
 		close_settings()
 	elif not popups.is_empty():
 		popups[-1].call("handle_back")
+	elif Tour.is_running():
+		pass  # SKIP TOUR is the way out
 	elif _screen is Match:
 		(_screen as Match).handle_back()
 	elif _screen is TumbleScreen:

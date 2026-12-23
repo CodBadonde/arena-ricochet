@@ -39,7 +39,14 @@ func _ready() -> void:
 	var main := VBoxContainer.new()
 	main.add_theme_constant_override("separation", 18)
 	margin.add_child(main)
-	main.add_child(UiKit.screen_header("HEROES" if heroes else "CHOOSE HERO", go_back))
+	var header: Control = UiKit.screen_header("HEROES" if heroes else "CHOOSE HERO", go_back)
+	main.add_child(header)
+	if heroes:
+		var how: Button = UiKit.button("?  HOW TO UNLOCK", func() -> void: add_child(UnlockGuide.new()), 330)
+		how.name = "HowToUnlock"
+		var sides: Node = header.get_child(1)
+		sides.add_child(how)
+		sides.move_child(how, 1)  # beside BACK
 
 	var holder := Control.new()
 	holder.size_flags_vertical = Control.SIZE_EXPAND_FILL

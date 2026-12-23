@@ -332,6 +332,7 @@ func show_results() -> void:
 	_results_shown = true
 	_clear_overlay()
 	var results := ResultsScreen.new(game.world, game.player, game.looks(), game.world.winner == game.player)
+	results.first_battle = game.first_battle and Tour.due()
 	results.choice_made.connect(func(target: String) -> void: game.exit_requested.emit(target))
 	_overlay = results
 	_root.add_child(results)
