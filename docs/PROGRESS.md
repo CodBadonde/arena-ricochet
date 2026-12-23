@@ -19,6 +19,135 @@ Template:
 
 ---
 
+## 2026-12-23: The tutorial always leads into the menu tour
+**By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** #117, #118
+
+**Done**
+- Conor's phone test: after the tutorial match he picked MAIN MENU and nothing followed, because the tour waited for a finished battle.
+- The tutorial now ends with one button, CONTINUE, to the title screen and the guided tour. The tour ends by starting the easy first battle.
+- SKIP, QUIT TO MENU, Android's back button and closing the app all end up in the tour too.
+- Checked with real taps: the whole first start and each way out. Not on a phone yet.
+
+**Decisions** (also add to DECISIONS.md)
+- D-083.
+
+**Next up**
+- Google sign-in.
+
+**Blockers / questions for Conor**
+- None.
+
+---
+
+## 2026-12-23: A guided tour after the first battle
+**By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** #117, in the combined PR with #114 and #116
+
+**Done**
+- First start: tutorial, first battle, then the robot coach shows the menus. The player taps the real buttons: opens the Drop, claims the day 1 gift, then heroes, shop, level road, season tiers, ranks, missions and back to BATTLE!.
+- UNLOCK NEW HEROES page with the three ways to get one. It can be opened again from HOW TO UNLOCK on HEROES.
+- The notification question now comes right after the first gift.
+- The first battle's results have one CONTINUE button (and TRY AGAIN after a loss).
+- Settings, HOW TO PLAY: MENU TOUR plays it again.
+- Checked by playing the whole first session with real taps at 1920x1080 and the tour at 2340x1080, plus unit checks. Not on a phone yet.
+
+**Decisions** (also add to DECISIONS.md)
+- D-082.
+
+**Next up**
+- Google sign-in.
+
+**Blockers / questions for Conor**
+- None.
+
+---
+
+## 2026-12-23: Login gifts for 14 days
+**By:** Claude (Conor's main account) · **Milestone:** M5 · **PRs/Issues:** #116, goes to main in the combined PR with the first-start tour
+
+**Done**
+- DAILY GIFTS: one gift a day for 14 days, ending with a free Rare skin. It has a card on the title screen, red dots, a countdown to the next gift and tomorrow's reminder.
+- Opens by itself once on a new day, after the first battle.
+- Settings, test tools: NEXT LOGIN GIFT makes the next day's gift ready, to see all 14 without waiting.
+- Checked with unit checks and by claiming all 14 days with real taps at 2340x1080 and 1920x1080. Not on a phone yet.
+
+**Decisions** (also add to DECISIONS.md)
+- D-081.
+
+**Next up**
+- A new set of gifts for each season, if Conor likes this one.
+
+**Blockers / questions for Conor**
+- None.
+
+---
+## 2026-12-23: The game is now called Slam Stones
+**By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** in the combined PR
+
+**Done**
+- New name and Conor's new logo on the title screen, the loading screen and the first picture at start-up. The app is called Slam Stones on the phone.
+- New permanent app ID: `com.codbadonde.slamstones`.
+
+**Decisions** (also add to DECISIONS.md)
+- D-080.
+
+**Next up**
+- Google sign-in, which needs the final app ID.
+
+**Blockers / questions for Conor**
+- Buy slamstones.com. The new app installs next to the old one and starts with fresh progress; the old one can be uninstalled.
+
+---
+## 2026-12-23: New rank rules, and 1v1, 4 and 8-player online battles
+**By:** Claude (Conor's main account) · **Milestone:** R1 · **PRs/Issues:** #114
+
+**Done**
+- Simulated 4,800 battles and whole seasons, and compared other games. Conor then asked for no Trophy losses and a reachable Champion.
+- New payouts, ranks, season reset and Season 1 bonus. An average player with 10 battles a day, 6 days a week, reaches Champion in about 24 days in Season 1.
+- Online battles come in three sizes: 1v1, 4 and 8 players.
+- Season 1 waits for launch. Until then the game shows PRESEASON.
+- Checked with unit checks, the online smoke test, and real 1v1 and 8-player matches between four test phones. Not on a phone yet.
+
+**Decisions** (also add to DECISIONS.md)
+- D-078.
+
+**Next up**
+- When the server opens: fill in `NetProtocol.OFFICIAL_SERVER`, which makes Trophies online only, and set `SEASON_ONE_START` at launch.
+- Trophies worked out on the server (#77).
+
+## 2026-12-23: Skins show the token you play with
+**By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** follows #106, goes to main in the next combined PR
+
+**Done**
+- On HEROES and when picking a hero, the battle token stands beside the hero, marked IN BATTLE, and changes with the skin on show. Every card in the SKINS list shows its token too.
+- A skin's own page shows YOUR TOKEN IN BATTLE: the original, an arrow, then the skin's, with some of its expressions.
+- The shop's skin cards have a bigger token, marked IN BATTLE.
+- Fixed: on 16:9 screens the hero of the day's price line pushed the hero list off the right edge.
+- Checked in pictures at 2340x1080 and 1920x1080. Not on a phone yet.
+
+**Decisions** (also add to DECISIONS.md)
+- None.
+
+**Next up**
+- Conor's drawn skins.
+
+## 2026-12-23: A countdown before Token Tumble
+**By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** goes in with the combined ranks PR
+
+**Done**
+- PLAY and PLAY AGAIN now start with 3, 2, 1, GO!. The music stops, the hall goes dark and the wall draws back into the machine. Each count lights the hall up a little and the press slams a third of the wall in. On GO! the music starts and the first token rolls onto the launcher.
+- It takes just under three seconds, waits while the game is paused, and a finger already aiming at GO! carries on.
+- "Reduce motion and flashes" keeps the numbers and leaves out the rays, shockwaves, shaking and zoom.
+- Checked: unit checks, and whole goes played by script at three screen shapes, with reduced motion on and off. Not on a phone yet.
+
+**Decisions** (also add to DECISIONS.md)
+- D-079.
+
+**Next up**
+- Conor's phone check.
+
+**Blockers / questions for Conor**
+- None.
+
 ## 2026-12-23: Skins are easy to find on the hero screens
 **By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** #106, PR #108
 

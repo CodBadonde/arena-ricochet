@@ -37,9 +37,13 @@ func _ready() -> void:
 	col.add_theme_constant_override("separation", 22)
 	col.custom_minimum_size.x = 900
 	row.add_child(col)
-	_text(col, "DON'T MISS NEW CHALLENGES", 52, UiKit.ACCENT)
+	var gifts: bool = PlayerProfile.data.gifts_left()
+	_text(col, "DON'T MISS YOUR NEXT GIFT" if gifts else "DON'T MISS NEW CHALLENGES", 52, UiKit.ACCENT)
 	_text(col, "Turn on notifications and I'll tell you when:", 32, UiKit.TEXT)
-	for line: String in ["Your daily challenges have reset", "New heroes are free to try", "A season is about to end"]:
+	var lines: Array[String] = ["Your daily challenges have reset", "New heroes are free to try", "A season is about to end"]
+	if gifts:
+		lines.push_front("Your next daily gift is ready")
+	for line: String in lines:
 		_text(col, "•  " + line, 34, UiKit.TEXT)
 	_text(col, "One a day at most, and only on days you haven't played. You can change this in Settings.", 26, UiKit.TEXT_DIM)
 	var buttons := HBoxContainer.new()

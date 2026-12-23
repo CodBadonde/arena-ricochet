@@ -31,6 +31,11 @@ static func season(p: PlayerProgress) -> int:
 	return p.unclaimed_tiers().size() + picks(p)
 
 
+## Today's login gift.
+static func gifts(p: PlayerProgress) -> int:
+	return 1 if p.gift_ready() else 0
+
+
 ## New titles or borders to look at on PROFILE; both when `type` is "".
 static func looks(p: PlayerProgress, type: String = "") -> int:
 	return p.new_looks.keys().filter(func(id: String) -> bool:
@@ -40,6 +45,8 @@ static func looks(p: PlayerProgress, type: String = "") -> int:
 ## Everything behind one tab of the bottom bar (LobbyTabs.TABS).
 static func tab(id: String, p: PlayerProgress) -> int:
 	match id:
+		"home":
+			return gifts(p)
 		"missions":
 			return dailies(p) + side_game(p) + drops(p)
 		"progress":

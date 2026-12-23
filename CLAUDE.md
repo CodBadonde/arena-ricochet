@@ -4,7 +4,7 @@ This repo is worked on by **Conor** and by **two different Claude accounts** at 
 
 ## Project in one line
 
-Arena Ricochet: a 2D top-down, drag-and-release, physics combat game for Android, 2 to 8 players online, built in **Godot 4.8 + GDScript**. Full design: `docs/GAME_DESIGN.md`.
+Slam Stones: a 2D top-down, drag-and-release, physics combat game for Android, 2 to 8 players online, built in **Godot 4.8 + GDScript**. Full design: `docs/GAME_DESIGN.md`.
 
 ## Start of every session
 

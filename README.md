@@ -1,6 +1,6 @@
-# Arena Ricochet
+# Slam Stones
 
-**Arena Ricochet** is a mobile-first, online multiplayer, physics-based arena game. 2 to 8 players drag and release to launch their characters across a top-down arena, ricochet off walls and obstacles, and smash into each other. Damage comes from the physics of each impact. The last player standing wins.
+**Slam Stones** is a mobile-first, online multiplayer, physics-based arena game. 2 to 8 players drag and release to launch their characters across a top-down arena, ricochet off walls and obstacles, and smash into each other. Damage comes from the physics of each impact. The last player standing wins.
 
 | | |
 |---|---|

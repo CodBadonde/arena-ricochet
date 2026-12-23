@@ -15,6 +15,8 @@ var player: SimBody
 var looks: Dictionary
 ## The arena already played the winner's fanfare.
 var fanfare_played: bool = false
+## A new player's first battle: one clear way on (D-082).
+var first_battle: bool = false
 
 var _t: float = 0.0
 var _drop_button: Button
@@ -119,9 +121,16 @@ func _ready() -> void:
 	var buttons := HBoxContainer.new()
 	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
 	buttons.add_theme_constant_override("separation", 16)
-	buttons.add_child(UiKit.primary_button("REMATCH", func() -> void: choice_made.emit("rematch"), 330))
-	buttons.add_child(UiKit.button("HEROES", func() -> void: choice_made.emit("select"), 300))
-	buttons.add_child(UiKit.with_sound(UiKit.button("MENU", func() -> void: choice_made.emit("menu"), 170), "ui_back"))
+	if first_battle:
+		if not won:
+			buttons.add_child(UiKit.button("TRY AGAIN", func() -> void: choice_made.emit("rematch"), 300))
+		var on: Button = UiKit.primary_button("CONTINUE", func() -> void: choice_made.emit("menu"), 460, UiKit.GOOD)
+		on.name = "Continue"
+		buttons.add_child(on)
+	else:
+		buttons.add_child(UiKit.primary_button("REMATCH", func() -> void: choice_made.emit("rematch"), 330))
+		buttons.add_child(UiKit.button("HEROES", func() -> void: choice_made.emit("select"), 300))
+		buttons.add_child(UiKit.with_sound(UiKit.button("MENU", func() -> void: choice_made.emit("menu"), 170), "ui_back"))
 	for b: Button in buttons.get_children():
 		b.custom_minimum_size.y = 104
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL

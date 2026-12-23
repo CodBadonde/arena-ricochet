@@ -17,6 +17,7 @@ var _requested: bool = false
 var _results_clock: float = -1.0
 var _rng := RandomNumberGenerator.new()
 var _room: String = "quick"
+var _seats: int = NetProtocol.QUICK_DEFAULT  # --seats=2, 4 or 8
 var _code_file: String = "user://net_bot_code.txt"
 var _started_room: bool = false
 var _asked_screen: bool = false
@@ -48,6 +49,8 @@ func _ready() -> void:
 		elif arg.begins_with("--room="):
 			_room = arg.trim_prefix("--room=")
 			_requested = _room == "none"  # only play a match we get back into (with --loading)
+		elif arg.begins_with("--seats="):
+			_seats = int(arg.trim_prefix("--seats="))
 		elif arg.begins_with("--code-file="):
 			_code_file = arg.trim_prefix("--code-file=")
 		elif arg.begins_with("--fighter="):
@@ -80,7 +83,7 @@ func _request(main: Node) -> bool:
 	GameSettings.server_address = _addr
 	if _room == "quick":
 		print("[net-bot] quick match on ", _addr)
-		Online.request(_addr, [NetProtocol.C_QUICK, NetProtocol.MODE_ELIMINATION])
+		Online.request(_addr, [NetProtocol.C_QUICK, NetProtocol.MODE_ELIMINATION, "random", _seats])
 		return true
 	var current: Node = main.call("current_screen")
 	if current is OnlineFighterScreen and _clock > 4.0:

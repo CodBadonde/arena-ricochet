@@ -1,10 +1,10 @@
-# Arena Ricochet: Game Design Document
+# Slam Stones: Game Design Document
 
 > Living document. When a design detail changes, update this file in the same PR and record the reason in [DECISIONS.md](DECISIONS.md). Items marked **(TBD)** are open and should be settled during the prototype.
 
 ## 1. Concept
 
-Arena Ricochet is a mobile-first, online multiplayer, physics-based arena game. Players control individual characters inside a shared arena. Instead of conventional movement and shooting, players aim and launch their characters with a drag-and-release control (in the spirit of slingshot games). Dragging away from the character sets direction and strength; releasing launches the character across the arena.
+Slam Stones is a mobile-first, online multiplayer, physics-based arena game. Players control individual characters inside a shared arena. Instead of conventional movement and shooting, players aim and launch their characters with a drag-and-release control (in the spirit of slingshot games). Dragging away from the character sets direction and strength; releasing launches the character across the arena.
 
 The objective is to collide with opponents, inflict damage through physical impacts, and eliminate every other player. The final surviving player wins.
 
@@ -106,7 +106,7 @@ Health is shown above each character and in a player status interface. A player 
 - Player elimination and spectator mode.
 - **The server is authoritative** for gameplay physics, damage and match outcomes. Clients send launch inputs (direction + power), the server simulates and broadcasts state; clients interpolate and may predict their own character.
 
-The simulation is kept **separate from input and presentation** (D-004), which is what lets it run on the server. The online groundwork (D-037, [ONLINE.md](ONLINE.md)) is built: headless server, quick match (bots fill empty seats after 8 s), private rooms with 5-letter join codes, a bot takes over a fighter whose player drops, and a "host on this phone" option for Wi-Fi play. Online matches use the default physics.
+The simulation is kept **separate from input and presentation** (D-004), which is what lets it run on the server. The online groundwork (D-037, [ONLINE.md](ONLINE.md)) is built: headless server, quick match for 2, 4 or 8 (bots fill empty seats after 8 to 12 s), private rooms with 5-letter join codes, a bot takes over a fighter whose player drops, and a "host on this phone" option for Wi-Fi play. Online matches use the default physics.
 
 ## 6. Initial game mode: Free-for-all elimination
 
@@ -212,7 +212,8 @@ What is in the build now, on top of the table above:
 - **Results:** headline (light rays on a win), podium for the top three, standings with numbers that count up (damage, hits, KOs, biggest hit, floor %), awards (heaviest hit, most damage, most KOs, floor boss) an ALL REWARDS list, and REMATCH / CHARACTERS / MENU.
 - Lifetime stats are stored on the device (`user://stats.cfg`), per character.
 - **Tutorial (D-038):** the first launch opens a guided match against a practice dummy instead of the menu: aim and launch, bounce off a wall, smash the dummy, use your ability, knock it out. The robot coach explains each step on a card that closes on a tap; a slim goal line stays on the top wall. Skippable; replay from Settings → HOW TO PLAY.
-- **First battle (D-069):** new players go from the tutorial straight into an easy battle against the other three starter heroes, with no choices first. The notification question follows on the title screen.
+- **Guided tour (D-082, D-083):** straight after the tutorial, however it is left, the robot coach shows the menus, one lit button at a time: claim the day 1 gift, notifications, how to unlock heroes, shop, level road, season tiers, ranks, missions, BATTLE!. Skippable, carries on after a restart, replay from Settings, HOW TO PLAY.
+- **First battle (D-069):** the tour ends by starting an easy battle against the other three starter heroes, with no choices first. Winning it earns the first Drop.
 
 ## 9. Technology
 
@@ -226,6 +227,10 @@ What is in the build now, on top of the table above:
 Possible additions after launch scope: multiple character types, skins and cosmetics, additional arenas, arena hazards, power-ups, team battles, ranked matchmaking, leaderboards, player statistics, seasonal competitions.
 
 Monetisation and progression (currencies, character unlocks, season pass, shop, challenges, achievements) are planned in [ECONOMY.md](ECONOMY.md) (draft, D-020 Proposed). Core rule: money buys looks and time, never match power.
+
+## Login gifts (D-081)
+
+One gift a day for 14 days, ending with a free Rare skin. A missed day loses nothing. Amounts: `docs/ECONOMY.md`, section 6.
 
 ## Daily side game: Token Tumble (D-063)
 

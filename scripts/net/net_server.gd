@@ -9,7 +9,7 @@ signal log_line(text: String)
 
 var port: int = NetProtocol.DEFAULT_PORT
 var rooms: Dictionary = {}  # code -> NetRoom
-## peer id -> {"name", "character", "hello": bool, "room": String, "queue": int (mode or -1),
+## peer id -> {"name", "character", "hello": bool, "room": String, "queue": int (mode or -1), "seats": int,
 ## "queued_at": float, "budget": float (commands), "packets": float (any packet),
 ## "since": float, "token": String}
 var peers: Dictionary = {}
@@ -133,7 +133,7 @@ func _close_room(code: String) -> void:
 # --- Connections ---------------------------------------------------------------------
 
 func _on_peer_connected(peer: int) -> void:
-	peers[peer] = {"name": "PLAYER", "character": "rammer", "look": {}, "hello": false, "room": "", "queue": -1,
+	peers[peer] = {"name": "PLAYER", "character": "rammer", "look": {}, "hello": false, "room": "", "queue": -1, "seats": NetProtocol.QUICK_DEFAULT,
 		"queued_at": 0.0, "budget": float(NetProtocol.MAX_COMMANDS_PER_SEC),
 		"packets": float(NetProtocol.MAX_PACKETS_PER_SEC), "since": _clock, "token": ""}
 	_enet.get_peer(peer).set_timeout(32, NetProtocol.DROP_MIN_MS, NetProtocol.DROP_MAX_MS)
@@ -226,6 +226,7 @@ func _handle(peer: int, bytes: PackedByteArray) -> void:
 			_leave_room(peer)
 			info["queue"] = NetProtocol.valid_mode(msg[1] if msg.size() > 1 else 0)
 			info["arena"] = _arena_from(msg)
+			info["seats"] = NetProtocol.valid_seats(msg[3] if msg.size() > 3 else 0)
 			info["queued_at"] = _clock
 			_send_queue_state()
 		NetProtocol.C_CREATE:
@@ -379,51 +380,62 @@ func _leave_room(peer: int) -> void:
 
 # --- Quick match -------------------------------------------------------------------------
 
-func _queued(mode: int) -> Array[int]:
+func _queued(mode: int, seats: int) -> Array[int]:
 	var out: Array[int] = []
 	for peer: int in peers:
-		if int(peers[peer]["queue"]) == mode:
+		if int(peers[peer]["queue"]) == mode and int(peers[peer]["seats"]) == seats:
 			out.append(peer)
 	out.sort_custom(func(a: int, b: int) -> bool: return float(peers[a]["queued_at"]) < float(peers[b]["queued_at"]))
 	return out
 
 
+## Every line people can wait in, as [mode, seats].
+static func queues() -> Array[Array]:
+	var out: Array[Array] = []
+	for mode: int in [NetProtocol.MODE_ELIMINATION, NetProtocol.MODE_CAPTURE]:
+		for seats: int in NetProtocol.QUICK_SIZES:
+			out.append([mode, seats])
+	return out
+
+
 func _update_queues(delta: float) -> void:
 	_lobby_clock += delta
-	for mode: int in [NetProtocol.MODE_ELIMINATION, NetProtocol.MODE_CAPTURE]:
-		var waiting: Array[int] = _queued(mode)
+	for line: Array in queues():
+		var mode: int = line[0]
+		var seats: int = line[1]
+		var waiting: Array[int] = _queued(mode, seats)
 		if waiting.is_empty():
 			continue
 		var waited: float = _clock - float(peers[waiting[0]]["queued_at"])
-		if waiting.size() >= NetProtocol.QUICK_FULL or waited >= NetProtocol.QUICK_WAIT:
+		if waiting.size() >= seats or waited >= NetProtocol.quick_wait(seats):
 			var room := NetRoom.new(_new_code(), _rng.randi())
 			room.quick = true
 			room.mode = mode
 			rooms[room.code] = room
 			var votes: Array[String] = []
-			for peer: int in waiting.slice(0, NetProtocol.MAX_PLAYERS):
+			for peer: int in waiting.slice(0, seats):
 				votes.append(str(peers[peer].get("arena", "random")))
 				_join(peer, room)
 			room.arena_id = votes[_rng.randi_range(0, votes.size() - 1)]
-			room.start(NetProtocol.QUICK_SEATS - room.members.size())
+			room.start(seats - room.members.size())
 			_send_outbox(room)
-			_log("quick match %s: %d players + bots" % [room.code, room.members.size()])
+			_log("quick match %s: %d players + bots, %d seats" % [room.code, room.members.size(), seats])
 	if _lobby_clock >= 1.0:
 		_lobby_clock = 0.0
 		_send_queue_state()
 
 
 func _send_queue_state() -> void:
-	for mode: int in [NetProtocol.MODE_ELIMINATION, NetProtocol.MODE_CAPTURE]:
-		var waiting: Array[int] = _queued(mode)
+	for line: Array in queues():
+		var waiting: Array[int] = _queued(line[0], line[1])
 		if waiting.is_empty():
 			continue
-		var left: float = maxf(0.0, NetProtocol.QUICK_WAIT - (_clock - float(peers[waiting[0]]["queued_at"])))
+		var left: float = maxf(0.0, NetProtocol.quick_wait(line[1]) - (_clock - float(peers[waiting[0]]["queued_at"])))
 		var players: Array = []
 		for peer: int in waiting:
 			players.append({"peer": peer, "name": peers[peer]["name"], "character": peers[peer]["character"],
 				"look": peers[peer]["look"], "host": false})
-		var info: Dictionary = {"code": "", "quick": true, "queue": true, "mode": mode, "players": players,
+		var info: Dictionary = {"code": "", "quick": true, "queue": true, "mode": line[0], "seats": line[1], "players": players,
 			"wait": left, "max": NetProtocol.MAX_PLAYERS}
 		for peer: int in waiting:
 			_send(peer, NetProtocol.CHANNEL_RELIABLE, [NetProtocol.S_LOBBY, info])

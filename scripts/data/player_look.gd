@@ -64,4 +64,4 @@ static func _after(id: String, prefix: String) -> String:
 
 
 static func _is_season(text: String) -> bool:
-	return text.length() <= 3 and text.is_valid_int() and int(text) > 0 and str(int(text)) == text
+	return text.length() <= 3 and text.is_valid_int() and int(text) >= 0 and str(int(text)) == text

@@ -277,9 +277,8 @@ func open_pause_menu() -> void:
 	var title := UiKit.label("PAUSED", 64, UiKit.ACCENT)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(title)
-	var cost: int = game.leave_change()
-	if cost < 0:
-		var warn := UiKit.label("Leaving now costs %d Trophies" % -cost, 28, UiKit.DANGER, 4)
+	if game.leaving_forfeits():
+		var warn := UiKit.label("Leave now and you win no Trophies", 28, UiKit.DANGER, 4)
 		warn.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		box.add_child(warn)
 	box.add_child(UiKit.button("RESUME", close_pause_menu, 460))
@@ -333,6 +332,7 @@ func show_results() -> void:
 	_results_shown = true
 	_clear_overlay()
 	var results := ResultsScreen.new(game.world, game.player, game.looks(), game.world.winner == game.player)
+	results.first_battle = game.first_battle
 	results.choice_made.connect(func(target: String) -> void: game.exit_requested.emit(target))
 	_overlay = results
 	_root.add_child(results)

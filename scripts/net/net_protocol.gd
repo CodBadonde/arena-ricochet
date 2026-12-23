@@ -7,8 +7,11 @@ extends RefCounted
 ## server owns the simulation and sends back snapshots and events.
 
 ## Bump when packets change shape. Phones on a different version are refused.
-const VERSION: int = 12  # 2: emotes; 3: encryption, rejoin, launch replies, packed zones (D-043); 4: traps; 5: steady power; 6: start zones and power-ups (D-047); 7: Brassworks (D-049), breakables (D-050); 8: balance and 3-player starts (D-059); 9: balance, round two (D-060); 10: arena votes in quick matches (D-061); 11: player looks (D-062); 12: Dash (D-072)
+const VERSION: int = 13  # 2: emotes; 3: encryption, rejoin, launch replies, packed zones (D-043); 4: traps; 5: steady power; 6: start zones and power-ups (D-047); 7: Brassworks (D-049), breakables (D-050); 8: balance and 3-player starts (D-059); 9: balance, round two (D-060); 10: arena votes in quick matches (D-061); 11: player looks (D-062); 12: Dash (D-072); 13: 1v1 and 8-player quick matches (D-078)
 const DEFAULT_PORT: int = 7777
+## Address of our public server. Empty until it is open; filling it in also makes
+## Trophies online only (D-078).
+const OFFICIAL_SERVER: String = ""
 ## Largest packet a phone may send. Anything bigger is dropped.
 const MAX_CLIENT_PACKET: int = 512
 ## Players a server accepts unless started with `--max-players=N` (measured: docs/ONLINE.md).
@@ -38,12 +41,13 @@ const STATS_EVERY: int = 10
 
 const MAX_PLAYERS: int = 8
 const MIN_PLAYERS: int = 2
-## Quick match: start as soon as this many people are queued...
-const QUICK_FULL: int = 4
-## ...or after this many seconds, filling empty seats with bots.
+## Quick match sizes to choose from. A match starts as soon as that many people
+## are queued, or after the wait (seconds), filling empty seats with bots.
+const QUICK_SIZES: Array[int] = [2, 4, 8]
+const QUICK_DEFAULT: int = 4
 const QUICK_WAIT: float = 8.0
-## Seats a quick match fills up to with bots.
-const QUICK_SEATS: int = 4
+## The big battle waits a little longer for people.
+const QUICK_WAIT_BIG: float = 12.0
 ## Seconds between the start message and GO (matches Match.COUNTDOWN_TIME).
 const COUNTDOWN: float = 3.2
 ## Seconds a finished room stays open before it closes.
@@ -60,7 +64,7 @@ const CODE_LENGTH: int = 5
 
 # Phone → server
 const C_HELLO: int = 1          # [C_HELLO, version, name, character_id, token, look] (token "" or from an earlier welcome; look: PlayerLook)
-const C_QUICK: int = 2          # [C_QUICK, mode, arena_id] (a vote: one player's choice is drawn)
+const C_QUICK: int = 2          # [C_QUICK, mode, arena_id, seats] (a vote: one player's choice is drawn)
 const C_CREATE: int = 3         # [C_CREATE, mode, arena_id]
 const C_JOIN: int = 4           # [C_JOIN, code]
 const C_START: int = 5          # [C_START, bots] (room host only)
@@ -234,6 +238,29 @@ static func valid_mode(value: Variant) -> int:
 	if typeof(value) == TYPE_INT and int(value) == MODE_CAPTURE:
 		return MODE_CAPTURE
 	return MODE_ELIMINATION
+
+
+## Quick match size from a phone, limited to the sizes there are.
+static func valid_seats(value: Variant) -> int:
+	return int(value) if typeof(value) == TYPE_INT and int(value) in QUICK_SIZES else QUICK_DEFAULT
+
+
+static func quick_wait(seats: int) -> float:
+	return QUICK_WAIT if seats <= QUICK_DEFAULT else QUICK_WAIT_BIG
+
+
+static func size_name(seats: int) -> String:
+	return "1V1" if seats == 2 else "%d PLAYERS" % seats
+
+
+## Share of your rivals who are people, from a match's setup["bodies"] (you are one of the people).
+static func real_share(bodies: Array) -> float:
+	if bodies.size() < 2:
+		return 0.0
+	var people: int = 0
+	for entry: Dictionary in bodies:
+		people += int(not bool(entry.get("bot", false)))
+	return clampf(float(people - 1) / float(bodies.size() - 1), 0.0, 1.0)
 
 
 ## Player names: printable, short, never empty.

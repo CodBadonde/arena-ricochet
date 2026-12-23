@@ -5,7 +5,7 @@ config_version=5
 
 [application]
 
-config/name="Arena Ricochet"
+config/name="Slam Stones"
 config/description="2D top-down drag-and-release physics arena combat."
 config/version="0.1.0"
 run/main_scene="res://scenes/main.tscn"

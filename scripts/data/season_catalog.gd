@@ -6,36 +6,55 @@ extends RefCounted
 
 # --- Seasons ---------------------------------------------------------------------
 
-## Local date season 1 began. Every season lasts SEASON_DAYS.
-const SEASON_ONE_START: String = "2026-12-21"
+## Date season 1 begins (YYYY-MM-DD). Empty until the launch date is known: until
+## then everyone plays in the preseason (season 0). Every season lasts SEASON_DAYS.
+const SEASON_ONE_START: String = ""
+## What is used; tests set their own date.
+static var season_one_start: String = SEASON_ONE_START
 const SEASON_DAYS: int = 30
 
 # --- Ranks -----------------------------------------------------------------------
 
-## "from": Trophies needed. "loss": Trophies lost for finishing last.
-## "first": Coins the first time you ever get there. "season": Coins when a
+## "from": Trophies needed. "first": Coins the first time you ever get there. "season": Coins when a
 ## season ends, for the best rank you held in it.
 const RANKS: Array[Dictionary] = [
-	{"id": "bronze", "name": "BRONZE", "from": 0, "loss": 0, "first": 0, "season": 100, "color": Color("d08a4e")},
-	{"id": "silver", "name": "SILVER", "from": 120, "loss": 3, "first": 100, "season": 200, "color": Color("c9d3e0")},
-	{"id": "gold", "name": "GOLD", "from": 300, "loss": 5, "first": 200, "season": 400, "color": Color("ffc23d")},
-	{"id": "platinum", "name": "PLATINUM", "from": 600, "loss": 7, "first": 300, "season": 700, "color": Color("4fe0c8")},
-	{"id": "diamond", "name": "DIAMOND", "from": 1000, "loss": 9, "first": 400, "season": 1000, "color": Color("5fa8ff")},
-	{"id": "champion", "name": "CHAMPION", "from": 1600, "loss": 12, "first": 500, "season": 1500, "color": Color("ff5f8f")},
+	{"id": "bronze", "name": "BRONZE", "from": 0, "first": 0, "season": 100, "color": Color("d08a4e")},
+	{"id": "silver", "name": "SILVER", "from": 100, "first": 100, "season": 200, "color": Color("c9d3e0")},
+	{"id": "gold", "name": "GOLD", "from": 300, "first": 200, "season": 400, "color": Color("ffc23d")},
+	{"id": "platinum", "name": "PLATINUM", "from": 650, "first": 300, "season": 700, "color": Color("4fe0c8")},
+	{"id": "diamond", "name": "DIAMOND", "from": 1200, "first": 400, "season": 1000, "color": Color("5fa8ff")},
+	{"id": "champion", "name": "CHAMPION", "from": 2000, "first": 500, "season": 1500, "color": Color("ff5f8f")},
 ]
 ## Each rank below the top one is split into this many steps (III, II, I).
 const DIVISIONS: int = 3
 const DIVISION_NAMES: Array[String] = ["III", "II", "I"]
 ## Finishing a season in this rank or better also gives a dated title.
 const SEASON_TITLE_RANK: int = 2
-## A new season halves every Trophy above this many (the start of Gold).
-const SEASON_RESET_ABOVE: int = 300
+## A new season starts this many ranks lower, but never below Silver if you were there (D-078).
+const RESET_RANKS: int = 2
+## Ranked battles needed before a season pays its rank reward and title (D-078).
+const SEASON_REWARD_BATTLES: int = 10
 
-## Trophies for winning: WIN_BASE in a 1v1, more for every extra rival.
-const WIN_BASE: int = 8
-const WIN_PER_EXTRA_RIVAL: int = 2
+## Trophies for each place, by the number of fighters. Nobody ever loses
+## Trophies; a win pays most, and the biggest battles pay best (D-078).
+const PLACE_TROPHIES: Dictionary = {
+	2: [12, 1],
+	3: [15, 6, 1],
+	4: [18, 7, 3, 1],
+	5: [22, 10, 5, 3, 1],
+	6: [27, 12, 6, 4, 2, 1],
+	7: [32, 13, 7, 5, 3, 2, 1],
+	8: [36, 14, 8, 5, 4, 3, 2, 1],
+}
 ## Trophies won against Easy, Normal and Hard bots.
 const DIFFICULTY_GAIN: Array[float] = [0.5, 1.0, 1.25]
+## Everything pays this much in the first season (and the preseason).
+const FIRST_SEASON_GAIN: float = 1.25
+## Platinum: up to here seats filled by bots count in full. From here a battle
+## counts by its share of real rivals, but at least this much.
+const SERIOUS_RANK: int = 3
+const MIN_REAL_SHARE: float = 0.25
+const FIRST_SEASON_MIN_REAL_SHARE: float = 0.5
 
 # --- Season pass -----------------------------------------------------------------
 
@@ -83,15 +102,29 @@ static func _day_number(date: String) -> int:
 	return int(Time.get_unix_time_from_datetime_string(date + "T00:00:00")) / 86400
 
 
-## Season number (1, 2, ...) for a "YYYY-MM-DD" date; never below 1.
+## Season number for a "YYYY-MM-DD" date: 0 is the preseason, then 1, 2, ...
 static func season_of(date: String) -> int:
-	var days: int = _day_number(date) - _day_number(SEASON_ONE_START)
-	return maxi(1, days / SEASON_DAYS + 1) if days >= 0 else 1
+	if season_one_start == "":
+		return 0
+	var days: int = _day_number(date) - _day_number(season_one_start)
+	return days / SEASON_DAYS + 1 if days >= 0 else 0
 
 
-## Days left in the season, counting today (1 = last day).
+## Days left in the season, counting today (1 = last day). -1 while nobody knows.
 static func days_left(season: int, date: String) -> int:
-	return maxi(0, _day_number(SEASON_ONE_START) + season * SEASON_DAYS - _day_number(date))
+	if season_one_start == "":
+		return -1
+	return maxi(0, _day_number(season_one_start) + season * SEASON_DAYS - _day_number(date))
+
+
+## "SEASON 2", or "PRESEASON" before season 1.
+static func season_name(season: int) -> String:
+	return "SEASON %d" % season if season > 0 else "PRESEASON"
+
+
+## The preseason pays like season 1, so testers try the real thing.
+static func is_first_season(season: int) -> bool:
+	return season <= 1
 
 
 # --- Ranks -------------------------------------------------------------------------
@@ -146,28 +179,31 @@ static func took_part(damage: int, kos: int, paint_pct: int) -> bool:
 	return damage >= PART_DAMAGE or kos > 0 or paint_pct >= PART_PAINT_PCT
 
 
-## Trophies won (+) or lost (-) for finishing `placement` of `field`. The top
-## half gains, the bottom half loses, and you never drop out of a rank you have
-## reached this season. Outlasting everyone without fighting gains nothing (D-046).
-static func trophy_change(placement: int, field: int, difficulty: int, trophies: int, took_part: bool = true) -> int:
-	if field < 2 or placement < 1:
+## Trophies for finishing `placement` of `field`: never a loss, and nothing if
+## you didn't take part (D-046). `real_share`: how many of the rivals were people
+## (0 to 1); it only matters from Platinum.
+static func trophies_for(placement: int, field: int, difficulty: int, trophies: int, took_part: bool = true, season: int = 2, real_share: float = 1.0) -> int:
+	if not took_part or not PLACE_TROPHIES.has(field) or placement < 1 or placement > field:
 		return 0
-	var top: int = ceili(field / 2.0)
-	var i: int = rank_index(trophies)
-	if placement <= top:
-		if not took_part:
-			return 0
-		var gain: float = WIN_BASE + WIN_PER_EXTRA_RIVAL * (field - 2)
-		if placement > 1:
-			gain *= 0.5 * float(top - placement + 1) / float(top)
-		return maxi(1, roundi(gain * DIFFICULTY_GAIN[clampi(difficulty, 0, 2)]))
-	var loss: int = roundi(float(RANKS[i]["loss"]) * float(placement - top) / float(field - top))
-	return -mini(loss, trophies - int(RANKS[i]["from"]))
+	var pay: float = float(PLACE_TROPHIES[field][placement - 1]) * DIFFICULTY_GAIN[clampi(difficulty, 0, 2)]
+	if is_first_season(season):
+		pay *= FIRST_SEASON_GAIN
+	return maxi(1, roundi(pay * counted_share(real_share, trophies, season)))
+
+
+## How much a battle counts (0 to 1) when bots took some of the seats.
+static func counted_share(real_share: float, trophies: int, season: int) -> float:
+	if rank_index(trophies) < SERIOUS_RANK:
+		return 1.0
+	return clampf(real_share, FIRST_SEASON_MIN_REAL_SHARE if is_first_season(season) else MIN_REAL_SHARE, 1.0)
 
 
 ## Trophies you start the next season with.
 static func after_reset(trophies: int) -> int:
-	return trophies if trophies <= SEASON_RESET_ABOVE else SEASON_RESET_ABOVE + (trophies - SEASON_RESET_ABOVE) / 2
+	var i: int = rank_index(trophies)
+	if i <= 1:
+		return trophies
+	return int(RANKS[maxi(1, i - RESET_RANKS)]["from"])
 
 
 # --- Pass ---------------------------------------------------------------------------
@@ -206,8 +242,9 @@ static func pass_title(season: int) -> String:
 	return "title_season_%d" % season
 
 
+## The preseason shows and gives season 1's border.
 static func pass_border(season: int) -> String:
-	return "border_season_%d" % season
+	return "border_season_%d" % maxi(1, season)
 
 
 static func rank_title(season: int, rank: int) -> String:
@@ -220,14 +257,22 @@ static func is_season_item(id: String) -> bool:
 
 static func item_name(id: String) -> String:
 	if id.begins_with("title_season_"):
-		return "SEASON %s STAR" % id.trim_prefix("title_season_")
+		return "%s STAR" % season_name(int(id.trim_prefix("title_season_")))
 	if id.begins_with("border_season_"):
 		return "SEASON %s" % id.trim_prefix("border_season_")
 	if id.begins_with("title_rank_"):
 		var parts: PackedStringArray = id.trim_prefix("title_rank_").split("_")
-		return "SEASON %s %s" % [parts[0], parts[1].to_upper()] if parts.size() == 2 else ""
+		return "%s %s" % [season_name(int(parts[0])), parts[1].to_upper()] if parts.size() == 2 else ""
 	return ""
 
 
 static func border_color(id: String) -> Color:
 	return SEASON_COLORS[maxi(0, int(id.trim_prefix("border_season_")) - 1) % SEASON_COLORS.size()]
+
+
+## The tier where you choose a hero for free.
+static func pick_tier() -> int:
+	for tier: int in PASS_FREE:
+		if PASS_FREE[tier]["kind"] == "pick":
+			return tier
+	return 0

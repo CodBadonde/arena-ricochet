@@ -2,7 +2,7 @@
 
 > **Status: approved by Conor on 2026-12-20 (D-020), with small changes from a check against top games (D-023, section 14).** Phase A (no real money, on the device) is built (D-024, issue #36): Coins, unlocks, level road, challenges, Drops, achievements, mastery and a Coin shop for titles and borders. Ranks and the free season pass track are built too (D-042). The paid Pass track, skins, effects, Gem purchases and ads are not built yet. All numbers are starting points to tune with real play data.
 
-This is the plan for how Arena Ricochet earns money and keeps players coming back, written for a competitive mobile PvP game that aims for the top-grossing charts **without being pay-to-win**.
+This is the plan for how Slam Stones earns money and keeps players coming back, written for a competitive mobile PvP game that aims for the top-grossing charts **without being pay-to-win**.
 
 ## The short version
 
@@ -50,6 +50,7 @@ Why only two: every extra currency (keys, tokens, credits, dust) makes the shop 
 | Weekly challenge set (all 5) | 600 |
 | Achievements | 50 to 500 each |
 | Daily Ricochet Drops (up to 3 a day, see section 6) | ~60 on average |
+| Login gifts, 14 days, once per player (D-081) | 1,700 in all, plus 50 Gems, 5 Drops and a Rare skin on day 14 |
 | Token Tumble, first go of the day (D-063) | 50, plus 25 for each of three stars (clearing the wall gives all three, D-066) |
 
 An average match pays about 45 Coins. Simulated weekly earnings:
@@ -147,6 +148,7 @@ Pricing follows the Brawl Stars ladder ($3.48 Pass / $5.23 Plus in mid-2025) set
 
 - **3 daily challenges**, new each day at local midnight. 50 Coins + 150 Pass XP each. One free re-roll a day in total: it swaps the one challenge you press RE-ROLL on, after a warning (D-076). More for 20 Gems is an idea, not built.
 - **5 weekly challenges**, harder, new each Monday. 600 Coins + 1,000 Pass XP for the set. Finishing all five gets its own celebration page (D-072).
+- **Login gifts (D-081, built):** one gift a day for 14 days: Coins 200, Drop, 10 Gems, Coins 200, Drop, Coins 250, 20 Gems, Coins 250, Drop, Coins 300, 20 Gems, 2 Drops, Coins 500, then a free Rare skin. A missed day loses nothing. Once per player. Days 1 to 13 together are worth about half a Rare skin.
 - **Ricochet Drops:** your 1st, 3rd and 6th win each day give a free Drop. Tap to open, SKIP, or OPEN ALL when several wait (D-072): a random reward (mostly Coins and Pass XP, sometimes a cosmetic or a few Gems). The odds are shown on the Drop before you open it. Drops are **never sold** and can't be bought with Gems, so this is a free reward, not a loot box. (Brawl Stars' Starr Drops, Clash Royale's Lucky Drops and Stumble Guys' Stumble Drops all work this way.) Check Brazil's under-18 rules before launch there.
 - **Login calendar:** 7-day loop of small rewards. Missing a day pauses it; it never resets to day 1 (no punishment for a day off).
 
@@ -185,7 +187,7 @@ Hidden achievements (e.g. "KO yourself into a wall at full speed and survive") a
 ## 9. Account level road and ranked
 
 - **Account level:** every match gives account XP. Levels 1 to 30 form a "road" of rewards: the 6 free characters (levels 2, 3, 5, 7, 10, 15), Coins, a starter border, and unlocking Ranked at level 8. Front-loaded so new players unlock something nearly every session in week one (Supercell credit early-reward buffs on Brawl Stars' Trophy Road for better early retention).
-- **Ranks, first version (D-042):** Bronze (0), Silver (120), Gold (300), Platinum (600), Diamond (1,000), Champion (1,600 Trophies), each split into III, II, I. Every normal match counts, from the first one (no level 8 lock: Bronze can't lose Trophies, and there is no separate ranked queue yet).
+- **Ranks (D-042, D-078):** Bronze (0), Silver (100), Gold (300), Platinum (650), Diamond (1,200), Champion (2,000 Trophies), each split into III, II, I. Nobody loses Trophies. Quick matches pay by place: 1v1 12/1, 4 players 18/7/3/1, 8 players 36/14/8/5/4/3/2/1, and 25% more in Season 1. Only online quick matches count once the server is open. A new season starts two ranks lower, not below Silver.
 - **Ranked (M5):** a rating with leagues (Bronze to Champion). Ranked seasons match Pass seasons. End-of-season rewards are borders, titles and Coins only. Everyone plays with the same balanced stats.
 
 ## 10. Ads (optional)

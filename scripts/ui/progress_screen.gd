@@ -117,6 +117,7 @@ func _build_challenges() -> void:
 	var left := VBoxContainer.new()
 	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	left.add_theme_constant_override("separation", 12)
+	left.name = "Dailies"
 	cols.add_child(left)
 	var rerolls: int = EconomyCatalog.FREE_REROLLS_PER_DAY - p.rerolls_used
 	left.add_child(UiKit.label("DAILY  •  new in %s  •  %s" % [_time_to_midnight(),
@@ -171,6 +172,7 @@ func _tumble_card() -> Control:
 	if not p.tumble_paid:
 		skin.glow = Color(UiKit.ACCENT, 0.25)
 	card.add_theme_stylebox_override("panel", skin)
+	card.name = "TumbleCard"
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 22)
 	card.add_child(row)
@@ -280,6 +282,7 @@ func _build_road() -> void:
 	grid.add_theme_constant_override("h_separation", 14)
 	grid.add_theme_constant_override("v_separation", 14)
 	grid.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	grid.name = "Road"  # the guided tour points at these (TourSteps)
 	_content.add_child(grid)
 	for lv: int in range(2, EconomyCatalog.MAX_LEVEL + 1):
 		var reached: bool = p.level >= lv

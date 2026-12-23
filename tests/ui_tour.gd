@@ -18,6 +18,7 @@ extends Node
 ##   tumble (the daily side game, played with real touches: intro, aiming, smashes, results),
 ##   epic (a smash, a knockout and the last knockout, shot moment by moment; D-068),
 ##   reroll (swapping a daily challenge: the warning, BACK, RE-ROLL; D-076),
+##   gifts (the 14 login gifts: claimed with real taps from the title screen, then day by day; D-081),
 ##   touches (crate SKIP and OPEN ALL, the finished week, then all of it with reduced motion; D-072),
 ##   epicloss, epictime (losing the last one; a match that ends on the clock),
 ##   rarity (the roster by rarity, owned and locked),
@@ -111,6 +112,61 @@ func _do_home() -> void:
 	GameSettings.player_character = before
 
 
+func _claims(screen: GiftScreen) -> void:
+	await _tap(screen, "Claim")
+	await _wait(0.9)
+
+
+## Day 1 with real taps from the title screen, then every other day.
+func _do_gifts() -> void:
+	var p: PlayerProgress = PlayerProfile.data
+	p.gifts_claimed = 0
+	p.gift_day = ""
+	_main.show_menu()
+	await _wait(2.0)
+	await _dots("gifts_home")
+	await _tap(_main.current_screen(), "Gifts")
+	await _wait(1.8)
+	var screen: GiftScreen = _main.current_screen()
+	var done: Array[int] = [0]
+	screen.claimed.connect(func() -> void: done[0] += 1)
+	await _shot("gifts_day1")
+	for day: int in range(1, LoginGifts.DAYS + 1):
+		p.gift_day = ""
+		screen._rebuild()
+		await _wait(0.4)
+		if day in [3, 7, 11, 12, 14]:
+			await _shot("gifts_ready_%d" % day)
+		await _claims(screen)
+		if day in [1, 2, 14]:
+			await _shot("gifts_reveal_%d" % day)
+		(get_tree().get_nodes_in_group("popup")[-1] as RewardReveal).handle_back()
+		await _wait(0.9)
+		if day in [1, 6, 14]:
+			await _shot("gifts_after_%d" % day)
+		if p.gifts_claimed != day or done[0] != day:
+			push_error("gift %d: claimed %d, told %d" % [day, p.gifts_claimed, done[0]])
+	print("gifts paid: %d Coins, %d Gems, %d Drops, wearing %s" % [p.coins, p.gems, p.drops_pending, p.skins])
+	_main._handle_back()
+	await _wait(2.0)
+	await _shot("gifts_home_done")
+	p.gifts_claimed = 4
+	_main.show_menu()
+	await _wait(2.0)
+	await _dots("gifts_home_waiting")
+	# On a new day it opens by itself, once
+	p.gift_day = ""
+	p.counters["matches"] = 1
+	MainMenu.offer_gifts = true
+	_main.show_menu()
+	await _wait(3.2)
+	print("a new day opens ", (_main.current_screen().get_script() as Script).get_global_name())
+	_main._handle_back()
+	await _wait(3.2)
+	print("back, unclaimed: stays on ", (_main.current_screen().get_script() as Script).get_global_name())
+	MainMenu.offer_gifts = false
+
+
 func _do_reminders() -> void:
 	Reminders.demo = true
 	GameSettings.reminder_asks = 0
@@ -144,7 +200,7 @@ func _do_taps() -> void:
 	PlayerProfile.data.drops_pending = 1
 	PlayerProfile.data.pass_claimed = {}
 	PlayerProfile.data.pass_xp = 0
-	for steps: String in ["Count", "Home", "Drop", "Fighter", "Heroes", "Missions", "ViewAll", "Shop", "Progress", "Rank", "Season", "Profile", "ModeNote", "Gear",
+	for steps: String in ["Count", "Home", "Drop", "Fighter", "Heroes", "Missions", "ViewAll", "Shop", "Progress", "Rank", "Season", "Gifts", "Profile", "ModeNote", "Gear",
 			"Solo>Battle", "Private>Battle", "Online>Battle"]:
 		_main.show_menu()
 		await _wait(1.8)
@@ -178,6 +234,8 @@ func _do_setup() -> void:
 		var setup: MatchSetup = _main.current_screen()
 		await _tap(setup, "Mode1")
 		await _tap(setup, "Arena_ice_temple")
+		if kind == "online":
+			await _tap(setup, "Seats8")
 		await _wait(1.0)
 		await _shot("setup_" + kind)
 		await _tap(setup, "ChangeHero")
@@ -196,13 +254,13 @@ func _do_setup() -> void:
 			if kind == "private":
 				Online.leave()
 				continue
-			await _wait(NetProtocol.QUICK_WAIT + 3.0)
+			await _wait(NetProtocol.QUICK_WAIT_BIG + 3.0)
 			now = _main.current_screen()
 		if not now is Match:
 			print("setup ", kind, " STUCK on ", (now.get_script() as Script).get_global_name())
 			continue
 		var game: Match = now as Match
-		print("setup ", kind, " -> match in ", game.layout.id, ", paint ", game.world.paint != null, ", as ", game.player.character_id)
+		print("setup ", kind, " -> match in ", game.layout.id, ", paint ", game.world.paint != null, ", as ", game.player.character_id, ", fighters ", game.world.bodies.size())
 	GameSettings.play_mode = ""
 	GameSettings.paint_mode = GameSettings.PAINT_OFF
 
@@ -360,8 +418,11 @@ func _do_heroes() -> void:
 	await _wait(0.5)
 	await _shot("heroes")
 	PlayerProfile.refresh()
+	PlayerProfile.debug_add_coins(1234567)  # the longest line the card has to fit
 	screen.fighter._select(PlayerProfile.data.hero_of_day, false)
 	await _wait(0.5)
+	if screen.fighter._grid_scroll.get_global_rect().end.x > screen.size.x:
+		push_error("the roster runs off the screen")
 	await _shot("heroes_deal")
 
 
@@ -425,7 +486,18 @@ func _do_tumble() -> void:
 			await _wait(1.0)
 	await _shot("tumble_intro")
 	await _tap(game, "Play")
-	await _wait(1.2)
+	for i: int in 4:
+		while game._countdown._step < i:
+			await get_tree().process_frame
+		await _wait(0.22)
+		await _shot("tumble_count_%d" % (3 - i))
+		if i == 1:  # paused, the count waits
+			game._pause()
+			await _wait(1.0)
+			if game._countdown._step != 1:
+				print("COUNT NOT HELD BY PAUSE")
+			game._close_overlay()
+	await _wait(0.8)
 	var coins: int = PlayerProfile.data.coins
 	var seen: Dictionary = {}
 	while not game.board.over and game.board.shots < 90:
@@ -826,6 +898,7 @@ func _do_season() -> void:
 	p.season_best = 372
 	p.best_trophies = 372
 	p.season_matches = 40
+	p.season_ranked = 40
 	p.pass_xp = 0
 	PlayerProfile.debug_add_xp(SeasonCatalog.total_xp(26) + 200)
 	for t: int in range(1, 23):
@@ -854,6 +927,10 @@ func _do_season() -> void:
 	screen._track.scroll_horizontal = 99999
 	await _wait(0.3)
 	await _shot("season_pass_end")
+	screen.show_tab(SeasonScreen.Tab.RANK)
+	await _wait(0.5)
+	await _shot("season_rank")
+	screen.show_tab(SeasonScreen.Tab.PASS)
 	screen._claim(p.unclaimed_tiers())
 	await _wait(0.6)
 	var popup: FighterPickPopup = get_tree().root.find_children("*", "FighterPickPopup", true, false)[0]
@@ -862,10 +939,8 @@ func _do_season() -> void:
 	await _shot("season_pick")
 	popup._confirm()
 	print("picked fighter owned: ", p.is_owned("alien"), ", picks left ", p.fighter_picks)
-	screen.show_tab(SeasonScreen.Tab.RANK)
-	await _wait(0.5)
-	await _shot("season_rank")
-	p.refresh("2027-01-25")
+	SeasonCatalog.season_one_start = "2026-12-21"  # launch day: the preseason ends
+	p.refresh("2027-01-01")
 	_main.show_menu()
 	await _wait(2.0)
 	await _shot("season_end")
@@ -1426,6 +1501,8 @@ func _do_scroll() -> void:
 		await _wait(1.0)
 		(_main.current_screen() as ProfileScreen).show_tab(i)
 		await _check_lists("profile " + ProfileScreen.TABS[i])
+	_main.show_gifts()
+	await _check_lists("gifts")
 	_main.show_season()
 	await _check_lists("season pass")
 	_main.show_heroes()

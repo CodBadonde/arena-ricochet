@@ -634,3 +634,65 @@ The Android export loaded `default_tuning.tres` with `abilities = null` (the edi
 **Decision:** `ChargeMoment` shows the fighter across the screen for about a second and a half, every time the charge fills. It never blocks touches, and aiming cuts it short. After that the button keeps calling until it is tapped, and jumps after each shot. It respects reduced motion.
 **Alternatives considered:** Only a louder button (still in the corner of the eye); showing it only the first time (the charge fills several times a go, and each is worth using).
 **Consequences:** None online. Uses the fighter's pose, or their skin's.
+
+## D-078: Ranks reward online play, and nobody loses Trophies
+**Date:** 2026-12-23 · **Status:** Accepted · **Decided by:** Conor (online only with bots filling seats; 1v1, 4 and 8 players; no losses; Champion within reach; bigger 8-player rewards; an easier Season 1), Claude (numbers)
+**Context:** Solo battles paid full Trophies, so Champion could be farmed with easy 1v1 wins. In 4,800 simulated battles a good player won 80% of 1v1s but 16% of 8-player battles, which paid them less. An average player could not reach Champion at all. Conor saw those figures and asked for no losses.
+**Decision:** Changes D-042.
+- Every battle you fight in pays Trophies, and none are taken away: 1v1 12/1, 4 players 18/7/3/1, 8 players 36/14/8/5/4/3/2/1. Leaving while still in, or not fighting, pays nothing.
+- Ranks: Silver 100, Gold 300, Platinum 650, Diamond 1,200, Champion 2,000.
+- A new season starts two ranks lower, but not below Silver. Without losses, halving would let everyone drift up to Champion.
+- Season 1 pays 25% more. It has no date yet (`SeasonCatalog.season_one_start` is empty): until launch it is the preseason, which pays the same and ends with everyone at zero.
+- A season reward and title need 10 ranked battles.
+- Quick match has three sizes: 1v1, 4 and 8 players, in both modes. Bots fill empty seats.
+- Once `NetProtocol.OFFICIAL_SERVER` is filled in, only quick matches there pay Trophies. From Platinum they count by the share of real rivals, at least a quarter (half in Season 1). Until then solo battles count, so testers can rank up.
+**Alternatives considered:** Small losses (Conor said no); real players only (long waits while the game is new); keeping 1,600 for Champion (too quick without losses).
+**Consequences:** Rank now shows time played as well as skill, so a leaderboard should compare Trophies beyond Champion. Network protocol VERSION 13. Titles and win streaks still count in solo battles. Trophies are still worked out on the phone (#77). The figures come from computer players: check them after launch.
+
+## D-079: Token Tumble starts with a countdown
+**Date:** 2026-12-23 · **Status:** Accepted · **Decided by:** Conor (3, 2, 1, GO! that builds suspense), Claude (how)
+**Context:** A go started the moment PLAY was tapped, with no build-up.
+**Decision:** `TumbleCountdown` keeps time and draws the numbers; `TumbleField` slams the wall in by thirds and holds back shots until GO!. It runs before every go, also PLAY AGAIN, and takes just under three seconds. Leaving during it doesn't use up the day's go.
+**Alternatives considered:** Only numbers over a finished wall (no suspense); a shorter one for PLAY AGAIN (the wall slamming in is worth seeing each time, and it is short already).
+**Consequences:** None for rules, pay or online.
+
+## D-080: The game is called Slam Stones
+**Date:** 2026-12-23 · **Status:** Accepted · **Decided by:** Conor · **Supersedes:** the app ID in D-010
+**Context:** Several games on Google Play already use "Ricochet", which is also a registered US trademark for video games. The app ID can't change after the first upload to Google Play, so the name had to be settled first.
+**Decision:** The game is Slam Stones, two words, with Conor's new logo on the title and loading screens. The Android app ID is `com.codbadonde.slamstones`. The bull app icon stays.
+**Alternatives considered:** Keeping Arena Ricochet; Slamlings; Bash Bulls.
+**Consequences:** Phones treat it as a new app: it installs next to Arena Ricochet and starts with fresh progress. The repo, the APK file names and the server's file, service and certificate names still say `arena-ricochet`, so download links and scripts keep working; players never see them. Older log entries keep the old name.
+
+## D-081: Fourteen days of login gifts
+**Date:** 2026-12-23 · **Status:** Accepted · **Decided by:** Conor (14 days of gifts: Coins, small Gem amounts, a basic skin on day 14), Claude (amounts and rules)
+**Context:** Nothing rewarded simply coming back the next day. Conor sent another game's 14-day gift screen as the example.
+**Decision:** `LoginGifts` holds the list: 1,700 Coins, 50 Gems and 5 Drops over 13 days, then a free Rare skin.
+- One gift a day, from local midnight, in order. A missed day loses nothing: the next gift waits (`PlayerProgress.gift_ready`).
+- Once per player; the card leaves the title screen after day 14. Existing players get it too.
+- Day 14 is the first Rare skin the player doesn't have, for a hero they own, and goes straight on. Someone with all of them gets 2,500 Coins.
+- DAILY GIFTS (`GiftScreen`) opens from a card on the title screen, and by itself once on a new day, after the first battle. It has red dots on the card, the HOME tab and the gift.
+- Tomorrow's reminder names the waiting gift.
+**Alternatives considered:** Losing the streak after a missed day (punishes the players we most want back); a calendar that repeats for ever (would hand out every Rare skin; a new list each season is a better follow-up); letting the player pick the skin (nothing to look forward to on the card).
+**Consequences:** Moving the phone's date claims gifts early, like the other daily rewards, until rewards are worked out on the server (#77).
+
+## D-082: A guided tour of the menus after the first battle
+**Date:** 2026-12-23 · **Status:** Accepted · **Decided by:** Conor (straight to battle, then a tour with the day 1 gift, how to get heroes, season tiers and the menus), Claude (how it works, order and words)
+**Context:** New players landed on a full title screen after their first battle with nothing explaining it.
+**Decision:** `Tour` dims the screen and lights one thing at a time; the robot coach explains it. Steps, order and words are data in `TourSteps`.
+- The player taps the real buttons, and only the lit one works. The bubble never covers something to tap.
+- Order: Drop, daily gift, notification question, heroes, shop, level road and season, ranks, missions, BATTLE!. SKIP TOUR is always there.
+- It starts once a battle has been finished. Finished chapters are saved, so it carries on after a restart. Existing players don't get it; Settings, MENU TOUR replays it.
+- A step whose target isn't there is left out, so the tour can't get stuck.
+- The notification question moves from the title screen (D-069) to right after the first gift, when "come back tomorrow" means something.
+**Alternatives considered:** Picture pages to swipe through (nobody reads them, and nothing is learnt by doing); one hint the first time each screen opens (players may never open them, and miss the gift).
+**Consequences:** A menu change that moves or renames a button the tour points at must keep its node name; `--tutorial --tutorial-tour` fails if a step goes missing.
+
+## D-083: The guided tour comes straight after the tutorial
+**Date:** 2026-12-23 · **Status:** Accepted, changes when D-082's tour starts · **Decided by:** Conor (force the player home after the tutorial match, then go on through the menus), Claude (details)
+**Context:** The tutorial ended with FIRST BATTLE! or MAIN MENU. The tour only started after a finished battle, so MAIN MENU led to a title screen with no guidance.
+**Decision:** The tutorial ends with one button, CONTINUE, to the title screen, where the tour starts.
+- The tour is due once the tutorial has been finished, skipped or left, until it is finished or skipped.
+- Its last step is BATTLE!, which starts the easy first battle (D-069). The free Drop comes from winning that.
+- Finishing the tutorial again from Settings also shows the tour again.
+**Alternatives considered:** Keeping the first battle before the tour and removing MAIN MENU (quitting that battle would still skip the tour).
+**Consequences:** `--tutorial --tutorial-tour --leave=skip|quit|back|restart` checks each way out.

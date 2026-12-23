@@ -26,6 +26,7 @@ func _ready() -> void:
 	add_child(_transition)
 	var args: PackedStringArray = OS.get_cmdline_user_args()
 	var debug_tour: bool = "--tour" in args or "--ability-tour" in args or "--tutorial-tour" in args or "--net-bot" in args or "--ui-tour" in args or "--account" in args
+	MainMenu.offer_gifts = not debug_tour
 	var first: Callable = _make_menu
 	if "--tutorial" in args or (not GameSettings.tutorial_done and not debug_tour):
 		first = _make_tutorial
@@ -46,6 +47,7 @@ func _ready() -> void:
 		add_child(load("res://tests/account_bot.gd").new())
 	elif "--net-bot" in args:
 		add_child(load("res://tests/net_bot.gd").new())
+	Tour.enabled = not debug_tour or "--tutorial-tour" in args
 	Online.match_ready.connect(_start_online_match)
 	Online.match_lost.connect(func(text: String) -> void:
 		Online.lost_message = text
@@ -127,6 +129,46 @@ func current_screen() -> Node:
 	return _screen
 
 
+## Which screen is up, by the names TourSteps uses ("" for the others).
+func screen_id() -> String:
+	if _screen is MainMenu:
+		return "home"
+	if _screen is OnlineFighterScreen and (_screen as OnlineFighterScreen).heroes:
+		return "heroes"
+	if _screen is ShopScreen:
+		return "shop"
+	if _screen is SeasonScreen:
+		return "season"
+	if _screen is GiftScreen:
+		return "gifts"
+	if _screen is ProgressScreen:
+		return "missions" if (_screen as ProgressScreen).first_tab == ProgressScreen.CHALLENGES else "progress"
+	return ""
+
+
+## Between two screens.
+func is_busy() -> bool:
+	return _transition.busy
+
+
+func settings_open() -> bool:
+	return _settings_layer != null
+
+
+## The guided tour of the menus (D-082): by itself after the tutorial, or
+## again from Settings.
+func start_tour(replay: bool = false) -> void:
+	if not Tour.is_running():
+		add_child(Tour.new(self, replay))
+
+
+## The title screen with the tour, also for someone who has had it before.
+func show_tour() -> void:
+	_set_screen(func() -> Node:
+		start_tour.call_deferred(PlayerProfile.data.tour_done)
+		return _make_menu())
+
+
 func show_menu() -> void:
 	_set_screen(_make_menu)
 
@@ -135,13 +177,27 @@ func _make_menu() -> Node:
 	Online.stop_hosting()  # a server inside the app only runs while you play online
 	var menu := MainMenu.new()
 	menu.setup_pressed.connect(show_setup)
+	menu.battle_pressed.connect(_on_battle_pressed)
 	menu.settings_pressed.connect(open_settings)
 	menu.missions_pressed.connect(show_progress)
 	menu.tab_picked.connect(go_tab)
 	menu.season_pressed.connect(show_season)
 	menu.profile_pressed.connect(show_profile)
 	menu.fighter_pressed.connect(show_heroes)
+	menu.gifts_pressed.connect(func() -> void:
+		if _screen == menu and not _transition.busy and _settings_layer == null:  # it can open by itself
+			show_gifts())
+	if Tour.due():
+		start_tour.call_deferred()
 	return menu
+
+
+## Whoever left before finishing a battle still gets the easy first one.
+func _on_battle_pressed() -> void:
+	if Tour.enabled and int(PlayerProfile.data.counters.get("matches", 0)) == 0:
+		start_first_battle()
+	else:
+		show_setup()
 
 
 ## The tab bar (LobbyTabs). Tapping the screen you are on does nothing.
@@ -234,6 +290,14 @@ func show_season(tab: int = SeasonScreen.Tab.PASS) -> void:
 		return screen)
 
 
+## The 14 login gifts (D-081).
+func show_gifts() -> void:
+	_set_screen(func() -> Node:
+		var screen := GiftScreen.new()
+		screen.back_requested.connect(show_menu)
+		return screen)
+
+
 func show_online(action: String = "") -> void:
 	_set_screen(func() -> Node:
 		var screen := OnlineScreen.new()
@@ -298,7 +362,8 @@ func start_match() -> void:
 		return game)
 
 
-## Straight from the tutorial into an easy battle, no choices first (D-069).
+## An easy battle with no choices first (D-069): what BATTLE! starts at the end
+## of the guided tour, and until one has been finished.
 func start_first_battle() -> void:
 	_set_screen(func() -> Node:
 		var game := Match.new()
@@ -322,16 +387,16 @@ func _make_tutorial() -> Node:
 
 
 func _on_match_exit(target: String) -> void:
-	# Leaving the tutorial any way (finished, skipped, quit) counts as seen.
+	# Leaving the tutorial any way (finished, skipped, quit) counts as seen, and
+	# the title screen then starts the guided tour (D-083).
 	var was_tutorial: bool = _screen is Match and (_screen as Match).tutorial
-	if was_tutorial and not GameSettings.tutorial_done:
-		GameSettings.tutorial_done = true
-		GameSettings.save_settings()
+	if was_tutorial:
+		GameSettings.finish_tutorial()
 	# Easy again until it is won; after that, whatever the match setup says
 	var first_again: bool = _screen is Match and (_screen as Match).first_battle and not (_screen as Match).player_won()
 	match target:
-		"first_battle":
-			start_first_battle()
+		"tour":
+			show_tour()
 		"rematch":
 			if was_tutorial:
 				start_tutorial()
@@ -355,6 +420,7 @@ func open_settings() -> void:
 	var screen := SettingsScreen.new()
 	screen.closed.connect(close_settings)
 	screen.tutorial_requested.connect(start_tutorial)
+	screen.tour_requested.connect(show_tour)
 	_settings_layer.add_child(screen)
 	add_child(_settings_layer)
 	UiKit.animate_in(screen, 0.0, Vector2(0, 60), 0.35)
@@ -380,6 +446,8 @@ func _handle_back() -> void:
 		close_settings()
 	elif not popups.is_empty():
 		popups[-1].call("handle_back")
+	elif Tour.is_running():
+		pass  # SKIP TOUR is the way out
 	elif _screen is Match:
 		(_screen as Match).handle_back()
 	elif _screen is TumbleScreen:
@@ -393,7 +461,7 @@ func _handle_back() -> void:
 		show_menu()
 	elif _screen is LoadingScreen:
 		pass  # nothing to go back to yet
-	elif _screen is ProgressScreen or _screen is ShopScreen or _screen is SeasonScreen or _screen is ProfileScreen:
+	elif _screen is ProgressScreen or _screen is ShopScreen or _screen is SeasonScreen or _screen is ProfileScreen or _screen is GiftScreen:
 		show_menu()
 	else:
 		get_tree().quit()

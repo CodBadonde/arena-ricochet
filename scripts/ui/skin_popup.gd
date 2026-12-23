@@ -7,7 +7,8 @@ extends Control
 ## `bought` is true when the skin was just paid for.
 signal closed(bought: bool)
 
-const FACES: Array[int] = [TokenFace.NORMAL, TokenFace.LAUNCH, TokenFace.HIT, TokenFace.KO]
+## Some of the skin's other expressions, beside its normal token.
+const FACES: Array[int] = [TokenFace.LAUNCH, TokenFace.HIT, TokenFace.KO]
 
 var _skin: String
 var _hero: String
@@ -47,11 +48,8 @@ func _ready() -> void:
 	var color: Color = EconomyCatalog.RARITY_COLORS[rarity]
 	text.add_child(UiKit.label("%s SKIN  •  %s" % [CharacterRoster.display_name(_hero), rarity], 34, color, 8))
 	text.add_child(UiKit.label(SkinCatalog.display_name(_skin), 96, Color.WHITE, 20))
-	var tokens := HBoxContainer.new()
-	tokens.add_theme_constant_override("separation", 6)
-	for face: int in FACES:
-		tokens.add_child(GameArt.rect(GameArt.token_icon(_hero, _skin, face), Vector2(200, 200)))
-	text.add_child(tokens)
+	text.add_child(UiKit.label("YOUR TOKEN IN BATTLE", 30, UiKit.ACCENT, 8))
+	text.add_child(_token_change(color))
 	text.add_child(UiKit.label("A new look in menus and battles. Skins never change a hero's stats.", 24, UiKit.TEXT_DIM))
 	var buttons := HBoxContainer.new()
 	buttons.add_theme_constant_override("separation", 20)
@@ -62,6 +60,38 @@ func _ready() -> void:
 	back.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	text.add_child(back)
 	UiKit.animate_in(text, 0.1, Vector2(90, 0), 0.4)
+
+
+## The hero's own token, an arrow, and the skin's: big, then other expressions.
+func _token_change(color: Color) -> Control:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 14)
+	row.add_child(_captioned(GameArt.token_icon(_hero), 150, "ORIGINAL", UiKit.TEXT_DIM))
+	var arrow := Polygon2D.new()
+	arrow.polygon = PackedVector2Array([Vector2(0, 14), Vector2(26, 14), Vector2(26, 0), Vector2(54, 25), Vector2(26, 50), Vector2(26, 36), Vector2(0, 36)])
+	arrow.color = color
+	var arrow_box := Control.new()
+	arrow_box.custom_minimum_size = Vector2(54, 50)
+	arrow_box.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	arrow_box.add_child(arrow)
+	row.add_child(arrow_box)
+	row.add_child(_captioned(GameArt.token_icon(_hero, _skin), 220, SkinCatalog.display_name(_skin), color))
+	for face: int in FACES:
+		var other: TextureRect = GameArt.rect(GameArt.token_icon(_hero, _skin, face), Vector2(112, 112))
+		other.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		row.add_child(other)
+	return row
+
+
+func _captioned(token: Texture2D, side: float, caption: String, color: Color) -> Control:
+	var box := VBoxContainer.new()
+	box.alignment = BoxContainer.ALIGNMENT_CENTER
+	box.add_theme_constant_override("separation", 0)
+	box.add_child(GameArt.rect(token, Vector2(side, side)))
+	var l := UiKit.label(caption, 22, color, 5)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(l)
+	return box
 
 
 func _fill_buttons(row: HBoxContainer, text: Control) -> void:
