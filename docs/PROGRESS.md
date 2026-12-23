@@ -19,22 +19,22 @@ Template:
 
 ---
 
-## 2026-12-23: Ranks and Trophies analysed
+## 2026-12-23: New rank rules, and 1v1, 4 and 8-player online battles
 **By:** Claude (Conor's main account) · **Milestone:** R1 · **PRs/Issues:** #114
 
 **Done**
-- Simulated 4,800 battles and whole seasons to see how long each rank takes, and compared the system with other games. No game code or numbers changed.
-- Playing 10 four-player battles a day, 6 days a week, an average player ends a season in Gold (75%) or Platinum. A casual one ends in Silver.
-- Found: bots can be farmed to Champion; online quick match never has 8 players; Season 1's date is before launch; one battle after a reset earns the season reward.
+- Simulated 4,800 battles and whole seasons, and compared other games. Conor then asked for no Trophy losses and a reachable Champion.
+- New payouts, ranks, season reset and Season 1 bonus. An average player with 10 battles a day, 6 days a week, reaches Champion in about 24 days in Season 1.
+- Online battles come in three sizes: 1v1, 4 and 8 players.
+- Season 1 waits for launch. Until then the game shows PRESEASON.
+- Checked with unit checks, the online smoke test, and real 1v1 and 8-player matches between four test phones. Not on a phone yet.
 
 **Decisions** (also add to DECISIONS.md)
-- D-078, Proposed.
+- D-078.
 
 **Next up**
-- Build D-078 once Conor picks how bots count.
-
-**Blockers / questions for Conor**
-- Which battles should move Trophies: online with bots in empty seats (recommended), real players only, or solo at a quarter?
+- When the server opens: fill in `NetProtocol.OFFICIAL_SERVER`, which makes Trophies online only, and set `SEASON_ONE_START` at launch.
+- Trophies worked out on the server (#77).
 
 ## 2026-12-23: Skins are easy to find on the hero screens
 **By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** #106, PR #108

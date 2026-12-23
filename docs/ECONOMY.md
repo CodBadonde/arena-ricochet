@@ -185,7 +185,7 @@ Hidden achievements (e.g. "KO yourself into a wall at full speed and survive") a
 ## 9. Account level road and ranked
 
 - **Account level:** every match gives account XP. Levels 1 to 30 form a "road" of rewards: the 6 free characters (levels 2, 3, 5, 7, 10, 15), Coins, a starter border, and unlocking Ranked at level 8. Front-loaded so new players unlock something nearly every session in week one (Supercell credit early-reward buffs on Brawl Stars' Trophy Road for better early retention).
-- **Ranks, first version (D-042):** Bronze (0), Silver (120), Gold (300), Platinum (600), Diamond (1,000), Champion (1,600 Trophies), each split into III, II, I. Every normal match counts, from the first one (no level 8 lock: Bronze can't lose Trophies, and there is no separate ranked queue yet).
+- **Ranks (D-042, D-078):** Bronze (0), Silver (100), Gold (300), Platinum (650), Diamond (1,200), Champion (2,000 Trophies), each split into III, II, I. Nobody loses Trophies. Quick matches pay by place: 1v1 12/1, 4 players 18/7/3/1, 8 players 36/14/8/5/4/3/2/1, and 25% more in Season 1. Only online quick matches count once the server is open. A new season starts two ranks lower, not below Silver.
 - **Ranked (M5):** a rating with leagues (Bronze to Champion). Ranked seasons match Pass seasons. End-of-season rewards are borders, titles and Coins only. Everyone plays with the same balanced stats.
 
 ## 10. Ads (optional)

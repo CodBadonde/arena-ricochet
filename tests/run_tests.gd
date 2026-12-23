@@ -9,6 +9,7 @@ var _count: int = 0
 
 
 func _initialize() -> void:
+	SeasonCatalog.season_one_start = "2026-12-21"  # a fixed calendar; the preseason has its own test
 	if "--online" in OS.get_cmdline_user_args():
 		_online_tests()
 		_finish()
@@ -738,12 +739,12 @@ func _summary(won: bool, kos: int, extra: Dictionary = {}) -> Dictionary:
 func _test_season_dates_and_ranks() -> void:
 	_check(SeasonCatalog.season_of("2026-12-21") == 1 and SeasonCatalog.season_of("2027-01-19") == 1, "season 1 lasts 30 days")
 	_check(SeasonCatalog.season_of("2027-01-20") == 2, "season 2 starts on day 31")
-	_check(SeasonCatalog.season_of("2020-01-01") == 1, "a clock set to the past is season 1")
+	_check(SeasonCatalog.season_of("2026-12-20") == 0, "before season 1 is the preseason")
 	_check(SeasonCatalog.days_left(1, "2026-12-21") == 30 and SeasonCatalog.days_left(1, "2027-01-19") == 1, "days left counts today")
-	_check(SeasonCatalog.rank_name(0) == "BRONZE III" and SeasonCatalog.rank_name(119) == "BRONZE I", "Bronze divisions")
+	_check(SeasonCatalog.rank_name(0) == "BRONZE III" and SeasonCatalog.rank_name(99) == "BRONZE I", "Bronze divisions")
 	_check(SeasonCatalog.rank_name(300) == "GOLD III" and SeasonCatalog.rank_name(5000) == "CHAMPION", "rank names by Trophies")
 	var ok: bool = true
-	for t: int in 1600:
+	for t: int in 2000:
 		var step: Array[int] = SeasonCatalog.step_range(t)
 		if t < step[0] or t >= step[1] or SeasonCatalog.rank_name(step[1]) == SeasonCatalog.rank_name(t) \
 				or SeasonCatalog.rank_name(step[1] - 1) != SeasonCatalog.rank_name(t):
@@ -785,33 +786,67 @@ func _test_reminder_plan() -> void:
 
 func _test_trophies_from_matches() -> void:
 	for field: int in range(2, 9):
-		for start: int in [0, 200, 500, 800, 1200, 3000]:
-			var last: int = 1000
-			var falling: bool = true
-			for place: int in range(1, field + 1):
-				var c: int = SeasonCatalog.trophy_change(place, field, 1, start)
-				falling = falling and c <= last
-				last = c
-				if place <= ceili(field / 2.0):
-					falling = falling and c > 0
-				else:
-					falling = falling and c <= 0
-			_check(falling, "better places never pay less (%d fighters, %d Trophies)" % [field, start])
-	_check(SeasonCatalog.trophy_change(4, 4, 1, 50) == 0, "no losses in Bronze")
-	_check(SeasonCatalog.trophy_change(4, 4, 1, 302) == -2, "a loss stops at the start of your rank")
-	_check(SeasonCatalog.trophy_change(1, 4, 0, 0) < SeasonCatalog.trophy_change(1, 4, 1, 0), "Easy bots pay less")
+		for start: int in [0, 200, 500, 800, 1500, 3000]:
+			var pays: Array = range(1, field + 1).map(func(place: int) -> int: return SeasonCatalog.trophies_for(place, field, 1, start))
+			var sorted_pays: Array = pays.duplicate()
+			sorted_pays.sort()
+			sorted_pays.reverse()
+			_check(pays == sorted_pays and pays[-1] >= 1 and pays[0] >= 12, "better places never pay less and nobody loses (%d fighters, %d Trophies)" % [field, start])
+	_check(SeasonCatalog.trophies_for(1, 4, 0, 0) < SeasonCatalog.trophies_for(1, 4, 1, 0), "Easy bots pay less")
 	var p := PlayerProgress.create()
-	p.trophies = 115
-	p.best_trophies = 115
+	p.refresh("2026-12-22")
+	p.trophies = 95
+	p.best_trophies = 95
 	var r: Dictionary = p.record_match(_summary(true, 0), "2026-12-22")
-	_check(int(r["trophies"]) == 12 and p.trophies == 127 and p.season_best == 127, "a 4-player win gives 12 Trophies")
+	_check(int(r["trophies"]) == 23 and p.trophies == 118 and p.season_best == 118, "a 4-player win gives 18 Trophies, 23 in season 1")
 	_check(r["rank_rewards"].size() == 1, "reaching Silver pays once")
-	p.trophies = 119
+	p.trophies = 99
 	r = p.record_match(_summary(true, 0), "2026-12-22")
 	_check(r["rank_rewards"].is_empty(), "reaching Silver again pays nothing")
 	var before: int = p.trophies
-	p.record_match(_summary(true, 0, {"ranked": false}), "2026-12-22")
+	p.record_match(_summary(true, 0, {"ranked": false, "private": true}), "2026-12-22")
 	_check(p.trophies == before, "private rooms don't move Trophies")
+	_test_big_battles_and_bots()
+	_test_preseason()
+
+
+## Battle sizes, the easier first season and seats filled by bots (D-078).
+func _test_big_battles_and_bots() -> void:
+	var at: Callable = func(place: int, field: int, start: int, season: int = 2, share: float = 1.0) -> int:
+		return SeasonCatalog.trophies_for(place, field, 1, start, true, season, share)
+	_check([2, 4, 8].map(func(n: int) -> int: return at.call(1, n, 450)) == [12, 18, 36], "a win pays 12, 18 or 36")
+	_check([2, 4, 8].map(func(n: int) -> int: return at.call(n, n, 3000)) == [1, 1, 1], "last place still pays 1, even for a Champion")
+	_check(at.call(1, 8, 450, 1) == 45 and at.call(1, 2, 3000, 1) == 15, "season 1 pays 25% more at every rank")
+	_check(at.call(1, 4, 450, 2, 0.0) == 18, "bots in the seats count in full up to Gold")
+	_check(at.call(1, 4, 700, 2, 1.0 / 3.0) == 6 and at.call(1, 4, 700, 2, 0.0) == 5, "from Platinum a battle counts by its share of people, at least a quarter")
+	_check(at.call(1, 8, 700, 1, 0.0) == 23, "season 1: only bots still counts for half")
+	_check([50, 250, 500, 900, 1500, 9000].map(func(n: int) -> int: return SeasonCatalog.after_reset(n)) == [50, 250, 100, 100, 300, 650], "a new season starts two ranks lower, not below Silver")
+	var bodies: Array = [{"bot": false}, {"bot": false}, {"bot": true}, {"bot": true}]
+	_check(is_equal_approx(NetProtocol.real_share(bodies), 1.0 / 3.0), "one real rival of three is a third")
+	_check(NetProtocol.valid_seats(8) == 8 and NetProtocol.valid_seats(2) == 2 and NetProtocol.valid_seats(5) == 4 and NetProtocol.valid_seats("8") == 4, "quick match sizes from phones are checked")
+
+
+func _test_preseason() -> void:
+	var date: String = SeasonCatalog.season_one_start
+	SeasonCatalog.season_one_start = ""
+	var p := PlayerProgress.create()
+	p.season = 1  # a test save from when season 1 had a date
+	p.refresh("2026-12-22")
+	_check(p.season == 0 and SeasonCatalog.season_name(0) == "PRESEASON" and SeasonCatalog.days_left(0, "2026-12-22") == -1, "no launch date means preseason")
+	for _i: int in SeasonCatalog.SEASON_REWARD_BATTLES:
+		p.record_match(_summary(true, 0), "2026-12-22")
+	_check(p.trophies == 230, "the preseason uses season 1's easier rules")
+	p.trophies = 700
+	p.season_best = 700
+	_check(ReminderPlan.build("2026-12-22", 18, p, true, true).all(func(r: Dictionary) -> bool: return not "eason" in r["title"]), "reminders: no season dates in the preseason")
+	SeasonCatalog.season_one_start = "2027-03-01"
+	p.refresh("2027-02-28")
+	_check(p.season == 0 and p.trophies == 700, "the preseason lasts until launch day")
+	p.refresh("2027-03-01")
+	_check(p.season == 1 and p.trophies == 0 and p.season_best == 0, "season 1 starts everyone at zero")
+	_check(p.has_item("title_rank_0_platinum") and SeasonCatalog.item_name("title_rank_0_platinum") == "PRESEASON PLATINUM", "testers keep a preseason title")
+	_check(PlayerLook.clean({"title": "title_rank_0_platinum"}).get("title", "") == "title_rank_0_platinum", "other players see a preseason title")
+	SeasonCatalog.season_one_start = date
 
 
 ## The red dots (D-064): on while something waits, off once it is done or taken.
@@ -916,18 +951,23 @@ func _test_season_rollover() -> void:
 	p.refresh("2026-12-22")
 	p.trophies = 700
 	p.season_best = 700
-	p.season_matches = 5
+	p.season_matches = 12
+	p.season_ranked = 9
+	var short: PlayerProgress = PlayerProgress.from_dict(p.to_dict())
+	short.refresh("2027-01-20")
+	_check(short.coins == p.coins and not short.season_report.has("title"), "fewer than 10 ranked battles earn no season reward")
+	p.season_ranked = 10
 	p.add_xp(SeasonCatalog.total_xp(3))
 	var coins: int = p.coins
 	p.refresh("2027-01-20")
 	_check(p.season == 2 and p.pass_xp == 0 and p.pass_claimed.is_empty(), "a new season starts the pass again")
-	_check(p.trophies == 500 and p.season_best == 500, "Trophies above 300 are halved")
+	_check(p.trophies == 100 and p.season_best == 100, "Platinum starts the next season in Silver")
 	_check(p.coins == coins + 700 + 2 * SeasonCatalog.PASS_COINS_EARLY, "season reward and unclaimed tiers are paid")
 	_check(p.equip("title_rank_1_platinum") and PlayerProgress.title_text(p.title) == "SEASON 1 PLATINUM", "Platinum gives a dated title")
 	_check(int(p.season_report["claimed"]) == 2, "the season report lists what was handed over")
 	p.season_report = {}
 	p.refresh("2026-12-30")
-	_check(p.season == 2 and p.trophies == 500, "turning the clock back changes nothing")
+	_check(p.season == 2 and p.trophies == 100, "turning the clock back changes nothing")
 	p.refresh("2027-02-25")
 	_check(p.season_report.is_empty(), "no report for a season you didn't play")
 
@@ -1098,7 +1138,7 @@ func _test_titles() -> void:
 
 	var p := PlayerProgress.create()
 	var feat: Dictionary = {"field": 8, "triple_ko": 1, "health_ratio": 0.04}
-	for unfair: Dictionary in [{"difficulty": 0}, {"ranked": false}]:
+	for unfair: Dictionary in [{"difficulty": 0}, {"private": true}]:
 		p.record_match(_summary(true, 5, feat.merged(unfair)), "2026-12-21")
 	_check(p.streak == 0 and not p.has_item("title_hat_trick") and not p.has_item("title_battle_boss"), "titles: Easy bots and private rooms don't count")
 	var report: Dictionary = p.record_match(_summary(true, 5, feat), "2026-12-21")
@@ -2349,8 +2389,7 @@ func _test_idling() -> void:
 func _test_trophies_need_a_fight() -> void:
 	_check(not SeasonCatalog.took_part(24, 0, 0) and SeasonCatalog.took_part(25, 0, 0) and SeasonCatalog.took_part(0, 1, 0)
 		and SeasonCatalog.took_part(0, 0, 10), "Trophies: damage, a knockout or painted floor count as fighting")
-	_check(SeasonCatalog.trophy_change(1, 4, 1, 200, false) == 0, "Trophies: no gain for hiding")
-	_check(SeasonCatalog.trophy_change(4, 4, 1, 500, false) == SeasonCatalog.trophy_change(4, 4, 1, 500), "Trophies: hiding doesn't soften a loss")
+	_check(SeasonCatalog.trophies_for(1, 4, 1, 200, false) == 0, "Trophies: no gain for hiding")
 
 
 func _test_volt_duel() -> void:

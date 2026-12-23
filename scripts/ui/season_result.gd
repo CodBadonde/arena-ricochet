@@ -19,10 +19,14 @@ func _ready() -> void:
 	var ranked_up: bool = SeasonCatalog.rank_name(now) != SeasonCatalog.rank_name(before) and now > before
 	add_child(UiKit.label(("RANK UP!  " if ranked_up else "") + SeasonCatalog.rank_name(now), 24, UiKit.readable(SeasonCatalog.rank_color(now)), 6))
 	var sign_text: String = "+%d" % change if change > 0 else str(change)
-	if change == 0 and not bool(_report.get("took_part", true)):
+	if not bool(_report.get("ranked", true)):
+		add_child(UiKit.label("TROPHIES COME FROM ONLINE QUICK MATCHES", 24, UiKit.TEXT_DIM, 6))
+	elif change == 0 and not bool(_report.get("took_part", true)):
 		add_child(UiKit.label("NO TROPHIES: DEAL DAMAGE TO EARN THEM", 24, UiKit.ACCENT, 6))
 	else:
-		add_child(UiKit.label("%s TROPHIES" % sign_text, 24, UiKit.GOOD if change > 0 else (UiKit.DANGER if change < 0 else UiKit.TEXT_DIM), 6))
+		add_child(UiKit.label("%s TROPHIES" % sign_text, 24, UiKit.GOOD if change > 0 else UiKit.TEXT_DIM, 6))
+		if float(_report.get("counted", 1.0)) < 1.0:
+			add_child(UiKit.label("COUNTS LESS: BOTS PLAYED", 20, UiKit.TEXT_DIM, 4))
 	var gap := Control.new()
 	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	add_child(gap)

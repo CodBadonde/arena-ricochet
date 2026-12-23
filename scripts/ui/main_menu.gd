@@ -702,7 +702,7 @@ func _season_card() -> Control:
 	head.alignment = BoxContainer.ALIGNMENT_CENTER
 	head.add_theme_constant_override("separation", 10)
 	head.add_child(GameArt.rect(GameArt.ui("trophy"), Vector2(44, 44)))
-	head.add_child(UiKit.label("SEASON %d  •  TIER %d" % [p.season, tier], 27, UiKit.ACCENT, 6))
+	head.add_child(UiKit.label("%s  •  TIER %d" % [SeasonCatalog.season_name(p.season), tier], 27, UiKit.ACCENT, 6))
 	box.add_child(head)
 	if waiting > 0:
 		var claim: Button = _box_button("CLAIM %d REWARD%s" % [waiting, "" if waiting == 1 else "S"], LobbyBox.gold(Vector2(16, 16), 9.0), 30, Color("3a1700"),

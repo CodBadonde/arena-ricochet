@@ -635,14 +635,16 @@ The Android export loaded `default_tuning.tres` with `abilities = null` (the edi
 **Alternatives considered:** Only a louder button (still in the corner of the eye); showing it only the first time (the charge fills several times a go, and each is worth using).
 **Consequences:** None online. Uses the fighter's pose, or their skin's.
 
-## D-078: Ranks reward online play, and 8-player wins pay more
-**Date:** 2026-12-23 · **Status:** Proposed (waiting for Conor) · **Proposed by:** Conor (online first, bigger 8-player rewards, easier Season 1), Claude (numbers)
-**Context:** Solo battles pay full Trophies, so an average player could reach Champion with about 400 easy 1v1 wins. In 4,800 simulated battles a good player won 80% of 1v1s, 32% of 4-player and 16% of 8-player battles, yet earned less per battle with 8 players than in a 1v1.
-**Decision (proposed):**
-- Solo battles pay no Trophies once the server is open. Online battles pay in full up to Gold, even with bots in empty seats. From Platinum, Trophies won and lost shrink with the share of bots; in Season 1 never below half.
-- 8 players: +30/+12/+6/+3 (now +20/+8/+5/+3), and last place costs double. 1v1 and 4 players stay the same.
-- Season 1 starts at launch. Below Platinum, wins pay 50% more and losses are halved.
-- A season reward needs 10 online battles.
-- Rank thresholds, 30-day seasons and the reset stay as they are.
-**Alternatives considered:** Real players only (long waits while the game is new); solo at a quarter (bots could still be farmed).
-**Consequences:** Needs the server, an online 8-player queue (quick match has 4 seats) and server-side Trophies (#77). All figures are from computer players: check them against real battles after launch.
+## D-078: Ranks reward online play, and nobody loses Trophies
+**Date:** 2026-12-23 · **Status:** Accepted · **Decided by:** Conor (online only with bots filling seats; 1v1, 4 and 8 players; no losses; Champion within reach; bigger 8-player rewards; an easier Season 1), Claude (numbers)
+**Context:** Solo battles paid full Trophies, so Champion could be farmed with easy 1v1 wins. In 4,800 simulated battles a good player won 80% of 1v1s but 16% of 8-player battles, which paid them less. An average player could not reach Champion at all. Conor saw those figures and asked for no losses.
+**Decision:** Changes D-042.
+- Every battle you fight in pays Trophies, and none are taken away: 1v1 12/1, 4 players 18/7/3/1, 8 players 36/14/8/5/4/3/2/1. Leaving while still in, or not fighting, pays nothing.
+- Ranks: Silver 100, Gold 300, Platinum 650, Diamond 1,200, Champion 2,000.
+- A new season starts two ranks lower, but not below Silver. Without losses, halving would let everyone drift up to Champion.
+- Season 1 pays 25% more. It has no date yet (`SeasonCatalog.season_one_start` is empty): until launch it is the preseason, which pays the same and ends with everyone at zero.
+- A season reward and title need 10 ranked battles.
+- Quick match has three sizes: 1v1, 4 and 8 players, in both modes. Bots fill empty seats.
+- Once `NetProtocol.OFFICIAL_SERVER` is filled in, only quick matches there pay Trophies. From Platinum they count by the share of real rivals, at least a quarter (half in Season 1). Until then solo battles count, so testers can rank up.
+**Alternatives considered:** Small losses (Conor said no); real players only (long waits while the game is new); keeping 1,600 for Champion (too quick without losses).
+**Consequences:** Rank now shows time played as well as skill, so a leaderboard should compare Trophies beyond Champion. Network protocol VERSION 13. Titles and win streaks still count in solo battles. Trophies are still worked out on the phone (#77). The figures come from computer players: check them after launch.
