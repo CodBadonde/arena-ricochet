@@ -17,6 +17,7 @@ extends Node
 ##   reminders (the notification question and its settings; D-065),
 ##   tumble (the daily side game, played with real touches: intro, aiming, smashes, results),
 ##   epic (a smash, a knockout and the last knockout, shot moment by moment; D-068),
+##   reroll (swapping a daily challenge: the warning, BACK, RE-ROLL; D-076),
 ##   touches (crate SKIP and OPEN ALL, the finished week, then all of it with reduced motion; D-072),
 ##   epicloss, epictime (losing the last one; a match that ends on the clock),
 ##   rarity (the roster by rarity, owned and locked),
@@ -778,6 +779,36 @@ func _do_progress() -> void:
 		(_main.current_screen() as ProgressScreen).show_tab(i)
 		await _wait(0.4)
 		await _shot("progress_%d" % i)
+
+
+## The daily re-roll with real taps: BACK must change nothing, RE-ROLL only the
+## challenge it was pressed on, once.
+func _do_reroll() -> void:
+	var p: PlayerProgress = PlayerProfile.data
+	var ids := func() -> Array: return p.daily.map(func(c: Dictionary) -> String: return c["id"])
+	_main.show_progress()
+	p.daily[1]["progress"] = 1
+	var before: Array = ids.call()
+	await _wait(1.5)
+	await _shot("reroll_list")
+	for button: String in ["Back", "Swap"]:
+		await _tap(_main.current_screen(), "Reroll1")
+		await _wait(0.8)
+		await _shot("reroll_ask")
+		if _main.current_screen().find_child(button, true, false) == null:
+			push_error("the re-roll question did not open")
+			return
+		await _tap(_main.current_screen(), button)
+		await _wait(1.0)
+		var now: Array = ids.call()
+		var ok: bool = now == before and p.can_reroll() if button == "Back" else \
+				now[0] == before[0] and now[1] != before[1] and now[2] == before[2] and not p.can_reroll()
+		print("reroll %s: %s -> %s %s" % [button, before, now, "ok" if ok else "WRONG"])
+		if not ok:
+			push_error("re-roll %s went wrong" % button)
+	if _main.current_screen().find_child("Reroll*", true, false) != null:
+		push_error("a re-roll button is still there after the day's re-roll")
+	await _shot("reroll_done")
 
 
 func _do_season() -> void:

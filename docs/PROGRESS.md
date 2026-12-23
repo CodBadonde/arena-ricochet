@@ -34,6 +34,20 @@ Template:
 **Next up**
 - Conor's phone check, and his drawn skins.
 
+## 2026-12-23: Daily challenge RE-ROLL, with a warning
+**By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** #113, goes to main in the combined PR #108
+
+**Done**
+- The NEW button on a daily challenge says RE-ROLL. It first asks: one re-roll per day, RE-ROLL or BACK. It also says if progress on that challenge would be lost.
+- Only that challenge changes, and only its card moves. The line above the list says when the day's re-roll is used.
+- Checked with unit checks and real taps: `--ui-tour --screens=reroll`. Not on a phone yet.
+
+**Decisions** (also add to DECISIONS.md)
+- D-076.
+
+**Next up**
+- Conor's phone check in the combined build.
+
 **Blockers / questions for Conor**
 - None.
 

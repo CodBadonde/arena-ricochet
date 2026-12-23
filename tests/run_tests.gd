@@ -1045,7 +1045,8 @@ func _test_economy_challenges() -> void:
 	_check(ids.size() == 3 and ids[0] != ids[1] and ids[1] != ids[2] and ids[0] != ids[2], "3 different daily challenges")
 	var rng := RandomNumberGenerator.new()
 	_check(p.reroll(0, rng) and not p.reroll(1, rng), "one free reroll a day")
-	_check(not p.daily[0]["id"] in [ids[1], ids[2]], "reroll gives a different challenge")
+	_check(not p.daily[0]["id"] in ids, "reroll gives a different challenge")
+	_check(p.daily[1]["id"] == ids[1] and p.daily[2]["id"] == ids[2], "reroll leaves the other two alone")
 	var coins_before: int = p.coins
 	for _i: int in 6:
 		p.record_match(_summary(true, 5, {"bank_hits": 1, "top_half": 1, "best_hit": 30, "paint_pct": 40, "field": 8}), "2026-12-21")
