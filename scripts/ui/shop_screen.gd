@@ -71,7 +71,7 @@ func _show_tab(index: int) -> void:
 		1:
 			_build_skins()
 		2:
-			_build_items("title")
+			_build_titles()
 		3:
 			_build_items("border")
 		4:
@@ -316,7 +316,57 @@ func _open_skin(id: String) -> void:
 	add_child(popup)
 
 
-# --- Titles and borders ------------------------------------------------------------
+# --- Titles ------------------------------------------------------------------------
+
+## The ones for sale, then every one that is earned with how far along you are,
+## each best rarity first.
+func _build_titles() -> void:
+	var p: PlayerProgress = PlayerProfile.data
+	var sold: Array[String] = []
+	var earned: Array[String] = []
+	for entry: Dictionary in EconomyCatalog.items_of("title"):
+		if int(entry.get("price", 0)) > 0:
+			sold.append(entry["id"])
+		elif not entry.get("default", false):
+			earned.append(entry["id"])
+	_note("FOR SALE  •  show off your Coins")
+	_title_grid(TitleCard.sorted(sold), 4, 424)
+	var got: int = earned.filter(p.has_item).size()
+	_note("EARNED  •  never sold  •  %d of %d  •  Easy bots and private rooms don't count for the hardest ones" % [got, earned.size()])
+	_title_grid(TitleCard.sorted(earned), 3, 570)
+
+
+func _title_grid(ids: Array[String], columns: int, width: float) -> void:
+	var p: PlayerProgress = PlayerProfile.data
+	var grid := _grid(columns)
+	for id: String in ids:
+		var card := ProgressScreen._card(PlayerProgress.title_color(id))
+		card.custom_minimum_size = Vector2(width, 0)
+		var box := VBoxContainer.new()
+		box.alignment = BoxContainer.ALIGNMENT_CENTER
+		box.add_theme_constant_override("separation", 6)
+		card.add_child(box)
+		TitleCard.fill(box, id)
+		var cost: int = int(EconomyCatalog.item(id).get("price", 0))
+		var b: Button = null
+		if p.title == id:
+			b = _small_button("EQUIPPED", func() -> void: pass, false)
+		elif p.has_item(id):
+			b = _small_button("EQUIP", func() -> void:
+				if PlayerProfile.equip(id):
+					_show_tab(_tab))
+		elif cost > 0:
+			b = _small_button(UiKit.thousands(cost), func() -> void:
+				if PlayerProfile.buy(id):
+					PlayerProfile.equip(id)
+					_bought({"kind": "title", "item": id}), p.coins >= cost, true)
+		if b != null:
+			b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+			box.add_child(b)
+		grid.add_child(card)
+
+
+# --- Borders ------------------------------------------------------------
 
 func _build_items(type: String) -> void:
 	var p: PlayerProgress = PlayerProfile.data

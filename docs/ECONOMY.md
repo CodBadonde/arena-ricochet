@@ -111,7 +111,7 @@ All cosmetic. Ideas that fit this game in particular:
 | **KO effects** | What happens when you knock someone out (firework, ghost, shatter) | 199 to 499 Gems |
 | **Paint styles** | Patterns for Paint and Capture modes (stripes, splats, footprints), always in your own colour | 99 to 249 Gems |
 | **Avatar borders** | Frame around your picture in lobbies and results | 1,000 Coins to 299 Gems; best ones earned only |
-| **Titles** | Text under your name ("Bank Shot Artist") | Mostly earned from achievements and mastery; some in the Pass |
+| **Titles** | Text under your name ("Bank Shot Artist"), coloured by rarity | Mostly earned with hard feats, achievements and mastery; one in the Pass; four money titles for 1,000 to 40,000 Coins (D-074) |
 | **Emotes / stickers** | Quick reactions in the lobby, on KO, on the results screen | 49 to 99 Gems |
 | **Player card banners** | Background of your profile card | 500 Coins to 149 Gems |
 | **Bundles** | Skin + trail + border at a discount | Usually 20 to 30% off |

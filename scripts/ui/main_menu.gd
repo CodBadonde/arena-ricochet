@@ -314,7 +314,7 @@ func _me() -> Control:
 	picture.add_child(edit)
 	row.add_child(picture)
 	row.add_child(_text_stack([UiKit.label(Online.player_name(), 32, UiKit.TEXT, 6),
-		UiKit.label(PlayerProgress.title_text(p.title), 22, UiKit.ACCENT, 5)], -2))
+		UiKit.label(PlayerProgress.title_text(p.title), 22, PlayerProgress.title_color(p.title), 5)], -2))
 	var b := Button.new()
 	b.name = "Profile"
 	b.focus_mode = Control.FOCUS_NONE
@@ -322,7 +322,7 @@ func _me() -> Control:
 		b.add_theme_stylebox_override(key, StyleBoxEmpty.new())
 	b.pressed.connect(func() -> void: profile_pressed.emit())
 	part.add_child(b)
-	RedDot.put(picture, Account.needs_attention, Vector2(12, 12))
+	RedDot.put(picture, func() -> bool: return Account.needs_attention() or Attention.looks(PlayerProfile.data) > 0, Vector2(12, 12))
 	return part
 
 

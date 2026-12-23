@@ -19,6 +19,26 @@ Template:
 
 ---
 
+## 2026-12-23: Titles that are hard to earn
+**By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** #111, goes to main in the combined PR #108
+
+**Done**
+- 21 titles are now earned with hard feats, each with its goal and a progress bar in the shop and on PROFILE. Examples: UNSTOPPABLE (10 wins in a row), HAT-TRICK HERO (3 KOs in one launch), BATTLE BOSS (win an 8-player battle with 5 KOs).
+- Four titles are for sale, all about Coins: POCKET CHANGE 1,000, GOLD COLLECTOR 5,000, HIGH ROLLER 15,000, TYCOON 40,000. COIN DRAGON is earned by holding 25,000 at once.
+- Titles have the four rarities and their colours, also under other players' names.
+- WALL BANGER, BUMPER CAR, FLOOR HOG and UNSTOPPABLE are no longer sold. Anyone who has one keeps it, and achievement tiers already reached hand over their new titles.
+- A new title or border has a red dot on your avatar, its PROFILE tab and itself, until you have looked at it or worn it.
+- Checked: unit checks, and screenshots with the dots followed by real taps. Not on a phone yet.
+
+**Decisions** (also add to DECISIONS.md)
+- D-074.
+
+**Next up**
+- See how fast real players get the hard ones; the targets are easy to change.
+
+**Blockers / questions for Conor**
+- Are the four Coin prices right?
+
 ## 2026-12-22: Finishing touches
 **By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** #107, built on #105, goes to main in the combined PR with skins and rarities
 

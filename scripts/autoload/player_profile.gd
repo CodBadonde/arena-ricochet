@@ -71,7 +71,7 @@ func record_match(summary: Dictionary) -> Dictionary:
 
 ## A match left before it was over: only Trophies move.
 func record_leave(summary: Dictionary) -> void:
-	data.record_placement(summary, today())
+	data.record_leave(summary, today())
 	data.take_rank_rewards()
 	_save()
 
@@ -122,6 +122,10 @@ func buy(item_id: String) -> bool:
 
 func equip(item_id: String) -> bool:
 	return _saved(data.equip(item_id))
+
+
+func see_looks(ids: Array[String]) -> void:
+	_saved(data.see_looks(ids))
 
 
 func buy_skin(id: String, with_gems: bool = false) -> bool:
@@ -193,6 +197,7 @@ func _saved(ok: bool) -> bool:
 
 
 func _save() -> void:
+	data.check_titles()  # Coins and heroes also come from outside battles
 	SafeFile.save(SAVE_PATH, data.to_dict())
 	changed.emit()
 

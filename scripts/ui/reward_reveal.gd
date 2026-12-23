@@ -160,7 +160,7 @@ func _big_page(r: Dictionary) -> Control:
 	# A title has no picture: show it as others will see it, under your avatar
 	var who: Control = GameArt.avatar(PlayerProfile.data.avatar_id(), PlayerProfile.data.border, 280.0)
 	who.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	return _item_page(r, "NEW TITLE", who, _name_of(r), UiKit.ACCENT, r["item"])
+	return _item_page(r, "NEW TITLE", who, _name_of(r), PlayerProgress.title_color(r["item"]), r["item"])
 
 
 func _fighter_page(r: Dictionary) -> Control:
