@@ -19,6 +19,24 @@ Template:
 
 ---
 
+## 2026-12-23: Shop by rarity, 10% off the hero of the day, new prices
+**By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** #106, PR #108
+
+**Done**
+- Heroes, skins and borders in the shop are grouped by rarity, Legendary first.
+- The hero of the day is really 10% off, with the old price crossed out, in the shop and on HEROES. One a day.
+- Rare skins cost 5,000 Coins. Gem packs and Gem prices set a little under similar games.
+- Checked: unit checks and pictures of every shop tab. Not on a phone yet.
+
+**Decisions** (also add to DECISIONS.md)
+- D-073.
+
+**Next up**
+- Merge the scrolling fix and the new titles into PR #108.
+
+**Blockers / questions for Conor**
+- Are the new Gem numbers okay? They can change freely until Gems are on sale.
+
 ## 2026-12-22: Finishing touches
 **By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** #107, built on #105, goes to main in the combined PR with skins and rarities
 

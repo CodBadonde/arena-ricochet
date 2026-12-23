@@ -1908,6 +1908,23 @@ func _test_shop_fighter_of_the_day() -> void:
 		if p.is_owned(id) or EconomyCatalog.price(id) <= 0:
 			_check(false, "fighter of the day can be bought (%s)" % id)
 	_check(picks.size() > 5, "fighter of the day changes (%d different in 28 days)" % picks.size())
+	p.refresh("2026-12-01")
+	var deal: String = p.hero_of_day
+	var cost: int = p.hero_price(deal)
+	_check(p.is_deal(deal) and cost * 10 == EconomyCatalog.price(deal) * 9, "hero of the day is 10% off")
+	var other: String = "volt" if deal != "volt" else "fang"
+	_check(p.hero_price(other) == EconomyCatalog.price(other), "other heroes keep their price")
+	p.coins = cost - 1
+	_check(not p.unlock(deal), "the discounted price still has to be paid")
+	p.coins = cost
+	_check(p.unlock(deal) and p.coins == 0, "buying the hero of the day costs the discounted price")
+	p.refresh("2026-12-01")
+	_check(p.hero_of_day == deal and not p.is_deal(deal), "one discount a day, also after buying it")
+	p = PlayerProgress.from_dict(p.to_dict())
+	p.refresh("2026-12-02")
+	_check(p.hero_of_day != deal and p.is_deal(p.hero_of_day), "a new hero of the day tomorrow")
+	for entry: Dictionary in EconomyCatalog.ITEMS:
+		_check(EconomyCatalog.item_rarity(entry["id"]) in EconomyCatalog.RARITIES, "%s has a rarity" % entry["id"])
 	_check(EconomyCatalog.featured("2026-12-01", func(_id: String) -> bool: return true) == "", "no fighter of the day once everything is owned")
 
 

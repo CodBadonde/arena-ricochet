@@ -22,9 +22,10 @@ const SKINS: Array[Dictionary] = [
 	{"id": "skin_toxic_hazmat", "hero": "toxic", "name": "HAZMAT", "rarity": "EPIC"},
 	{"id": "skin_robo_golden_king", "hero": "robo", "name": "GOLDEN KING", "rarity": "LEGENDARY"},
 ]
-## Either currency buys any skin.
-const COIN_PRICES: Dictionary = {"RARE": 2000, "EPIC": 12000, "LEGENDARY": 20000}
-const GEM_PRICES: Dictionary = {"RARE": 99, "EPIC": 599, "LEGENDARY": 999}
+## Either currency buys any skin. Gems are set a little under what similar games
+## charge in real money (docs/ECONOMY.md, D-073).
+const COIN_PRICES: Dictionary = {"RARE": 5000, "EPIC": 12000, "LEGENDARY": 20000}
+const GEM_PRICES: Dictionary = {"RARE": 500, "EPIC": 1000, "LEGENDARY": 1900}
 
 
 ## {} if there is no such skin.

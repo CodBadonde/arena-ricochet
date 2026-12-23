@@ -11,7 +11,7 @@ const MAX_NUMBER: int = 2000000000
 ## Progress that moves with the date alone. Two phones that differ only here
 ## haven't really been played apart, so the player isn't asked to choose.
 const CALENDAR_KEYS: Array[String] = ["day", "daily", "rerolls_used", "wins_today", "match_coins_today",
-	"week", "weekly", "weekly_bonus_claimed", "unseen", "tumble_today", "tumble_paid"]
+	"week", "weekly", "weekly_bonus_claimed", "unseen", "tumble_today", "tumble_paid", "hero_of_day"]
 
 
 static func make(progress: PlayerProgress, stats: Dictionary, name: String, fighter: String) -> Dictionary:

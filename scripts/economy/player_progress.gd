@@ -34,6 +34,7 @@ var rerolls_used: int = 0
 var wins_today: int = 0
 var match_coins_today: int = 0
 var drops_pending: int = 0
+var hero_of_day: String = ""  # today's discounted hero, also after buying it
 
 var week: int = -1
 var weekly: Array = []
@@ -65,7 +66,7 @@ const SAVE_KEYS: Array[String] = [
 	"match_coins_today", "drops_pending", "week", "weekly", "weekly_bonus_claimed",
 	"trophies", "season_best", "best_trophies", "season_matches", "season", "pass_xp",
 	"pass_claimed", "pass_bonuses", "fighter_picks", "season_report", "unseen",
-	"player_name", "avatar", "skins", "tumble_today", "tumble_paid", "tumble_best",
+	"player_name", "avatar", "skins", "hero_of_day", "tumble_today", "tumble_paid", "tumble_best",
 ]
 
 
@@ -128,6 +129,9 @@ func refresh(date: String) -> void:
 		for _i: int in EconomyCatalog.DAILY_COUNT:
 			var pick: Dictionary = pool.pop_at(rng.randi_range(0, pool.size() - 1))
 			daily.append({"id": pick["id"], "progress": 0, "done": false})
+		hero_of_day = ""
+	if hero_of_day == "":
+		hero_of_day = EconomyCatalog.featured(day, is_owned)
 	var w: int = week_of(date)
 	if w != week:
 		week = w
@@ -183,9 +187,20 @@ func can_play(id: String) -> bool:
 	return is_owned(id) or is_trial(id)
 
 
+## Whether the hero of the day's discount applies to `id`.
+func is_deal(id: String) -> bool:
+	return id != "" and id == hero_of_day and not is_owned(id) and EconomyCatalog.price(id) > 0
+
+
+## What a Coin character costs this player today, 0 if it isn't for sale.
+func hero_price(id: String) -> int:
+	var cost: int = EconomyCatalog.price(id)
+	return EconomyCatalog.discounted(cost) if is_deal(id) else cost
+
+
 ## Spends Coins on a Coin character. False if not for sale or too few Coins.
 func unlock(id: String) -> bool:
-	var cost: int = EconomyCatalog.price(id)
+	var cost: int = hero_price(id)
 	if is_owned(id) or cost <= 0 or coins < cost:
 		return false
 	coins -= cost

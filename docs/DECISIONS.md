@@ -589,3 +589,14 @@ The Android export loaded `default_tuning.tres` with `abilities = null` (the edi
 - Full-screen flashes are weaker and tinted. Settings has "Reduce motion and flashes": no shake, camera moves, full-screen flashes, flying Coins or confetti, and screens fade. Slow motion stays.
 **Alternatives considered:** For Dash, a shorter cooldown (no gain) or a harder Nitro hit (hardly any); 90% Nitro speed (56% of 1v1s, too strong). Following the phone's own animation setting: battery savers switch that too, so the game would lose its effects without the player asking.
 **Consequences:** Network protocol version 12. New full-screen flashes, shakes and slides must check `GameSettings.reduced_motion`; `UiKit.animate_in` already does. Results in [BALANCE.md](BALANCE.md).
+
+## D-073: Shop by rarity, a real hero of the day, and new prices
+**Date:** 2026-12-23 · **Status:** Accepted, Gem numbers Proposed · **Decided by:** Conor (rarity order, 10% off, Rare skins at 5,000 Coins, Gem prices like other games or slightly lower), Claude (the exact Gem numbers)
+**Context:** Rarity made the HEROES screen clearer and Conor wants the shop to follow it. The hero of the day was a spotlight at the normal price. Gem prices had been guessed low.
+**Decision:**
+- Heroes, skins and borders are grouped under a heading per rarity, Legendary first. Inside a group: what you can buy, then what you can earn, then what you own.
+- The hero of the day costs 10% less, in the shop and on the HEROES screen, and that is what `PlayerProgress.unlock` charges. It is picked once a day and saved, so buying it doesn't bring up a second discount the same day. This replaces the "spotlight, not a sale" rule.
+- Rare skins cost 5,000 Coins (was 2,000, D-071). Epic 12,000 and Legendary 20,000 stay.
+- Gem packs: 100 / 550 / 1,300 / 2,700 / 7,000 / 15,000 at the same dollar prices. Skins: 500 / 1,000 / 1,900 Gems. In real money that is a little under Brawl Stars (ECONOMY section 14). Heroes: 10 Coins to a Gem, so 300 / 600 / 900.
+**Alternatives considered:** Lowest rarity first, as on HEROES (the shop would open on ten Commons that can't be bought); a new hero of the day after each purchase (everything would be 10% off in turn).
+**Consequences:** Gems still can't be bought or spent on heroes. When they can, the 10% should apply there too. Moving the phone's clock changes the hero of the day until the server decides it (#77).

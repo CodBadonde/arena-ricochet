@@ -271,8 +271,8 @@ func _update_lists() -> void:
 ## 0..1: how close the player is to a locked fighter.
 func _closeness(id: String) -> float:
 	var p: PlayerProgress = PlayerProfile.data
-	if EconomyCatalog.price(id) > 0:
-		return clampf(float(p.coins) / EconomyCatalog.price(id), 0.0, 1.0)
+	if p.hero_price(id) > 0:
+		return clampf(float(p.coins) / p.hero_price(id), 0.0, 1.0)
 	return clampf(float(p.level) / maxi(1, EconomyCatalog.road_level(id)), 0.0, 1.0)
 
 
@@ -436,11 +436,11 @@ func _update_tile(id: String) -> void:
 	elif EconomyCatalog.road_level(id) > 0:
 		badge.text = "LEVEL %d" % EconomyCatalog.road_level(id)
 		col = UiKit.ACCENT_2
-	elif p.coins >= EconomyCatalog.price(id):
+	elif p.coins >= p.hero_price(id):
 		badge.text = "UNLOCK"
 		col = UiKit.GOOD
 	else:
-		badge.text = UiKit.thousands(EconomyCatalog.price(id))
+		badge.text = UiKit.thousands(p.hero_price(id))
 	badge.add_theme_font_size_override("font_size", 19)
 	badge.add_theme_color_override("font_color", Color.WHITE)
 	bar.add_theme_stylebox_override("background", UiKit.box(Color(UiKit.BG, 0.92), 10, Color(col, 0.9), 2))
@@ -554,9 +554,11 @@ func _update_unlock(id: String) -> void:
 	if not locked:
 		return
 	_unlock_bar.value = _closeness(id)
-	var cost: int = EconomyCatalog.price(id)
+	var cost: int = p.hero_price(id)
 	if cost > 0:
 		_unlock_label.text = "%s / %s COINS" % [UiKit.thousands(p.coins), UiKit.thousands(cost)]
+		if p.is_deal(id):
+			_unlock_label.text += "  •  %d%% OFF TODAY" % EconomyCatalog.HERO_OF_DAY_DISCOUNT
 	else:
 		_unlock_label.text = "FREE AT LEVEL %d  •  YOU ARE %d" % [EconomyCatalog.road_level(id), p.level]
 
@@ -716,8 +718,8 @@ func _update_start() -> void:
 		_start.text = "GET THIS SKIN"
 	elif p.can_play(id):
 		_start.text = confirm_text
-	elif EconomyCatalog.price(id) > 0:
-		var cost: int = EconomyCatalog.price(id)
+	elif p.hero_price(id) > 0:
+		var cost: int = p.hero_price(id)
 		if p.coins >= cost:
 			_start.text = "UNLOCK  •  %s COINS" % UiKit.thousands(cost)
 		else:

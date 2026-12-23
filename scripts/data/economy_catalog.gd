@@ -39,9 +39,14 @@ const RARITY_COLORS: Dictionary = {
 ## Locked characters anyone can play for free each week.
 const TRIAL_COUNT: int = 3
 
-## The shop's fighter of the day: changes daily, the same for everyone who is
-## missing the same fighters, and only ever one you can buy and don't own.
-## Same price as always: featured is a spotlight, not a sale. "" if none left.
+## Percent off the hero of the day (D-073).
+const HERO_OF_DAY_DISCOUNT: int = 10
+## Coins one Gem is worth when buying a hero.
+const COINS_PER_GEM: int = 10
+
+## The hero of the day for a player who owns `is_owned`: changes daily, and only
+## ever one you can buy and don't own. "" if none left. PlayerProgress picks it
+## once a day and keeps it, so buying it doesn't bring up another discount.
 static func featured(date: String, is_owned: Callable) -> String:
 	var pool: Array = PRICES.keys().filter(func(id: String) -> bool: return not is_owned.call(id))
 	return String(pool[absi(date.hash()) % pool.size()]) if not pool.is_empty() else ""
@@ -157,14 +162,14 @@ const ITEMS: Array[Dictionary] = [
 	{"id": "title_painter", "type": "title", "name": "PAINTER", "source": "Painter gold"},
 	{"id": "border_none", "type": "border", "name": "CLASSIC", "default": true, "color": Color("263142")},
 	{"id": "border_steel", "type": "border", "name": "STEEL", "price": 1000, "color": Color("9fb2c8")},
-	{"id": "border_ice", "type": "border", "name": "ICE", "price": 2000, "color": Color("80e8ff")},
-	{"id": "border_lava", "type": "border", "name": "LAVA", "price": 2000, "color": Color("ff6a2a")},
-	{"id": "border_neon", "type": "border", "name": "NEON", "price": 2500, "color": Color("e040fb")},
-	{"id": "border_gold", "type": "border", "name": "GOLD", "price": 4000, "color": Color("ffc23d")},
-	{"id": "border_crimson", "type": "border", "name": "CRIMSON", "source": "Heavy Hitter gold", "color": Color("ff1744")},
-	{"id": "border_wall", "type": "border", "name": "RICOCHET", "source": "Off The Wall gold", "color": Color("3fd0ff")},
-	{"id": "border_last_one", "type": "border", "name": "LAST ONE STANDING", "source": "Survivor gold", "color": Color("54e38e")},
-	{"id": "border_collector", "type": "border", "name": "COLLECTOR", "source": "Collector gold", "color": Color("ffffff")},
+	{"id": "border_ice", "type": "border", "name": "ICE", "rarity": "RARE", "price": 2000, "color": Color("80e8ff")},
+	{"id": "border_lava", "type": "border", "name": "LAVA", "rarity": "RARE", "price": 2000, "color": Color("ff6a2a")},
+	{"id": "border_neon", "type": "border", "name": "NEON", "rarity": "RARE", "price": 2500, "color": Color("e040fb")},
+	{"id": "border_gold", "type": "border", "name": "GOLD", "rarity": "EPIC", "price": 4000, "color": Color("ffc23d")},
+	{"id": "border_crimson", "type": "border", "name": "CRIMSON", "rarity": "LEGENDARY", "source": "Heavy Hitter gold", "color": Color("ff1744")},
+	{"id": "border_wall", "type": "border", "name": "RICOCHET", "rarity": "LEGENDARY", "source": "Off The Wall gold", "color": Color("3fd0ff")},
+	{"id": "border_last_one", "type": "border", "name": "LAST ONE STANDING", "rarity": "LEGENDARY", "source": "Survivor gold", "color": Color("54e38e")},
+	{"id": "border_collector", "type": "border", "name": "COLLECTOR", "rarity": "LEGENDARY", "source": "Collector gold", "color": Color("ffffff")},
 ]
 
 
@@ -173,7 +178,12 @@ static func price(id: String) -> int:
 
 
 static func gem_price(id: String) -> int:
-	return price(id) / 20
+	return price(id) / COINS_PER_GEM
+
+
+## A price with the hero of the day's discount taken off.
+static func discounted(cost: int) -> int:
+	return cost * (100 - HERO_OF_DAY_DISCOUNT) / 100
 
 
 ## One of RARITIES.
@@ -206,6 +216,13 @@ static func item(id: String) -> Dictionary:
 		if entry["id"] == id:
 			return entry
 	return {}
+
+
+## One of RARITIES, for a title or border.
+static func item_rarity(id: String) -> String:
+	if id.begins_with("m8_") or SeasonCatalog.is_season_item(id):
+		return "EPIC"
+	return item(id).get("rarity", "COMMON")
 
 
 static func items_of(type: String) -> Array[Dictionary]:

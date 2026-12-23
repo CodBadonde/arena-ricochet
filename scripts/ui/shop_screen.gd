@@ -8,7 +8,7 @@ signal tab_picked(id: String)
 
 const TABS: Array[String] = ["HEROES", "SKINS", "TITLES", "BORDERS", "GEMS"]
 ## Planned packs (docs/ECONOMY.md); not purchasable in Phase A.
-const GEM_PACKS: Array = [["$0.99", 80], ["$4.99", 450], ["$9.99", 950], ["$19.99", 2000], ["$49.99", 5200], ["$99.99", 11000]]
+const GEM_PACKS: Array = [["$0.99", 100], ["$4.99", 550], ["$9.99", 1300], ["$19.99", 2700], ["$49.99", 7000], ["$99.99", 15000]]
 
 var _content: VBoxContainer
 var _scroll: ScrollContainer
@@ -50,6 +50,7 @@ func _ready() -> void:
 	_content.add_theme_constant_override("separation", 14)
 	_scroll.add_child(_content)
 
+	PlayerProfile.refresh()
 	_tab_buttons[0].button_pressed = true
 	_show_tab(0)
 	UiKit.animate_in(main, 0.05, Vector2(0, 40))
@@ -88,6 +89,54 @@ func _grid(columns: int) -> GridContainer:
 	return grid
 
 
+## One coloured heading and grid per rarity, best first. Inside a rarity, lower
+## `rank` comes first and ties keep their order.
+func _by_rarity(ids: Array[String], columns: int, rarity_of: Callable, rank: Callable, is_owned: Callable, make: Callable) -> void:
+	for i: int in range(EconomyCatalog.RARITIES.size() - 1, -1, -1):
+		var rarity: String = EconomyCatalog.RARITIES[i]
+		var group: Array[String] = ids.filter(func(id: String) -> bool: return rarity_of.call(id) == rarity)
+		if group.is_empty():
+			continue
+		group.sort_custom(func(a: String, b: String) -> bool:
+			return rank.call(a) < rank.call(b) if rank.call(a) != rank.call(b) else ids.find(a) < ids.find(b))
+		var heading := UiKit.label("%s   %d / %d" % [rarity, group.filter(is_owned).size(), group.size()], 38, EconomyCatalog.RARITY_COLORS[rarity], 8)
+		heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_content.add_child(heading)
+		var grid := _grid(columns)
+		for id: String in group:
+			grid.add_child(make.call(id))
+
+
+## The normal price, crossed out.
+func _old_price(cost: int, font_size: int) -> Label:
+	var l := UiKit.label(UiKit.thousands(cost), font_size, UiKit.TEXT_DIM, 4)
+	l.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	var line := ColorRect.new()
+	line.color = UiKit.DANGER
+	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	line.set_anchors_preset(Control.PRESET_HCENTER_WIDE)
+	line.offset_left = -6
+	line.offset_right = 6
+	line.offset_top = -2
+	line.offset_bottom = 3
+	l.add_child(line)
+	return l
+
+
+## "10% OFF" on a bright tag.
+func _deal_tag(font_size: int) -> Label:
+	var l := UiKit.label("%d%% OFF" % EconomyCatalog.HERO_OF_DAY_DISCOUNT, font_size, Color.WHITE, 6)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	var tag: StyleBoxFlat = UiKit.box(UiKit.DANGER, 12, Color.WHITE, 3)
+	tag.content_margin_left = 16
+	tag.content_margin_right = 16
+	tag.content_margin_top = 2
+	tag.content_margin_bottom = 2
+	l.add_theme_stylebox_override("normal", tag)
+	return l
+
+
 func _note(text: String) -> void:
 	_content.add_child(UiKit.label(text, 26, UiKit.ACCENT_2))
 
@@ -109,22 +158,14 @@ func _bought(reward: Dictionary) -> void:
 
 func _build_characters() -> void:
 	var p: PlayerProgress = PlayerProfile.data
-	var star_id: String = EconomyCatalog.featured(PlayerProfile.today(), p.is_owned)
-	if star_id != "":
-		_content.add_child(_featured(star_id))
-	_note("Every hero can be earned with Coins. Price sets how rare a hero is, not how strong.")
-	var grid := _grid(6)
-	var ids: Array[String] = CharacterRoster.ids()
-	# What you can buy comes first, then the level road, then what you own
-	var rank := func(id: String) -> int:
-		if p.is_owned(id):
-			return 100000
-		return 50000 + EconomyCatalog.road_level(id) if EconomyCatalog.road_level(id) > 0 else EconomyCatalog.price(id)
-	var roster: Array[String] = CharacterRoster.ids()
-	ids.sort_custom(func(a: String, b: String) -> bool:
-		return rank.call(a) < rank.call(b) if rank.call(a) != rank.call(b) else roster.find(a) < roster.find(b))
-	for id: String in ids:
-		grid.add_child(_fighter_card(id))
+	if p.is_deal(p.hero_of_day):
+		_content.add_child(_featured(p.hero_of_day))
+	elif p.hero_of_day != "":
+		_note("You own today's hero of the day. A new one comes tomorrow, %d%% off." % EconomyCatalog.HERO_OF_DAY_DISCOUNT)
+	_note("Every hero can be earned with Coins. Rarity sets the look and the price, never the strength.")
+	# In each rarity: the ones you can buy, then the level road, then what you own
+	var rank := func(id: String) -> int: return 100 if p.is_owned(id) else EconomyCatalog.road_level(id)
+	_by_rarity(CharacterRoster.ids(), 6, EconomyCatalog.rarity, rank, p.is_owned, _fighter_card)
 
 
 ## The spotlight at the top of the shop: a big pose, what the fighter does and
@@ -169,7 +210,9 @@ func _featured(id: String) -> Control:
 	buy_box.alignment = BoxContainer.ALIGNMENT_CENTER
 	buy_box.custom_minimum_size.x = 400
 	row.add_child(buy_box)
-	var cost: int = EconomyCatalog.price(id)
+	var cost: int = p.hero_price(id)
+	buy_box.add_child(_deal_tag(44))
+	buy_box.add_child(_old_price(EconomyCatalog.price(id), 36))
 	var price: HBoxContainer = UiKit.currency(cost, false, 52, UiKit.COIN)
 	buy_box.add_child(price)
 	var buy: Button = UiKit.primary_button("UNLOCK", func() -> void:
@@ -192,6 +235,7 @@ func _fighter_card(id: String) -> Control:
 	var owned: bool = p.is_owned(id)
 	var road: int = EconomyCatalog.road_level(id)
 	var box := VBoxContainer.new()
+	box.name = "Card_" + id
 	box.add_theme_constant_override("separation", 8)
 	var tile := Control.new()
 	tile.custom_minimum_size = Vector2(264, 316)
@@ -235,7 +279,11 @@ func _fighter_card(id: String) -> Control:
 		art.modulate = Color(0.7, 0.7, 0.75)
 		box.add_child(_small_button("LEVEL %d" % road, func() -> void: pass, false))
 	else:
-		var cost: int = EconomyCatalog.price(id)
+		var cost: int = p.hero_price(id)
+		if p.is_deal(id):
+			var tag: Label = _deal_tag(24)
+			UiKit.place(tag, Vector2(1, 0), Vector2(-142, 6), Vector2(140, 40))
+			tile.add_child(tag)
 		var buy: Button = _small_button(UiKit.thousands(cost), func() -> void:
 			if PlayerProfile.unlock(id):
 				_bought({"kind": "fighter", "id": id}), p.coins >= cost, true)
@@ -248,15 +296,12 @@ func _fighter_card(id: String) -> Control:
 
 # --- Skins ------------------------------------------------------------------------
 
-## Skins for heroes you own come first.
+## In each rarity, skins for heroes you own come first.
 func _build_skins() -> void:
 	_note("New looks for your heroes, in menus and in battle. Skins never change stats.")
 	var p: PlayerProgress = PlayerProfile.data
-	var grid := _grid(5)
-	for with_hero: bool in [true, false]:
-		for id: String in SkinCatalog.available():
-			if p.is_owned(SkinCatalog.entry(id)["hero"]) == with_hero:
-				grid.add_child(_skin_card(id))
+	var rank := func(id: String) -> int: return 0 if p.is_owned(SkinCatalog.entry(id)["hero"]) else 1
+	_by_rarity(SkinCatalog.available(), 5, SkinCatalog.rarity, rank, p.has_item, _skin_card)
 
 
 func _skin_card(id: String) -> Control:
@@ -321,62 +366,68 @@ func _open_skin(id: String) -> void:
 func _build_items(type: String) -> void:
 	var p: PlayerProgress = PlayerProfile.data
 	_note("Part of your profile. Tap your avatar on the title screen to change it. The best ones are earned, never sold.")
-	var grid := _grid(4 if type == "border" else 3)
 	var ids: Array[String] = []
 	for entry: Dictionary in EconomyCatalog.items_of(type):
 		ids.append(entry["id"])
 	for id: String in p.owned_of(type):
 		if not id in ids:
 			ids.append(id)
-	for id: String in ids:
-		var entry: Dictionary = EconomyCatalog.item(id)
-		var owned: bool = p.has_item(id)
-		var equipped: bool = id == (p.border if type == "border" else p.title)
-		var item_name: String = PlayerProgress.border_name(id) if type == "border" else PlayerProgress.title_text(id)
-		var tint: Color = PlayerProgress.border_color(id) if type == "border" else (UiKit.ACCENT if owned else UiKit.PANEL_LIGHT)
-		var card := ProgressScreen._card(tint)
-		card.custom_minimum_size = Vector2(410 if type == "border" else 550, 0)
-		var box := VBoxContainer.new()
-		box.alignment = BoxContainer.ALIGNMENT_CENTER
-		box.add_theme_constant_override("separation", 6)
-		card.add_child(box)
-		if type == "border":
-			box.add_child(_border_preview(id, tint))
-		var n := UiKit.label(item_name, 32, UiKit.ACCENT if type == "title" else UiKit.readable(tint), 6)
-		n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		n.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		box.add_child(n)
-		var how: String = "OWNED"
-		if not owned:
-			if entry.has("source"):
-				how = "EARN: " + String(entry["source"]).to_upper()
-			elif int(entry.get("price", 0)) > 0:
-				how = "COINS"
-		elif id.begins_with("m"):
-			how = "MASTERY REWARD"
-		elif SeasonCatalog.is_season_item(id):
-			how = "SEASON REWARD"
-		var h := UiKit.label(how, 18, UiKit.TEXT_DIM)
-		h.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		box.add_child(h)
-		var button_row := HBoxContainer.new()
-		button_row.alignment = BoxContainer.ALIGNMENT_CENTER
-		box.add_child(button_row)
-		if equipped:
-			button_row.add_child(_small_button("EQUIPPED", func() -> void: pass, false))
-		elif owned:
-			button_row.add_child(_small_button("EQUIP", func() -> void:
-				if PlayerProfile.equip(id):
-					_show_tab(_tab)))
+	# In each rarity: the ones you can buy, then the ones to earn, then what you own
+	var rank := func(id: String) -> int:
+		return 1000000 if p.has_item(id) else int(EconomyCatalog.item(id).get("price", 500000))
+	_by_rarity(ids, 4 if type == "border" else 3, EconomyCatalog.item_rarity, rank, p.has_item, _item_card.bind(type))
+
+
+func _item_card(id: String, type: String) -> Control:
+	var p: PlayerProgress = PlayerProfile.data
+	var entry: Dictionary = EconomyCatalog.item(id)
+	var owned: bool = p.has_item(id)
+	var equipped: bool = id == (p.border if type == "border" else p.title)
+	var item_name: String = PlayerProgress.border_name(id) if type == "border" else PlayerProgress.title_text(id)
+	var tint: Color = PlayerProgress.border_color(id) if type == "border" else (UiKit.ACCENT if owned else UiKit.PANEL_LIGHT)
+	var card := ProgressScreen._card(tint)
+	card.custom_minimum_size = Vector2(410 if type == "border" else 550, 0)
+	var box := VBoxContainer.new()
+	box.alignment = BoxContainer.ALIGNMENT_CENTER
+	box.add_theme_constant_override("separation", 6)
+	card.add_child(box)
+	if type == "border":
+		box.add_child(_border_preview(id, tint))
+	var n := UiKit.label(item_name, 32, UiKit.ACCENT if type == "title" else UiKit.readable(tint), 6)
+	n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	n.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	box.add_child(n)
+	var how: String = "OWNED"
+	if not owned:
+		if entry.has("source"):
+			how = "EARN: " + String(entry["source"]).to_upper()
 		elif int(entry.get("price", 0)) > 0:
-			var cost: int = int(entry["price"])
-			button_row.add_child(_small_button(UiKit.thousands(cost), func() -> void:
-				if PlayerProfile.buy(id):
-					PlayerProfile.equip(id)
-					_bought({"kind": type, "item": id}), p.coins >= cost, true))
-		else:
-			button_row.add_child(_small_button("LOCKED", func() -> void: pass, false))
-		grid.add_child(card)
+			how = "COINS"
+	elif id.begins_with("m"):
+		how = "MASTERY REWARD"
+	elif SeasonCatalog.is_season_item(id):
+		how = "SEASON REWARD"
+	var h := UiKit.label(how, 18, UiKit.TEXT_DIM)
+	h.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(h)
+	var button_row := HBoxContainer.new()
+	button_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	box.add_child(button_row)
+	if equipped:
+		button_row.add_child(_small_button("EQUIPPED", func() -> void: pass, false))
+	elif owned:
+		button_row.add_child(_small_button("EQUIP", func() -> void:
+			if PlayerProfile.equip(id):
+				_show_tab(_tab)))
+	elif int(entry.get("price", 0)) > 0:
+		var cost: int = int(entry["price"])
+		button_row.add_child(_small_button(UiKit.thousands(cost), func() -> void:
+			if PlayerProfile.buy(id):
+				PlayerProfile.equip(id)
+				_bought({"kind": type, "item": id}), p.coins >= cost, true))
+	else:
+		button_row.add_child(_small_button("LOCKED", func() -> void: pass, false))
+	return card
 
 
 # --- Gems --------------------------------------------------------------------------

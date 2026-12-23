@@ -668,7 +668,11 @@ func _do_shop() -> void:
 	shop._scroll.scroll_vertical = 460
 	await _wait(0.3)
 	await _shot("shop_0b")
+	shop._scroll.ensure_control_visible(shop._content.find_child("Card_" + PlayerProfile.data.hero_of_day, true, false))
+	await _wait(0.3)
+	await _shot("shop_0c")
 	for i: int in [1, 2, 3, 4]:
+		shop._scroll.scroll_vertical = 0
 		shop.show_tab(i)
 		await _wait(0.4)
 		await _shot("shop_%d" % i)
@@ -677,7 +681,7 @@ func _do_shop() -> void:
 ## Buys a skin in the shop, tries another on in HEROES, then wears them in battle,
 ## on the results, in a lobby and in the side game.
 func _do_skins() -> void:
-	PlayerProfile.debug_add_coins(9000)
+	PlayerProfile.debug_add_coins(12000)
 	for id: String in ["skin_rammer_red_alert", "skin_robo_lime"]:
 		PlayerProfile.data.items.erase(id)
 	_main.show_shop()
