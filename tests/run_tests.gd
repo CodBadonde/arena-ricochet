@@ -50,6 +50,7 @@ func _initialize() -> void:
 	_test_tumble_every_day()
 	_test_tumble_pay()
 	_test_menu_tour()
+	_test_results_numbers()
 	_test_skins()
 	_test_season_dates_and_ranks()
 	_test_reminder_plan()
@@ -2987,3 +2988,30 @@ func _test_menu_tour() -> void:
 				clear = clear and not at.intersects(hole)
 				inside = inside and Rect2(Vector2.ZERO, view).encloses(at)
 	_check(clear and inside, "menu tour: the bubble stays on the screen and off what to tap")
+
+
+func _test_results_numbers() -> void:
+	_check(ResultsData.whole(186.7) == "187" and ResultsData.whole(186.4) == "186" and ResultsData.whole(5) == "5", "results: match numbers go to the nearest whole one")
+	_check(ResultsData.floor_share(0.4567) == "45.7%", "results: the floor always has one decimal")
+	_check(is_equal_approx(ResultsData.level_at(4, EconomyCatalog.xp_for_level(4) / 2), 4.5), "results: half way through level 4 is 4.5")
+	_check(ResultsData.level_at(EconomyCatalog.MAX_LEVEL, 0) == EconomyCatalog.MAX_LEVEL and ResultsData.fill(30.0, 30) == 1.0, "results: the last level's bar stays full")
+	_check(ResultsData.mastery_at(0) == 0.0 and is_equal_approx(ResultsData.mastery_at(55), 1.5) and ResultsData.mastery_at(5000) == 10.0, "results: mastery as one number")
+	_check(ResultsData.tier_at(0) == 0.0 and is_equal_approx(ResultsData.tier_at(SeasonCatalog.total_xp(7)), 7.0) and ResultsData.tier_at(999999) == SeasonCatalog.PASS_TIERS, "results: season tier as one number")
+	_check(ResultsData.rank_fill(100) == 0.0 and ResultsData.rank_fill(5000) == 1.0, "results: the rank bar")
+	_check(ResultsData.paid_for(["LEVEL 3: TIDE UNLOCKED", "LEVEL 4  +200", "LEVEL 5  +225", "SEASON BONUS  +500"], "LEVEL") == "+425 COINS  •  TIDE UNLOCKED", "results: what several levels paid")
+	_check(ResultsData.paid_for(["DASH MASTERY 5  +100  +TITLE", "TITLE EARNED: X"], "DASH MASTERY") == "+100 COINS  •  NEW TITLE", "results: what a mastery level paid")
+	# The list behind ALL REWARDS adds up to the Coins shown
+	var p := PlayerProgress.create()
+	var adds_up: bool = true
+	for i: int in 60:
+		var coins: int = p.coins
+		var r: Dictionary = p.record_match(_summary(i % 2 == 0, 5, {"bank_hits": 1, "top_half": 1, "best_hit": 30, "field": 8, "placement": 1 + i % 2}), "2026-12-%02d" % (1 + i / 5))
+		var sum: int = 0
+		for line: Array in r["coins"]:
+			sum += int(line[1])
+		for key: String in ["rank_rewards", "level_rewards", "challenges", "achievements"]:
+			for text: String in r[key]:
+				sum += int(PlayerProgress.split_line(text)[1])
+		adds_up = adds_up and sum == int(r["coins_total"]) and p.coins - coins == sum
+		adds_up = adds_up and int(r["pass_xp_before"]) + int(r["xp"]) == p.pass_xp
+	_check(adds_up, "results: every reward in the list adds up to the total")

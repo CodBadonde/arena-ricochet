@@ -379,16 +379,7 @@ func _build_achievements() -> void:
 ## One tier's Coins fly straight to your balance; a title, a border or several
 ## at once are shown first.
 func _claim(ids: Array, every_tier: bool) -> void:
-	var got: Array[Dictionary] = []
-	Purse.cover(1, get_tree())  # the balance moves after the reveal
-	for id: String in ids:
-		var one: Array[Dictionary] = PlayerProfile.claim_achievement(id)
-		got.append_array(one)
-		while every_tier and not one.is_empty():
-			one = PlayerProfile.claim_achievement(id)
-			got.append_array(one)
-	Purse.from = get_global_mouse_position()
-	Purse.cover(-1, get_tree())
+	var got: Array[Dictionary] = RewardClaims.achievements(ids, every_tier, get_tree(), get_global_mouse_position())
 	if got.is_empty():
 		return
 	_show_tab.call_deferred(ACHIEVEMENTS)  # not while the tapped button is still busy

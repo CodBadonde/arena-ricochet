@@ -19,6 +19,29 @@ Template:
 
 ---
 
+## 2026-12-23: A more rewarding results screen
+**By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** #125 (contains PR #124 and #120)
+
+**Done**
+- Fixed the numbers that didn't agree (187 on one part of the screen, 186 on another). Some places rounded and others cut the decimals off. Every match number now goes through `ResultsData`, and the floor % has one decimal everywhere.
+- Season and achievement rewards are claimed on the results screen with one tap each, next to OPEN DROP.
+- Coins, XP and Trophies count up with sound, and the Coins fly to your balance at the top right. A tap skips the counting.
+- Level-ups and mastery levels get a short burst over the match card. REMATCH works all the way through.
+- The rewards box has three rows: EARNED, PROGRESS (level, mastery, rank, season tier) and READY TO CLAIM.
+- The MVP ribbon is stamped on with a star burst, sparks and a gold light. Light sweeps over REMATCH and the green buttons.
+- Checked with unit tests and real taps in the game at 1920x1080 and 2340x1080, including reduced motion and the fullest screen. Not on a phone yet.
+
+**Decisions** (also add to DECISIONS.md)
+- D-087.
+
+**Next up**
+- Google sign-in.
+
+**Blockers / questions for Conor**
+- None.
+
+---
+
 ## 2026-12-23: No square edges in the light behind heroes
 **By:** Claude (Conor's main account) · **Milestone:** M2 · **PRs/Issues:** #123, PR #124
 

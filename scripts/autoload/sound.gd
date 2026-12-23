@@ -10,6 +10,7 @@ const SFX_NAMES: Array[String] = [
 	"hit_light", "hit_heavy", "wall", "bumper", "ko", "count", "go", "victory", "defeat",
 	"ab_power", "ab_charge", "ab_zap", "ab_freeze", "ab_fire", "ab_splat", "ab_boom",
 	"reward", "reward_big", "coins", "challenge_done",
+	"level_up", "mastery_up", "trophies", "mvp",
 	"ab_warp", "ab_buzz", "ab_heal", "ab_magic", "ab_shield", "ab_wind",
 	"smash", "ko_final", "triumph",
 	"tt_land", "tt_pop", "tt_tumble", "tt_push",

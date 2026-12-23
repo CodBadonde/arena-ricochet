@@ -5,6 +5,8 @@ extends Node
 ## Screens: menu drop shop progress season leave settings match capture emotes results online
 ##   traps (every arena with its traps, plus the arena picker), podiums (all 36 on the results podium),
 ##   rules (countdown beacon, steady ring, idle warning; D-046, D-047),
+##   victory (the results screen's counting, level-up, claims with real taps, and that every number agrees; D-087),
+##   victoryquiet (a loss with nothing to claim, a skipped show, the last levels, reduced motion),
 ##   arenas (every arena right after GO with 8 fighters), starts (one arena with 2 to 8 fighters),
 ##   home (title screen with wide and thin fighters, and rewards waiting), taps (every title screen button),
 ##   dots (the red dots, followed from tab to item with real taps, until all are gone; D-064),
@@ -844,7 +846,7 @@ func _do_rewards() -> void:
 	await _wait(0.5)
 	await _shot("rewards_results")
 	for b: Node in _main.current_screen().find_children("*", "Button", true, false):
-		if (b as Button).text.begins_with("ALL "):
+		if b.name == "AllRewards":
 			(b as Button).pressed.emit()
 	await _wait(0.6)
 	await _shot("rewards_list")
@@ -1248,6 +1250,168 @@ func _do_results() -> void:
 		await _wait(1.5)
 		await _shot("results_%s_board" % ("win" if won else "capture"))
 	GameSettings.paint_mode = GameSettings.PAINT_OFF
+
+
+func _expect(ok: bool, what: String) -> void:
+	print("ok: " if ok else "SCRIPT ERROR: ", what)
+
+
+## A finished battle on the results screen, without playing it. `mine` sets our numbers.
+func _results_of(field: int, place: int, mine: Dictionary, hero: String = "dash", capture: bool = false) -> ResultsScreen:
+	var world := SimWorld.new(ArenaLayout.arena_03(), SimTuning.new())
+	var ids: Array[String] = CharacterRoster.ids().filter(func(id: String) -> bool: return id != hero)
+	for i: int in field:
+		var id: String = hero if i == 0 else ids[i * 3 % ids.size()]
+		var b: SimBody = world.add_body(id, i > 0, CharacterRoster.display_name(id), i)
+		b.placement = place if i == 0 else (i + 1 if i >= place else i)
+		b.damage_dealt = 150.4 - 15.0 * i
+		b.biggest_hit = 20.6 - i
+		b.hits_landed = 12 - i
+		if b.placement == 1:
+			world.winner = b
+	var me: SimBody = world.bodies[0]
+	for key: String in mine:
+		me.set(key, mine[key])
+	world.match_time = 83.0
+	if capture:
+		world.start_capture()
+	PlayerProfile.record_match(PlayerProgress.summary_from_match(world, me, capture))
+	var screen := ResultsScreen.new(world, me, {0: PlayerLook.of(PlayerProfile.data, hero)})
+	var layer := CanvasLayer.new()
+	layer.layer = 10
+	add_child(layer)
+	layer.add_child(screen)
+	return screen
+
+
+## Nothing behind the results that would show rewards of its own.
+func _empty_stage() -> void:
+	_main.show_progress()
+	await _wait(1.0)
+	_main.current_screen().visible = false
+
+
+func _texts(root: Node) -> PackedStringArray:
+	var out: PackedStringArray = []
+	for l: Node in root.find_children("*", "Label", true, false):
+		out.append((l as Label).text)
+	return out
+
+
+func _do_victory() -> void:
+	var p: PlayerProgress = PlayerProfile.data
+	p.level = 2
+	p.xp = 300
+	p.trophies = 270
+	p.best_trophies = 270
+	p.pass_xp = SeasonCatalog.total_xp(4) + 340
+	p.mastery = {"dash": 70}
+	p.counters = {"kos": 48, "wins": 9, "damage": 9900}
+	p.weekly = []
+	await _empty_stage()
+	var coins: int = p.coins
+	var screen: ResultsScreen = _results_of(8, 1, {"damage_dealt": 186.7, "biggest_hit": 34.6, "eliminations": 5, "hits_landed": 21})
+	var earned: int = p.coins - coins
+	for shot: Array in [[1.5, "land"], [0.6, "coins"], [0.7, "trophies"], [1.0, "level"], [0.8, "level_2"], [1.2, "mastery"], [0.8, "mastery_2"]]:
+		await _wait(shot[0])
+		await _shot("victory_" + shot[1])
+	while _reveal() == null:
+		await get_tree().process_frame
+	await _wait(0.6)
+	await _shot("victory_waiting")
+	while _reveal() != null:
+		_reveal()._next()
+		await _wait(0.5)
+	await _wait(1.0)
+	await _shot("victory_done")
+	var texts: PackedStringArray = _texts(screen)
+	_expect(not texts.has("186") and texts.count("187") >= 3, "my damage is 187 on the tile, the award and the scoreboard")
+	_expect(not texts.has("34") and texts.count("35") >= 3, "my biggest hit is 35 everywhere")
+	_expect(texts.has("+" + UiKit.thousands(earned)) and earned == int(PlayerProfile.last_report["coins_total"]), "the Coins shown are the Coins paid")
+	# Claiming, with real taps
+	var tiers: int = p.unclaimed_tiers().size()
+	coins = p.coins
+	await _tap(screen, "ClaimSeason")
+	await _tap(screen, "ClaimSeason")  # an impatient second tap
+	await _wait(1.0)
+	await _shot("victory_season")
+	_expect(tiers > 0 and p.unclaimed_tiers().is_empty() and p.coins > coins, "%d season rewards claimed on the spot" % tiers)
+	while _reveal() != null:
+		_reveal()._next()
+		await _wait(0.5)
+	await _shot("victory_flying")
+	var goals: int = p.claimable_tiers()
+	await _tap(screen, "ClaimAchievements")
+	await _wait(0.8)
+	_expect(goals > 0 and p.claimable_tiers() == 0, "%d achievements claimed on the spot" % goals)
+	while _reveal() != null:
+		_reveal()._next()
+		await _wait(0.5)
+	await _wait(1.6)
+	await _shot("victory_claimed")
+	_expect(screen.find_child("ClaimSeason", true, false) == null and screen.find_child("ClaimAchievements", true, false) == null, "the claim buttons are gone")
+	_expect(int(Purse._shown["coins"]) == p.coins and Purse.covers == 0, "the balance shown is the real one")
+	await _tap(screen, "OpenDrop")
+	await _wait(0.8)
+	await _shot("victory_drop")
+	_main._handle_back()
+	await _wait(0.6)
+	_expect(is_instance_valid(screen) and get_tree().get_nodes_in_group("popup").is_empty(), "back from the Drop to the results")
+	screen.get_parent().queue_free()
+	await _wait(0.2)
+
+
+func _do_victoryquiet() -> void:
+	var p: PlayerProgress = PlayerProfile.data
+	p.counters = {"kos": 20, "wins": 3}
+	p.achievements = {"a_kos": 1}
+	p.owned["robo"] = true
+	p.wins_today = 9
+	await _empty_stage()
+	var screen: ResultsScreen = _results_of(8, 5, {"damage_dealt": 41.5, "biggest_hit": 9.5}, "robo", true)
+	await _wait(4.5)
+	await _shot("victory_loss")
+	_expect(get_viewport().get_visible_rect().size.y - (screen.find_child("Rematch", true, false) as Control).get_global_rect().end.y >= 20.0, "the fullest screen fits")
+	screen.get_parent().queue_free()
+	# REMATCH can be tapped while a level-up is showing
+	p.xp = p.xp_needed() - 10
+	screen = _results_of(2, 1, {"damage_dealt": 99.5, "biggest_hit": 20.4, "eliminations": 1}, "robo")
+	var choices: Array[String] = []
+	screen.choice_made.connect(choices.append)
+	while screen.find_child("ProgressMoment", true, false) == null:
+		await get_tree().process_frame
+	await _wait(0.5)
+	await _shot("victory_1v1_level")
+	await _tap(screen, "Rematch")
+	_expect(choices == ["rematch"], "REMATCH works during the level-up")
+	screen._rewards.finish()
+	await _wait(0.4)
+	_expect(screen.find_child("ProgressMoment", true, false) == null, "a tap ends the show")
+	_expect(_texts(screen).has("+" + UiKit.thousands(int(PlayerProfile.last_report["coins_total"]))), "a skipped show ends on the right number")
+	await _wait(1.0)
+	await _shot("victory_1v1")
+	screen.get_parent().queue_free()
+	while _reveal() != null:
+		await _wait(0.1)
+	# Everything full, and no movement
+	GameSettings.reduced_motion = true
+	p.level = EconomyCatalog.MAX_LEVEL - 1
+	p.xp = p.xp_needed() - 10
+	p.trophies = 2400
+	p.best_trophies = 2400
+	p.pass_xp = SeasonCatalog.total_xp(50)
+	p.mastery["robo"] = 1995
+	screen = _results_of(4, 1, {"damage_dealt": 1186.5, "biggest_hit": 45.5, "eliminations": 3}, "robo")
+	while screen.find_child("ProgressMoment", true, false) == null:
+		await get_tree().process_frame
+	await _wait(0.6)
+	await _shot("victory_still_level")
+	screen._rewards.finish(true)
+	await _wait(0.6)
+	await _shot("victory_still")
+	GameSettings.reduced_motion = false
+	screen.get_parent().queue_free()
+	await _wait(0.2)
 
 
 ## Other players' avatars, borders and titles in the lobby and on the results.

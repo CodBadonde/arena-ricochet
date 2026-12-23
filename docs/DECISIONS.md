@@ -730,3 +730,14 @@ The Android export loaded `default_tuning.tres` with `abilities = null` (the edi
 - A lost connection during the picks keeps the seat.
 **Alternatives considered:** Taking turns as in Dota (up to 8 turns is too long for a match of a minute or two); holding a hero as soon as it is tapped (people could block others by tapping around); banning heroes.
 **Consequences:** Network protocol 14: older apps can't join. Solo battles are unchanged; their bots already never repeat a hero.
+
+## D-087: Rewards are counted and claimed on the results screen
+**Date:** 2026-12-23 · **Status:** Accepted · **Decided by:** Conor (the five changes), Claude (details)
+**Context:** An outside review asked for a more exciting victory screen. Most of it was in the game already. What was missing: rewards could only be claimed elsewhere, Coins and Trophies just appeared, and a level-up was one line of text. Conor also found that the numbers didn't agree.
+**Decision:**
+- CLAIM on the results takes everything waiting, not only what this match earned.
+- Everything is paid and saved before any animation, so skipping it, or leaving, loses nothing. Amounts are unchanged.
+- Nothing blocks REMATCH. Level-up moments don't take touches, and a tap on the match card ends the show. New hero and rank pages come after it.
+- Match numbers are always rounded to the nearest whole one, in one place (`ResultsData`).
+**Alternatives considered:** Animations per hero (36 heroes with one painted pose each; Conor's winner poses will do this), tappable award badges (they explain themselves), a longer intro (the slow-motion knockout has just played).
+**Consequences:** Season and achievement claims go through `RewardClaims` on every screen. Never format a match number with "%d": it cuts the decimals off.

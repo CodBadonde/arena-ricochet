@@ -653,6 +653,7 @@ func record_match(s: Dictionary, date: String) -> Dictionary:
 		"mastery_before": 0, "mastery_after": 0, "character": s.get("character", ""),
 		"took_part": bool(s.get("took_part", true)), "ranked": bool(s.get("ranked", true)),
 		"counted": SeasonCatalog.counted_share(float(s.get("real_share", 1.0)), trophies, season), "trophies_before": trophies, "trophies": 0, "pass_tier_before": pass_tier(),
+		"pass_xp_before": pass_xp, "mastery_points_before": mastery_points(s.get("character", "")),
 	}
 	var coins_before: int = coins
 	var reached_before: Dictionary = _reached_tiers()
