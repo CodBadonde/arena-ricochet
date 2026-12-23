@@ -21,6 +21,7 @@ extends Node
 ##   gifts (the 14 login gifts: claimed with real taps from the title screen, then day by day; D-081),
 ##   touches (crate SKIP and OPEN ALL, the finished week, then all of it with reduced motion; D-072),
 ##   epicloss, epictime (losing the last one; a match that ends on the clock),
+##   goals (achievements claimed, borders, titles and mastery opened and followed to what earns them; D-085),
 ##   rarity (the roster by rarity, owned and locked),
 ##   scroll (swipes and taps all over every list in the menus; needs no display:
 ##   `--headless --fixed-fps 60`. Prints SCRIPT ERROR for any that doesn't work; D-075),
@@ -306,9 +307,14 @@ func _do_profile() -> void:
 	screen.show_tab(2)
 	await _wait(0.4)
 	await _tap(screen, "Pick_title_unstoppable")
-	await _tap(screen, "Pick_title_bank_shot")
-	await _wait(0.4)
 	await _shot("profile_title")
+	screen._scroll.ensure_control_visible(screen.find_child("Pick_title_bank_shot", true, false))
+	await _wait(0.3)
+	await _tap(screen, "Pick_title_bank_shot")
+	await _wait(0.6)
+	await _shot("profile_title_how")
+	_main._handle_back()
+	await _wait(0.2)
 	PlayerProfile.rename("CONOR")
 	print("profile: ", [p.avatar, p.border, p.title, p.player_name], " while playing ", GameSettings.player_character)
 	await _tap(screen, "Account")
@@ -320,6 +326,106 @@ func _do_profile() -> void:
 	_main._handle_back()
 	await _wait(2.0)
 	await _shot("profile_home")
+
+
+## Achievements, borders, titles and mastery with real taps (D-085): claims, asks
+## how to get a border, follows the button to what earns it, and back.
+func _do_goals() -> void:
+	var p: PlayerProgress = PlayerProfile.data
+	p.level = 9
+	p.counters = {"kos": 512, "damage": 31400, "best_hit": 24, "bank_kos": 7, "bank_hits": 640, "wins": 88, "healthy_wins": 1, "matches": 240, "best_streak": 4, "eight_wins": 3}
+	p.achievements = {"a_kos": 1, "a_dmg": 1, "a_bankhit": 2, "a_wins": 1, "a_streak": 1, "a_eight": 1}
+	p.mastery = {"rammer": 700, "draco": 90, "robo": 2000, "frost": 260}
+	for id: String in ["title_wall_banger", "m5_rammer", "m5_robo", "m8_robo", "m10_robo", "border_gold"]:
+		p.items[id] = true
+	p.border = "border_gold"
+	_main.show_menu()
+	await _wait(1.8)
+	await _tap(_main.current_screen(), "Progress")
+	await _wait(1.8)
+	print("goals: waiting ", p.claimable_tiers(), ", dot on PROGRESS ", Attention.tab("progress", p) > 0)
+	await _tap(_main.current_screen(), "AchievementsTab")
+	await _wait(0.5)
+	await _shot("goals_achievements")
+	var coins: int = p.coins
+	await _tap(_main.current_screen(), "Claim_a_kos")
+	await _wait(1.0)
+	await _shot("goals_claimed")
+	print("goals: claimed BRUISER ", p.has_item("title_bruiser"), ", Coins +", p.coins - coins, ", page ", _reveal() != null)
+	while _reveal() != null:
+		_reveal()._next()
+		await _wait(0.5)
+	await _tap(_main.current_screen(), "ClaimAll")
+	await _wait(1.0)
+	print("goals: left after CLAIM ALL ", p.claimable_tiers())
+	while _reveal() != null:
+		_reveal()._next()
+		await _wait(0.5)
+	await _wait(0.8)
+	var achievements: ProgressScreen = _main.current_screen()
+	achievements._scroll.scroll_vertical = 1000
+	await _wait(0.3)
+	await _shot("goals_achievements_2")
+	achievements.show_tab(ProgressScreen.MASTERY)
+	await _wait(0.4)
+	await _shot("goals_mastery")
+	await _tap(achievements, "Mastery_rammer")
+	await _wait(1.2)
+	await _shot("goals_mastery_rammer")
+	await _tap(achievements, "Wear_m5_rammer")
+	await _wait(0.3)
+	print("goals: wearing ", p.title)
+	_main._handle_back()
+	await _wait(0.2)
+	for hero: String in ["robo", "draco", "biker"]:
+		achievements.open_mastery(hero)
+		await _wait(1.0)
+		await _shot("goals_mastery_" + hero)
+		_main._handle_back()
+		await _wait(0.2)
+	_main.show_profile()
+	await _wait(1.8)
+	var profile: ProfileScreen = _main.current_screen()
+	profile.show_tab(1)
+	await _wait(0.4)
+	await _shot("goals_borders")
+	profile._scroll.scroll_vertical = 700
+	await _wait(0.3)
+	await _shot("goals_borders_2")
+	profile._scroll.scroll_vertical = 0
+	await _wait(0.2)
+	await _tap(profile, "Pick_border_crimson")
+	await _wait(0.7)
+	await _shot("goals_border_how")
+	await _tap(profile, "Goal")
+	await _wait(2.0)
+	await _shot("goals_border_goal")
+	print("goals: SEE ACHIEVEMENT -> ", _main.screen_id())
+	for item: String in ["m8_frost", "title_rank_%d_gold" % p.season, SeasonCatalog.pass_border(p.season)]:
+		_main.show_goal(item)
+		await _wait(1.8)
+		print("goals: ", item, " -> ", _main.screen_id(), ", popups ", get_tree().get_nodes_in_group("popup").size())
+		_main._handle_back()
+		await _wait(0.2)
+	_main.show_profile()
+	await _wait(1.8)
+	profile = _main.current_screen()
+	profile.show_tab(2)
+	profile._scroll.scroll_vertical = 500
+	await _wait(0.4)
+	await _shot("goals_titles")
+	p.coins = 2600
+	for id: String in ["border_ice", "border_neon", "title_tycoon", "title_death_defier", "title_lucky"]:
+		profile._open_look(id)
+		await _wait(0.5)
+		await _shot("goals_look_" + id)
+		_main._handle_back()
+		await _wait(0.2)
+	_main.show_shop()
+	await _wait(1.8)
+	(_main.current_screen() as ShopScreen).show_tab(3)
+	await _wait(0.4)
+	await _shot("goals_shop_borders")
 
 
 ## Walks the bottom tabs from screen to screen and prints where each one leads.
@@ -1112,7 +1218,7 @@ func _do_results() -> void:
 			if (b as Button).text in ["REMATCH", "HEROES", "MENU"] and (b as Button).is_visible_in_tree():
 				var r: Rect2 = (b as Button).get_global_rect()
 				print((b as Button).text, " y ", roundi(r.position.y), "-", roundi(r.end.y), " of ", get_viewport().get_visible_rect().size.y)
-				if r.end.y > get_viewport().get_visible_rect().size.y:
+				if not get_viewport().get_visible_rect().encloses(r):
 					printerr("SCRIPT ERROR: results button off screen")
 		for t: Node in get_tree().root.find_children("*", "Button", true, false):
 			if (t as Button).text == "SCOREBOARD":

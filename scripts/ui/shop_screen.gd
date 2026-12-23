@@ -5,6 +5,8 @@ extends Control
 
 signal back_requested
 signal tab_picked(id: String)
+## SEE ACHIEVEMENT (or MASTERY, or SEASON) for a border.
+signal goal_requested(item: String)
 
 const TABS: Array[String] = ["HEROES", "SKINS", "TITLES", "BORDERS", "GEMS"]
 ## Planned packs (docs/ECONOMY.md); not purchasable in Phase A.
@@ -232,43 +234,13 @@ func _featured(id: String) -> Control:
 ## A fighter in Conor's rarity frame, like the roster tiles.
 func _fighter_card(id: String) -> Control:
 	var p: PlayerProgress = PlayerProfile.data
-	var rarity: String = EconomyCatalog.rarity(id)
 	var owned: bool = p.is_owned(id)
 	var road: int = EconomyCatalog.road_level(id)
 	var box := VBoxContainer.new()
 	box.name = "Card_" + id
 	box.add_theme_constant_override("separation", 8)
-	var tile := Control.new()
-	tile.custom_minimum_size = Vector2(264, 316)
-	tile.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var tile: Control = HeroTile.make(id, not owned and road > 0)
 	box.add_child(tile)
-	var back := Panel.new()
-	back.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	UiKit.full_rect(back)
-	back.offset_left = 14
-	back.offset_right = -14
-	back.offset_top = 14
-	back.offset_bottom = -14
-	back.add_theme_stylebox_override("panel", UiKit.box(CharacterRoster.accent(id).darkened(0.6), 14, Color.TRANSPARENT, 0))
-	tile.add_child(back)
-	var art: TextureRect = GameArt.rect(GameArt.portrait(id))
-	art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	art.clip_contents = true
-	UiKit.full_rect(art)
-	art.offset_left = 22
-	art.offset_right = -22
-	art.offset_top = 22
-	art.offset_bottom = -64
-	tile.add_child(art)
-	var frame: TextureRect = GameArt.rect(GameArt.card_frame(rarity))
-	frame.stretch_mode = TextureRect.STRETCH_SCALE
-	UiKit.full_rect(frame)
-	tile.add_child(frame)
-	var n := UiKit.label(CharacterRoster.display_name(id), 30, Color.WHITE, 8)
-	n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	n.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	UiKit.place(n, Vector2(0, 1), Vector2(0, -62), Vector2(264, 40))
-	tile.add_child(n)
 	if p.is_trial(id):
 		var trial := UiKit.label("FREE THIS WEEK", 18, UiKit.GOOD, 6)
 		trial.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -277,7 +249,6 @@ func _fighter_card(id: String) -> Control:
 	if owned:
 		box.add_child(_small_button("OWNED", func() -> void: pass, false))
 	elif road > 0:
-		art.modulate = Color(0.7, 0.7, 0.75)
 		box.add_child(_small_button("LEVEL %d" % road, func() -> void: pass, false))
 	else:
 		var cost: int = p.hero_price(id)
@@ -452,15 +423,15 @@ func _border_card(id: String) -> Control:
 	box.add_child(n)
 	var how: String = "OWNED"
 	if not owned:
-		if entry.has("source"):
-			how = "EARN: " + String(entry["source"]).to_upper()
-		elif int(entry.get("price", 0)) > 0:
-			how = "COINS"
-	elif id.begins_with("m"):
+		how = PlayerProgress.look_how(id)
+	elif PlayerProgress.mastery_of_item(id) > 0:
 		how = "MASTERY REWARD"
 	elif SeasonCatalog.is_season_item(id):
 		how = "SEASON REWARD"
-	var h := UiKit.label(how, 18, UiKit.TEXT_DIM)
+	if how == "":
+		how = "FOR SALE"
+	var h := UiKit.label(how, 20, UiKit.TEXT)
+	h.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	h.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(h)
 	var button_row := HBoxContainer.new()
@@ -479,14 +450,29 @@ func _border_card(id: String) -> Control:
 				PlayerProfile.equip(id)
 				_bought({"kind": "border", "item": id}), p.coins >= cost, true))
 	else:
-		button_row.add_child(_small_button("LOCKED", func() -> void: pass, false))
+		var goal: Dictionary = p.look_goal(id)
+		if not goal.is_empty():
+			var bar: Control = UiKit.progress_bar(float(goal["value"]) / float(goal["target"]), UiKit.readable(tint), 14)
+			box.add_child(bar)
+			box.move_child(bar, button_row.get_index())
+		var see: Button = _small_button("%s / %s" % [UiKit.thousands(int(goal["value"])), UiKit.thousands(int(goal["target"]))] if not goal.is_empty() else "HOW?", _open_look.bind(id))
+		see.name = "See_" + id
+		button_row.add_child(see)
 	return card
+
+
+func _open_look(id: String) -> void:
+	var popup := LookPopup.new(id)
+	popup.closed.connect(func(where: String) -> void:
+		if where == "goal":
+			goal_requested.emit(id))
+	add_child(popup)
 
 
 # --- Gems --------------------------------------------------------------------------
 
 func _build_gems() -> void:
-	_note("Gem packs arrive with the Play Store release. Until then Gems come from Ricochet Drops and the season pass.")
+	_note("Gem packs arrive with the Play Store release. Until then Gems come from login gifts, Ricochet Drops and the season pass.")
 	var you := UiKit.currency(PlayerProfile.data.gems, true, 44)
 	you.alignment = BoxContainer.ALIGNMENT_BEGIN
 	_content.add_child(you)

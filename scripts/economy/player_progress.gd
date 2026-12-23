@@ -25,7 +25,7 @@ var player_name: String = ""
 var avatar: String = ""
 var mastery: Dictionary = {}  # character id -> points
 var counters: Dictionary = {}  # lifetime stats for achievements
-var achievements: Dictionary = {}  # achievement id -> tiers claimed (0..3)
+var achievements: Dictionary = {}  # achievement id -> tiers claimed (0..3); see tiers_reached
 var streak: int = 0
 
 var day: String = ""
@@ -86,8 +86,14 @@ const SAVE_KEYS: Array[String] = [
 
 ## DEATH DEFIER: winning with this share of your health left, or less.
 const CLUTCH_HEALTH: float = 0.05
+## Untouchable: winning with at least this share of your health left. Every hit
+## you land also hurts you a little, so full health hardly ever happens (D-085).
+const HEALTHY: float = 0.5
 ## BATTLE BOSS: KOs in one won 8-player battle.
 const BOSS_KOS: int = 5
+
+## Mastery levels that give a title or border of the hero's own.
+const MASTERY_ITEM_LEVELS: Array[int] = [5, 8, 10]
 
 ## Rewards that get a page of their own (RewardReveal).
 const BIG_REWARDS: Array[String] = ["weekly", "fighter", "rank", "title", "border", "skin"]
@@ -118,6 +124,9 @@ static func from_dict(d: Dictionary) -> PlayerProgress:
 	# Whoever played before there was a tour knows the menus
 	if not d.has("tour") and int(p.counters.get("matches", 0)) > 0:
 		p.tour = TourSteps.CHAPTERS.size()
+	# Untouchable used to need full health; those wins still count
+	if not p.counters.has("healthy_wins") and p.counters.has("full_health_wins"):
+		p.counters["healthy_wins"] = p.counters["full_health_wins"]
 	for id: String in EconomyCatalog.STARTERS:
 		p.owned[id] = true
 	# Anyone past a level owns its hero, also when the road's order has changed
@@ -363,24 +372,52 @@ static func title_color(item_id: String) -> Color:
 	return EconomyCatalog.RARITY_COLORS[title_rarity(item_id)]
 
 
-## How to get a title: "Win 100 battles". "" for one that is always there.
-static func title_how(item_id: String) -> String:
-	if item_id.begins_with("m5_") or item_id.begins_with("m10_"):
-		return "Mastery %s with %s" % ["5" if item_id.begins_with("m5_") else "10", CharacterRoster.display_name(item_id.get_slice("_", 1))]
-	if SeasonCatalog.is_season_item(item_id):
-		return "Season reward"
+## How to get a title or border: "Win 100 battles". "" for one that is always
+## there or for sale.
+static func look_how(item_id: String) -> String:
+	var level: int = mastery_of_item(item_id)
+	if level > 0:
+		return "Reach mastery %d with %s" % [level, CharacterRoster.display_name(item_id.get_slice("_", 1))]
+	if item_id.begins_with("title_season_"):
+		return "Reach season tier %d" % SeasonCatalog.tier_with("title")
+	if item_id.begins_with("border_season_"):
+		return "Reach season tier %d" % SeasonCatalog.tier_with("border")
+	var rank: int = SeasonCatalog.rank_of_title(item_id)
+	if rank >= 0:
+		return "Reach %s this season, given when it ends" % String(SeasonCatalog.RANKS[rank]["name"]).capitalize()
+	var from: Dictionary = EconomyCatalog.tier_of_item(item_id)
+	if not from.is_empty():
+		return EconomyCatalog.tier_goal(EconomyCatalog.achievement(from["id"]), from["tier"])
 	var entry: Dictionary = EconomyCatalog.item(item_id)
 	if entry.has("how"):
 		var how: String = entry["how"]
-		return how % _thousands(int(EconomyCatalog.goal_of(item_id)["target"])) if "%s" in how else how
+		return how % EconomyCatalog.thousands(int(entry["target"])) if "%s" in how else how
 	return String(entry.get("source", ""))
 
 
-static func _thousands(n: int) -> String:
-	var text: String = str(n)
-	for at: int in range(text.length() - 3, 0, -3):
-		text = text.insert(at, ",")
-	return text
+## How far the player is with a title or border: {"value", "target"}, {} if no
+## single number says it.
+func look_goal(item_id: String) -> Dictionary:
+	var level: int = mastery_of_item(item_id)
+	if level > 0:
+		return {"value": mastery_points(item_id.get_slice("_", 1)), "target": EconomyCatalog.MASTERY_LEVELS[level - 1]}
+	if item_id.begins_with("title_season_"):
+		return {"value": pass_tier(), "target": SeasonCatalog.tier_with("title")}
+	if item_id.begins_with("border_season_"):
+		return {"value": pass_tier(), "target": SeasonCatalog.tier_with("border")}
+	var rank: int = SeasonCatalog.rank_of_title(item_id)
+	if rank >= 0:
+		return {"value": season_best, "target": int(SeasonCatalog.RANKS[rank]["from"])}
+	var goal: Dictionary = EconomyCatalog.goal_of(item_id)
+	return {} if goal.is_empty() else {"value": stat_value(goal["stat"]), "target": goal["target"]}
+
+
+## The mastery level that gives an item ("m8_robo" -> 8), 0 if it isn't one.
+static func mastery_of_item(item_id: String) -> int:
+	for level: int in MASTERY_ITEM_LEVELS:
+		if item_id.begins_with("m%d_" % level):
+			return level
+	return 0
 
 
 static func border_color(item_id: String) -> Color:
@@ -473,33 +510,81 @@ func tiers_claimed(achievement_id: String) -> int:
 	return int(achievements.get(achievement_id, 0))
 
 
-## Pays out every achievement tier newly reached. Returns lines for the report.
-func check_achievements() -> Array[String]:
-	var out: Array[String] = []
+## Tiers whose target has been met. Claimed ones always count: some targets
+## have changed since they were claimed.
+func tiers_reached(a: Dictionary) -> int:
+	var value: int = stat_value(a["stat"])
+	var met: int = (a["tiers"] as Array).filter(func(target: int) -> bool: return value >= target).size()
+	return maxi(met, tiers_claimed(a["id"]))
+
+
+## Achievement tiers waiting to be claimed, over all of them or for one `id`.
+func claimable_tiers(id: String = "") -> int:
+	var out: int = 0
 	for a: Dictionary in EconomyCatalog.ACHIEVEMENTS:
-		var t: int = tiers_claimed(a["id"])
+		if id in ["", a["id"]]:
+			out += tiers_reached(a) - tiers_claimed(a["id"])
+	return out
+
+
+## Claims the lowest waiting tier of an achievement. Returns what it gave
+## ([] if nothing was waiting): Coins, then maybe a title or border.
+func claim_achievement(id: String) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	if EconomyCatalog.achievement(id).is_empty() or claimable_tiers(id) <= 0:
+		return out
+	var a: Dictionary = EconomyCatalog.achievement(id)
+	var t: int = tiers_claimed(id)
+	achievements[id] = t + 1
+	coins += EconomyCatalog.ACHIEVEMENT_COINS[t]
+	out.append({"kind": "coins", "amount": EconomyCatalog.ACHIEVEMENT_COINS[t]})
+	var prize: String = a.get(EconomyCatalog.TIER_ITEMS[t], "")
+	if prize != "" and not has_item(prize):
+		_add_look(prize)
+		out.append({"kind": item_type(prize), "item": prize, "why": _tier_name(a, t)})
+	return out
+
+
+func _reached_tiers() -> Dictionary:
+	var out: Dictionary = {}
+	for a: Dictionary in EconomyCatalog.ACHIEVEMENTS:
+		out[a["id"]] = tiers_reached(a)
+	return out
+
+
+## The achievement to show after a battle: of the ones it moved on, the one
+## closest to its next tier; of all of them if it moved none. "" if all are done.
+func nearest_achievement(values_before: Dictionary) -> String:
+	var best: String = ""
+	var best_score: float = -1.0
+	for a: Dictionary in EconomyCatalog.ACHIEVEMENTS:
+		var t: int = tiers_reached(a)
+		if t >= (a["tiers"] as Array).size():
+			continue
 		var value: int = stat_value(a["stat"])
-		while t < 3 and value >= int(a["tiers"][t]):
-			coins += EconomyCatalog.ACHIEVEMENT_COINS[t]
-			var line: String = "%s %s  +%d" % [a["name"].to_upper(), EconomyCatalog.TIER_NAMES[t], EconomyCatalog.ACHIEVEMENT_COINS[t]]
-			var prize: String = a.get(EconomyCatalog.TIER_ITEMS[t], "")
-			if prize != "":
-				_give_item(prize, _tier_name(a, t))
-				line += "  +%s" % EconomyCatalog.item(prize)["name"]
-			out.append(line)
-			t += 1
-		achievements[a["id"]] = t
-	out.append_array(check_titles())
+		var score: float = float(value) / float(a["tiers"][t])
+		if value > int(values_before.get(a["id"], value)):
+			score += 1.0
+		if score > best_score:
+			best_score = score
+			best = a["id"]
+	return best
+
+
+func _achievement_values() -> Dictionary:
+	var out: Dictionary = {}
+	for a: Dictionary in EconomyCatalog.ACHIEVEMENTS:
+		out[a["id"]] = stat_value(a["stat"])
 	return out
 
 
 ## Gives titles earned with a feat of their own, and items that were added to an
-## achievement tier after the player had reached it. Returns lines for the report.
+## achievement tier after the player had claimed it. Returns lines for the report.
 func check_titles() -> Array[String]:
 	var out: Array[String] = []
 	for entry: Dictionary in EconomyCatalog.ITEMS:
 		if entry.has("stat") and not has_item(entry["id"]) and stat_value(entry["stat"]) >= int(entry["target"]):
-			_give_item(entry["id"], title_how(entry["id"]).to_upper())
+			_give_item(entry["id"], look_how(entry["id"]).to_upper())
 			out.append("TITLE EARNED: %s" % entry["name"])
 	for a: Dictionary in EconomyCatalog.ACHIEVEMENTS:
 		for t: int in tiers_claimed(a["id"]):
@@ -556,7 +641,7 @@ func record_leave(s: Dictionary, date: String) -> int:
 
 
 ## Applies a finished match: Coins, XP, mastery, challenges, Drops and
-## achievements. Returns a report for the results screen.
+## achievement progress. Returns a report for the results screen.
 func record_match(s: Dictionary, date: String) -> Dictionary:
 	refresh(date)
 	var won: bool = int(s.get("wins", 0)) > 0
@@ -564,12 +649,14 @@ func record_match(s: Dictionary, date: String) -> Dictionary:
 	var report: Dictionary = {
 		"coins": [], "coins_total": 0, "capped": false, "xp": 0,
 		"level_before": level, "xp_before": xp, "level_rewards": [],
-		"challenges": [], "achievements": [], "drops": 0,
+		"challenges": [], "achievements": [], "tiers": [], "nearest": "", "drops": 0,
 		"mastery_before": 0, "mastery_after": 0, "character": s.get("character", ""),
 		"took_part": bool(s.get("took_part", true)), "ranked": bool(s.get("ranked", true)),
 		"counted": SeasonCatalog.counted_share(float(s.get("real_share", 1.0)), trophies, season), "trophies_before": trophies, "trophies": 0, "pass_tier_before": pass_tier(),
 	}
 	var coins_before: int = coins
+	var reached_before: Dictionary = _reached_tiers()
+	var values_before: Dictionary = _achievement_values()
 	report["trophies"] = record_placement(s, date)
 
 	# Match Coins, capped per day
@@ -613,8 +700,8 @@ func record_match(s: Dictionary, date: String) -> Dictionary:
 			_count("triple_ko")
 		if won:
 			var health: float = float(s.get("health_ratio", 0.0))
-			if health >= 0.999:
-				_count("full_health_wins")
+			if health >= HEALTHY:
+				_count("healthy_wins")
 			elif health > 0.0 and health <= CLUTCH_HEALTH:
 				_count("clutch_wins")
 			if int(s.get("field", 0)) >= 8:
@@ -662,10 +749,14 @@ func record_match(s: Dictionary, date: String) -> Dictionary:
 				line += "  +TITLE"
 			report["achievements"].append(line)
 
-	# Level (may unlock road characters), then achievements (may count them)
+	# Level (may unlock road characters), then titles and achievements (may count them)
 	report["xp"] = gained_xp
 	report["level_rewards"] = add_xp(gained_xp)
-	report["achievements"].append_array(check_achievements())
+	report["achievements"].append_array(check_titles())
+	for a: Dictionary in EconomyCatalog.ACHIEVEMENTS:  # newly reached, to be claimed
+		for t: int in range(int(reached_before[a["id"]]), tiers_reached(a)):
+			report["tiers"].append({"id": a["id"], "tier": t})
+	report["nearest"] = nearest_achievement(values_before)
 	report["rank_rewards"] = take_rank_rewards()
 	report["pass_tier"] = pass_tier()
 	report["coins_total"] = coins - coins_before
@@ -796,12 +887,20 @@ func unclaimed_tiers() -> Array[int]:
 	return out
 
 
+## A tier's free reward for this player: Coins when they had its border already.
+func tier_reward(tier: int) -> Dictionary:
+	var reward: Dictionary = SeasonCatalog.free_reward(tier)
+	if reward.get("kind", "") == "border" and has_item(SeasonCatalog.pass_border(season)) and not pass_claimed.get(tier, false):
+		return {"kind": "coins", "amount": SeasonCatalog.BORDER_FALLBACK_COINS}
+	return reward
+
+
 ## Takes a tier's free reward. Returns it ({} if there is nothing to take).
 func claim_tier(tier: int) -> Dictionary:
 	if not can_claim(tier):
 		return {}
+	var reward: Dictionary = tier_reward(tier).duplicate()
 	pass_claimed[tier] = true
-	var reward: Dictionary = SeasonCatalog.free_reward(tier).duplicate()
 	match reward["kind"]:
 		"coins":
 			coins += int(reward["amount"])
@@ -949,7 +1048,7 @@ func open_drop(rng: RandomNumberGenerator) -> Dictionary:
 			else:
 				_add_look(pick["item"])
 				reward["label"] = "TITLE: %s" % EconomyCatalog.item(pick["item"])["name"]
-	reward["achievements"] = check_achievements()
+	reward["achievements"] = check_titles()
 	return reward
 
 

@@ -13,12 +13,16 @@ const TABS: Array[String] = ["CHALLENGES", "LEVEL ROAD", "ACHIEVEMENTS", "MASTER
 
 const CHALLENGES: int = 0
 const LEVEL_ROAD: int = 1
+const ACHIEVEMENTS: int = 2
+const MASTERY: int = 3
 ## Puts a red dot on the frame of a card, outside its content.
 const CARD_CORNER := Vector2(-8, 2)
 
 ## The tab to open on. CHALLENGES is the MISSIONS screen, on its own; the others
 ## share the PROGRESS screen (D-054).
 var first_tab: int = CHALLENGES
+## What the player was sent here to see: an achievement's id, or a hero's on MASTERY.
+var focus: String = ""
 
 var _content: VBoxContainer
 var _scroll: ScrollContainer
@@ -57,6 +61,8 @@ func _ready() -> void:
 	for b: Button in _tab_buttons:
 		tab_row.add_child(b)
 	_tab_buttons[CHALLENGES].visible = false
+	_tab_buttons[ACHIEVEMENTS].name = "AchievementsTab"
+	RedDot.put(_tab_buttons[ACHIEVEMENTS], func() -> bool: return Attention.achievements(PlayerProfile.data) > 0)
 	tab_row.visible = first_tab != CHALLENGES
 	main.add_child(tab_row)
 
@@ -70,8 +76,23 @@ func _ready() -> void:
 	_scroll.add_child(_content)
 
 	show_tab(first_tab)
+	if focus != "":
+		_show_focus.call_deferred()
 	UiKit.animate_in(main, 0.05, Vector2(0, 40))
 	LobbyTabs.attach(self, margin, "missions" if first_tab == CHALLENGES else "progress", func(id: String) -> void: tab_picked.emit(id))
+
+
+## Opens the hero, or brings the achievement into view.
+func _show_focus() -> void:
+	if first_tab == MASTERY:
+		open_mastery(focus)
+		return
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var card := _content.get_node_or_null("Achievement_" + focus) as AchievementCard
+	if card != null:
+		_scroll.scroll_vertical = roundi(card.position.y) - 12
+		card.flash()
 
 
 func show_tab(index: int) -> void:
@@ -82,6 +103,7 @@ func show_tab(index: int) -> void:
 func _show_tab(index: int) -> void:
 	_tab = index
 	for c: Node in _content.get_children():
+		_content.remove_child(c)
 		c.queue_free()
 	_scroll.scroll_vertical = 0
 	match index:
@@ -274,7 +296,8 @@ func _open_drops() -> void:
 
 func _build_road() -> void:
 	var p: PlayerProgress = PlayerProfile.data
-	var head := UiKit.label("LEVEL %d  •  %s / %s XP to the next level  •  XP comes from every match and challenge" % [
+	var head := UiKit.label("LEVEL %d  •  you reached the top  •  XP still moves you up the season" % p.level if p.level >= EconomyCatalog.MAX_LEVEL
+		else "LEVEL %d  •  %s / %s XP to the next level  •  XP comes from every match and challenge" % [
 		p.level, UiKit.thousands(p.xp), UiKit.thousands(p.xp_needed())], 26, UiKit.ACCENT_2)
 	_content.add_child(head)
 	var grid := GridContainer.new()
@@ -325,82 +348,65 @@ func _build_road() -> void:
 
 # --- Achievements -----------------------------------------------------------------
 
+## The ones to claim first, then the ones to work on, then the finished ones.
 func _build_achievements() -> void:
 	var p: PlayerProgress = PlayerProfile.data
 	var total: int = 0
+	var groups: Array[Array] = [[], [], []]
 	for a: Dictionary in EconomyCatalog.ACHIEVEMENTS:
-		total += p.tiers_claimed(a["id"])
-	_content.add_child(UiKit.label("%d of %d tiers earned  •  bronze +%d, silver +%d, gold +%d Coins  •  these titles and borders can't be bought" % [
-		total, EconomyCatalog.ACHIEVEMENTS.size() * 3, EconomyCatalog.ACHIEVEMENT_COINS[0],
-		EconomyCatalog.ACHIEVEMENT_COINS[1], EconomyCatalog.ACHIEVEMENT_COINS[2]], 26, UiKit.ACCENT_2))
-	var grid := GridContainer.new()
-	grid.columns = 2
-	grid.add_theme_constant_override("h_separation", 18)
-	grid.add_theme_constant_override("v_separation", 14)
-	grid.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	_content.add_child(grid)
-	for a: Dictionary in EconomyCatalog.ACHIEVEMENTS:
-		var t: int = p.tiers_claimed(a["id"])
-		var card := _card(EconomyCatalog.TIER_COLORS[t - 1] if t > 0 else UiKit.PANEL_LIGHT)
-		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		card.custom_minimum_size.x = 840
-		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 16)
-		card.add_child(row)
-		# Conor's painted badge, dark until the first tier is earned
-		var badge: TextureRect = GameArt.rect(GameArt.achievement_badge(a["id"]), Vector2(104, 104))
-		badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		if t == 0:
-			badge.modulate = Color(0.6, 0.62, 0.7, 0.9)
-		row.add_child(badge)
-		var text := VBoxContainer.new()
-		text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		text.add_theme_constant_override("separation", 4)
-		row.add_child(text)
-		var head := HBoxContainer.new()
-		head.add_child(UiKit.label(String(a["name"]).to_upper(), 30, UiKit.TEXT, 4))
-		head.add_child(UiKit.label(String(a["group"]), 18, UiKit.TEXT_DIM))
-		text.add_child(head)
-		var value: int = p.stat_value(a["stat"])
-		var target: int = int(a["tiers"][mini(t, 2)])
-		var bar_row := HBoxContainer.new()
-		var bar: Control = UiKit.progress_bar(1.0 if t >= 3 else float(value) / float(target), EconomyCatalog.TIER_COLORS[mini(t, 2)], 12)
-		bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		bar_row.add_child(bar)
-		bar_row.add_child(UiKit.label("COMPLETE" if t >= 3 else "%s / %s" % [UiKit.thousands(value), UiKit.thousands(target)], 20, UiKit.TEXT_DIM))
-		text.add_child(bar_row)
-		var prizes := HBoxContainer.new()
-		prizes.add_theme_constant_override("separation", 24)
-		for i: int in 3:
-			var prize: String = a.get(EconomyCatalog.TIER_ITEMS[i], "")
-			if prize != "":
-				prizes.add_child(UiKit.label("%s: %s %s" % [EconomyCatalog.TIER_NAMES[i], EconomyCatalog.item(prize)["name"],
-					PlayerProgress.item_type(prize).to_upper()], 18, UiKit.GOOD if p.has_item(prize) else EconomyCatalog.TIER_COLORS[i]))
-		if prizes.get_child_count() > 0:
-			text.add_child(prizes)
-		var pips := HBoxContainer.new()
-		pips.add_theme_constant_override("separation", 8)
-		for i: int in 3:
-			var pip := Panel.new()
-			pip.custom_minimum_size = Vector2(30, 30)
-			pip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-			var col: Color = EconomyCatalog.TIER_COLORS[i] if i < t else Color(EconomyCatalog.TIER_COLORS[i], 0.18)
-			pip.add_theme_stylebox_override("panel", UiKit.box(col, 15, Color(EconomyCatalog.TIER_COLORS[i], 0.8), 2))
-			pips.add_child(pip)
-		row.add_child(pips)
-		grid.add_child(card)
+		var claimed: int = p.tiers_claimed(a["id"])
+		total += claimed
+		groups[0 if p.claimable_tiers(a["id"]) > 0 else (2 if claimed >= 3 else 1)].append(a)
+	var head := HBoxContainer.new()
+	head.custom_minimum_size.y = 84
+	var note := UiKit.label("%d of %d claimed  •  these titles and borders are never sold" % [total, EconomyCatalog.ACHIEVEMENTS.size() * 3], 26, UiKit.ACCENT_2)
+	note.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(note)
+	if p.claimable_tiers() > 1:
+		var all: Button = UiKit.primary_button("CLAIM ALL (%d)" % p.claimable_tiers(), func() -> void:
+			_claim(EconomyCatalog.ACHIEVEMENTS.map(func(a: Dictionary) -> String: return a["id"]), true), 380, UiKit.GOOD)
+		all.name = "ClaimAll"
+		all.custom_minimum_size.y = 80
+		all.add_theme_font_size_override("font_size", 30)
+		head.add_child(all)
+	_content.add_child(head)
+	for a: Dictionary in groups[0] + groups[1] + groups[2]:
+		var card := AchievementCard.new(a)
+		card.claim_requested.connect(func(id: String) -> void: _claim([id], false))
+		_content.add_child(card)
+
+
+## One tier's Coins fly straight to your balance; a title, a border or several
+## at once are shown first.
+func _claim(ids: Array, every_tier: bool) -> void:
+	var got: Array[Dictionary] = []
+	Purse.cover(1, get_tree())  # the balance moves after the reveal
+	for id: String in ids:
+		var one: Array[Dictionary] = PlayerProfile.claim_achievement(id)
+		got.append_array(one)
+		while every_tier and not one.is_empty():
+			one = PlayerProfile.claim_achievement(id)
+			got.append_array(one)
+	Purse.from = get_global_mouse_position()
+	Purse.cover(-1, get_tree())
+	if got.is_empty():
+		return
+	_show_tab.call_deferred(ACHIEVEMENTS)  # not while the tapped button is still busy
+	if got.size() == 1:
+		Haptics.pulse(50, 0.6)
+	else:
+		RewardReveal.open(self, got)
 
 
 # --- Mastery -----------------------------------------------------------------------
 
 func _build_mastery() -> void:
-	_content.add_child(UiKit.label("Play a hero to master them  •  +%d Coins a level  •  level 5 title, level 8 border, level 10 master title" % EconomyCatalog.MASTERY_LEVEL_COINS, 26, UiKit.ACCENT_2))
+	_content.add_child(UiKit.label("Play a hero to master them  •  tap one to see the titles and border only they give", 26, UiKit.ACCENT_2))
 	var p: PlayerProgress = PlayerProfile.data
 	var grid := GridContainer.new()
 	grid.columns = 6
 	grid.add_theme_constant_override("h_separation", 14)
-	grid.add_theme_constant_override("v_separation", 14)
+	grid.add_theme_constant_override("v_separation", 18)
 	grid.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_content.add_child(grid)
 	var ids: Array[String] = CharacterRoster.ids()
@@ -410,32 +416,37 @@ func _build_mastery() -> void:
 			return p.mastery_points(a) > p.mastery_points(b)
 		return roster.find(a) < roster.find(b))
 	for id: String in ids:
-		var points: int = p.mastery_points(id)
-		var lv: int = EconomyCatalog.mastery_level(points)
-		var card := _card(CharacterRoster.accent(id) if lv > 0 else UiKit.PANEL_LIGHT)
-		card.custom_minimum_size = Vector2(272, 0)
-		var box := VBoxContainer.new()
-		box.alignment = BoxContainer.ALIGNMENT_CENTER
-		box.add_theme_constant_override("separation", 4)
-		card.add_child(box)
-		var icon := TextureRect.new()
-		icon.texture = GameArt.portrait(id)
-		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		icon.custom_minimum_size = Vector2(0, 96)
-		if not p.can_play(id):
-			icon.modulate = Color(0.55, 0.55, 0.6)
-		box.add_child(icon)
-		var n := UiKit.label(CharacterRoster.display_name(id), 24, UiKit.readable(CharacterRoster.accent(id)), 6)
-		n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		box.add_child(n)
-		var l := UiKit.label("MASTERY %d" % lv, 22, UiKit.ACCENT if lv > 0 else UiKit.TEXT_DIM)
-		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		box.add_child(l)
-		var lo: int = 0 if lv == 0 else EconomyCatalog.MASTERY_LEVELS[lv - 1]
-		var hi: int = EconomyCatalog.MASTERY_LEVELS[mini(lv, 9)]
-		box.add_child(UiKit.progress_bar(1.0 if lv >= 10 else float(points - lo) / float(maxi(1, hi - lo)), CharacterRoster.accent(id), 10))
-		grid.add_child(card)
+		grid.add_child(_mastery_card(id))
+
+
+func _mastery_card(id: String) -> Control:
+	var p: PlayerProgress = PlayerProfile.data
+	var points: int = p.mastery_points(id)
+	var lv: int = EconomyCatalog.mastery_level(points)
+	var b := Button.new()
+	b.name = "Mastery_" + id
+	b.focus_mode = Control.FOCUS_NONE
+	b.custom_minimum_size = HeroTile.SIZE + Vector2(0, 62)
+	for key: String in ["normal", "hover", "pressed", "hover_pressed"]:
+		b.add_theme_stylebox_override(key, StyleBoxEmpty.new())
+	b.pressed.connect(open_mastery.bind(id))
+	var box := VBoxContainer.new()
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.add_theme_constant_override("separation", 4)
+	UiKit.full_rect(box)
+	b.add_child(box)
+	box.add_child(HeroTile.make(id, not p.can_play(id)))
+	var l := UiKit.label("MASTERY %d" % lv, 24, UiKit.ACCENT if lv > 0 else UiKit.TEXT, 5)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(l)
+	var lo: int = 0 if lv == 0 else EconomyCatalog.MASTERY_LEVELS[lv - 1]
+	var hi: int = EconomyCatalog.MASTERY_LEVELS[mini(lv, 9)]
+	box.add_child(UiKit.progress_bar(1.0 if lv >= 10 else float(points - lo) / float(maxi(1, hi - lo)), UiKit.readable(CharacterRoster.accent(id)), 14))
+	return b
+
+
+func open_mastery(id: String) -> void:
+	add_child(MasteryPopup.new(id))
 
 
 ## Today's fighters in a small honeycomb, for the side game's card.

@@ -22,7 +22,7 @@ func _ready() -> void:
 	if not bool(_report.get("ranked", true)):
 		add_child(UiKit.label("TROPHIES COME FROM ONLINE QUICK MATCHES", 24, UiKit.TEXT_DIM, 6))
 	elif change == 0 and not bool(_report.get("took_part", true)):
-		add_child(UiKit.label("NO TROPHIES: DEAL DAMAGE TO EARN THEM", 24, UiKit.ACCENT, 6))
+		add_child(UiKit.label("DEAL DAMAGE TO EARN TROPHIES", 24, UiKit.ACCENT, 6))
 	else:
 		add_child(UiKit.label("%s TROPHIES" % sign_text, 24, UiKit.GOOD if change > 0 else UiKit.TEXT_DIM, 6))
 		if float(_report.get("counted", 1.0)) < 1.0:
@@ -34,8 +34,8 @@ func _ready() -> void:
 	var tier_up: bool = tier > int(_report.get("pass_tier_before", tier))
 	var waiting: int = PlayerProfile.data.unclaimed_tiers().size()
 	var text: String = "SEASON TIER %d" % tier
-	if tier_up:
-		text += " REACHED!"
 	if waiting > 0:
-		text += "  •  %d TO CLAIM" % waiting
+		text = "SEASON: %d TO CLAIM" % waiting
+	elif tier_up:
+		text += " REACHED!"
 	add_child(UiKit.label(text, 22, UiKit.ACCENT if tier_up or waiting > 0 else UiKit.TEXT_DIM, 4))
