@@ -290,7 +290,7 @@ func _play_menu_tour() -> bool:
 	if Tour.is_running() or not PlayerProfile.data.tour_done:
 		_fail("the guided tour did not finish")
 		return false
-	if (not asked and not "--replay" in OS.get_cmdline_user_args()) or not guide or seen.size() < 17:
+	if (not asked and not "--replay" in OS.get_cmdline_user_args()) or not guide or seen.size() < 18:
 		_fail("the guided tour left something out: question %s, heroes page %s, %d steps" % [asked, guide, seen.size()])
 		return false
 	await _wait(1.5)

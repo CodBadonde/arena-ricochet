@@ -19,6 +19,28 @@ Template:
 
 ---
 
+## 2026-12-23: A guided tour after the first battle
+**By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** #117, in the combined PR with #114 and #116
+
+**Done**
+- First start: tutorial, first battle, then the robot coach shows the menus. The player taps the real buttons: opens the Drop, claims the day 1 gift, then heroes, shop, level road, season tiers, ranks, missions and back to BATTLE!.
+- UNLOCK NEW HEROES page with the three ways to get one. It can be opened again from HOW TO UNLOCK on HEROES.
+- The notification question now comes right after the first gift.
+- The first battle's results have one CONTINUE button (and TRY AGAIN after a loss).
+- Settings, HOW TO PLAY: MENU TOUR plays it again.
+- Checked by playing the whole first session with real taps at 1920x1080 and the tour at 2340x1080, plus unit checks. Not on a phone yet.
+
+**Decisions** (also add to DECISIONS.md)
+- D-082.
+
+**Next up**
+- Google sign-in.
+
+**Blockers / questions for Conor**
+- None.
+
+---
+
 ## 2026-12-23: Login gifts for 14 days
 **By:** Claude (Conor's main account) · **Milestone:** M5 · **PRs/Issues:** #116, goes to main in the combined PR with the first-start tour
 

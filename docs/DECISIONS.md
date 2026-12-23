@@ -674,3 +674,15 @@ The Android export loaded `default_tuning.tres` with `abilities = null` (the edi
 - Tomorrow's reminder names the waiting gift.
 **Alternatives considered:** Losing the streak after a missed day (punishes the players we most want back); a calendar that repeats for ever (would hand out every Rare skin; a new list each season is a better follow-up); letting the player pick the skin (nothing to look forward to on the card).
 **Consequences:** Moving the phone's date claims gifts early, like the other daily rewards, until rewards are worked out on the server (#77).
+
+## D-082: A guided tour of the menus after the first battle
+**Date:** 2026-12-23 · **Status:** Accepted · **Decided by:** Conor (straight to battle, then a tour with the day 1 gift, how to get heroes, season tiers and the menus), Claude (how it works, order and words)
+**Context:** New players landed on a full title screen after their first battle with nothing explaining it.
+**Decision:** `Tour` dims the screen and lights one thing at a time; the robot coach explains it. Steps, order and words are data in `TourSteps`.
+- The player taps the real buttons, and only the lit one works. The bubble never covers something to tap.
+- Order: Drop, daily gift, notification question, heroes, shop, level road and season, ranks, missions, BATTLE!. SKIP TOUR is always there.
+- It starts once a battle has been finished. Finished chapters are saved, so it carries on after a restart. Existing players don't get it; Settings, MENU TOUR replays it.
+- A step whose target isn't there is left out, so the tour can't get stuck.
+- The notification question moves from the title screen (D-069) to right after the first gift, when "come back tomorrow" means something.
+**Alternatives considered:** Picture pages to swipe through (nobody reads them, and nothing is learnt by doing); one hint the first time each screen opens (players may never open them, and miss the gift).
+**Consequences:** A menu change that moves or renames a button the tour points at must keep its node name; `--tutorial --tutorial-tour` fails if a step goes missing.
