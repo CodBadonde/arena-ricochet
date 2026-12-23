@@ -648,3 +648,10 @@ The Android export loaded `default_tuning.tres` with `abilities = null` (the edi
 - Once `NetProtocol.OFFICIAL_SERVER` is filled in, only quick matches there pay Trophies. From Platinum they count by the share of real rivals, at least a quarter (half in Season 1). Until then solo battles count, so testers can rank up.
 **Alternatives considered:** Small losses (Conor said no); real players only (long waits while the game is new); keeping 1,600 for Champion (too quick without losses).
 **Consequences:** Rank now shows time played as well as skill, so a leaderboard should compare Trophies beyond Champion. Network protocol VERSION 13. Titles and win streaks still count in solo battles. Trophies are still worked out on the phone (#77). The figures come from computer players: check them after launch.
+
+## D-079: Token Tumble starts with a countdown
+**Date:** 2026-12-23 · **Status:** Accepted · **Decided by:** Conor (3, 2, 1, GO! that builds suspense), Claude (how)
+**Context:** A go started the moment PLAY was tapped, with no build-up.
+**Decision:** `TumbleCountdown` keeps time and draws the numbers; `TumbleField` slams the wall in by thirds and holds back shots until GO!. It runs before every go, also PLAY AGAIN, and takes just under three seconds. Leaving during it doesn't use up the day's go.
+**Alternatives considered:** Only numbers over a finished wall (no suspense); a shorter one for PLAY AGAIN (the wall slamming in is worth seeing each time, and it is short already).
+**Consequences:** None for rules, pay or online.
