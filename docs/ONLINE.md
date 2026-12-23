@@ -20,7 +20,7 @@
 | Headless server (`-- --server`), server pack in every test build | Hosting box on the internet (needs Conor's account) |
 | Quick match (Elimination or Capture), private rooms with join codes, bots fill seats | Skill-based matchmaking, regions |
 | Server runs physics, damage, abilities, floor paint and results; own launches show at once | Instant ability presses (still one round trip) |
-| Snapshot interpolation, event replay, Capture paint sync | Google sign-in; server-side wallet (D-020) |
+| Snapshot interpolation, event replay, Capture paint sync | Server-side wallet (D-020) |
 | Version check, input checks, command rate limit, packet size limit | Built-in default server address (one line once the server exists) |
 | Encryption (DTLS); reconnect to a running match; spectate after a KO | Spectating a match you didn't play in |
 | Unit tests + a real two-phone smoke test in CI | Load test on the real box; several servers side by side |
@@ -108,6 +108,7 @@ When there are many players, the same server pack can run on a game-server host 
 - **Nothing to sign up for.** The first time the app reaches our server it makes an account by itself: a random number, with no name, email or password.
 - **Saved online:** level, Coins, Gems, fighters, titles, borders, season, challenges, match record, player name and selected fighter. A few seconds after anything changes, the phone sends it. Sound and control settings stay on each phone.
 - **New phone:** Settings, ACCOUNT, I HAVE A CODE, and type the 16-letter code from the old phone. Up to 5 phones can share an account.
+- **Google Play (D-088)**, once set up: the account is linked by itself and comes back on a new phone with no code. See [GOOGLE_SIGN_IN.md](GOOGLE_SIGN_IN.md).
 - **No connection:** play as normal. The phone keeps its own copy and sends it later.
 - **Two phones played apart:** the player sees both saves side by side and picks one. The other is never replaced without asking.
 - **Code leaked:** NEW CODE stops the old code and signs out every other phone.

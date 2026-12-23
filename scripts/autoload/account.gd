@@ -4,11 +4,16 @@ extends Node
 ## a few seconds after it changes, and picks up what another phone has saved.
 ## Playing never waits for any of this: progress.cfg on the phone stays the
 ## working copy, and everything is tried again later when there is no connection.
+##
+## Players signed in to Google Play get their account linked to it (D-088), and on
+## a new phone that alone brings the account back. All silent, and optional.
 
 ## Anything the account screen shows has changed.
 signal changed
 ## The progress on this phone was replaced by a save from the account.
 signal progress_replaced
+## The last request is finished with.
+signal _idled
 
 enum State {
 	NO_SERVER,  ## there is no server yet
@@ -22,34 +27,49 @@ enum State {
 const SAVE_PATH: String = "user://account.cfg"
 ## The progress a choice replaced, in case it was the wrong one.
 const REPLACED_PATH: String = "user://progress_replaced.cfg"
+## _asking while Google Play makes its code, before the server hears anything.
+const GOOGLE_CODE: String = "google_code"
 const SAVE_DELAY: float = 5.0
 const RETRY_FIRST: float = 20.0
 const RETRY_MAX: float = 600.0
 
 var client: AccountClient
 var state: State = State.NO_SERVER
-## Two saves to pick from while state is CHOICE: {"rev", "save", "saved_at"}.
+## Two saves to pick from while state is CHOICE: {"rev", "save", "saved_at"}. With
+## "id" and "key" too when it is another account, the one linked to Google Play.
 var choice: Dictionary = {}
 ## The player closed the question; it isn't pushed at them again until the next
 ## launch, and stays on the account screen.
 var choice_put_off: bool = false
+## Why the last try to link Google Play failed: "", AccountProtocol.NO_GOOGLE or
+## AccountProtocol.OTHER_GOOGLE.
+var google_problem: String = ""
 
 var _address: String = AccountProtocol.SERVER
 var _port: int = AccountProtocol.DEFAULT_PORT
 var _started: bool = false
-## {"id", "key", "code", "next_code", "rev", "last_id", "digest", "played", "saved_at", "off"}
+## {"id", "key", "code", "next_code", "rev", "last_id", "digest", "played", "saved_at", "off", "google"}
 var _a: Dictionary = {}
 var _timer: float = INF
 var _retry: float = RETRY_FIRST
 var _asking: String = ""
 var _sent: Dictionary = {}
 var _callback: Callable
+## Look for, or link, the Google Play player at the next sync.
+var _google_due: bool = true
+var _google_ask: bool = false      # Google may show its sign-in page
+var _google_replace: bool = false  # let go of the Google player linked before
+var _google_move: bool = false     # take the Google player from another account
+## The key this phone would open a found account with. One per launch, so asking
+## again after a lost reply doesn't push another phone out.
+var _google_key: String = ""
 
 
 func _ready() -> void:
 	client = AccountClient.new()
 	add_child(client)
 	client.answered.connect(_on_answered)
+	GooglePlay.answered.connect(_on_google_code)
 	for arg: String in OS.get_cmdline_user_args():
 		if arg.begins_with("--account-server="):  # tests: 127.0.0.1:7778
 			var parts: PackedStringArray = arg.trim_prefix("--account-server=").split(":")
@@ -63,6 +83,7 @@ func start() -> void:
 		return
 	_started = true
 	_a = SafeFile.load_newest(SAVE_PATH)
+	_google_due = not has_google()
 	PlayerProfile.changed.connect(func() -> void: _schedule(SAVE_DELAY))
 	if _address == "":
 		return
@@ -80,6 +101,32 @@ func needs_attention() -> bool:
 
 func is_on() -> bool:
 	return state not in [State.NO_SERVER, State.OFF]
+
+
+## Linked to the player's Google Play account.
+func has_google() -> bool:
+	return bool(_a.get("google", false))
+
+
+## The player can link Google Play now.
+func can_link_google() -> bool:
+	return is_on() and not has_google() and not needs_attention() and int(_a.get("rev", 0)) > 0 and GooglePlay.available()
+
+
+func is_linking_google() -> bool:
+	return _asking in [GOOGLE_CODE, AccountProtocol.GOOGLE]
+
+
+## A new phone is still finding out if Google Play knows the player.
+func is_restoring() -> bool:
+	return is_on() and int(_a.get("rev", 0)) == 0 and GooglePlay.available() and (_google_due or is_linking_google()) \
+		and _retry == RETRY_FIRST
+
+
+## True if the account is saved but this phone never had its recovery code: it
+## came in through Google Play.
+func is_code_unknown() -> bool:
+	return int(_a.get("rev", 0)) > 0 and str(_a.get("code", "")) == "" and not is_changing_code()
 
 
 ## The recovery code, "" until the server knows it.
@@ -108,13 +155,26 @@ func turn_on() -> void:
 	if state != State.OFF:
 		return
 	_a = {}
+	_google_due = true
 	_set_state(State.WAITING)
+	_schedule(0.0)
+
+
+## The player tapped the link button. `replace` lets go of the Google player the
+## account had before.
+func link_google(replace: bool = false) -> void:
+	if not can_link_google() or is_linking_google():
+		return
+	google_problem = ""
+	_google_due = true
+	_google_ask = true
+	_google_replace = replace
 	_schedule(0.0)
 
 
 ## A new recovery code. The old one stops working and other phones are signed out.
 func change_code() -> void:
-	if code() == "":
+	if int(_a.get("rev", 0)) == 0 or is_changing_code():
 		return
 	_a["next_code"] = AccountProtocol.make_code()
 	_store()
@@ -144,7 +204,9 @@ func find(typed: String, on_done: Callable) -> void:
 ## Signs this phone in to the account `find` came back with.
 func use_found(info: Dictionary) -> void:
 	await _idle()
-	_a = {"id": info["id"], "key": info["key"], "code": info["code"], "rev": info["rev"]}
+	_a = {"id": info["id"], "key": info["key"], "code": info["code"], "rev": info["rev"], "google": info.get("google", false)}
+	_google_due = not has_google()
+	google_problem = ""
 	_apply(info["save"], int(info["saved_at"]))
 
 
@@ -168,6 +230,16 @@ func choose(online: bool) -> void:
 		return
 	var picked: Dictionary = choice
 	choice = {}
+	if picked.has("key"):  # the account linked to Google Play, not this phone's
+		if online:
+			_a = {"id": picked["id"], "key": picked["key"], "code": "", "rev": picked["rev"], "google": true}
+			_apply(picked["save"], int(picked["saved_at"]))
+		else:
+			_google_due = true
+			_google_move = true
+			_set_state(State.WAITING)
+			_schedule(0.0)
+		return
 	_a["rev"] = picked["rev"]
 	if online:
 		_apply(picked["save"], int(picked["saved_at"]))
@@ -189,6 +261,8 @@ func local_save() -> Dictionary:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_RESUMED and _started and is_on():
 		_retry = RETRY_FIRST
+		# They may have signed in to Google Play meanwhile
+		_google_due = _google_due or (not has_google() and google_problem == "")
 		_schedule(1.0)
 
 
@@ -208,6 +282,15 @@ func _process(delta: float) -> void:
 
 func _sync() -> void:
 	if state in [State.CHOICE, State.UPDATE] or not is_on():
+		return
+	# Before an account is made, so a returning player gets theirs instead. Taking
+	# the Google player from another account needs one to give it to.
+	if _google_due and GooglePlay.available() and (int(_a.get("rev", 0)) > 0 or not _google_move):
+		_google_due = false
+		_asking = GOOGLE_CODE
+		GooglePlay.request_code(_google_ask)
+		_google_ask = false
+		changed.emit()
 		return
 	var save: Dictionary = local_save()
 	var digest: String = SaveData.digest(save)
@@ -255,10 +338,31 @@ func _ask_now(action: String, args: Dictionary, on_done: Callable) -> void:
 ## Waits until no reply is on its way, so none can land on a different account.
 func _idle() -> void:
 	while _asking != "":
-		await client.answered
+		await _idled
+
+
+func _on_google_code(auth: String) -> void:
+	_asking = ""
+	if auth == "":  # not signed in to Google Play: carry on without
+		_google_replace = false
+		_schedule(0.0)
+		_idled.emit()
+		changed.emit()
+		return
+	var known: bool = int(_a.get("rev", 0)) > 0
+	if not known and _google_key == "":
+		_google_key = AccountProtocol.make_key()
+	_ask(AccountProtocol.GOOGLE, {"auth": auth, "id": _a["id"] if known else "", "key": _a["key"] if known else _google_key,
+		"replace": _google_replace, "move": _google_move})
 
 
 func _on_answered(status: String, info: Dictionary) -> void:
+	_take_answer(status, info)
+	if _asking == "":
+		_idled.emit()
+
+
+func _take_answer(status: String, info: Dictionary) -> void:
 	var action: String = _asking
 	_asking = ""
 	if _callback.is_valid():
@@ -266,14 +370,21 @@ func _on_answered(status: String, info: Dictionary) -> void:
 		_callback = Callable()
 		done.call(status, info)
 		return
+	if action == AccountProtocol.GOOGLE and (status in [AccountProtocol.BUSY, AccountProtocol.BAD] or (status == "" and int(_a.get("rev", 0)) > 0)):
+		status = AccountProtocol.NO_GOOGLE  # linking must never hold up saving
 	if status in ["", AccountProtocol.BUSY, AccountProtocol.BAD]:
 		if status != "":
 			push_warning("Account server answered %s to %s" % [status, action])
+		if int(_a.get("rev", 0)) == 0:
+			_google_due = true
 		_set_state(State.WAITING)
 		_schedule(_retry)
 		_retry = minf(_retry * 2.0, RETRY_MAX)
 		return
 	_retry = RETRY_FIRST
+	if action == AccountProtocol.GOOGLE and status not in [AccountProtocol.GONE, AccountProtocol.SIGNED_OUT]:
+		_on_google(status, info)
+		return
 	match status:
 		AccountProtocol.OK_SAVED:
 			_a["rev"] = info["rev"]
@@ -283,6 +394,9 @@ func _on_answered(status: String, info: Dictionary) -> void:
 				_a["digest"] = _sent["digest"]
 				_a["played"] = _sent["played"]
 			_store()
+			if action == AccountProtocol.CREATE:
+				_google_due = google_problem == ""
+				_schedule(0.0)
 			_set_state(State.SAVED)
 			if SaveData.digest(local_save()) != _a.get("digest", ""):
 				_schedule(SAVE_DELAY)  # played on while it was being sent
@@ -291,6 +405,8 @@ func _on_answered(status: String, info: Dictionary) -> void:
 		AccountProtocol.DONE:  # new code
 			_a["code"] = _a["next_code"]
 			_a["next_code"] = ""
+			_a["google"] = false  # the server lets go of it; linked again next
+			_google_due = true
 			_store()
 			changed.emit()
 			_schedule(0.0)
@@ -303,6 +419,38 @@ func _on_answered(status: String, info: Dictionary) -> void:
 			_schedule(1.0)
 		AccountProtocol.GONE, AccountProtocol.SIGNED_OUT:
 			_turn_off(status)
+
+
+## What the server said about the Google Play player.
+func _on_google(status: String, info: Dictionary) -> void:
+	google_problem = ""
+	_google_replace = false
+	match status:
+		AccountProtocol.DONE:
+			_google_move = false
+			_a["google"] = true
+			_store()
+		AccountProtocol.NO_GOOGLE, AccountProtocol.OTHER_GOOGLE:
+			google_problem = status
+		AccountProtocol.FOUND:
+			info["key"] = _sent["key"]
+			if SaveData.is_newer_format(info["save"]):
+				_set_state(State.UPDATE)
+				return
+			var broken: bool = SaveData.clean(info["save"]).is_empty()
+			if broken or SaveData.is_untouched(local_save()):
+				_a = {"id": info["id"], "key": info["key"], "code": "", "rev": info["rev"], "google": true}
+				if broken:  # damaged online: this phone's copy replaces it
+					_store()
+				else:
+					_apply(info["save"], int(info["saved_at"]))
+					return
+			else:
+				choice = info
+				_set_state(State.CHOICE)
+				return
+	_schedule(0.0)
+	changed.emit()
 
 
 ## The account holds a save this phone hasn't seen. Take it if nothing was

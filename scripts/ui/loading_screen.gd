@@ -9,6 +9,8 @@ signal finished
 
 ## Shown at least this long, so the art can be enjoyed on fast phones.
 const MIN_TIME: float = 3.0
+## Longest wait for a returning player's progress on a new phone (D-088).
+const MAX_RESTORE_TIME: float = 12.0
 ## Where the logo sits on the key art (fractions; matches tools/art/import_emotes.py).
 const LOGO_POS := Vector2(0.045, 0.15)
 const LOGO_W: float = 0.29
@@ -58,7 +60,10 @@ func _process(delta: float) -> void:
 	var real: float = float(_loaded) / maxf(1.0, _paths.size())
 	_shown = move_toward(_shown, minf(real, _t / MIN_TIME), delta * 1.5)
 	queue_redraw()
-	if not _done and _loaded >= _paths.size() and _t >= MIN_TIME and _shown >= 0.999:
+	var restoring: bool = Account.is_restoring() and _t < MAX_RESTORE_TIME
+	if restoring:
+		_tip = "Looking for your progress…"
+	if not _done and not restoring and _loaded >= _paths.size() and _t >= MIN_TIME and _shown >= 0.999:
 		_done = true
 		finished.emit()
 

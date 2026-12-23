@@ -19,6 +19,27 @@ Template:
 
 ---
 
+## 2026-12-23: Google Play sign-in, ready to switch on
+**By:** Claude (Conor's main account) · **Milestone:** M2 · **PRs/Issues:** #78
+
+**Done**
+- Accounts link to Google Play by themselves, and a new phone gets its progress back while the game loads, skipping the tutorial. The recovery code still works.
+- Settings, ACCOUNT shows whether Google Play is linked, with a button if it isn't.
+- The server checks every player with Google, so nobody can claim to be someone else.
+- Tested with a real account server and a stand-in for Google: new phone, played apart, another Google account, new code, deleting, Google refusing or not answering. Not tested with the real Google yet: that needs the setup.
+- Nothing changes for players yet. It stays off until the server and the Google setup exist.
+
+**Decisions** (also add to DECISIONS.md)
+- D-088.
+
+**Next up**
+- Switch on accounts and Google Play once there is a server (docs/GOOGLE_SIGN_IN.md). Then rewards worked out on the server (#77).
+
+**Blockers / questions for Conor**
+- The Google setup, 7 steps in [GOOGLE_SIGN_IN.md](GOOGLE_SIGN_IN.md), and renting the server.
+
+---
+
 ## 2026-12-23: A more rewarding results screen
 **By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** #125 (contains PR #124 and #120)
 
