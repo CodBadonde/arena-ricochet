@@ -54,6 +54,7 @@ func _initialize() -> void:
 	_test_trophies_from_matches()
 	_test_season_pass_rewards()
 	_test_attention()
+	_test_login_gifts()
 	_test_season_pass_pace()
 	_test_season_rollover()
 	_test_character_stats()
@@ -874,10 +875,42 @@ func _test_attention() -> void:
 	for id: String in CharacterRoster.ids():
 		p.owned[id] = true
 	_check(Attention.season(p) == 0, "a pick with no fighter left to choose has no dot")
+	_check(Attention.tab("home", p) == 1, "today's login gift puts a dot on HOME")
+	p.claim_gift()
 	for id: String in ["home", "heroes", "shop"]:
 		_check(Attention.tab(id, p) == 0, "%s has nothing to collect" % id)
 	p.refresh("2026-12-23")
 	_check(Attention.tab("missions", p) > 0, "the next day brings new challenges and the dot")
+
+
+func _test_login_gifts() -> void:
+	var p := PlayerProgress.create()
+	p.refresh("2026-12-23")
+	_check(LoginGifts.GIFTS.size() == LoginGifts.DAYS, "gifts: one for each of the 14 days")
+	_check(p.claim_gift() == {"kind": "coins", "amount": 200} and p.coins == 200, "gifts: a new player gets day 1 straight away")
+	_check(p.claim_gift().is_empty() and p.coins == 200, "gifts: only one a day")
+	p.refresh("2026-12-28")
+	_check(p.claim_gift()["kind"] == "drop" and p.drops_pending == 1 and p.gifts_claimed == 2, "gifts: days away don't lose any")
+	_check(PlayerProgress.from_dict(p.to_dict()).claim_gift().is_empty(), "gifts: claimed stays claimed after a restart")
+	p.drops_pending = 0
+	var plan: Dictionary = ReminderPlan.build("2026-12-28", 18, p, true, false)[0]
+	_check(plan["title"] == "Your day 3 gift is waiting", "gifts: tomorrow's reminder names the gift")
+	for i: int in LoginGifts.DAYS - 3:
+		p.refresh(ReminderPlan.add_days("2026-12-29", i))
+		p.claim_gift()
+	_check(p.coins + p.gems * EconomyCatalog.COINS_PER_GEM < SkinCatalog.COIN_PRICES["RARE"] * 0.6, "gifts: the small ones stay well below a Rare skin")
+	p.items["skin_rammer_red_alert"] = true
+	p.refresh("2027-01-20")
+	var last: Dictionary = p.claim_gift()
+	_check(last["item"] == "skin_robo_lime" and p.skin_of("robo") == "skin_robo_lime", "gifts: day 14 is a Rare skin you don't have yet, worn at once")
+	p.refresh("2027-01-21")
+	_check(p.gifts_claimed == 14 and not p.gift_ready() and Attention.gifts(p) == 0, "gifts: nothing after day 14")
+	for id: String in SkinCatalog.available():
+		p.items[id] = true
+	_check(LoginGifts.gift(LoginGifts.DAYS, p) == {"kind": "coins", "amount": LoginGifts.SKIN_FALLBACK_COINS}, "gifts: Coins for a player with every Rare skin")
+	var cloud: Dictionary = SaveData.make(p, {}, "A", "robo")
+	cloud["progress"]["gifts_claimed"] = 99
+	_check(SaveData.clean(cloud)["progress"]["gifts_claimed"] == LoginGifts.DAYS, "gifts: a broken online save can't go past day 14")
 
 
 func _test_season_pass_rewards() -> void:

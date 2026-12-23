@@ -232,6 +232,9 @@ func _build_dev_rows(list: VBoxContainer) -> void:
 		var p: PlayerProgress = PlayerProfile.data
 		PlayerProfile.debug_add_xp(SeasonCatalog.total_xp(mini(p.pass_tier() + 5, SeasonCatalog.PASS_TIERS)) - p.pass_xp)
 		status.text = "Season tier: %d" % p.pass_tier(), 340))
+	season_tools.add_child(UiKit.button("NEXT LOGIN GIFT", func() -> void:
+		PlayerProfile.debug_next_gift()
+		status.text = "Login gift %d is ready" % (PlayerProfile.data.gifts_claimed + 1) if PlayerProfile.data.gifts_left() else "All login gifts claimed", 380))
 	list.add_child(season_tools)
 	if Reminders.available():
 		list.add_child(UiKit.button("TEST NOTIFICATION", func() -> void:

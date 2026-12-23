@@ -56,6 +56,9 @@ static func add_days(date: String, days: int) -> String:
 static func _daily(days: int, p: PlayerProgress) -> Dictionary:
 	if days == 1 and p.drops_pending > 0:
 		return _note(DAILY, "You left a free Drop unopened", "Open it, then try today's new challenges.")
+	if days == 1 and p.gifts_claimed > 0 and p.gifts_left():
+		return _note(DAILY, "Your day %d gift is waiting" % (p.gifts_claimed + 1), "%s on day %d. Come and collect today's gift." % [
+			"A free skin" if LoginGifts.gift(LoginGifts.DAYS, p)["kind"] == "skin" else "The biggest gift is", LoginGifts.DAYS])
 	var text: Array = DAILY_TEXTS[(days - 1) % DAILY_TEXTS.size()]
 	var values: Dictionary = {"n": EconomyCatalog.DAILY_COUNT, "coins": EconomyCatalog.DAILY_COUNT * EconomyCatalog.DAILY_COINS,
 		"tumble": TumbleCatalog.max_coins()}
