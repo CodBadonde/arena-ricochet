@@ -19,6 +19,7 @@ func _ready() -> void:
 	get_tree().root.theme = UiKit.theme()
 	# Every button in the app gets the same squash, click sound and haptic tick
 	get_tree().node_added.connect(func(n: Node) -> void:
+		TouchScroll.adopt(n)
 		if n is BaseButton:
 			UiKit.add_press_feedback(n as BaseButton))
 	_transition = ScreenTransition.new()

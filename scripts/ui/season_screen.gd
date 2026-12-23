@@ -122,7 +122,6 @@ func _build_pass() -> Control:
 	_track = ScrollContainer.new()
 	_track.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_track.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	_track.scroll_deadzone = 12
 	lanes.add_child(_track)
 	var columns := HBoxContainer.new()
 	columns.size_flags_vertical = Control.SIZE_EXPAND_FILL

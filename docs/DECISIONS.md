@@ -589,3 +589,10 @@ The Android export loaded `default_tuning.tres` with `abilities = null` (the edi
 - Full-screen flashes are weaker and tinted. Settings has "Reduce motion and flashes": no shake, camera moves, full-screen flashes, flying Coins or confetti, and screens fade. Slow motion stays.
 **Alternatives considered:** For Dash, a shorter cooldown (no gain) or a harder Nitro hit (hardly any); 90% Nitro speed (56% of 1v1s, too strong). Following the phone's own animation setting: battery savers switch that too, so the game would lose its effects without the player asking.
 **Consequences:** Network protocol version 12. New full-screen flashes, shakes and slides must check `GameSettings.reduced_motion`; `UiKit.animate_in` already does. Results in [BALANCE.md](BALANCE.md).
+
+## D-075: One rule makes every list scroll
+**Date:** 2026-12-23 · **Status:** Accepted · **Decided by:** Conor (the problem), Claude (how)
+**Context:** Conor struggled to scroll the menus. Godot's panels and buttons keep a touch to themselves, so a swipe only worked if it started in a gap. Where that had been fixed by hand, any movement at all turned a tap into a scroll.
+**Decision:** `TouchScroll.adopt` (called from main.gd for every new node) passes touches from anything inside a ScrollContainer on to the list. Sliders, scroll bars and text boxes keep their own drags. A finger can wander 18 units (about 1.2 mm on Conor's phone) before a tap becomes a scroll. A touch that stops a gliding list presses nothing.
+**Alternatives considered:** Setting it card by card, as before: easy to forget on each new screen.
+**Consequences:** New lists need only a plain ScrollContainer. Add new menus with a list to the `scroll` tour in tests/ui_tour.gd.

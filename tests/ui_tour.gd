@@ -20,6 +20,8 @@ extends Node
 ##   touches (crate SKIP and OPEN ALL, the finished week, then all of it with reduced motion; D-072),
 ##   epicloss, epictime (losing the last one; a match that ends on the clock),
 ##   rarity (the roster by rarity, owned and locked),
+##   scroll (swipes and taps all over every list in the menus; needs no display:
+##   `--headless --fixed-fps 60`. Prints SCRIPT ERROR for any that doesn't work; D-075),
 ##   faces (token expressions, once there is art for them)
 
 var _dir: String = "user://shots"
@@ -1328,3 +1330,187 @@ func _do_rarity() -> void:
 	select._grid_scroll.scroll_vertical = 100000
 	await _wait(0.5)
 	await _shot("heroes_end")
+
+
+# --- Scrolling ------------------------------------------------------------------------
+
+## Every list in the menus: swipes from points all over it must scroll it and
+## press nothing, taps with a slightly shaky finger must press, and a tap that
+## stops a list still gliding must not.
+func _do_scroll() -> void:
+	get_window().size = Vector2i(2340, 1080)  # headless starts square
+	await _wait(0.2)
+	var p: PlayerProgress = PlayerProfile.data
+	p.level = 8
+	p.pass_xp = SeasonCatalog.total_xp(8)
+	p.fighter_picks = 1
+	PlayerProfile.debug_add_coins(400000)  # so the shop's buttons can be pressed
+	GameSettings.dev_tools = true
+	for id: String in CharacterRoster.ids().slice(0, 12):  # a collection that needs scrolling
+		for prefix: String in ["m5_", "m8_", "m10_"]:
+			p.items[prefix + id] = true
+	for i: int in ProgressScreen.TABS.size():
+		_main.show_progress(i)
+		await _check_lists("progress " + ProgressScreen.TABS[i])
+	for i: int in ShopScreen.TABS.size():
+		_main.show_shop()
+		await _wait(1.0)
+		(_main.current_screen() as ShopScreen).show_tab(i)
+		await _check_lists("shop " + ShopScreen.TABS[i])
+	for i: int in ProfileScreen.TABS.size():
+		_main.show_profile()
+		await _wait(1.0)
+		(_main.current_screen() as ProfileScreen).show_tab(i)
+		await _check_lists("profile " + ProfileScreen.TABS[i])
+	_main.show_season()
+	await _check_lists("season pass")
+	_main.show_heroes()
+	await _check_lists("heroes")
+	_main.show_setup(MatchSetup.Step.FIGHTER)
+	await _check_lists("setup hero")
+	_main.show_menu()
+	await _wait(1.0)
+	var picker := FighterPickPopup.new()
+	_main.current_screen().add_child(picker)
+	await _check_lists("pick a hero", picker)
+	picker.queue_free()
+	var rewards: Array[Dictionary] = []
+	for id: String in CharacterRoster.ids():
+		rewards.append({"kind": "fighter", "id": id})
+	var reveal: RewardReveal = RewardReveal.open(_main.current_screen(), rewards)
+	await _wait(0.5)
+	reveal._shown_at = -1.0
+	reveal._skip()
+	await _check_lists("reward tiles", reveal)
+	reveal.queue_free()
+	_main.open_settings()
+	await _check_lists("settings", _main._settings_layer)
+	_main.close_settings()
+
+
+func _check_lists(what: String, root: Node = null) -> void:
+	await _wait(1.6)
+	if root == null:
+		root = _main.current_screen()
+	var found: bool = false
+	for node: Node in root.find_children("*", "ScrollContainer", true, false):
+		var list := node as ScrollContainer
+		if list.is_visible_in_tree():
+			found = true
+			await _check_list(what, list)
+	if not found:
+		printerr("SCRIPT ERROR: scroll: no list on ", what)
+
+
+func _check_list(what: String, list: ScrollContainer) -> void:
+	var sideways: bool = list.vertical_scroll_mode == ScrollContainer.SCROLL_MODE_DISABLED
+	var bar: ScrollBar = list.get_h_scroll_bar() if sideways else list.get_v_scroll_bar()
+	var room: float = bar.max_value - bar.page
+	if room < 4.0:
+		print("scroll: %s fits, nothing to scroll (max %s page %s, list %s, screen %s)" % [what, bar.max_value, bar.page, list.size, get_viewport().get_visible_rect().size])
+		return
+	# Count presses instead of buying things
+	var presses: Array[String] = []
+	var buttons: Array[BaseButton] = []
+	for node: Node in list.find_children("*", "BaseButton", true, false):
+		var b := node as BaseButton
+		for c: Dictionary in b.pressed.get_connections():
+			b.pressed.disconnect(c["callable"])
+		b.pressed.connect(func() -> void: presses.append(String(b.name)))
+		buttons.append(b)
+	var area: Rect2 = list.get_global_rect()
+	var stuck: Dictionary = {}
+	var tries: int = 0
+	var scrolled: int = 0
+	for gx: int in 9:
+		for gy: int in 5:
+			bar.value = room / 2.0
+			await get_tree().process_frame
+			var from: Vector2 = area.position + area.size * Vector2((gx + 0.5) / 9.0, (gy + 0.5) / 5.0)
+			var on: Control = _control_at(list, from)
+			if on is Range:
+				continue  # sliders and scroll bars keep their own drags
+			tries += 1
+			var before: float = bar.value
+			var way: float = 1.0 if (gx + gy) % 2 == 0 else -1.0
+			await _swipe(from, (Vector2(180, 0) if sideways else Vector2(0, 180)) * way, true)
+			if absf(bar.value - before) >= minf(100.0, room / 2.0 - 2.0):
+				scrolled += 1
+			else:
+				var key: String = "nothing" if on == null else on.get_class()
+				stuck[key] = int(stuck.get(key, 0)) + 1
+	var by_swipe: int = presses.size()
+	await _wait(0.5)
+	var squashed: int = buttons.filter(func(b: BaseButton) -> bool: return b.is_visible_in_tree() and not b.scale.is_equal_approx(Vector2.ONE)).size()
+
+	# Taps
+	var taps: int = 0
+	var missed: int = 0
+	var glided: int = 0
+	bar.value = 0.0
+	await _wait(0.2)
+	for b: BaseButton in buttons:
+		var at: Vector2 = b.get_global_rect().get_center()
+		if b.disabled or not b.is_visible_in_tree() or not area.grow(-30).has_point(at) or taps >= 12:
+			continue
+		taps += 1
+		presses.clear()
+		await _swipe(at, Vector2(5, 7), false)
+		missed += int(presses.size() != 1)
+		await _wait(0.1)
+	# A flick, then a finger down while it glides
+	for i: int in 3:
+		bar.value = 0.0
+		await _wait(0.2)
+		await _swipe(area.get_center(), Vector2(-300, 0) if sideways else Vector2(0, -300), false)
+		await get_tree().process_frame
+		var speed: float = bar.value
+		await get_tree().process_frame
+		speed = bar.value - speed
+		presses.clear()
+		for b: BaseButton in buttons:
+			var at: Vector2 = b.get_global_rect().get_center()
+			if speed > 1.0 and b.is_visible_in_tree() and not b.disabled and area.grow(-30).has_point(at):
+				_touch(get_viewport().get_screen_transform() * at, true)
+				await get_tree().process_frame
+				_touch(get_viewport().get_screen_transform() * at, false)
+				await get_tree().process_frame
+				glided += presses.size()
+				break
+		await _wait(0.3)
+	print("scroll: %s: %d of %d swipes scroll, %d pressed something; %d of %d taps work; %d pressed while gliding; %d left squashed %s" % [
+		what, scrolled, tries, by_swipe, taps - missed, taps, glided, squashed, stuck if not stuck.is_empty() else ""])
+	if scrolled < tries or by_swipe > 0 or missed > 0 or glided > 0 or squashed > 0:
+		printerr("SCRIPT ERROR: scroll: ", what)
+
+
+## A real finger: down, along in steps, up. `hold` rests before letting go, so
+## the list doesn't glide on.
+func _swipe(from: Vector2, by: Vector2, hold: bool) -> void:
+	var to_screen: Transform2D = get_viewport().get_screen_transform()
+	_touch(to_screen * from, true)
+	await get_tree().process_frame
+	for i: int in 8:
+		var e := InputEventScreenDrag.new()
+		e.index = 0
+		e.position = to_screen * (from + by * (i + 1) / 8.0)
+		e.relative = to_screen.basis_xform(by / 8.0)
+		Input.parse_input_event(e)
+		await get_tree().process_frame
+	if hold:
+		await _wait(0.2)
+	_touch(to_screen * (from + by), false)
+	await get_tree().process_frame
+
+
+## The control a finger at `at` lands on.
+func _control_at(root: Control, at: Vector2) -> Control:
+	var kids: Array[Node] = root.get_children(true)
+	kids.reverse()
+	for n: Node in kids:
+		var c := n as Control
+		if c != null and c.visible:
+			var hit: Control = _control_at(c, at)
+			if hit != null:
+				return hit
+	return root if root.mouse_filter != Control.MOUSE_FILTER_IGNORE and root.get_global_rect().has_point(at) else null
