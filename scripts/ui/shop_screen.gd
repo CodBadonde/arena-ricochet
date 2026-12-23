@@ -324,8 +324,12 @@ func _skin_card(id: String) -> Control:
 	UiKit.full_rect(art)
 	picture.add_child(art)
 	var token: TextureRect = GameArt.rect(GameArt.token_icon(hero, id))
-	UiKit.place(token, Vector2(1, 1), Vector2(-112, -112), Vector2(120, 120))
+	UiKit.place(token, Vector2(1, 1), Vector2(-138, -166), Vector2(146, 146))
 	picture.add_child(token)
+	var in_battle := UiKit.label("IN BATTLE", 18, UiKit.TEXT, 5)
+	in_battle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	UiKit.place(in_battle, Vector2(1, 1), Vector2(-138, -26), Vector2(146, 26))
+	picture.add_child(in_battle)
 	for line: Array in [[SkinCatalog.display_name(id), 32, Color.WHITE], ["%s  •  %s" % [CharacterRoster.display_name(hero), rarity], 20, tint]]:
 		var l := UiKit.label(line[0], line[1], line[2], 6)
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

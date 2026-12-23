@@ -36,6 +36,25 @@ Template:
 - When the server opens: fill in `NetProtocol.OFFICIAL_SERVER`, which makes Trophies online only, and set `SEASON_ONE_START` at launch.
 - Trophies worked out on the server (#77).
 
+## 2026-12-23: Skins show the token you play with
+**By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** follows #106, goes to main in the next combined PR
+
+**Done**
+- On HEROES and when picking a hero, the battle token stands beside the hero, marked IN BATTLE, and changes with the skin on show. Every card in the SKINS list shows its token too.
+- A skin's own page shows YOUR TOKEN IN BATTLE: the original, an arrow, then the skin's, with some of its expressions.
+- The shop's skin cards have a bigger token, marked IN BATTLE.
+- Fixed: on 16:9 screens the hero of the day's price line pushed the hero list off the right edge.
+- Checked in pictures at 2340x1080 and 1920x1080. Not on a phone yet.
+
+**Decisions** (also add to DECISIONS.md)
+- None.
+
+**Next up**
+- Conor's drawn skins.
+
+**Blockers / questions for Conor**
+- None.
+
 ## 2026-12-23: Skins are easy to find on the hero screens
 **By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** #106, PR #108
 

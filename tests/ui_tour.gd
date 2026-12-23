@@ -362,8 +362,11 @@ func _do_heroes() -> void:
 	await _wait(0.5)
 	await _shot("heroes")
 	PlayerProfile.refresh()
+	PlayerProfile.debug_add_coins(1234567)  # the longest line the card has to fit
 	screen.fighter._select(PlayerProfile.data.hero_of_day, false)
 	await _wait(0.5)
+	if screen.fighter._grid_scroll.get_global_rect().end.x > screen.size.x:
+		push_error("the roster runs off the screen")
 	await _shot("heroes_deal")
 
 
