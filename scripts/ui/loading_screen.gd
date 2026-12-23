@@ -10,8 +10,8 @@ signal finished
 ## Shown at least this long, so the art can be enjoyed on fast phones.
 const MIN_TIME: float = 3.0
 ## Where the logo sits on the key art (fractions; matches tools/art/import_emotes.py).
-const LOGO_POS := Vector2(0.05, 0.17)
-const LOGO_W: float = 0.31
+const LOGO_POS := Vector2(0.045, 0.15)
+const LOGO_W: float = 0.29
 const TIPS: Array[String] = [
 	"Fast, head-on hits do the most damage.",
 	"The aim line shows your first bounce. Use the walls!",

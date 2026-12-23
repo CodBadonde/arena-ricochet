@@ -371,7 +371,7 @@ func _build_left() -> void:
 	if logo_tex != null:
 		_logo = GameArt.rect(logo_tex, Vector2(LEFT_W, 236))
 	else:
-		_logo = UiKit.label("ARENA\nRICOCHET", 90, UiKit.ACCENT, 22)
+		_logo = UiKit.label("SLAM\nSTONES", 90, UiKit.ACCENT, 22)
 	_left.add_child(_logo)
 	_left.add_child(_battle_button())
 	_left.add_child(_mode_picker())

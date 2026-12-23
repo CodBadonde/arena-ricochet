@@ -2,7 +2,7 @@
 
 > **Status: approved by Conor on 2026-12-20 (D-020), with small changes from a check against top games (D-023, section 14).** Phase A (no real money, on the device) is built (D-024, issue #36): Coins, unlocks, level road, challenges, Drops, achievements, mastery and a Coin shop for titles and borders. Ranks and the free season pass track are built too (D-042). The paid Pass track, skins, effects, Gem purchases and ads are not built yet. All numbers are starting points to tune with real play data.
 
-This is the plan for how Arena Ricochet earns money and keeps players coming back, written for a competitive mobile PvP game that aims for the top-grossing charts **without being pay-to-win**.
+This is the plan for how Slam Stones earns money and keeps players coming back, written for a competitive mobile PvP game that aims for the top-grossing charts **without being pay-to-win**.
 
 ## The short version
 

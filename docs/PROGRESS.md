@@ -19,6 +19,24 @@ Template:
 
 ---
 
+## 2026-12-23: The game is now called Slam Stones
+**By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** in the combined PR
+
+**Done**
+- New name and Conor's new logo on the title screen, the loading screen and the first picture at start-up. The app is called Slam Stones on the phone.
+- New permanent app ID: `com.codbadonde.slamstones`.
+
+**Decisions** (also add to DECISIONS.md)
+- D-080.
+
+**Next up**
+- Google sign-in, which needs the final app ID.
+
+**Blockers / questions for Conor**
+- Buy slamstones.com. The new app installs next to the old one and starts with fresh progress; the old one can be uninstalled.
+
+---
+
 ## 2026-12-23: Skins are easy to find on the hero screens
 **By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** #106, PR #108
 

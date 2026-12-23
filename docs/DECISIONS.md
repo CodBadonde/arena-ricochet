@@ -634,3 +634,10 @@ The Android export loaded `default_tuning.tres` with `abilities = null` (the edi
 **Decision:** `ChargeMoment` shows the fighter across the screen for about a second and a half, every time the charge fills. It never blocks touches, and aiming cuts it short. After that the button keeps calling until it is tapped, and jumps after each shot. It respects reduced motion.
 **Alternatives considered:** Only a louder button (still in the corner of the eye); showing it only the first time (the charge fills several times a go, and each is worth using).
 **Consequences:** None online. Uses the fighter's pose, or their skin's.
+
+## D-080: The game is called Slam Stones
+**Date:** 2026-12-23 · **Status:** Accepted · **Decided by:** Conor · **Supersedes:** the app ID in D-010
+**Context:** Several games on Google Play already use "Ricochet", which is also a registered US trademark for video games. The app ID can't change after the first upload to Google Play, so the name had to be settled first.
+**Decision:** The game is Slam Stones, two words, with Conor's new logo on the title and loading screens. The Android app ID is `com.codbadonde.slamstones`. The bull app icon stays.
+**Alternatives considered:** Keeping Arena Ricochet; Slamlings; Bash Bulls.
+**Consequences:** Phones treat it as a new app: it installs next to Arena Ricochet and starts with fresh progress. The repo, the APK file names and the server's file, service and certificate names still say `arena-ricochet`, so download links and scripts keep working; players never see them. Older log entries keep the old name.

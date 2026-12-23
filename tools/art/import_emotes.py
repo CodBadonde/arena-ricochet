@@ -56,6 +56,6 @@ coach.save(R + 'ui/coach.png'); print('coach', coach.size)
 # LoadingScreen draws the same picture (same LOGO rect), so there is no jump.
 key = Image.open(R + 'ui/key_art.jpg').convert('RGB').resize((1600, 900), Image.LANCZOS)
 logo = Image.open(R + 'ui/logo.png').convert('RGBA')
-w = round(1600 * 0.31); logo = logo.resize((w, round(w * logo.height / logo.width)), Image.LANCZOS)
-key.paste(logo, (round(1600 * 0.05), round(900 * 0.17)), logo)
+w = round(1600 * 0.29); logo = logo.resize((w, round(w * logo.height / logo.width)), Image.LANCZOS)
+key.paste(logo, (round(1600 * 0.045), round(900 * 0.15)), logo)
 key.save(R + 'ui/splash.png')

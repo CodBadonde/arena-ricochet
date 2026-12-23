@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Generates every sound effect and music loop in assets/audio/.
 
-All audio in Arena Ricochet is synthesised by this script (no samples, no
+All audio in Slam Stones is synthesised by this script (no samples, no
 third-party recordings), so it is our own work and free of licence terms.
 Re-run it after changing a sound:
 

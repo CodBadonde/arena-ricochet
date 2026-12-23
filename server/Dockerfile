@@ -1,4 +1,4 @@
-# Arena Ricochet game server (D-037). Build from the repo root after exporting
+# Slam Stones game server (D-037). Build from the repo root after exporting
 # the server pack (see docs/ONLINE.md):
 #   godot --headless --path . --export-pack "Linux Server" server/arena-ricochet-server.pck
 #   docker build -t arena-ricochet-server server/

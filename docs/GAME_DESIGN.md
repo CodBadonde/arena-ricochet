@@ -1,10 +1,10 @@
-# Arena Ricochet: Game Design Document
+# Slam Stones: Game Design Document
 
 > Living document. When a design detail changes, update this file in the same PR and record the reason in [DECISIONS.md](DECISIONS.md). Items marked **(TBD)** are open and should be settled during the prototype.
 
 ## 1. Concept
 
-Arena Ricochet is a mobile-first, online multiplayer, physics-based arena game. Players control individual characters inside a shared arena. Instead of conventional movement and shooting, players aim and launch their characters with a drag-and-release control (in the spirit of slingshot games). Dragging away from the character sets direction and strength; releasing launches the character across the arena.
+Slam Stones is a mobile-first, online multiplayer, physics-based arena game. Players control individual characters inside a shared arena. Instead of conventional movement and shooting, players aim and launch their characters with a drag-and-release control (in the spirit of slingshot games). Dragging away from the character sets direction and strength; releasing launches the character across the arena.
 
 The objective is to collide with opponents, inflict damage through physical impacts, and eliminate every other player. The final surviving player wins.
 
