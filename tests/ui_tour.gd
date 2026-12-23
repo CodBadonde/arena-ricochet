@@ -408,6 +408,8 @@ func _tap(menu: Node, button: String) -> void:
 ## best target a quick search finds. `--day=N` picks another day's wall and
 ## `--lose` aims as badly as it can.
 func _do_tumble() -> void:
+	if "--still" in OS.get_cmdline_user_args():
+		GameSettings.reduced_motion = true
 	PlayerProfile.data.tumble_paid = false
 	_main.show_progress()
 	await _wait(1.6)
@@ -430,7 +432,14 @@ func _do_tumble() -> void:
 		while not game.field.can_fire():
 			await get_tree().process_frame
 		if game.board.hero_ready() and not game.board.hero_loaded:
-			await _shot("tumble_ready")
+			if not seen.has("charged"):
+				seen["charged"] = true
+				await _wait(0.5)
+				await _shot("tumble_charged")
+				await _wait(1.12)
+				await _shot("tumble_power")
+				await _wait(0.6)
+				await _shot("tumble_ready")
 			await _tap(game, "Hero")
 		var best := Vector2.RIGHT
 		var most: float = -INF

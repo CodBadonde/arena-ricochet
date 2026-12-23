@@ -48,6 +48,21 @@ Template:
 **Next up**
 - Conor's phone check in the combined build.
 
+## 2026-12-23: Token Tumble shows when your fighter is charged
+**By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** #96, goes in with the combined PR (#108)
+
+**Done**
+- When your fighter is fully charged they burst across the screen on a band of their colour with FULLY CHARGED!, then the power flies into their button. Aiming cuts it short.
+- Until it is used, the button glows and pulses under a bouncing arrow with a gold TAP TO UNLEASH! plate, and jumps after every shot.
+- "Reduce motion and flashes" keeps the band, arrow and plate, and leaves out the flash, sliding, rays turning and jumps.
+- Checked: unit checks, and whole goes played by script at three screen shapes, with reduced motion on and off. Not on a phone yet.
+
+**Decisions** (also add to DECISIONS.md)
+- D-077.
+
+**Next up**
+- Conor's phone check: is it clear enough, and not too much the third time?
+
 **Blockers / questions for Conor**
 - None.
 

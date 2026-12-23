@@ -627,3 +627,10 @@ The Android export loaded `default_tuning.tres` with `abilities = null` (the edi
 **Decision:** The button says RE-ROLL and opens a question with RE-ROLL and BACK. There is one re-roll a day in total, not one per challenge. It swaps only the challenge it was pressed on, for one that isn't on today's list.
 **Alternatives considered:** One re-roll per challenge: a player could swap all three until the day is easy.
 **Consequences:** The number is `EconomyCatalog.FREE_REROLLS_PER_DAY`; the texts follow it.
+
+## D-077: A full charge in Token Tumble takes over the screen
+**Date:** 2026-12-23 · **Status:** Accepted · **Decided by:** Conor (a big effect), Claude (how)
+**Context:** Conor didn't notice for a while that his fighter was fully charged. The button only glowed, in a corner, while he watched the wall.
+**Decision:** `ChargeMoment` shows the fighter across the screen for about a second and a half, every time the charge fills. It never blocks touches, and aiming cuts it short. After that the button keeps calling until it is tapped, and jumps after each shot. It respects reduced motion.
+**Alternatives considered:** Only a louder button (still in the corner of the eye); showing it only the first time (the charge fills several times a go, and each is worth using).
+**Consequences:** None online. Uses the fighter's pose, or their skin's.
