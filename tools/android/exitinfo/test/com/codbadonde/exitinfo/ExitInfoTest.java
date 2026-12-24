@@ -6,6 +6,7 @@ import static org.robolectric.Shadows.shadowOf;
 import android.app.ActivityManager;
 import android.app.ApplicationExitInfo;
 import android.content.Context;
+import android.os.Build;
 
 import org.junit.Before;
 import org.junit.Test;
@@ -13,6 +14,8 @@ import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
 import org.robolectric.annotation.Config;
+import org.robolectric.shadows.ShadowActivityManager;
+import org.robolectric.util.ReflectionHelpers;
 
 /** Runs the library against real Android code on a computer (Robolectric). */
 @RunWith(RobolectricTestRunner.class)
@@ -48,13 +51,20 @@ public class ExitInfoTest {
     }
 
     @Test
-    @Config(sdk = 29)
     public void cannotSayBeforeAndroid11() {
-        assertEquals("", ExitInfo.last(context, "0"));
+        // Not @Config(sdk = 29): that downloads a whole extra Android
+        int now = Build.VERSION.SDK_INT;
+        ReflectionHelpers.setStaticField(Build.VERSION.class, "SDK_INT", 29);
+        try {
+            assertEquals("", ExitInfo.last(context, "0"));
+        } finally {
+            ReflectionHelpers.setStaticField(Build.VERSION.class, "SDK_INT", now);  // the other tests share it
+        }
     }
 
     private void add(String process, int reason, int status, long at) {
         ActivityManager manager = (ActivityManager) context.getSystemService(Context.ACTIVITY_SERVICE);
-        shadowOf(manager).addApplicationExitInfo(process, reason, status, at);
+        shadowOf(manager).addApplicationExitInfo(ShadowActivityManager.ApplicationExitInfoBuilder.newBuilder()
+                .setProcessName(process).setReason(reason).setStatus(status).setTimestamp(at).build());
     }
 }
