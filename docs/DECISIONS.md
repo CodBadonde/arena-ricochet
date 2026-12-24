@@ -807,6 +807,18 @@ The Android export loaded `default_tuning.tres` with `abilities = null` (the edi
 **Alternatives considered:** A paid moderation service (cost, and names would leave our server); banning by phone (needs a device ID, which we don't collect); a web page for the desk (one more thing to secure); automatic bans (too easy to abuse).
 **Consequences:** `NetProtocol.VERSION` is 16. No filter catches everything, so somebody has to look at the reports. Anything new that players can write or draw needs the same treatment.
 
+## D-095: One look for every phone, made cheaper, with a LOW setting as the safety net
+**Date:** 2026-12-24 · **Status:** Accepted, except 32-bit phones (Proposed) · **Decided by:** Conor (go ahead), Claude (how), issue #82
+**Context:** Everything was tuned on a top phone. A busy battle needed over 1,500 draw calls a frame, and the game held on to every big picture it had ever shown.
+**Decision:**
+- Make the full look cheaper first. Shapes in battles are drawn with `Brush`, not `draw_circle`, `draw_arc` or smooth `draw_line`, which each cost a draw call.
+- Graphics is AUTO, HIGH or LOW. LOW halves sparks and smoke, stops at 60 pictures a second on 120 Hz screens, draws the live window in the match menu at half size, and lets go of big pictures that aren't on screen. Nothing a player needs to read is ever left out.
+- AUTO chooses LOW for phones with 4 GB or less, and after about 16 seconds of battle under 45 pictures a second. Choosing AUTO again gives the phone a fresh chance.
+- Phones under about 6 GB let go of big pictures on any setting.
+- Proposed: no 32-bit version for now. Google Play only insists on 64-bit, and 32-bit would be a second build to test on phones we don't have.
+**Alternatives considered:** Drawing battles at a lower resolution (Godot can't do that for 2D without blurring names and buttons); compressed textures (visibly worse on the painted art); more levels (nobody could tell them apart).
+**Consequences:** New battle effects should use `Brush` and `Graphics.sparks()`. The limits are guesses until a real cheaper phone is tried.
+
 ## D-096: Crash reports and play counts, only with a yes and never per player
 **Date:** 2026-12-24 · **Status:** Accepted · **Decided by:** Conor (go ahead, and to ask each player once), Claude (how), issue #79
 **Context:** Before strangers play we need to see crashes and where players stop. Players can be 13. UK guidance allows usage counts without asking if there is a way to switch them off, but it isn't clear that crash reports are covered, and EU countries are often stricter.

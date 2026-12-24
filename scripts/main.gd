@@ -20,6 +20,7 @@ func _ready() -> void:
 			add_child(load("res://tests/load_clients.gd").new())  # tools/net/load_test.sh
 			return
 	get_tree().root.theme = UiKit.theme()
+	Graphics.apply()
 	# Every button in the app gets the same squash, click sound and haptic tick
 	get_tree().node_added.connect(func(n: Node) -> void:
 		TouchScroll.adopt(n)
@@ -28,7 +29,7 @@ func _ready() -> void:
 	_transition = ScreenTransition.new()
 	add_child(_transition)
 	var args: PackedStringArray = OS.get_cmdline_user_args()
-	var debug_tour: bool = "--tour" in args or "--ability-tour" in args or "--tutorial-tour" in args or "--net-bot" in args or "--ui-tour" in args or "--account" in args
+	var debug_tour: bool = "--tour" in args or "--ability-tour" in args or "--tutorial-tour" in args or "--net-bot" in args or "--ui-tour" in args or "--account" in args or "--perf" in args
 	MainMenu.offer_gifts = not debug_tour
 	var first: Callable = _make_menu
 	if "--tutorial" in args or (not GameSettings.tutorial_done and not debug_tour):
@@ -48,6 +49,8 @@ func _ready() -> void:
 		add_child(load("res://tests/ui_tour.gd").new())
 	elif "--account" in args:
 		add_child(load("res://tests/account_bot.gd").new())
+	elif "--perf" in args:
+		add_child(load("res://tests/perf_bench.gd").new())
 	elif "--net-bot" in args:
 		add_child(load("res://tests/net_bot.gd").new())
 	Tour.enabled = not debug_tour or "--tutorial-tour" in args
@@ -156,6 +159,8 @@ func _set_screen(build: Callable) -> void:
 func _set_screen_now(node: Node) -> void:
 	if _screen != null:
 		_screen.queue_free()
+	if Graphics.tight_memory():
+		GameArt.trim()
 	_screen = node
 	add_child(node)
 	Insights.at_screen(_describe(node), node is Match)

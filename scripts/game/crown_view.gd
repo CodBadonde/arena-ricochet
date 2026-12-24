@@ -25,6 +25,7 @@ var _from_width: float = ON_FLOOR
 
 
 func _ready() -> void:
+	material = Brush.material()
 	_soft = HeroStage._radial_texture()
 	_sprite = Sprite2D.new()
 	_sprite.texture = GameArt.ui("crown")
@@ -74,9 +75,9 @@ func _draw() -> void:
 	var glow: float = (190.0 if on != null else 210.0) + 14.0 * pulse
 	draw_texture_rect(_soft, Rect2(at - Vector2(glow, glow), Vector2(glow, glow) * 2.0), false, Color(1.0, 0.78, 0.25, 0.75))
 	if on == null:
-		draw_arc(at, 70.0 + 8.0 * pulse, 0.0, TAU, 56, Color(1.0, 0.85, 0.4, 0.85), 5.0, true)
+		Brush.ring(self, at, 70.0 + 8.0 * pulse, Color(1.0, 0.85, 0.4, 0.85), 5.0)
 		return
 	var r: float = on.body.radius + RING
 	var part: float = clampf(on.body.crown_time / world.tuning.crown_goal, 0.0, 1.0)
-	draw_arc(at, r, 0.0, TAU, 64, Color(0.12, 0.07, 0.0, 0.6), 11.0, true)
-	draw_arc(at, r, -PI / 2.0, -PI / 2.0 + TAU * part, 64, UiKit.ACCENT.lightened(0.25 * pulse), 8.0, true)
+	Brush.ring(self, at, r, Color(0.12, 0.07, 0.0, 0.6), 11.0)
+	Brush.arc(self, at, r, -PI / 2.0, -PI / 2.0 + TAU * part, UiKit.ACCENT.lightened(0.25 * pulse), 8.0)

@@ -86,6 +86,39 @@ Template:
 
 ---
 
+## 2026-12-24: Smoother on cheaper phones
+**By:** Claude (Conor's main account) · **Milestone:** M4 (release stage R2) · **PRs/Issues:** #82
+
+**Done**
+- Battles are much lighter to draw, on every phone, with the same look. Circles, rings and lines now go to the graphics chip together (`Brush`). Names, health bars and player chips are redrawn only when they change.
+- The aim line and the bots' shot planning do the same sums about six times faster, with identical results.
+- Emote pictures load at the start of a battle, not when first shown.
+- Settings has Graphics: AUTO, HIGH, LOW. AUTO starts on HIGH, or LOW on phones with 4 GB of memory or less, and moves to LOW when battles run slowly.
+- `tests/perf_bench.gd` measures it all again (how to run it is at the top of the file).
+
+| Measured on our test computer, 8 fighters | Before | After |
+|---|---|---|
+| Draw calls a frame, calm battle | 336 | 171 |
+| Draw calls a frame, everyone using abilities | 1,575 | 275 |
+| Time a frame, calm battle (1600x720, no graphics chip) | 35 ms | 26 ms |
+| Time a frame, abilities (same) | 75 ms | 46 ms |
+| Longest bot shot planning, elimination / capture | 5.1 / 6.5 ms | 1.4 / 2.5 ms |
+| Picture memory on the title screen after a long sitting | not measured on the old build | 463 MB on HIGH, 89 MB on LOW |
+
+**Not measured:** a real cheaper phone. Frame rate, heat and battery there are unknown; the times above only compare before with after.
+
+**Decisions** (also add to DECISIONS.md)
+- D-095.
+
+**Next up**
+- Play one 8-player battle with abilities on a cheap phone (4 GB, 2 to 4 years old), with the FPS counter on (developer tools). Keep #82 open until then.
+- Tumble, the results screen and the title screen still use Godot's own circles; convert them if they prove slow.
+
+**Blockers / questions for Conor**
+- Does anyone you know have a cheap Android phone we can try?
+
+---
+
 ## 2026-12-24: Community starter kit
 **By:** Claude (Conor's main account) · **Milestone:** M4 (release stage R2) · **PRs/Issues:** #131
 

@@ -25,7 +25,44 @@ extends RefCounted
 static var _cache: Dictionary = {}
 
 
+## Loading in the background, asked for by warm().
+static var _coming: Dictionary = {}
+## Pictures of these are big and there are many: see trim().
+const BIG: Array[String] = ["res://assets/poses/", "res://assets/emotes/", "res://assets/token_faces/", "res://assets/skins/", "res://assets/arenas/"]
+
+
+## Starts loading pictures a battle will need, so none of them holds up a frame
+## when it is first shown.
+static func warm(paths: Array[String]) -> void:
+	for path: String in paths:
+		if not _cache.has(path) and not _coming.has(path) and ResourceLoader.exists(path):
+			if ResourceLoader.load_threaded_request(path) == OK:
+				_coming[path] = true
+
+
+## On phones with little memory: lets go of the big pictures. Those on screen stay,
+## because what shows them holds on to them; the rest load again when needed.
+static func trim() -> void:
+	for path: String in _coming.keys():  # asked for and never shown
+		if ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_LOADED:
+			_coming.erase(path)
+			ResourceLoader.load_threaded_get(path)
+	for path: String in _cache.keys():
+		for folder: String in BIG:
+			if path.begins_with(folder):
+				_cache.erase(path)
+				break
+
+
+## Small version of an arena's art for the picker.
+static func arena_thumb(background_path: String) -> Texture2D:
+	return _load(background_path.replace("/arenas/", "/arenas/thumbs/"))
+
+
 static func _load(path: String) -> Texture2D:
+	if _coming.has(path):
+		_coming.erase(path)
+		_cache[path] = ResourceLoader.load_threaded_get(path)
 	if not _cache.has(path):
 		_cache[path] = load(path) if ResourceLoader.exists(path) else null
 	return _cache[path]
@@ -92,8 +129,9 @@ static func preload_paths() -> Array[String]:
 	out.append("res://assets/poses/%s.png" % GameSettings.player_character)
 	if PlayerProfile.skin_of(GameSettings.player_character) != "":
 		out.append(SkinCatalog.art_path(PlayerProfile.skin_of(GameSettings.player_character), "pose"))
-	for layout: Dictionary in ArenaLayout.ARENAS:
-		out.append(ArenaLayout.by_id(String(layout["id"])).background_path)
+	if not Graphics.tight_memory():  # 15 MB each
+		for layout: Dictionary in ArenaLayout.ARENAS:
+			out.append(ArenaLayout.by_id(String(layout["id"])).background_path)
 	return out.filter(func(p: String) -> bool: return ResourceLoader.exists(p))
 
 

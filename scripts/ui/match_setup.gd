@@ -287,6 +287,7 @@ func _open_mode_window(i: int, from_button: Control) -> void:
 
 	var holder := SubViewportContainer.new()
 	holder.stretch = true
+	holder.stretch_shrink = 2 if Graphics.is_low() else 1
 	UiKit.full_rect(holder)
 	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	clip.add_child(holder)
@@ -414,7 +415,7 @@ func _arena_column() -> Control:
 			q.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 			thumb = q
 		else:
-			thumb = GameArt.rect(load(ArenaLayout.by_id(id).background_path))
+			thumb = GameArt.rect(GameArt.arena_thumb(ArenaLayout.by_id(id).background_path))
 			(thumb as TextureRect).stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 		thumb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		thumb.clip_contents = true

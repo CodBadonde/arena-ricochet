@@ -36,6 +36,8 @@ func _initialize() -> void:
 	_test_mutual_ko_has_winner()
 	_test_exact_mutual_ko_tiebreak()
 	_test_audio_assets()
+	_test_sweeps()
+	_test_graphics()
 	_test_battle_feel()
 	_test_featured_character_picks()
 	_test_bank_shot_tracking()
@@ -854,6 +856,57 @@ func _scripts_in(dir: String) -> Array[String]:
 	for d: String in DirAccess.get_directories_at(dir):
 		out.append_array(_scripts_in(dir + "/" + d))
 	return out
+
+
+## The aim line and the bots skip what a sweep can't reach. Every step along it
+## must still agree with checking everything on the floor.
+func _test_sweeps() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 95
+	var wrong: int = 0
+	var hits: int = 0
+	for layout: ArenaLayout in ArenaLayout.all():
+		layout.enable_traps()
+		var w := SimWorld.new(layout, SimTuning.new())
+		for i: int in 8:
+			w.add_body("rammer", true, "", i)
+		var everything: Array = []
+		everything.append_array(layout.capsules)
+		everything.append_array(layout.circles)
+		everything.append_array(w.bodies.slice(1))
+		for i: int in 60:
+			for b: SimBody in w.bodies:
+				b.position = Vector2(rng.randf_range(150.0, 1770.0), rng.randf_range(150.0, 930.0))
+			var from: Vector2 = w.bodies[0].position
+			var dir: Vector2 = Vector2.from_angle(rng.randf() * TAU)
+			var cast: Dictionary = w.cast_circle(from, dir, 900.0, 46.0, w.bodies[0], true, false)
+			var at: float = 0.0
+			var slow: Dictionary = {}
+			while at < 900.0 and slow.is_empty():
+				at = minf(at + SimWorld.CAST_STEP, 900.0)
+				slow = w._overlap_at(from + dir * at, 46.0, everything)
+			hits += int(cast["hit"])
+			if cast["hit"] == slow.is_empty() or (cast["hit"] and (not is_equal_approx(float(cast["distance"]), maxf(0.0, at - SimWorld.CAST_STEP)) or cast["body"] != slow["body"])):
+				wrong += 1
+	_check(wrong == 0 and hits > 100, "sweeps find the same first hit as checking everything (%d wrong)" % wrong)
+
+
+## The graphics setting and how AUTO decides (D-095).
+func _test_graphics() -> void:
+	_check(GraphicsRules.auto_level(12_000_000_000, false) == GraphicsRules.HIGH, "a big phone starts on high graphics")
+	_check(GraphicsRules.auto_level(3_800_000_000, false) == GraphicsRules.LOW, "a 4 GB phone starts on low")
+	_check(GraphicsRules.auto_level(0, false) == GraphicsRules.HIGH and GraphicsRules.auto_level(12_000_000_000, true) == GraphicsRules.LOW, "a phone that proves slow moves to low")
+	_check(GraphicsRules.fps_cap(false, 120.0) == 0 and GraphicsRules.fps_cap(true, 120.0) == 60 and GraphicsRules.fps_cap(true, 90.0) == 0, "only low graphics hold a 120 Hz screen to 60")
+	var smooth := SlowWatch.new()
+	var tripped: bool = false
+	for i: int in 3600:
+		tripped = smooth.frame(0.2 if i % 60 == 0 else 1.0 / 60.0) or tripped
+	_check(not tripped, "a hiccup every second does not lower the graphics")
+	var slow := SlowWatch.new()
+	var seconds: float = 0.0
+	while seconds < 60.0 and not slow.frame(1.0 / 30.0):
+		seconds += 1.0 / 30.0
+	_check(seconds > 12.0 and seconds < 20.0, "30 pictures a second lowers them after two stretches (%.0f s)" % seconds)
 
 
 func _test_audio_assets() -> void:

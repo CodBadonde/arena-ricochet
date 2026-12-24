@@ -86,6 +86,9 @@ var show_emotes: bool = true
 ## Less movement (D-072): no screen shake, camera zooms, full-screen flashes or
 ## confetti, and screens fade instead of sliding.
 var reduced_motion: bool = false
+## Graphics.AUTO, HIGH or LOW, and whether AUTO found this phone slow (D-095).
+var graphics: int = Graphics.AUTO
+var graphics_slow: bool = false
 ## Physics sliders, server address, test tools and debug info (D-040). Off for
 ## players; tap the version number in Settings seven times to switch it.
 var dev_tools: bool = false
@@ -164,6 +167,8 @@ func save_settings() -> void:
 	cfg.set_value("prefs", "tutorial_done", tutorial_done)
 	cfg.set_value("prefs", "show_emotes", show_emotes)
 	cfg.set_value("prefs", "reduced_motion", reduced_motion)
+	cfg.set_value("prefs", "graphics", graphics)
+	cfg.set_value("prefs", "graphics_slow", graphics_slow)
 	cfg.set_value("prefs", "remind_daily", remind_daily)
 	cfg.set_value("prefs", "remind_events", remind_events)
 	cfg.set_value("prefs", "reminder_asks", reminder_asks)
@@ -203,6 +208,8 @@ func load_settings() -> void:
 	tutorial_done = cfg.get_value("prefs", "tutorial_done", false)
 	show_emotes = cfg.get_value("prefs", "show_emotes", true)
 	reduced_motion = cfg.get_value("prefs", "reduced_motion", false)
+	graphics = clampi(cfg.get_value("prefs", "graphics", Graphics.AUTO), Graphics.AUTO, Graphics.LOW)
+	graphics_slow = cfg.get_value("prefs", "graphics_slow", false)
 	remind_daily = cfg.get_value("prefs", "remind_daily", true)
 	remind_events = cfg.get_value("prefs", "remind_events", true)
 	reminder_asks = cfg.get_value("prefs", "reminder_asks", 0)

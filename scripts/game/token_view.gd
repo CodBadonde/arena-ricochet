@@ -65,6 +65,7 @@ var _launch_pop: float = 0.0
 var _settle_pop: float = 0.0
 var _aim_power: float = 0.0
 var _aim_dir: Vector2 = Vector2.ZERO
+var _tag_shown: Vector4 = Vector4.INF  # the bar on screen: ghost, health, side and lift
 var _tag_below: bool = false  # name and health hang under the token near the top edge
 
 
@@ -77,6 +78,7 @@ func setup(p_body: SimBody, p_is_player: bool, skin: String = "") -> void:
 	_phase = float(body.id) * 1.7
 	_spin_dir = 1.0 if body.id % 2 == 0 else -1.0
 	_font = UiKit.font()
+	material = Brush.material()
 
 	_trail = Line2D.new()
 	_trail.top_level = true
@@ -284,7 +286,7 @@ func _process(delta: float) -> void:
 	_update_health_display(delta)
 	_update_trail(speed)
 	queue_redraw()
-	_overlay.queue_redraw()
+	_update_tag()
 
 
 func _update_face(delta: float, axis: float, tint: Color) -> void:
@@ -395,30 +397,30 @@ func _draw() -> void:
 	var r: float = body.radius
 	if _win_t >= 0.0:
 		var grown: float = _squash_node.scale.x
-		draw_circle(Vector2(0, 14), r * grown, Color(0, 0, 0, 0.4))
+		Brush.disc(self, Vector2(0, 14), r * grown, Color(0, 0, 0, 0.4))
 		return
 	# Soft shadow
-	draw_circle(Vector2(5, 9), r * 1.02, Color(0, 0, 0, 0.35))
-	draw_circle(Vector2(3, 6), r * 1.06, Color(0, 0, 0, 0.18))
+	Brush.disc(self, Vector2(5, 9), r * 1.02, Color(0, 0, 0, 0.35))
+	Brush.disc(self, Vector2(3, 6), r * 1.06, Color(0, 0, 0, 0.18))
 	# Accent rim
-	draw_arc(Vector2.ZERO, r + 3.0, 0.0, TAU, 48, Color(accent, 0.9), 5.0, true)
+	Brush.ring(self, Vector2.ZERO, r + 3.0, Color(accent, 0.9), 5.0)
 	# Hitting harder than normal for the rest of this flight (power block, Blink, Swerve)
 	if body.flight_power > 1.05 and not body.at_rest:
 		var flare: float = 0.5 + 0.5 * sin(_time * 18.0)
-		draw_circle(Vector2.ZERO, r + 16.0 + 5.0 * flare, Color(1.0, 0.55, 0.1, 0.35))
-		draw_arc(Vector2.ZERO, r + 12.0 + 5.0 * flare, 0.0, TAU, 56, Color(1.0, 0.75, 0.2, 0.95), 7.0, true)
+		Brush.disc(self, Vector2.ZERO, r + 16.0 + 5.0 * flare, Color(1.0, 0.55, 0.1, 0.35))
+		Brush.ring(self, Vector2.ZERO, r + 12.0 + 5.0 * flare, Color(1.0, 0.75, 0.2, 0.95), 7.0)
 	# Ready ring. With steady power it fills as the token settles: full = full damage
 	if show_ready and body.alive and GameSettings.tuning.steady_power and body.steady < 1.0 and (body.at_rest or body.knocked):
 		var w: float = 11.0 if is_player else 5.0
-		draw_arc(Vector2.ZERO, r + 15.0, 0.0, TAU, 56, Color(0, 0, 0, 0.5), w + 3.0, true)
-		draw_arc(Vector2.ZERO, r + 15.0, -PI / 2.0, -PI / 2.0 + TAU * body.steady, 56, UiKit.DANGER.lerp(UiKit.ACCENT, body.steady), w, true)
+		Brush.ring(self, Vector2.ZERO, r + 15.0, Color(0, 0, 0, 0.5), w + 3.0)
+		Brush.arc(self, Vector2.ZERO, r + 15.0, -PI / 2.0, -PI / 2.0 + TAU * body.steady, UiKit.DANGER.lerp(UiKit.ACCENT, body.steady), w)
 	elif show_ready and body.alive and body.at_rest:
 		var pulse: float = 0.5 + 0.5 * sin(_time * 5.0 + _phase)
 		var width: float = 6.0 if is_player else 3.0
 		var col := Color(accent, 0.55 + 0.4 * pulse) if is_player else Color(accent, 0.35)
-		draw_arc(Vector2.ZERO, r + 12.0 + pulse * 5.0, 0.0, TAU, 56, col, width, true)
+		Brush.ring(self, Vector2.ZERO, r + 12.0 + pulse * 5.0, col, width)
 	if _settle_pop > 0.0:
-		draw_arc(Vector2.ZERO, r + 15.0 + 50.0 * (1.0 - _settle_pop), 0.0, TAU, 56, Color(UiKit.ACCENT, _settle_pop), 10.0 * _settle_pop + 2.0, true)
+		Brush.ring(self, Vector2.ZERO, r + 15.0 + 50.0 * (1.0 - _settle_pop), Color(UiKit.ACCENT, _settle_pop), 10.0 * _settle_pop + 2.0)
 	_draw_status(r)
 
 
@@ -426,58 +428,58 @@ func _draw() -> void:
 func _draw_status(r: float) -> void:
 	if body.armed or (body.flight_effect and not body.at_rest):
 		var p: float = 0.5 + 0.5 * sin(_time * 12.0)
-		draw_arc(Vector2.ZERO, r + 7.0, 0.0, TAU, 56, Color(accent.lightened(0.4), 0.6 + 0.4 * p), 7.0, true)
-		draw_circle(Vector2.ZERO, r + 4.0, Color(accent, 0.12 + 0.1 * p))
+		Brush.ring(self, Vector2.ZERO, r + 7.0, Color(accent.lightened(0.4), 0.6 + 0.4 * p), 7.0)
+		Brush.disc(self, Vector2.ZERO, r + 4.0, Color(accent, 0.12 + 0.1 * p))
 	if body.shell_time > 0.0:
 		for i: int in 12:
 			var a: float = TAU * i / 12.0
 			var d := Vector2.from_angle(a)
 			var s := d.orthogonal() * 9.0
-			draw_colored_polygon(PackedVector2Array([d * (r + 26.0), d * (r + 2.0) + s, d * (r + 2.0) - s]), Color(0.9, 0.9, 0.95))
+			Brush.triangle(self, d * (r + 26.0), d * (r + 2.0) + s, d * (r + 2.0) - s, Color(0.9, 0.9, 0.95))
 	if body.buzz_time > 0.0:
 		var spin: float = _time * 14.0
 		for i: int in 16:
 			var a2: float = spin + TAU * i / 16.0
 			var d2 := Vector2.from_angle(a2)
-			draw_colored_polygon(PackedVector2Array([d2 * (r + 2.0), d2.rotated(0.2) * (r + 18.0), d2.rotated(0.39) * (r + 2.0)]), Color(0.85, 0.85, 0.9))
+			Brush.triangle(self, d2 * (r + 2.0), d2.rotated(0.2) * (r + 18.0), d2.rotated(0.39) * (r + 2.0), Color(0.85, 0.85, 0.9))
 	if body.freeze_time > 0.0:
 		draw_arc(Vector2.ZERO, r + 5.0, 0.0, TAU, 6, Color(0.75, 0.95, 1.0, 0.9), 6.0, true)
 	if body.stun_time > 0.0:
 		for i: int in 3:
 			var a3: float = _time * 6.0 + TAU * i / 3.0
-			draw_circle(Vector2(cos(a3) * 30.0, -r - 52.0 + sin(a3) * 8.0), 7.0, Color(1.0, 0.95, 0.4))
+			Brush.disc(self, Vector2(cos(a3) * 30.0, -r - 52.0 + sin(a3) * 8.0), 7.0, Color(1.0, 0.95, 0.4))
 	if body.scales_time > 0.0:
 		draw_arc(Vector2.ZERO, r + 6.0, 0.0, TAU, 8, Color(1.0, 0.55, 0.1, 0.95), 8.0, true)
 	if body.bulwark_time > 0.0:
-		draw_arc(Vector2.ZERO, r + 8.0, 0.0, TAU, 56, Color(0.8, 0.85, 0.9, 0.95), 12.0, true)
+		Brush.ring(self, Vector2.ZERO, r + 8.0, Color(0.8, 0.85, 0.9, 0.95), 12.0)
 	if body.gum_time > 0.0:
 		var g: float = 0.5 + 0.5 * sin(_time * 8.0)
-		draw_arc(Vector2.ZERO, r + 8.0 + g * 6.0, 0.0, TAU, 48, Color(1.0, 0.5, 0.75, 0.8), 6.0, true)
+		Brush.ring(self, Vector2.ZERO, r + 8.0 + g * 6.0, Color(1.0, 0.5, 0.75, 0.8), 6.0)
 	if body.hot_time > 0.0 or body.frenzy_time > 0.0:
 		var hc: Color = Color(1.0, 0.35, 0.1, 0.8) if body.hot_time > 0.0 else Color(0.9, 0.1, 0.15, 0.8)
 		for i: int in 10:
 			var ah: float = TAU * i / 10.0 + _time * 3.0
-			draw_circle(Vector2.from_angle(ah) * (r + 10.0), 6.0 + 3.0 * sin(_time * 15.0 + i), hc)
+			Brush.disc(self, Vector2.from_angle(ah) * (r + 10.0), 6.0 + 3.0 * sin(_time * 15.0 + i), hc)
 	if body.glide_time > 0.0:
 		for i: int in 3:
 			var off: float = fmod(_time * 2.0 + i * 0.33, 1.0)
-			draw_arc(Vector2.ZERO, r + 10.0 + off * 30.0, 0.0, TAU, 40, Color(0.8, 0.95, 1.0, 0.6 * (1.0 - off)), 3.0, true)
+			Brush.ring(self, Vector2.ZERO, r + 10.0 + off * 30.0, Color(0.8, 0.95, 1.0, 0.6 * (1.0 - off)), 3.0)
 	if body.groove_time > 0.0:
 		var t2: AbilityTuning = GameSettings.tuning.abilities
-		draw_arc(Vector2.ZERO, t2.groove_radius, 0.0, TAU, 64, Color.from_hsv(fmod(_time * 0.5, 1.0), 0.6, 1.0, 0.5), 4.0, true)
+		Brush.ring(self, Vector2.ZERO, t2.groove_radius, Color.from_hsv(fmod(_time * 0.5, 1.0), 0.6, 1.0, 0.5), 4.0)
 		for i: int in 8:
 			var ad: float = TAU * i / 8.0 + _time
-			draw_circle(Vector2.from_angle(ad) * t2.groove_radius, 6.0, Color.from_hsv(fmod(i * 0.125 + _time, 1.0), 0.7, 1.0, 0.8))
+			Brush.disc(self, Vector2.from_angle(ad) * t2.groove_radius, 6.0, Color.from_hsv(fmod(i * 0.125 + _time, 1.0), 0.7, 1.0, 0.8))
 	if body.curse_time > 0.0:
 		var cc := Vector2(0, -r - 62.0)
-		draw_circle(cc, 12.0, Color(0.55, 0.2, 0.8, 0.9))
-		draw_arc(cc, 16.0, 0.0, TAU, 20, Color(0.85, 0.7, 1.0, 0.9), 3.0, true)
+		Brush.disc(self, cc, 12.0, Color(0.55, 0.2, 0.8, 0.9))
+		Brush.ring(self, cc, 16.0, Color(0.85, 0.7, 1.0, 0.9), 3.0)
 	if body.repair_left > 0.0:
 		var k: float = fmod(_time * 1.5, 1.0)
 		var c := Vector2(r * 0.6, -r * 0.4 - 40.0 * k)
 		var col := Color(UiKit.GOOD, 1.0 - k)
-		draw_line(c - Vector2(10, 0), c + Vector2(10, 0), col, 6.0)
-		draw_line(c - Vector2(0, 10), c + Vector2(0, 10), col, 6.0)
+		Brush.line(self, c - Vector2(10, 0), c + Vector2(10, 0), col, 6.0)
+		Brush.line(self, c - Vector2(0, 10), c + Vector2(0, 10), col, 6.0)
 
 
 static var _pills: Dictionary = {}  # accent -> StyleBoxFlat
@@ -501,17 +503,25 @@ static func _health_frame() -> StyleBox:
 	return _frame_box
 
 
+## The name and bar are drawn again only when something about them changed.
+func _update_tag() -> void:
+	# Against the top wall the name would leave the screen, so it moves below.
+	# The gap between the two limits stops it flickering back and forth.
+	var canvas: Transform2D = get_global_transform_with_canvas()
+	var name_top: float = canvas.origin.y - (body.radius + 72.0 + tag_lift) * canvas.get_scale().y
+	_tag_below = name_top < top_inset + (24.0 if _tag_below else 4.0)
+	var now := Vector4(_ghost_health, _shown_health, (body.radius + 1000.0) * (1.0 if _tag_below else -1.0) * (1.0 if show_tag else 2.0), tag_lift)
+	if now != _tag_shown:
+		_tag_shown = now
+		_overlay.queue_redraw()
+
+
 func _draw_overlay() -> void:
 	if body == null or _death_t >= 0.0 or not show_tag:
 		return
 	var r: float = body.radius
 	var w: float = 96.0
 	var h: float = 12.0
-	# Against the top wall the name would leave the screen, so it moves below.
-	# The gap between the two limits stops it flickering back and forth.
-	var canvas: Transform2D = get_global_transform_with_canvas()
-	var name_top: float = canvas.origin.y - (r + 72.0 + tag_lift) * canvas.get_scale().y
-	_tag_below = name_top < top_inset + (24.0 if _tag_below else 4.0)
 	var top: Vector2 = Vector2(-w / 2.0, r + 52.0 if _tag_below else -r - 30.0 - tag_lift)
 	_overlay.draw_rect(Rect2(top - Vector2(3, 3), Vector2(w + 6, h + 6)), Color(0, 0, 0, 0.7))
 	_overlay.draw_rect(Rect2(top, Vector2(w * _ghost_health, h)), Color(1, 1, 1, 0.85))

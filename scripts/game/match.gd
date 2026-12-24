@@ -48,6 +48,10 @@ var views: Dictionary = {}  # body id -> TokenView
 var paused: bool = false
 
 var _content: Node2D
+var _backdrop: Sprite2D
+var _art_rect: Rect2  # what the arena picture and its side strips cover
+var _slow_watch := SlowWatch.new()
+var _last_frame: int = 0  # Time.get_ticks_usec
 var _tokens: Node2D
 var _camera: Camera2D
 var _fx: FxLayer
@@ -130,6 +134,7 @@ func _build() -> void:
 	var tex: Texture2D = load(layout.background_path)
 	var art_scale: Vector2 = layout.size / tex.get_size()
 	var backdrop := Sprite2D.new()
+	_backdrop = backdrop
 	backdrop.texture = tex
 	backdrop.position = layout.size / 2.0
 	backdrop.scale = art_scale * 1.6
@@ -147,6 +152,7 @@ func _build() -> void:
 		wing.scale = art_scale
 		wing.position = Vector2(-strip_w * art_scale.x if side < 0 else layout.size.x, 0)
 		_content.add_child(wing)
+	_art_rect = Rect2(Vector2.ZERO, layout.size).grow_individual(strip_w * art_scale.x, 0, strip_w * art_scale.x, 0)
 	var bg := Sprite2D.new()
 	bg.texture = tex
 	bg.centered = false
@@ -187,6 +193,11 @@ func _build() -> void:
 		_setup_online_bodies()
 	else:
 		_setup_local_bodies()
+	if not attract:
+		var faces: Array[String] = []
+		for b: SimBody in world.bodies:
+			faces.append("res://assets/emotes/%s.webp" % b.character_id)
+		GameArt.warm(faces)
 
 	if _crown_view != null:
 		_crown_view.world = world
@@ -524,8 +535,31 @@ func _process(delta: float) -> void:
 		_follow_finale()
 	if not paused:
 		_slow_views()
+	_hide_backdrop()
+	_watch_speed()
 	if _flash != null and _flash.color.a > 0.0:
 		_flash.color.a = maxf(0.0, _flash.color.a - delta * 2.5)
+
+
+## The far backdrop fills the whole screen, so it only costs time while the arena
+## art covers it.
+func _hide_backdrop() -> void:
+	var half: Vector2 = get_viewport_rect().size / _camera.zoom / 2.0
+	var seen := Rect2(_camera.position + _camera.offset - half, half * 2.0)
+	_backdrop.visible = not _art_rect.encloses(seen)
+
+
+## Graphics on AUTO drop to LOW if real battles run slowly on this phone (D-095).
+func _watch_speed() -> void:
+	var now: int = Time.get_ticks_usec()
+	var took: float = (now - _last_frame) / 1000000.0
+	_last_frame = now
+	if attract or paused or not world.running or GameSettings.graphics != Graphics.AUTO or Graphics.is_low():
+		return
+	if _slow_watch.frame(took):
+		GameSettings.graphics_slow = true
+		GameSettings.save_settings()
+		Graphics.apply()
 
 
 func _flash_screen(color: Color) -> void:
