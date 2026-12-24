@@ -29,6 +29,7 @@ extends Node
 ##   scroll (swipes and taps all over every list in the menus; needs no display:
 ##   `--headless --fixed-fps 60`. Prints SCRIPT ERROR for any that doesn't work; D-075),
 ##   store (the Google Play pictures, at --resolution 1920x1080 --fixed-fps 30; `--pics=smash,aim` for some of them),
+##   clips (scenes for short upright videos, see clip_tour.gd),
 ##   light (no hard edges in the light behind heroes),
 ##   lobby (looking for players, a room, picks and last look for 2, 4 and 8 players, then a real one with taps; D-086),
 ##   faces (token expressions, once there is art for them)
@@ -1568,6 +1569,12 @@ func _do_lobby() -> void:
 
 ## Pictures for the Google Play page: the real game, set up so that something is
 ## happening. Several moments of each, to pick from.
+func _do_clips() -> void:
+	var clips: Node = load("res://tests/clip_tour.gd").new()
+	add_child(clips)
+	await clips.run()
+
+
 func _do_store() -> void:
 	var pics: PackedStringArray = ["smash", "aim", "blast", "finish", "capture", "heroes", "results"]
 	for arg: String in OS.get_cmdline_user_args():

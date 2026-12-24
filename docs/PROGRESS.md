@@ -19,6 +19,22 @@ Template:
 
 ---
 
+## 2026-12-24: Community starter kit
+**By:** Claude (Conor's main account) · **Milestone:** M4 (release stage R2) · **PRs/Issues:** #131
+
+**Done**
+- Drafts in `docs/community/`: ten video ideas with captions, Discord layout, rules and welcome post, profile text and ready replies.
+- Seven upright videos from the real game, and a script that films them again: `tools/community/film_clips.sh`. The game itself is unchanged.
+- Nothing has been posted and no accounts have been made.
+
+**Next up**
+- New videos when the skins are in, and once online battles are on.
+
+**Blockers / questions for Conor**
+- Take the Slam Stones names, make the Discord, and post the first video.
+
+---
+
 ## 2026-12-23: Google Play page drafts
 **By:** Claude (Conor's main account) · **Milestone:** M4 (release stage R2) · **PRs/Issues:** #84
 
