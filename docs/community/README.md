@@ -55,7 +55,7 @@ Five heroes, five powers, one after another.
 >
 > #indiegame #mobilegame #gaming #slamstones
 
-### 6. 8 heroes, who wins? (ready, 35 seconds)
+### 6. 8 heroes, who wins? (ready, 23 seconds)
 
 A computer-played battle to the last one standing. Draco wins.
 

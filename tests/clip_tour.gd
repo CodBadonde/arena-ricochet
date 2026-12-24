@@ -71,6 +71,7 @@ func _stage(arena: String, fighters: Array) -> void:
 	_follow = Callable()
 	_cam_x = NAN
 	GameSettings.arena_id = arena
+	GameSettings.paint_mode = GameSettings.PAINT_OFF  # the saved setting may say otherwise
 	GameSettings.opponent_count = fighters.size() - 1
 	GameSettings.player_character = fighters[0][0]
 	GameSettings.cast.assign(fighters.slice(1).map(func(f: Array) -> String: return f[0]))
