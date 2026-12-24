@@ -125,6 +125,7 @@ func _online_tests() -> void:
 	_test_predicted_smash()
 	_test_account_codes()
 	_test_account_store()
+	_test_account_google()
 	_test_account_save_data()
 
 
@@ -2704,6 +2705,51 @@ func _account_ask(store: AccountStore, action: String, args: Dictionary) -> Arra
 	return store.handle(action, args, 1000)
 
 
+func _test_account_google() -> void:
+	var store := AccountStore.new("user://test_google_%d" % randi())
+	store.open()
+	var phones: Array[Dictionary] = []
+	for i: int in 2:
+		var a: Dictionary = {"id": AccountProtocol.make_id(), "key": AccountProtocol.make_key()}
+		phones.append(a)
+		_account_ask(store, "create", a.merged({"code": AccountProtocol.make_code(), "save": {"n": i}, "save_id": AccountProtocol.make_id()}))
+	var x: Dictionary = phones[0]
+	var y: Dictionary = phones[1]
+	var new_phone: Dictionary = {"id": "", "key": AccountProtocol.make_key()}
+	_check(store.google(new_phone, "p1")[0] == "no_match", "google: an unknown player finds nothing")
+	_check(store.google(x, "")[0] == "bad" and _account_ask(store, "google", x)[0] == "bad", "google: a player Google hasn't confirmed is refused")
+	_check(store.google(x, "p1")[0] == "done" and store.google(x, "p1")[0] == "done", "google: linked, asked for twice")
+	_check(store.google({"id": x["id"], "key": new_phone["key"]}, "p2")[0] == "signed_out", "google: linking needs the account's key")
+	var found: Array = store.google(new_phone, "p1")
+	_check(found[0] == "found" and found[1]["id"] == x["id"] and found[1]["save"] == {"n": 0}, "google: a new phone finds the account")
+	_check(_account_ask(store, "sync", {"id": x["id"], "key": new_phone["key"], "base": 1, "save": {}})[0] == "saved", "google: the new phone is signed in")
+	_check(store.google(y, "p1")[1].get("id") == x["id"] and store._load(y["id"]).get("google", "") == "", "google: a player with another account isn't moved without asking")
+	_check(store.google(x, "p2")[0] == "other_google", "google: a linked account isn't moved without asking")
+	_check(store.google(y.merged({"move": true}), "p1")[0] == "done" and store.google(new_phone, "p1")[1]["id"] == y["id"], "google: moved when asked")
+	_check(store.google(x, "p2")[0] == "done", "google: the account left behind can be linked again")
+	_check(store.google(x.merged({"replace": true}), "p3")[0] == "done" and store.google(new_phone, "p2")[0] == "no_match", "google: the player let go of finds nothing")
+	_check(not FileAccess.get_file_as_string(store._account_path(x["id"])).contains("p3"), "google: the player's id is not readable on the server")
+	_account_ask(store, "new_code", x.merged({"code": AccountProtocol.make_code()}))
+	_check(store.google(new_phone, "p3")[0] == "no_match", "google: a new code also lets go of Google Play")
+	_account_ask(store, "delete", y)
+	_check(store.google(new_phone, "p1")[0] == "no_match", "google: gone after deleting")
+	var files: int = 0
+	for shard: String in DirAccess.get_directories_at(store.dir.path_join("google")):
+		files += DirAccess.get_files_at(store.dir.path_join("google").path_join(shard)).size()
+	_check(files == 0, "google: no link is left behind")
+	_account_ask(store, "delete", x)
+	for sub: String in ["accounts", "codes", "google"]:
+		for shard: String in DirAccess.get_directories_at(store.dir.path_join(sub)):
+			DirAccess.remove_absolute(store.dir.path_join(sub).path_join(shard))
+		DirAccess.remove_absolute(store.dir.path_join(sub))
+	DirAccess.remove_absolute(store.dir)
+	_check(not DirAccess.dir_exists_absolute(store.dir), "google: deleting both accounts leaves nothing")
+	var fresh: PlayerProgress = PlayerProgress.create()
+	_check(SaveData.is_untouched(SaveData.make(fresh, {}, "", "")), "google: a new phone is untouched")
+	fresh.xp = 10
+	_check(not SaveData.is_untouched(SaveData.make(fresh, {}, "", "")), "google: a phone that was played on isn't")
+
+
 func _test_account_store() -> void:
 	var dir: String = "user://test_accounts_%d" % randi()
 	var store := AccountStore.new(dir)
@@ -2759,7 +2805,7 @@ func _test_account_store() -> void:
 	_check(DirAccess.get_files_at(store._account_path(id).get_base_dir()).is_empty() and DirAccess.get_files_at(store._code_path(fresh.sha256_text()).get_base_dir()).is_empty(), "account: deleting leaves no file or backup behind")
 	store.max_accounts = 0
 	_check(_account_ask(store, "create", first)[0] == "busy", "account: a full server says so")
-	for sub: String in ["accounts", "codes"]:
+	for sub: String in ["accounts", "codes", "google"]:
 		for shard: String in DirAccess.get_directories_at(dir.path_join(sub)):
 			for file: String in DirAccess.get_files_at(dir.path_join(sub).path_join(shard)):
 				DirAccess.remove_absolute(dir.path_join(sub).path_join(shard).path_join(file))

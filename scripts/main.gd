@@ -65,7 +65,8 @@ func _show_loading(first: Callable) -> void:
 	var loading := LoadingScreen.new()
 	loading.theme = UiKit.theme()
 	var go_on: Callable = func() -> void:
-		_set_screen(first)
+		# Google Play may have brought a returning player's progress back meanwhile
+		_set_screen(_make_menu if first == _make_tutorial and GameSettings.tutorial_done and "--tutorial" not in OS.get_cmdline_user_args() else first)
 		Online.resume_saved_match()
 	loading.finished.connect(go_on)
 	_set_screen_now(loading)
@@ -88,6 +89,7 @@ func _run_server() -> void:
 	server.name = "NetServer"
 	var accounts_dir: String = "user://accounts"
 	var accounts_port: int = 0  # 0 = the port after the game's
+	var accounts := AccountServer.new()
 	for arg: String in OS.get_cmdline_user_args():
 		if arg.begins_with("--max-players="):
 			server.max_players = clampi(int(arg.trim_prefix("--max-players=")), 2, 4000)
@@ -99,11 +101,16 @@ func _run_server() -> void:
 			accounts_dir = arg.trim_prefix("--accounts-dir=")
 		elif arg.begins_with("--accounts-port="):
 			accounts_port = int(arg.trim_prefix("--accounts-port="))
+		elif arg.begins_with("--google-client="):
+			if not accounts.google.load_client(arg.trim_prefix("--google-client=")):
+				print("[google] no usable client file, so Google Play sign-in stays off")
+		elif arg.begins_with("--google-api="):  # tests
+			accounts.google.use_server(arg.trim_prefix("--google-api="))
 	add_child(server)
 	if server.start(port) != OK:
+		accounts.free()
 		get_tree().quit(1)
 		return
-	var accounts := AccountServer.new()
 	accounts.name = "AccountServer"
 	add_child(accounts)
 	if accounts.start(accounts_port if accounts_port > 0 else port + 1, accounts_dir, server.tls_dir) != OK:

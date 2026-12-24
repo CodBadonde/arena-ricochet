@@ -19,6 +19,46 @@ Template:
 
 ---
 
+## 2026-12-23: Google Play page drafts
+**By:** Claude (Conor's main account) · **Milestone:** M4 (release stage R2) · **PRs/Issues:** #84
+
+**Done**
+- Drafts of everything Google asks for before a closed test, in `docs/store/`: name, descriptions, picture descriptions, tester note, data safety, age rating, privacy policy and account deletion page. Checked against Google's current rules, with links.
+- Banner, icon and 8 phone plus 6 tablet screenshots, taken in the real game. To make them again: `--ui-tour --screens=store,tumble`, then `tools/store/make_store_art.py`.
+- Nothing has been sent to Google or put online.
+
+**Decisions** (also add to DECISIONS.md)
+- D-089 (Proposed): aim the store page at ages 13 and over.
+
+**Next up**
+- The list "Still to do in the game before the closed test" in `docs/store/README.md`: signed app bundle, no test tools, no Gems prices, privacy link, name filter.
+
+**Blockers / questions for Conor**
+- Developer name, an email address for the game, and a web address for the two legal pages.
+
+---
+
+## 2026-12-23: Google Play sign-in, ready to switch on
+**By:** Claude (Conor's main account) · **Milestone:** M2 · **PRs/Issues:** #78
+
+**Done**
+- Accounts link to Google Play by themselves, and a new phone gets its progress back while the game loads, skipping the tutorial. The recovery code still works.
+- Settings, ACCOUNT shows whether Google Play is linked, with a button if it isn't.
+- The server checks every player with Google, so nobody can claim to be someone else.
+- Tested with a real account server and a stand-in for Google: new phone, played apart, another Google account, new code, deleting, Google refusing or not answering. Not tested with the real Google yet: that needs the setup.
+- Nothing changes for players yet. It stays off until the server and the Google setup exist.
+
+**Decisions** (also add to DECISIONS.md)
+- D-088.
+
+**Next up**
+- Switch on accounts and Google Play once there is a server (docs/GOOGLE_SIGN_IN.md). Then rewards worked out on the server (#77).
+
+**Blockers / questions for Conor**
+- The Google setup, 7 steps in [GOOGLE_SIGN_IN.md](GOOGLE_SIGN_IN.md), and renting the server.
+
+---
+
 ## 2026-12-23: A more rewarding results screen
 **By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** #125 (contains PR #124 and #120)
 

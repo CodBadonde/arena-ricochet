@@ -24,4 +24,4 @@ USER game
 VOLUME ["/home/game/tls", "/home/game/accounts"]
 
 EXPOSE 7777/udp 7778/udp
-CMD ["godot", "--headless", "--main-pack", "/home/game/arena-ricochet-server.pck", "--", "--server", "--port=7777", "--max-players=100", "--stats=60", "--tls-dir=/home/game/tls", "--accounts-dir=/home/game/accounts"]
+CMD ["godot", "--headless", "--main-pack", "/home/game/arena-ricochet-server.pck", "--", "--server", "--port=7777", "--max-players=100", "--stats=60", "--tls-dir=/home/game/tls", "--accounts-dir=/home/game/accounts", "--google-client=/home/game/tls/google_client.json"]

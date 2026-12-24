@@ -109,6 +109,15 @@ static func play_digest(save: Dictionary) -> String:
 	return digest({"progress": progress, "stats": save["stats"]})
 
 
+## True for a phone where nothing has been played or collected yet, so a save from
+## the account can take its place without asking.
+static func is_untouched(save: Dictionary) -> bool:
+	var h: Dictionary = headline(save)
+	var fresh: PlayerProgress = PlayerProgress.create()
+	return save["stats"].is_empty() and h["level"] == 1 and int(save["progress"].get("xp", 0)) == 0 and h["wins"] == 0 \
+		and h["coins"] <= fresh.coins and h["gems"] <= fresh.gems and h["fighters"] <= fresh.owned.size()
+
+
 ## The few numbers a player recognises their progress by.
 static func headline(save: Dictionary) -> Dictionary:
 	var p: PlayerProgress = PlayerProgress.from_dict(save["progress"])

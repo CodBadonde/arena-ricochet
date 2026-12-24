@@ -97,7 +97,7 @@ func _build() -> void:
 				_show_code = true
 				_go(Page.MAIN), 560))])
 		Page.DELETE:
-			_text("This deletes the progress saved online for good, and your code stops working.\nThe progress on this phone stays.", 32)
+			_text("This deletes the progress saved online for good, and your code and Google Play link stop working.\nThe progress on this phone stays.", 32)
 			_buttons([UiKit.button("BACK", handle_back, 300), _named("Confirm", UiKit.primary_button("DELETE ACCOUNT", _delete, 560, UiKit.DANGER))])
 	if _message != "":
 		_text(_message, 30, UiKit.ACCENT)
@@ -123,6 +123,7 @@ func _build_main() -> void:
 			return
 		Account.State.CHOICE:
 			_buttons([_named("Choose", UiKit.primary_button("CHOOSE", func() -> void: add_child(AccountChoice.new(Account.choice)), 460, UiKit.GOOD))])
+	_build_google()
 	if Account.code() != "":
 		_text("YOUR CODE", 28, UiKit.ACCENT_2)
 		var code := _text(AccountProtocol.pretty_code(Account.code()) if _show_code else "••••-••••-••••-••••", 64)
@@ -135,9 +136,33 @@ func _build_main() -> void:
 			DisplayServer.clipboard_set(AccountProtocol.pretty_code(Account.code()))
 			_go(Page.MAIN, "Code copied."), 240))
 		_buttons([show_it, copy, _named("NewCode", UiKit.button("NEW CODE", _go.bind(Page.NEW_CODE), 320))])
+	elif Account.is_code_unknown():
+		_text("Google Play brought your progress to this phone.\nWant a code as a backup? A new one replaces the old code and signs out your other phones.", 28, UiKit.TEXT_DIM)
+		_buttons([_named("NewCode", UiKit.button("MAKE A CODE", _go.bind(Page.NEW_CODE), 380))])
 	elif Account.is_changing_code():
 		_text("Making your new code. This needs an internet connection.", 28, UiKit.TEXT_DIM)
 	_buttons([_enter_button(), _named("Delete", UiKit.button("DELETE ACCOUNT", _go.bind(Page.DELETE), 420)), _close_button()])
+
+
+## Google Play: linked, or a button to link it (D-088). Nothing on phones without it.
+func _build_google() -> void:
+	if Account.has_google():
+		_text("Linked to Google Play. On a new phone, your progress comes back by itself.", 28, UiKit.GOOD)
+		return
+	if not Account.can_link_google():
+		return
+	var other: bool = Account.google_problem == AccountProtocol.OTHER_GOOGLE
+	var note: String = "Link Google Play and your progress comes back by itself on a new phone."
+	if Account.is_linking_google():
+		note = "Asking Google Play…"
+	elif other:
+		note = "This account is linked to a different Google Play account than the one on this phone."
+	elif Account.google_problem != "":
+		note = "Google Play couldn't confirm who you are. Try again later. Your progress is safe."
+	_text(note, 28, UiKit.TEXT_DIM)
+	var link: Button = UiKit.primary_button("LINK THIS ONE INSTEAD" if other else "LINK GOOGLE PLAY", Account.link_google.bind(other), 660 if other else 560)
+	link.disabled = Account.is_linking_google()
+	_buttons([_named("Google", link)])
 
 
 func _build_enter() -> void:

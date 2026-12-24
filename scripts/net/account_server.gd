@@ -16,15 +16,22 @@ const LIMITS: Dictionary = {
 	AccountProtocol.SYNC: 1200,
 	AccountProtocol.NEW_CODE: 40,
 	AccountProtocol.DELETE: 40,
+	AccountProtocol.GOOGLE: 120,
 }
 
 var store: AccountStore
+var google: GoogleCheck
 
 var _enet: ENetMultiplayerPeer
 var _clock: float = 0.0
 var _window_ends: float = WINDOW
 var _tries: Dictionary = {}  # "address action" -> count in this window
 var _peers: Dictionary = {}  # peer id -> {"since": float, "asked": bool}
+
+
+func _init() -> void:
+	google = GoogleCheck.new()
+	add_child(google)
 
 
 func start(port: int, dir: String, tls_dir: String) -> Error:
@@ -44,6 +51,9 @@ func start(port: int, dir: String, tls_dir: String) -> Error:
 		return err
 	_enet.peer_connected.connect(func(peer: int) -> void: _peers[peer] = {"since": _clock, "asked": false})
 	_enet.peer_disconnected.connect(func(peer: int) -> void: _peers.erase(peer))
+	_log("Google Play sign-in is %s" % ("on" if google.is_on() else "off"))
+	if google.is_on() and GooglePlay.CLIENT_ID not in ["", google.client_id]:
+		_log("WARNING: the app has a different Google client id, so signing in will fail")
 	_log("listening on UDP port %d, %d accounts in %s" % [port, store.count, dir])
 	return OK
 
@@ -79,7 +89,12 @@ func _answer(peer: int, bytes: PackedByteArray) -> void:
 	if not msg.is_empty() and msg[0] == AccountProtocol.VERSION and LIMITS.has(msg[1]):
 		var action: String = msg[1]
 		if _allowed(_enet.get_peer(peer).get_remote_address(), action):
-			reply = store.handle(action, msg[2], int(Time.get_unix_time_from_system()))
+			if action == AccountProtocol.GOOGLE:
+				reply = await _google(msg[2])
+				if not _peers.has(peer):
+					return  # hung up while Google was answering
+			else:
+				reply = store.handle(action, msg[2], int(Time.get_unix_time_from_system()))
 		else:
 			reply = [AccountProtocol.BUSY, {}]
 		if action != AccountProtocol.SYNC or reply[0] != AccountProtocol.OK_SAVED:
@@ -88,6 +103,13 @@ func _answer(peer: int, bytes: PackedByteArray) -> void:
 	_enet.transfer_mode = MultiplayerPeer.TRANSFER_MODE_RELIABLE
 	_enet.set_target_peer(peer)
 	_enet.put_packet(AccountProtocol.encode(reply))
+
+
+func _google(args: Dictionary) -> Array:
+	if not GoogleCheck.is_code(args.get("auth")):
+		return [AccountProtocol.BAD, {}]
+	var player: String = await google.player_for(args["auth"])
+	return store.google(args, player) if player != "" else [AccountProtocol.NO_GOOGLE, {}]
 
 
 func _allowed(address: String, action: String) -> bool:

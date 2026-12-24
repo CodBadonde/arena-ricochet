@@ -16,6 +16,10 @@ extends Node
 ##   newcode:FILE   change the code and write the new one to FILE
 ##   off:REASON     wait until the account is off for that reason
 ##   delete, on     delete the account; start a new one
+##   linked         wait until the account is linked to Google Play and saved
+##   notlinked:WHY  wait until linking failed: no_google, other_google, or nothing (not signed in)
+##   link, replace  tap the link button; the same for a different Google player
+##   restored:N     a new phone: wait until Google Play brought back N Coins, with no code
 ##   noserver       check nothing is sent while there is no server address
 
 const PATIENCE: float = 25.0
@@ -51,7 +55,7 @@ func _until(done: Callable) -> bool:
 
 
 func _all_saved() -> bool:
-	return Account.state == Account.State.SAVED and Account.code() != "" and Account._a["digest"] == SaveData.digest(Account.local_save())
+	return Account.state == Account.State.SAVED and (Account.code() != "" or Account.is_code_unknown()) and Account._a["digest"] == SaveData.digest(Account.local_save())
 
 
 func _step(what: String, arg: String) -> bool:
@@ -60,6 +64,16 @@ func _step(what: String, arg: String) -> bool:
 			return await _until(_all_saved)
 		"waiting":
 			return await _until(func() -> bool: return Account.state == Account.State.WAITING and Account._retry > Account.RETRY_FIRST)
+		"linked":
+			return await _until(func() -> bool: return Account.has_google() and Account.state == Account.State.SAVED and not Account.is_linking_google())
+		"notlinked":
+			return await _until(func() -> bool: return Account.state == Account.State.SAVED and not Account.has_google() \
+				and not Account._google_due and not Account.is_linking_google() and Account.google_problem == arg)
+		"link", "replace":
+			Account.link_google(what == "replace")
+			return true
+		"restored":
+			return await _until(func() -> bool: return Account.has_google() and Account.is_code_unknown() and PlayerProfile.data.coins == int(arg))
 		"code":
 			return _write(arg, AccountProtocol.pretty_code(Account.code()))
 		"use":

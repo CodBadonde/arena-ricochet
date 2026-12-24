@@ -25,8 +25,13 @@ PlayerProfile="*res://scripts/autoload/player_profile.gd"
 Sound="*res://scripts/autoload/sound.gd"
 Haptics="*res://scripts/autoload/haptics.gd"
 Online="*res://scripts/autoload/online.gd"
+GooglePlay="*res://scripts/autoload/google_play.gd"
 Account="*res://scripts/autoload/account.gd"
 Reminders="*res://scripts/autoload/reminders.gd"
+
+[editor_plugins]
+
+enabled=PackedStringArray("res://addons/play_games/plugin.cfg")
 
 [display]
 

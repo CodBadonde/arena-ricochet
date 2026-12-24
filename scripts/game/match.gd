@@ -288,6 +288,8 @@ func _setup_local_bodies() -> void:
 		pool = [TutorialSteps.dummy_for(GameSettings.player_character)]
 	if first_battle:
 		pool = TutorialSteps.first_opponents(GameSettings.player_character)
+	elif not attract and not GameSettings.cast.is_empty():
+		pool = GameSettings.cast.duplicate()
 	for i: int in opponents:
 		var cid: String = pool[i % pool.size()]
 		var shown: String = TutorialSteps.DUMMY_NAME if tutorial else CharacterRoster.display_name(cid)

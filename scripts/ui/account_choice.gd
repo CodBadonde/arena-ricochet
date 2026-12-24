@@ -30,6 +30,7 @@ func _ready() -> void:
 	center.add_child(box)
 	_line(box, "ACCOUNT FOUND" if _recovering else "WHICH PROGRESS DO YOU WANT TO KEEP?", 50, UiKit.ACCENT)
 	_line(box, "Using it replaces the progress on this phone." if _recovering
+		else "Your Google Play account already has progress from another phone. The one you don't keep is replaced." if _online.has("key")
 		else "This phone and your account were played separately. The other one will be replaced.", 28, UiKit.TEXT)
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER

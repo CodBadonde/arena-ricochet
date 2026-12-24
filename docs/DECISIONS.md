@@ -741,3 +741,22 @@ The Android export loaded `default_tuning.tres` with `abilities = null` (the edi
 - Match numbers are always rounded to the nearest whole one, in one place (`ResultsData`).
 **Alternatives considered:** Animations per hero (36 heroes with one painted pose each; Conor's winner poses will do this), tappable award badges (they explain themselves), a longer intro (the slow-motion knockout has just played).
 **Consequences:** Season and achievement claims go through `RewardClaims` on every screen. Never format a match number with "%d": it cuts the decimals off.
+
+## D-088: Google Play links to our account and brings it back
+**Date:** 2026-12-23 · **Status:** Proposed (Conor approves with the PR) · **Decided by:** Conor (Google Play should be the account), Claude (how)
+**Decision:**
+- Our own account (D-057) stays the account. Google Play is a second way into it, linked silently when the game opens. The recovery code stays as a backup.
+- The server asks Google who the player is, using Play Games Services v2 with a one-time code. It keeps only a hash of the player ID.
+- One Google player has one account. Nothing played is replaced, and no link is moved, without the player choosing.
+- A new recovery code also lets go of Google Play, so whoever had the old code can't stay in through their own Google account.
+- Linking never holds up saving or playing. A new phone waits at most 12 seconds, on the loading screen, for its progress.
+- Google's own prompt to make a Play Games profile is left on, so more players end up linked.
+**Alternatives considered:** Google's Recall API (meant for games without their own account server; Google keeps the link); the "Sign in with Google" button (a tap and a page for every player, and it shares name and email); making Google the only account (shuts out phones without Google Play and iPhones).
+**Consequences:** Off until Conor does the Google setup and the server exists ([GOOGLE_SIGN_IN.md](GOOGLE_SIGN_IN.md)). The app gains Google's Play Games library. The store version needs its own signing key registered. A phone restored by Google Play doesn't know the recovery code, because the server can't read it; the player can make a new one.
+
+## D-089: The store page is aimed at ages 13 and over
+**Date:** 2026-12-23 · **Status:** Proposed · **Decided by:** awaiting Conor
+**Context:** Google asks for a target age before a closed test. Any group under 13 brings in its Families rules.
+**Decision:** Tick 13 to 15, 16 to 17, and 18 and over. Store pictures lead with battles and armoured heroes, nothing that looks made for young children.
+**Alternatives considered:** Including under 13s (Families rules, more limits on accounts and later on purchases); 18 and over only (shuts out many likely players).
+**Consequences:** Google can still refuse the page if it thinks the pictures appeal to children. Teenagers are covered by the UK Children's Code, so a risk check is needed before real online play (#84).
