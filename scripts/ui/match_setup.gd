@@ -108,6 +108,7 @@ func show_step(s: int, animate: bool = true) -> void:
 	fighter = null
 	_mode_buttons.clear()
 	_mode_window = null
+	_mode_slot = null
 	if step == Step.FIGHTER:
 		_title.text = "CHOOSE HERO"
 		fighter = CharacterSelect.new()
@@ -190,13 +191,19 @@ func _mode_column() -> Control:
 	_mode_slot = Control.new()
 	_mode_slot.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	col.add_child(_mode_slot)
-	# The window needs the page's final size, so it opens on the next frame
-	var slot: Control = _mode_slot
-	slot.ready.connect(func() -> void:
-		await get_tree().process_frame
-		if is_instance_valid(slot) and not slot.is_queued_for_deletion():
-			_open_mode_window(_mode_index, null), CONNECT_ONE_SHOT)
+	_mode_slot.ready.connect(_open_when_laid_out.bind(_mode_slot), CONNECT_ONE_SHOT)
 	return col
+
+
+## The window needs the page's final size. That is usually there on the next
+## frame, but a frame with no physics step in it (every other one on a 120 Hz
+## phone) lays the page out later, and the window then opened with no size.
+func _open_when_laid_out(slot: Control) -> void:
+	await get_tree().process_frame
+	while is_instance_valid(slot) and slot == _mode_slot and slot.size.y <= 0.0:
+		await get_tree().process_frame
+	if is_instance_valid(slot) and slot == _mode_slot:  # still the page on show
+		_open_mode_window(_mode_index, null)
 
 
 ## A big glowing mode button: name and how you win.

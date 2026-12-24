@@ -19,6 +19,25 @@ Template:
 
 ---
 
+## 2026-12-24: The live battle window comes back after changing hero
+**By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** #133
+
+**Done**
+- Changing hero on the BATTLE! page and coming back could leave the LIVE • ELIMINATION (or PAINT CAPTURE) window missing. It was opened a moment before the page had its size, which happens on phones that run at 120 frames a second. The window now waits for the page.
+- Seen and fixed on this computer by copying that timing; not tried on a phone yet.
+- To check it again: `--ui-tour --screens=herochange` (both modes, online, private and solo, back by SELECT and by BACK).
+
+**Decisions** (also add to DECISIONS.md)
+- None.
+
+**Next up**
+- The sound upgrade.
+
+**Blockers / questions for Conor**
+- None.
+
+---
+
 ## 2026-12-24: Cheat protection: rewards on the server
 **By:** Claude (Conor's main account) · **Milestone:** M2 (release stage R2) · **PRs/Issues:** #77
 

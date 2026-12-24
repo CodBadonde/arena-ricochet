@@ -10,6 +10,7 @@ extends Node
 ##   arenas (every arena right after GO with 8 fighters), starts (one arena with 2 to 8 fighters),
 ##   home (title screen with wide and thin fighters, and rewards waiting), taps (every title screen button),
 ##   dots (the red dots, followed from tab to item with real taps, until all are gone; D-064),
+##   herochange (CHANGE HERO on that page and back: the live window must return),
 ##   setup (BATTLE! for solo, private and online), profile (avatar, border and title),
 ##   heroes (the roster, and that every card fits above the tabs),
 ##   tabs (walks the bottom tab bar and shoots each screen), fighters (all 36 on the title screen),
@@ -598,6 +599,59 @@ func _do_fighters() -> void:
 		await _wait(1.5)
 		await _shot("fighter_" + id)
 	GameSettings.player_character = before
+
+
+## Changing hero on the match setup, by SELECT and by BACK: the live window of the
+## picked mode must be there again, the same size, on screen and with a battle going.
+## The taps land in frames with no physics step, which a 120 Hz phone has all the time.
+func _do_herochange() -> void:
+	for kind: String in ["online", "private", "solo"]:
+		await _hero_change(kind)
+	GameSettings.play_mode = ""
+	GameSettings.paint_mode = GameSettings.PAINT_OFF
+
+
+func _hero_change(kind: String) -> void:
+	for mode: int in [GameSettings.PAINT_OFF, GameSettings.PAINT_CAPTURE]:
+		GameSettings.play_mode = kind
+		GameSettings.paint_mode = mode
+		GameSettings.player_character = "rammer"
+		_main.show_setup()
+		await _wait(2.5)
+		var setup: MatchSetup = _main.current_screen()
+		var first: Rect2 = await _check_live(setup, "%s mode %d first" % [kind, mode], Rect2())
+		await _shot("herochange_%s_%d_before" % [kind, mode])
+		for way: String in ["select", "back"]:
+			await _tap(setup, "ChangeHero")
+			await _wait(1.0)
+			setup.fighter._select("dash" if way == "select" else "rammer", false)
+			Engine.physics_ticks_per_second = 1
+			if way == "select":
+				setup.fighter._start.name = "Select"
+				await _tap(setup, "Select")
+			else:
+				(setup.find_children("*", "Button", true, false)[0] as Button).name = "Back"  # first in the header
+				await _tap(setup, "Back")
+			Engine.physics_ticks_per_second = 60
+			await _wait(2.0)
+			await _check_live(setup, "%s mode %d after %s" % [kind, mode, way], first)
+			await _shot("herochange_%s_%d_%s" % [kind, mode, way])
+
+
+func _check_live(setup: MatchSetup, what: String, want: Rect2) -> Rect2:
+	var win: Control = setup._mode_window
+	if win == null:
+		_expect(false, what + ": no live window")
+		return Rect2()
+	var rect: Rect2 = win.get_global_rect()
+	var games: Array[Node] = win.find_children("*", "SubViewport", true, false)
+	var game: Match = games[0].get_child(0) as Match
+	var before: float = game.world.time
+	await _wait(0.5)
+	_expect(rect.size.x > 300.0 and get_viewport().get_visible_rect().encloses(rect), "%s: live window at %s" % [what, rect])
+	_expect(want.size == Vector2.ZERO or rect.is_equal_approx(want), "%s: same place as before" % what)
+	_expect(game.world.time > before and win.modulate.a > 0.9, "%s: battle running (%.1f to %.1f)" % [what, before, game.world.time])
+	return rect
 
 
 func _tap(menu: Node, button: String) -> void:
