@@ -793,3 +793,14 @@ The Android export loaded `default_tuning.tres` with `abilities = null` (the edi
 **Decision:** Every effect is rebuilt as a mix of several recordings, and the music is new, original and played on sampled instruments. Only material that may be sold in a game and sit in a public repo is used: CC0 recordings (kept in `tools/audio/sources/`) and an MIT orchestra. Each of the 36 heroes gets an ability sound of their own, often-heard sounds get several takes, and the battle music gets a second layer for close fights. How it works: `docs/AUDIO.md`.
 **Why:** The old sounds were bare tones and noise, and the heavy ones were mostly bass that a phone speaker cannot play (the big explosion lost 13 dB there).
 **Consequences:** Nothing to pay and no credit needed on screen; sources are listed in `assets/audio/CREDITS.md`. A new hero needs an `ab_<id>` recipe. If Conor later wants music by a composer, only the `music_*.ogg` files change; the two battle layers must stay equally long.
+
+## D-096: Crash reports and play counts, only with a yes and never per player
+**Date:** 2026-12-24 · **Status:** Accepted · **Decided by:** Conor (go ahead, and to ask each player once), Claude (how), issue #79
+**Context:** Before strangers play we need to see crashes and where players stop. Players can be 13. UK guidance allows usage counts without asking if there is a way to switch them off, but it isn't clear that crash reports are covered, and EU countries are often stricter.
+**Decision:**
+- The game asks once, before the first screen, with two equal buttons. Before a yes nothing is written down or sent. The switch stays in Settings.
+- Nothing at all happens until our server is on.
+- Our own server collects it. It keeps daily totals and a list of problems, and nothing that tells one player from another. Phones work out themselves whether a player came back.
+- Values are cut out of error messages, so no player's name can slip through.
+**Alternatives considered:** On from the start with a switch (more data, riskier outside the UK); a ready-made service such as Firebase or Sentry (nicer charts, but another company gets the data); only Google Play's own figures (nothing about the tutorial or battles).
+**Consequences:** We only see players who say yes, so the figures are shares and not totals, and we can't follow one player's path. Mistakes in our scripts are only reported by test builds, because Godot leaves those checks out of the Google Play build. How to read it: `docs/INSIGHTS.md`.

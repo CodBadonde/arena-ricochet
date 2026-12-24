@@ -24,6 +24,15 @@ extends Node
 ##   notlinked:WHY  wait until linking failed: no_google, other_google, or nothing (not signed in)
 ##   link, replace  tap the link button; the same for a different Google player
 ##   restored:N     a new phone: wait until Google Play brought back N Coins, with no code
+##   Crash reports and play counts (tools/net/insights_test.sh; D-096):
+##   answer:yes / answer:no   the player's answer, as someone new
+##   unasked        the question is still open and nothing is written down
+##   quiet          nothing is written down and nothing is sent
+##   oops           a mistake in a script, on a value that could be a player's name
+##   solo           start a solo battle
+##   sent           send now and wait until the server has everything
+##   unsent         send now, wait until that failed, and check that nothing is lost
+##   die            end the app the hard way, like a crash
 ##   noserver       check nothing is sent while there is no server address
 
 const PATIENCE: float = 25.0
@@ -143,10 +152,48 @@ func _step(what: String, arg: String) -> bool:
 		"on":
 			Account.turn_on()
 			return true
+		"answer":
+			Insights.set_answer(arg == "yes", true)
+			return Insights.is_on() == (arg == "yes")
+		"unasked":
+			return Insights.should_ask() and await _is_quiet()
+		"quiet":
+			return not Insights.is_on() and await _is_quiet()
+		"oops":
+			_make_mistake.call_deferred({})
+			await get_tree().process_frame
+			await get_tree().process_frame
+			return true
+		"solo":
+			get_parent().start_match()
+			return await _until(func() -> bool: return get_parent().current_screen() is Match)
+		"sent":
+			Insights._timer = 0.0
+			return await _until(func() -> bool: return not Insights._d.has("sending") and Insights._d.get("reports", []).is_empty() \
+				and Insights._d.get("counts", {}).is_empty())
+		"unsent":
+			Insights._timer = 0.0
+			return await _until(func() -> bool: return Insights._retry > Insights.RETRY_FIRST) and Insights._d.has("sending")
+		"die":
+			print("[account-bot] ok die")
+			OS.kill(OS.get_process_id())
 		"noserver":
 			await get_tree().create_timer(1.0).timeout
 			return Account.state == Account.State.NO_SERVER and not Account.client.is_busy() and not FileAccess.file_exists(Account.SAVE_PATH)
 	return false
+
+
+func _make_mistake(nothing: Dictionary) -> void:
+	print(nothing["SECRET NAME"])
+
+
+## Things happen that would be counted, but no trace of them is left.
+func _is_quiet() -> bool:
+	Insights.count("active")
+	Insights._timer = 0.0
+	await get_tree().create_timer(1.0).timeout
+	return not Insights._d.has("counts") and not Insights.client.is_busy() and not FileAccess.file_exists(Insights.RUN_PATH) \
+		and "counts" not in FileAccess.get_file_as_string(Insights.SAVE_PATH)
 
 
 func _find(code: String) -> Array:

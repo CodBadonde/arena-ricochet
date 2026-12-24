@@ -18,6 +18,17 @@ Slam Stones is made by [LEGAL NAME], trading as [DEVELOPER NAME], in the United 
 | If you use Google Play Games: a scrambled copy of your Play Games player ID | To find your progress on a new phone |
 | When your account was made and last saved | To keep the newest save |
 
+## Crash reports and play counts, only if you say yes
+
+The game asks you once, and you can change your answer in Settings, PRIVACY. If you say yes, it sends us:
+
+- when something breaks: what went wrong, the screen you were on, the game version, your Android version and your phone's model
+- counts, such as battles played, minutes, tutorial steps finished, and whether you came back after 1, 7 or 30 days
+
+We use them to fix the game and make it better. They carry no name, account number or advertising ID, and we add them up as they arrive, so we can't tell which ones came from you. The game plays the same if you say no.
+
+## Your internet address
+
 When your phone connects, our server also sees its internet address. It needs this to answer you and to stop attacks. We don't use it to work out where you are.
 
 ## Google Play Games
@@ -26,7 +37,7 @@ If you're signed in to Google Play Games on your phone, the game links to it by 
 
 ## What stays on your phone
 
-Sound, control and reminder settings. Reminders are planned by your phone itself. You can turn them off in the game's Settings or in your phone's settings.
+Sound, control and reminder settings, and your answer about crash reports. If you said yes, also the counts that haven't been sent yet. Reminders are planned by your phone itself. You can turn them off in the game's Settings or in your phone's settings.
 
 ## What other players see
 
@@ -43,11 +54,11 @@ We don't sell your information or give it to advertisers. We would share it only
 
 ## Our legal reasons
 
-We use this information to give you the game you asked for (contract), and to keep it safe and fair (our legitimate interest).
+We use this information to give you the game you asked for (contract), and to keep it safe and fair (our legitimate interest). Crash reports and play counts are only sent with your consent, and you can take it back at any time in Settings.
 
 ## How long we keep it
 
-Until you delete your account. Safety copies are replaced within [NUMBER] days. We keep emails you send us for up to [NUMBER] months.
+Until you delete your account. Crash reports go 90 days after we last saw the problem. Play counts are only totals about everyone, and we keep those. Safety copies are replaced within [NUMBER] days. We keep emails you send us for up to [NUMBER] months.
 
 ## How we protect it
 

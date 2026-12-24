@@ -36,6 +36,9 @@ const DELETE: String = "delete"      # {id, key}
 ## the account linked to that Google player. Otherwise link this one; `replace` lets
 ## go of the Google player it had, `move` takes the player from another account.
 const GOOGLE: String = "google"
+## {batch, counts, reports}: crash reports and play counts (Insights, D-096). Carries
+## no id or key on purpose: it is never about an account.
+const INSIGHTS: String = "insights"
 
 # Reply statuses
 ## {rev, save, seal, upto, time}: the account's save now, after the phone's entry

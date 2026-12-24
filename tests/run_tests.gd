@@ -123,6 +123,8 @@ func _online_tests() -> void:
 	_test_predicted_match_stays_true()
 	_test_predicted_traps()
 	_test_predicted_smash()
+	_test_insight_rules()
+	_test_insight_store()
 	_test_account_codes()
 	_test_account_store()
 	_test_account_google()
@@ -2718,6 +2720,70 @@ func _test_start_spots(arena: String) -> void:
 			longest = maxf(longest, near[0])
 			ok = ok and spots.any(func(o: Vector2) -> bool: return o.distance_to(Vector2(1920.0 - p.x, p.y)) < 1.0)
 		_check(ok and longest / shortest < 1.2, "%s, %d start zones: mirrored, with the nearest rival about equally far for all (%d to %d)" % [arena, count, shortest, longest])
+
+
+# --- Crash reports and play counts (D-096) ------------------------------------------
+
+func _insight_report(what: String, at: String, more: Dictionary = {}) -> Dictionary:
+	return {"kind": "error", "what": what, "at": at, "where": "ShopScreen", "app": "0.1.1", "system": "Android 15", "phone": "Pixel 9"}.merged(more, true)
+
+
+func _test_insight_rules() -> void:
+	_check(InsightRules.scrub("Invalid access to property or key 'DANA' on a base object of type 'Dictionary'.")
+		== "Invalid access to property or key '…' on a base object of type 'Dictionary'.", "insights: a name in an error message is taken out")
+	_check(not "DANA" in InsightRules.scrub('Bad "DANA" in base \'Node (DANA)\'.'), "insights: also in double quotes and node names")
+	var keys: Array[String] = InsightRules.keys()
+	_check("tutorial_win" in keys and "tour_7" in keys and "battles_100" in keys and "back_30" in keys and "online_left" in keys, "insights: the counts we need exist")
+	var clean: Dictionary = InsightRules.clean_counts({"2026-12-24": {"active": 1, "name": 1, "install": -3, "minutes": 1000000000, "solo_start": "x"}, 5: {"active": 1}, "x": 3})
+	_check(clean == {"2026-12-24": {"active": 1, "minutes": InsightRules.MAX_COUNT}}, "insights: unknown and impossible counts are dropped")
+	var reports: Array[Dictionary] = InsightRules.clean_reports([_insight_report("a".repeat(5000), "x", {"player": "DANA", "phone": 7}), {"kind": "hello"}, 3])
+	_check(reports.size() == 1 and reports[0]["what"].length() == 200 and not reports[0].has("player") and reports[0]["phone"] == "", "insights: reports keep only known fields, cut to length")
+	var one: String = InsightRules.signature(_insight_report("Oops", "res://a.gd:10 f\nres://b.gd:3 g"))
+	_check(one == InsightRules.signature(_insight_report("Oops", "res://a.gd:12 f\nres://c.gd:9 h", {"app": "0.1.2", "phone": "Other"})), "insights: the same mistake in another version is the same problem")
+	_check(one != InsightRules.signature(_insight_report("Oops", "res://b.gd:10 f")), "insights: another place is another problem")
+	var ends: Dictionary = {"native 11": "crash", "java": "crash", "frozen": "freeze", "memory": "memory", "": "stopped"}
+	for exit: String in ends:
+		_check(_how_it_ended(exit, true)[0] == ends[exit], "insights: '%s' is reported as %s" % [exit, ends[exit]])
+	_check(_how_it_ended("other", true).is_empty() and _how_it_ended("none", true).is_empty() and _how_it_ended("memory", false).is_empty() and _how_it_ended("", false).is_empty(),
+		"insights: being closed, or cleared away in the background, is no crash")
+
+
+func _how_it_ended(exit: String, front: bool) -> Array:
+	return load("res://scripts/autoload/insights.gd").how_it_ended(exit, front)
+
+
+func _test_insight_store() -> void:
+	var store := InsightStore.new("user://test_insights_%d" % randi())
+	_check(store.open(), "insights: the server can make its folders")
+	var today: String = Time.get_date_string_from_unix_time(NOW)
+	var message: Dictionary = {"batch": AccountProtocol.make_id(), "counts": {today: {"active": 1, "solo_start": 2}, "2031-01-01": {"active": 1}},
+		"reports": [_insight_report("Signal 11", "", {"kind": "crash", "where": "battle solo ice_temple"})]}
+	_check(store.add(message, NOW) and store.add(message, NOW), "insights: a message sent twice is accepted twice")
+	_check(not store.add({"batch": "x", "counts": {}, "reports": []}, NOW) and not store.add({}, NOW), "insights: nonsense is refused")
+	store.flush()
+	var day: Dictionary = SafeFile.load_newest(store._day_path(today))
+	_check(day == {"active": 1, "solo_start": 2, "crash_battle": 1}, "insights: but counted once")
+	message["batch"] = AccountProtocol.make_id()
+	store.add(message, NOW)
+	store.flush()
+	day = SafeFile.load_newest(store._day_path(today))
+	_check(day["solo_start"] == 4 and day["crash_battle"] == 2, "insights: days add up")
+	var problem: Dictionary = SafeFile.load_newest(store._problem_path(store._known.keys()[0]))
+	_check(store._known.size() == 1 and problem["count"] == 2 and problem["phone"] == {"Pixel 9": 2}, "insights: the same crash is one problem")
+	var text: String = store.report(NOW)
+	_check("ended by a crash: 2 of 4 (50.0%)" in text and "2x crash: Signal 11" in text, "insights: the report says how often it crashes")
+	# 10 new players yesterday, 4 of them back today, seen a day later
+	store._add_up(store._day("2026-01-10"), {"install": 10})
+	store._add_up(store._day("2026-01-11"), {"back_1": 4})
+	store.flush()
+	_check("1 day later: 4 of 10 (40.0%)" in store.report(int(Time.get_unix_time_from_datetime_string("2026-01-12T12:00:00"))), "insights: the report says who comes back")
+	store.tick(NOW + 91 * 86400)
+	_check(store._known.is_empty() and DirAccess.get_files_at(store.dir.path_join("problems")).is_empty(), "insights: old problems are deleted")
+	for sub: String in ["days", "problems"]:
+		for file: String in DirAccess.get_files_at(store.dir.path_join(sub)):
+			DirAccess.remove_absolute(store.dir.path_join(sub).path_join(file))
+		DirAccess.remove_absolute(store.dir.path_join(sub))
+	DirAccess.remove_absolute(store.dir)
 
 
 # --- Accounts (D-057) --------------------------------------------------------------

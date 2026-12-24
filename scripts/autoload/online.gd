@@ -152,6 +152,12 @@ func _forget_session() -> void:
 		DirAccess.remove_absolute(SESSION_PATH)
 
 
+## The app was closed in the middle of an online match that may still be going.
+func has_saved_match() -> bool:
+	var cfg := ConfigFile.new()
+	return cfg.load(SESSION_PATH) == OK and absf(Time.get_unix_time_from_system() - float(cfg.get_value("session", "time", 0.0))) <= SAVED_SESSION_AGE
+
+
 ## Called once when the app has started: goes straight back into a match that
 ## was still running when the app closed. Says nothing if there is none.
 func resume_saved_match() -> void:

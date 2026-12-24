@@ -19,6 +19,27 @@ Template:
 
 ---
 
+## 2026-12-24: Crash reports and play counts
+**By:** Claude (Conor's main account) · **Milestone:** M4 (release stage R2) · **PRs/Issues:** #79
+
+**Done**
+- The game can tell us when it crashes, freezes or runs out of memory, and count things like tutorial steps, battles and players coming back. Off until our server is on.
+- Players are asked once, before the first screen. Without a yes nothing is kept or sent. There is a switch in Settings.
+- The server adds everything up and prints a report. How to read it: `docs/INSIGHTS.md`.
+- The privacy policy, delete-account and Google answer drafts say so too.
+- Tested with a real server and copies of the game that were killed in a battle. Not tried on a phone: that needs the server.
+
+**Decisions** (also add to DECISIONS.md)
+- D-096. Conor chose to ask each player first.
+
+**Next up**
+- When the server is on: crash the game on purpose on a real phone and check that it arrives.
+
+**Blockers / questions for Conor**
+- None.
+
+---
+
 ## 2026-12-24: Community starter kit
 **By:** Claude (Conor's main account) · **Milestone:** M4 (release stage R2) · **PRs/Issues:** #131
 

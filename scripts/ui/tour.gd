@@ -194,6 +194,8 @@ func _load_step() -> void:
 		finish()
 		return
 	_step = TourSteps.STEPS[_index]
+	if not replay:
+		Insights.count_once("tour_%d" % (int(_step["chapter"]) + 1))
 	_missing = 0.0
 	_quiet = 0.0
 	_waiting_popup = false

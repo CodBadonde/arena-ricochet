@@ -11,6 +11,7 @@
 - **Launches feel instant.** Your own fighter flies the moment you let go, even on a slow connection. The phone works out the flight (walls and all) with the same rules as the server and plays it slightly slow until the server's version catches up. Hits are never guessed: if you reach someone first, your fighter waits at the point of contact until the server says what happened.
 - **Everything is encrypted**, and the app refuses an internet server that can't prove it is ours.
 - **Your progress is saved online (D-057)**, once there is a server. See [Accounts](#accounts-d-057).
+- **Crash reports and play counts (D-096)** from players who say yes, once there is a server. See [INSIGHTS.md](INSIGHTS.md).
 - **Without paying for hosting** you can already play online: with no server address set, your phone becomes the server by itself. Friends on the same Wi-Fi type the address shown under **WI-FI PLAY**. Or run the server on a computer (below).
 
 ## What is built (and what is not yet)
@@ -96,7 +97,7 @@ Every test build release now includes `arena-ricochet-server-0.1.N.pck`. It runs
 2. Open **UDP ports 7777** (matches) **and 7778** (accounts) in the provider's firewall.
 3. Install the server with Docker (`server/Dockerfile`) or systemd (`server/arena-ricochet.service`).
 4. Trust it: on first start the server makes its own key and certificate in `--tls-dir`. Copy **`server.crt`** (public) into the repo as `resources/net/server.crt`; the app then only talks to that server. **`server.key`** is secret: it stays on the server, with one backup kept by Conor. Losing it means every player has to update the app.
-   Then set `SERVER` in `scripts/net/account_protocol.gd` to the server's address: that one line switches on accounts, rewards on the server and the official matches in the app.
+   Then set `SERVER` in `scripts/net/account_protocol.gd` to the server's address: that one line switches on accounts, rewards on the server, the official matches, and the question about crash reports in the app.
    Back up the accounts folder (`--accounts-dir`) every day, somewhere other than the server: it is every player's progress.
 5. Run `tools/net/load_test.sh` style clients against it (`-- --load-clients=50 --addr=...`) and set `--max-players`.
 6. Later: a domain name instead of the number, e.g. `play.<domain>`.
