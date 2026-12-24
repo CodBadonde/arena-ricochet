@@ -248,7 +248,7 @@ func _weekly_page(r: Dictionary) -> Control:
 		line.add_child(tick)
 		line.add_child(UiKit.label(String(entry["text"]).to_upper(), 34, UiKit.TEXT, 6))
 		list.add_child(line)
-		ticks.tween_callback(Sound.play.bind("ui_confirm", 0.6))
+		ticks.tween_callback(Sound.play.bind("challenge_done", 0.7))
 		ticks.tween_callback(Haptics.tick)
 		ticks.tween_property(tick, "modulate:a", 1.0, 0.16)
 	var bonus := HBoxContainer.new()

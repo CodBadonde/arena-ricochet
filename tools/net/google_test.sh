@@ -10,7 +10,7 @@ GOOGLE=7789
 DIR=$(mktemp -d)
 echo '{"web":{"client_id":"123-test.apps.googleusercontent.com","client_secret":"test+secret/&="}}' > "$DIR/client.json"
 python3 tools/net/fake_google.py $GOOGLE & FAKE=$!
-XDG_DATA_HOME="$DIR/server" "$GODOT" --headless --path . -- --server --port=$GAME --accounts-dir="$DIR/accounts" \
+XDG_DATA_HOME="$DIR/server" "$GODOT" --headless --path . -- --server --port=$GAME --accounts-dir="$DIR/accounts" --test-tools \
   --google-client="$DIR/client.json" --google-api="http://127.0.0.1:$GOOGLE" > "$DIR/server.log" 2>&1 & SERVER=$!
 trap 'kill $SERVER $FAKE 2>/dev/null; wait 2>/dev/null; rm -rf "$DIR"' EXIT
 for _ in $(seq 60); do grep -q "\[accounts\] listening" "$DIR/server.log" && break; sleep 0.25; done

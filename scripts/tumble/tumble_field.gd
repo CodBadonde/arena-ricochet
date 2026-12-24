@@ -184,7 +184,7 @@ func fire() -> void:
 	_fx.launch_puff(TumbleBoard.LAUNCHER, aim_dir, 1.0 if result["hero"] else 0.7, _shot_color(result))
 	Sound.play_varied("launch", 0.9, 0.8 if result["hero"] else 1.1)
 	if result["hero"]:
-		Sound.play("ab_charge", 0.8, 1.2)
+		Sound.play("ab_" + hero_id, 0.9)
 	Haptics.launch(1.0 if result["hero"] else 0.5)
 
 
@@ -264,7 +264,7 @@ func _bounce(at: Vector2) -> void:
 	var top: bool = at.y < TumbleBoard.FIELD.y / 2.0
 	_rail_glow[0 if top else 1] = 1.0
 	_fx.dust(Vector2(at.x, 0.0 if top else TumbleBoard.FIELD.y), 0.7, Vector2.DOWN if top else Vector2.UP)
-	Sound.play_varied("wall", 0.8, 1.2)
+	Sound.play_varied("wall_stone", 0.8, 1.2)
 	Haptics.pulse(18, 0.45)
 
 
@@ -290,7 +290,7 @@ func _land() -> void:
 		_wall_kick = 16.0
 		_shake = 20.0
 		_fx.elimination(end, CharacterRoster.accent(hero_id))
-		Sound.play("ab_boom", 0.8)
+		Sound.play("fin_boom", 0.9)
 		Haptics.knockout()
 	else:
 		_tokens[r["cell"]] = {"k": r["kind"], "p": end, "v": Vector2.ZERO, "home": _old_spot(r, r["cell"]), "wait": 0.0,

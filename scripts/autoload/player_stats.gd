@@ -100,16 +100,9 @@ func kd(id: String) -> float:
 	return kd_of(for_character(id))
 
 
-## Records the player's result from a finished match.
-func record_match(body: SimBody, won: bool) -> void:
-	var s: Dictionary = for_character(body.character_id)
-	s["matches"] += 1
-	s["wins"] += 1 if won else 0
-	s["kos"] += body.eliminations
-	s["deaths"] += 0 if body.alive else 1
-	s["damage"] += roundi(body.damage_dealt)
-	s["best_hit"] = maxi(s["best_hit"], roundi(body.biggest_hit))
-	_per_character[body.character_id] = s
+## Records the player's result from a finished match (PlayerProgress.summary_from_match).
+func record_match(summary: Dictionary) -> void:
+	PlayerProgress.add_to_record(_per_character, summary)
 	_save()
 
 

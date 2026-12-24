@@ -129,7 +129,7 @@ func _show_closed_drop() -> void:
 	tw.tween_callback(func() -> void:
 		_hit = 0.8
 		_burst(18, false)
-		Sound.play("hit_heavy", 0.8, 0.7)
+		Sound.play("drop_land", 0.9)
 		Haptics.pulse(60, 0.8))
 
 
@@ -174,7 +174,7 @@ func _tap() -> void:
 	_hint.text = "AGAIN!" if _tapped == 1 else "ONE MORE!"
 	_glow = [Color("b06bff"), Color("3fd0ff"), Color("ffc23d")][_tapped]
 	_burst(16 + 14 * _tapped, false)
-	Sound.play("hit_light" if _tapped == 1 else "hit_heavy", 0.9, 0.9 + 0.25 * _tapped)
+	Sound.play("drop_tap_%d" % clampi(_tapped, 1, 3), 0.9)
 	Haptics.pulse(30 + 25 * _tapped, 0.5 + 0.2 * _tapped)
 
 
@@ -216,7 +216,7 @@ func _open(quick: bool = false, all: bool = false) -> void:
 	_chest.texture = GameArt.ui("drop_open")
 	_title.text = "YOU GOT"
 	_burst(90, best.get("kind", "") == "coins")
-	Sound.play("ab_boom", 0.7, 1.3)
+	Sound.play("drop_open", 0.8)
 	# The show follows the odds that were on screen: a common prize stays modest
 	Sound.play("reward" if int(best["odds"]) >= COMMON_ODDS else "reward_big", 0.9)
 	Haptics.pulse(140, 1.0)

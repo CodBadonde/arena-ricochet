@@ -44,10 +44,10 @@ func set_player(info: Dictionary) -> void:
 	who = info
 	if locked:
 		_pop = 1.0
-		Sound.play("smash" if info.get("you", false) else "ui_confirm", 0.7)
+		Sound.play("lock_in", 0.9 if info.get("you", false) else 0.5)
 	elif joined:
 		_pop = 0.6
-		Sound.play("ui_confirm", 0.6)
+		Sound.play("ui_confirm", 0.8)
 
 
 func place(rect: Rect2) -> void:

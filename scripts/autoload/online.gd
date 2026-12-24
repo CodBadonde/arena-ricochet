@@ -21,6 +21,8 @@ const RETRY_TIMEOUT: float = 4.0
 const SAVED_SESSION_AGE: float = 180.0
 
 var client: NetClient
+## Our public server, "" until there is one. Tests: `--official-server=127.0.0.1`.
+var official_server: String = NetProtocol.OFFICIAL_SERVER
 ## Only set while this phone hosts a server.
 var local_server: NetServer
 ## The match being played or about to be shown (null when none).
@@ -40,6 +42,10 @@ func _ready() -> void:
 	client = NetClient.new()
 	client.name = "NetClient"
 	add_child(client)
+	client.account_for = func() -> Array: return Account.for_match() if on_official_server() else []
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--official-server="):
+			official_server = arg.trim_prefix("--official-server=")
 	client.connected.connect(func() -> void: status_changed.emit("Connected"))
 	client.connection_failed.connect(func(text: String) -> void:
 		if reconnecting:
@@ -189,6 +195,7 @@ func request(address: String, command: Array) -> void:
 		_stop_reconnecting()
 		client.close()
 		client.session_token = ""
+	Account.push()  # a hero bought just now has to be there before the match
 	client.set_profile(player_name(), my_look(), my_heroes())
 	client.character = GameSettings.player_character
 	if not client.is_connected_to(host, NetProtocol.DEFAULT_PORT):
@@ -204,8 +211,10 @@ func my_look() -> Dictionary:
 	return PlayerLook.of(PlayerProfile.data, GameSettings.player_character)
 
 
-## Everything this player can use now, free-week heroes too.
+## Everything this player can use now, free-week heroes too. Our server has the last word.
 func my_heroes() -> int:
+	if client.checked_heroes >= 0:
+		return client.checked_heroes
 	return HeroDraft.mask(CharacterRoster.ids().filter(PlayerProfile.data.can_play))
 
 
@@ -229,14 +238,14 @@ func host_here() -> bool:
 	return true
 
 
-## True once there is a public server for everyone (NetProtocol.OFFICIAL_SERVER).
+## True once there is a public server for everyone.
 func servers_open() -> bool:
-	return NetProtocol.OFFICIAL_SERVER != ""
+	return official_server != ""
 
 
 ## Only battles there move Trophies once it is open (D-078).
 func on_official_server() -> bool:
-	return servers_open() and client.address == NetProtocol.OFFICIAL_SERVER
+	return servers_open() and client.address == official_server and not is_hosting()
 
 
 ## Until there is a public server, an empty (or this phone's own) address means
@@ -251,7 +260,7 @@ func uses_own_phone() -> bool:
 func play_address() -> String:
 	if not uses_own_phone():
 		var address: String = GameSettings.server_address.strip_edges()
-		return address if address != "" else NetProtocol.OFFICIAL_SERVER
+		return address if address != "" else official_server
 	return "127.0.0.1" if host_here() else ""
 
 

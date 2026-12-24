@@ -19,7 +19,7 @@ const BOT_HURRY: float = 0.3
 
 ## In seat order: {"peer": int (0 for a bot), "name": String, "look": Dictionary,
 ## "bot": bool, "hero": String ("" = none yet), "usual": String, "locked": bool,
-## "heroes": int (see mask), "at": float (when a bot locks in)}.
+## "heroes": int (see mask), "items": what they own if the server checks skins, else null, "at": float (when a bot locks in)}.
 var seats: Array[Dictionary] = []
 var time_left: float = NetProtocol.PICK_TIME
 ## Everyone has a hero; `time_left` now counts down to the match.
@@ -70,16 +70,16 @@ static func choices(heroes: int, taken: Array[String]) -> Array[String]:
 
 # --- Seats ------------------------------------------------------------------------------
 
-func add_player(peer: int, player_name: String, look: Dictionary, usual: String, heroes: int) -> void:
+func add_player(peer: int, player_name: String, look: Dictionary, usual: String, heroes: int, items: Variant = null) -> void:
 	seats.append({"peer": peer, "name": player_name, "look": look.duplicate(), "bot": false, "hero": "",
-		"usual": usual, "locked": false, "heroes": heroes, "at": 0.0})
+		"usual": usual, "locked": false, "heroes": heroes, "items": items, "at": 0.0})
 	if choices(heroes, []).has(usual):
 		seats[-1]["hero"] = usual
 
 
 func add_bot() -> void:
 	seats.append({"peer": 0, "name": "BOT", "look": {}, "bot": true, "hero": "", "usual": "", "locked": false,
-		"heroes": -1, "at": _rng.randf_range(BOT_FIRST, BOT_LAST)})
+		"heroes": -1, "items": null, "at": _rng.randf_range(BOT_FIRST, BOT_LAST)})
 
 
 func seat_of(peer: int) -> Dictionary:
@@ -114,7 +114,8 @@ func pick(peer: int, hero: String, lock: bool, skin: String = "") -> bool:
 	var s: Dictionary = seat_of(peer)
 	if s.is_empty() or s["locked"] or ready or not choices(int(s["heroes"]), taken()).has(hero):
 		return false
-	s["look"]["skin"] = skin if SkinCatalog.fits(skin, hero) else ""
+	var owned: bool = s["items"] == null or s["items"].get(skin, false)
+	s["look"]["skin"] = skin if owned and SkinCatalog.fits(skin, hero) else ""
 	s["hero"] = hero
 	if lock:
 		_lock(s, hero)

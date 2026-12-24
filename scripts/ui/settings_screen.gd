@@ -110,6 +110,13 @@ func _ready() -> void:
 	if Reminders.available():
 		_build_reminder_rows(list)
 
+	if BuildInfo.PRIVACY_URL != "":
+		list.add_child(_section("PRIVACY"))
+		var privacy: Button = UiKit.button("PRIVACY POLICY", func() -> void: OS.shell_open(BuildInfo.PRIVACY_URL), 400)
+		privacy.name = "Privacy"
+		privacy.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		list.add_child(privacy)
+
 	if GameSettings.dev_tools:
 		_build_dev_rows(list)
 
@@ -166,9 +173,9 @@ func _on_account_changed() -> void:
 
 
 ## Seven quick taps on the version number switch developer tools on or off,
-## like Android's own hidden developer menu.
+## like Android's own hidden developer menu. Not in the store build (D-090).
 func _on_version_input(event: InputEvent) -> void:
-	if not (event is InputEventMouseButton and (event as InputEventMouseButton).pressed):
+	if BuildInfo.is_store() or not (event is InputEventMouseButton and (event as InputEventMouseButton).pressed):
 		return
 	var now: int = Time.get_ticks_msec()
 	_version_taps = _version_taps + 1 if now - _version_tap_ms < 900 else 1
@@ -220,8 +227,7 @@ func _build_dev_rows(list: VBoxContainer) -> void:
 		PlayerProfile.debug_add_coins(5000)
 		status.text = "Coins: %s" % UiKit.thousands(PlayerProfile.data.coins), 340))
 	tools.add_child(UiKit.button("+1 DROP", func() -> void:
-		PlayerProfile.data.drops_pending += 1
-		PlayerProfile.debug_add_coins(0)
+		PlayerProfile.debug_add_drop()
 		status.text = "Drops ready: %d" % PlayerProfile.data.drops_pending, 240))
 	var reset_progress: Button = UiKit.button("RESET PROGRESS", func() -> void: pass, 400)
 	reset_progress.pressed.connect(func() -> void:

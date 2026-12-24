@@ -37,6 +37,14 @@ static func fling(t: SimTuning, hit_speed: float, last: bool) -> float:
 	return full * clampf(hit_speed / maxf(1.0, t.max_launch_speed), 0.25, 1.0)
 
 
+## Whether the battle music brings in its extra layer: two left out of a crowd,
+## somebody nearly out in a duel, or the clock running down.
+static func is_close(t: SimTuning, alive: int, started: int, weakest: float, clock: float) -> bool:
+	if clock <= t.close_clock:
+		return true
+	return alive <= 2 and (started > 2 or weakest <= t.close_health)
+
+
 # --- The last knockout --------------------------------------------------------------
 # freeze, slow motion, back to full speed, then the winner's moment. A match that
 # ends on the clock has no knockout to show and goes to the winner after "TIME!".

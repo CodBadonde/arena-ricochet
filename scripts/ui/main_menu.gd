@@ -111,7 +111,7 @@ func _show_waiting() -> void:
 			_what_next()
 
 
-## This phone and the account were both played apart: the player picks one.
+## Google Play leads to another account than this phone's: the player picks one.
 func _ask_which_save() -> bool:
 	if Account.state != Account.State.CHOICE or Account.choice_put_off or not get_tree().get_nodes_in_group("popup").is_empty():
 		return false
@@ -426,7 +426,7 @@ func _battle_button() -> Button:
 		b.add_theme_stylebox_override(key, plate)
 	b.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	b.custom_minimum_size = Vector2(LEFT_W, 168)
-	b.set_meta("sfx", "ui_confirm")
+	b.set_meta("sfx", "ui_start")
 	b.name = "Battle"
 	var fx := BattleGlow.new()
 	fx.show_behind_parent = true

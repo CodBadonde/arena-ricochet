@@ -115,6 +115,12 @@ extends Resource
 ## Seconds of freeze per 10 damage on big hits.
 @export var hit_stop: float = 0.03
 @export var screen_shake: float = 1.0
+## Seconds left on the clock from which the battle music gets its extra layer.
+@export var close_clock: float = 15.0
+## In a duel it gets it once somebody is down to this share of their health...
+@export var close_health: float = 0.35
+## ...and you hear your own heartbeat from here down.
+@export var heartbeat_health: float = 0.25
 ## Damage in one hit that counts as a SMASH (about 1 hit in 15:
 ## a settled full-power hit does about 16) and as a crushing one.
 @export var smash_damage: float = 11.0

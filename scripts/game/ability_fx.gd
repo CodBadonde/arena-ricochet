@@ -10,44 +10,44 @@ extends Node2D
 ## Asks Match for camera shake (0..1) and a zoom punch.
 signal punch(trauma: float, zoom: float)
 
-## Per-character look: two colours, a particle preset and a sound.
+## Per-character look: two colours and a particle preset. The sound is ab_<id>.
 const STYLES: Dictionary = {
-	"rammer": {"a": Color(1.0, 0.3, 0.08), "b": Color(1.0, 0.85, 0.3), "p": "flame", "snd": "ab_charge", "go": "CHARGE!", "sig": "horns"},
-	"dash": {"a": Color(0.2, 0.8, 1.0), "b": Color(1.0, 1.0, 1.0), "p": "flame", "snd": "ab_wind", "sig": "jet"},
-	"spike": {"a": Color(0.85, 0.85, 0.95), "b": Color(0.6, 0.65, 0.8), "p": "shard", "snd": "ab_shield", "sig": "shield"},
-	"volt": {"a": Color(1.0, 0.95, 0.3), "b": Color(0.5, 0.8, 1.0), "p": "spark", "snd": "ab_zap", "sig": "arcs"},
-	"blaze": {"a": Color(1.0, 0.4, 0.05), "b": Color(1.0, 0.9, 0.2), "p": "flame", "snd": "ab_fire", "sig": "flames"},
-	"frost": {"a": Color(0.6, 0.9, 1.0), "b": Color(1.0, 1.0, 1.0), "p": "ice", "snd": "ab_freeze", "sig": "crystals"},
-	"toxic": {"a": Color(0.5, 1.0, 0.05), "b": Color(1.0, 0.85, 0.05), "p": "goo", "snd": "ab_splat", "sig": "drip"},
-	"robo": {"a": Color(0.3, 1.0, 0.5), "b": Color(0.8, 1.0, 0.9), "p": "plus", "snd": "ab_heal", "sig": "orbit"},
-	"gravity": {"a": Color(0.6, 0.3, 1.0), "b": Color(0.15, 0.0, 0.3), "p": "star", "snd": "ab_magic", "sig": "vortex"},
-	"boom": {"a": Color(1.0, 0.5, 0.1), "b": Color(1.0, 0.9, 0.3), "p": "flame", "snd": "ab_boom", "sig": "cracks"},
-	"shadow": {"a": Color(0.4, 0.2, 0.6), "b": Color(0.1, 0.05, 0.15), "p": "smoke", "snd": "ab_warp", "sig": "vortex"},
-	"magnet": {"a": Color(1.0, 0.25, 0.25), "b": Color(0.3, 0.5, 1.0), "p": "spark", "snd": "ab_zap", "sig": "arcs"},
-	"champ": {"a": Color(1.0, 0.8, 0.2), "b": Color(1.0, 1.0, 1.0), "p": "star", "snd": "ab_charge", "go": "BODY SLAM!", "sig": "orbit"},
-	"saw": {"a": Color(0.9, 0.9, 1.0), "b": Color(1.0, 0.7, 0.2), "p": "spark", "snd": "ab_buzz", "sig": "arcs"},
-	"quake": {"a": Color(0.8, 0.6, 0.35), "b": Color(0.5, 0.35, 0.2), "p": "dust", "snd": "ab_boom", "sig": "cracks"},
-	"spore": {"a": Color(0.7, 0.9, 0.4), "b": Color(0.9, 0.6, 0.9), "p": "smoke", "snd": "ab_splat", "sig": "orbit"},
-	"tide": {"a": Color(0.2, 0.75, 1.0), "b": Color(0.85, 1.0, 1.0), "p": "bubble", "snd": "ab_wind", "sig": "vortex"},
-	"void": {"a": Color(0.7, 0.3, 1.0), "b": Color(0.2, 0.9, 1.0), "p": "star", "snd": "ab_warp", "sig": "vortex"},
-	"fang": {"a": Color(0.95, 0.1, 0.15), "b": Color(0.5, 0.0, 0.05), "p": "goo", "snd": "ab_magic", "drops": true, "sig": "drip"},
-	"steam": {"a": Color(0.95, 0.95, 0.95), "b": Color(0.7, 0.6, 0.5), "p": "smoke", "snd": "ab_wind", "go": "FULL STEAM!", "sig": "jet"},
-	"pharaoh": {"a": Color(0.7, 0.3, 1.0), "b": Color(1.0, 0.8, 0.2), "p": "star", "snd": "ab_magic", "sig": "vortex"},
-	"storm": {"a": Color(0.75, 0.95, 1.0), "b": Color(0.4, 0.6, 1.0), "p": "spark", "snd": "ab_wind", "sig": "arcs"},
-	"thorn": {"a": Color(0.4, 0.8, 0.2), "b": Color(0.2, 0.45, 0.1), "p": "shard", "snd": "ab_splat", "sig": "cracks"},
-	"disco": {"a": Color(1.0, 0.3, 0.8), "b": Color(0.3, 1.0, 1.0), "p": "star", "snd": "ab_magic", "rainbow": true, "sig": "orbit"},
-	"draco": {"a": Color(1.0, 0.5, 0.1), "b": Color(1.0, 0.2, 0.1), "p": "flame", "snd": "ab_shield", "sig": "flames"},
-	"jester": {"a": Color(0.9, 0.3, 1.0), "b": Color(1.0, 0.85, 0.2), "p": "star", "snd": "ab_warp", "sig": "vortex"},
-	"candy": {"a": Color(1.0, 0.5, 0.8), "b": Color(1.0, 0.85, 0.95), "p": "bubble", "snd": "ab_splat", "sig": "orbit"},
-	"shogun": {"a": Color(1.0, 0.2, 0.2), "b": Color(1.0, 1.0, 1.0), "p": "shard", "snd": "ab_shield", "go": "IAIDO!", "sig": "flames"},
-	"alien": {"a": Color(0.4, 1.0, 0.6), "b": Color(0.8, 1.0, 0.9), "p": "spark", "snd": "ab_zap", "sig": "arcs"},
-	"knight": {"a": Color(0.85, 0.9, 1.0), "b": Color(0.6, 0.65, 0.75), "p": "shard", "snd": "ab_shield", "sig": "shield"},
-	"hive": {"a": Color(1.0, 0.85, 0.1), "b": Color(0.15, 0.1, 0.05), "p": "spark", "snd": "ab_buzz", "sig": "orbit"},
-	"chilli": {"a": Color(1.0, 0.25, 0.05), "b": Color(1.0, 0.75, 0.1), "p": "flame", "snd": "ab_fire", "sig": "flames"},
-	"wizard": {"a": Color(0.5, 0.5, 1.0), "b": Color(1.0, 0.9, 0.5), "p": "star", "snd": "ab_warp", "sig": "vortex"},
-	"biker": {"a": Color(1.0, 0.6, 0.1), "b": Color(0.3, 0.3, 0.3), "p": "smoke", "snd": "ab_wind", "sig": "jet"},
-	"target": {"a": Color(1.0, 0.2, 0.15), "b": Color(1.0, 0.9, 0.3), "p": "spark", "snd": "ab_boom", "sig": "crosshair"},
-	"shark": {"a": Color(0.9, 0.1, 0.15), "b": Color(0.3, 0.6, 1.0), "p": "bubble", "snd": "ab_magic", "sig": "flames"},
+	"rammer": {"a": Color(1.0, 0.3, 0.08), "b": Color(1.0, 0.85, 0.3), "p": "flame", "go": "CHARGE!", "sig": "horns"},
+	"dash": {"a": Color(0.2, 0.8, 1.0), "b": Color(1.0, 1.0, 1.0), "p": "flame", "sig": "jet"},
+	"spike": {"a": Color(0.85, 0.85, 0.95), "b": Color(0.6, 0.65, 0.8), "p": "shard", "sig": "shield"},
+	"volt": {"a": Color(1.0, 0.95, 0.3), "b": Color(0.5, 0.8, 1.0), "p": "spark", "sig": "arcs"},
+	"blaze": {"a": Color(1.0, 0.4, 0.05), "b": Color(1.0, 0.9, 0.2), "p": "flame", "sig": "flames"},
+	"frost": {"a": Color(0.6, 0.9, 1.0), "b": Color(1.0, 1.0, 1.0), "p": "ice", "sig": "crystals"},
+	"toxic": {"a": Color(0.5, 1.0, 0.05), "b": Color(1.0, 0.85, 0.05), "p": "goo", "sig": "drip"},
+	"robo": {"a": Color(0.3, 1.0, 0.5), "b": Color(0.8, 1.0, 0.9), "p": "plus", "sig": "orbit"},
+	"gravity": {"a": Color(0.6, 0.3, 1.0), "b": Color(0.15, 0.0, 0.3), "p": "star", "sig": "vortex"},
+	"boom": {"a": Color(1.0, 0.5, 0.1), "b": Color(1.0, 0.9, 0.3), "p": "flame", "sig": "cracks"},
+	"shadow": {"a": Color(0.4, 0.2, 0.6), "b": Color(0.1, 0.05, 0.15), "p": "smoke", "sig": "vortex"},
+	"magnet": {"a": Color(1.0, 0.25, 0.25), "b": Color(0.3, 0.5, 1.0), "p": "spark", "sig": "arcs"},
+	"champ": {"a": Color(1.0, 0.8, 0.2), "b": Color(1.0, 1.0, 1.0), "p": "star", "go": "BODY SLAM!", "sig": "orbit"},
+	"saw": {"a": Color(0.9, 0.9, 1.0), "b": Color(1.0, 0.7, 0.2), "p": "spark", "sig": "arcs"},
+	"quake": {"a": Color(0.8, 0.6, 0.35), "b": Color(0.5, 0.35, 0.2), "p": "dust", "sig": "cracks"},
+	"spore": {"a": Color(0.7, 0.9, 0.4), "b": Color(0.9, 0.6, 0.9), "p": "smoke", "sig": "orbit"},
+	"tide": {"a": Color(0.2, 0.75, 1.0), "b": Color(0.85, 1.0, 1.0), "p": "bubble", "sig": "vortex"},
+	"void": {"a": Color(0.7, 0.3, 1.0), "b": Color(0.2, 0.9, 1.0), "p": "star", "sig": "vortex"},
+	"fang": {"a": Color(0.95, 0.1, 0.15), "b": Color(0.5, 0.0, 0.05), "p": "goo", "drops": true, "sig": "drip"},
+	"steam": {"a": Color(0.95, 0.95, 0.95), "b": Color(0.7, 0.6, 0.5), "p": "smoke", "go": "FULL STEAM!", "sig": "jet"},
+	"pharaoh": {"a": Color(0.7, 0.3, 1.0), "b": Color(1.0, 0.8, 0.2), "p": "star", "sig": "vortex"},
+	"storm": {"a": Color(0.75, 0.95, 1.0), "b": Color(0.4, 0.6, 1.0), "p": "spark", "sig": "arcs"},
+	"thorn": {"a": Color(0.4, 0.8, 0.2), "b": Color(0.2, 0.45, 0.1), "p": "shard", "sig": "cracks"},
+	"disco": {"a": Color(1.0, 0.3, 0.8), "b": Color(0.3, 1.0, 1.0), "p": "star", "rainbow": true, "sig": "orbit"},
+	"draco": {"a": Color(1.0, 0.5, 0.1), "b": Color(1.0, 0.2, 0.1), "p": "flame", "sig": "flames"},
+	"jester": {"a": Color(0.9, 0.3, 1.0), "b": Color(1.0, 0.85, 0.2), "p": "star", "sig": "vortex"},
+	"candy": {"a": Color(1.0, 0.5, 0.8), "b": Color(1.0, 0.85, 0.95), "p": "bubble", "sig": "orbit"},
+	"shogun": {"a": Color(1.0, 0.2, 0.2), "b": Color(1.0, 1.0, 1.0), "p": "shard", "go": "IAIDO!", "sig": "flames"},
+	"alien": {"a": Color(0.4, 1.0, 0.6), "b": Color(0.8, 1.0, 0.9), "p": "spark", "sig": "arcs"},
+	"knight": {"a": Color(0.85, 0.9, 1.0), "b": Color(0.6, 0.65, 0.75), "p": "shard", "sig": "shield"},
+	"hive": {"a": Color(1.0, 0.85, 0.1), "b": Color(0.15, 0.1, 0.05), "p": "spark", "sig": "orbit"},
+	"chilli": {"a": Color(1.0, 0.25, 0.05), "b": Color(1.0, 0.75, 0.1), "p": "flame", "sig": "flames"},
+	"wizard": {"a": Color(0.5, 0.5, 1.0), "b": Color(1.0, 0.9, 0.5), "p": "star", "sig": "vortex"},
+	"biker": {"a": Color(1.0, 0.6, 0.1), "b": Color(0.3, 0.3, 0.3), "p": "smoke", "sig": "jet"},
+	"target": {"a": Color(1.0, 0.2, 0.15), "b": Color(1.0, 0.9, 0.3), "p": "spark", "sig": "crosshair"},
+	"shark": {"a": Color(0.9, 0.1, 0.15), "b": Color(0.3, 0.6, 1.0), "p": "bubble", "sig": "flames"},
 }
 
 ## Particle presets for the live stream.
@@ -66,20 +66,20 @@ const PRESETS: Dictionary = {
 
 ## Big moments when an ability lands: callout text, sound, shake.
 const FINISHERS: Dictionary = {
-	"stampede": {"text": "TRAMPLED!", "snd": "ab_boom", "shake": 0.7},
-	"chain": {"text": "ZAPPED!", "snd": "ab_zap", "shake": 0.35},
-	"freeze": {"text": "FROZEN!", "snd": "ab_freeze", "shake": 0.3},
-	"slam": {"text": "SLAM!", "snd": "ab_boom", "shake": 0.45},
-	"slam_wall": {"text": "WALL SLAM!", "snd": "ab_boom", "shake": 0.6},
-	"curse": {"text": "CURSED!", "snd": "ab_magic", "shake": 0.2},
-	"bloodbite": {"text": "LIFESTEAL!", "snd": "ab_heal", "shake": 0.2},
-	"refuel": {"text": "REFUELLED!", "snd": "ab_heal", "shake": 0.2},
-	"spikes": {"text": "SPIKED!", "snd": "ab_shield", "shake": 0.25},
-	"well": {"text": "SINGULARITY!", "snd": "ab_magic", "shake": 0.35},
-	"strike": {"text": "KABOOM!", "snd": "ab_boom", "shake": 0.5},
-	"iaido": {"text": "CRITICAL!", "snd": "ab_shield", "shake": 0.45},
-	"ambush": {"text": "AMBUSH!", "snd": "ab_warp", "shake": 0.35},
-	"overpressure": {"text": "", "snd": "ab_wind", "shake": 0.3},
+	"stampede": {"text": "TRAMPLED!", "snd": "fin_crash", "shake": 0.7},
+	"chain": {"text": "ZAPPED!", "snd": "fin_zap", "shake": 0.35},
+	"freeze": {"text": "FROZEN!", "snd": "fin_freeze", "shake": 0.3},
+	"slam": {"text": "SLAM!", "snd": "fin_slam", "shake": 0.45},
+	"slam_wall": {"text": "WALL SLAM!", "snd": "fin_crash", "shake": 0.6},
+	"curse": {"text": "CURSED!", "snd": "fin_curse", "shake": 0.2},
+	"bloodbite": {"text": "LIFESTEAL!", "snd": "fin_heal", "shake": 0.2},
+	"refuel": {"text": "REFUELLED!", "snd": "fin_heal", "shake": 0.2},
+	"spikes": {"text": "SPIKED!", "snd": "fin_spike", "shake": 0.25},
+	"well": {"text": "SINGULARITY!", "snd": "fin_well", "shake": 0.35},
+	"strike": {"text": "KABOOM!", "snd": "fin_boom", "shake": 0.5},
+	"iaido": {"text": "CRITICAL!", "snd": "fin_slash", "shake": 0.45},
+	"ambush": {"text": "AMBUSH!", "snd": "fin_ambush", "shake": 0.35},
+	"overpressure": {"text": "", "snd": "fin_steam", "shake": 0.3},
 }
 
 ## Seconds a one-shot ability keeps its aura and stream going after it fires.
@@ -137,8 +137,8 @@ func on_used(body: SimBody) -> void:
 	if body.character_id == "toxic":
 		_goo_splash(body.position, st)
 	if feedback:
-		Sound.play("ab_power", 0.9 if mine else 0.35, 1.0 if not armed else 0.85)
-		Sound.play_varied(st["snd"], 1.0 if mine else 0.45, 1.0, 0.05)
+		Sound.play("ab_power", 0.6 if mine else 0.2, 1.0 if not armed else 0.85)
+		Sound.play_varied("ab_" + body.character_id, 1.0 if mine else 0.45, 1.0, 0.03)
 		if mine:
 			Haptics.ability()
 	punch.emit(0.3 if mine else 0.1, 0.05 if mine else 0.0)
@@ -158,7 +158,7 @@ func on_launched(body: SimBody) -> void:
 	var go: String = st.get("go", CharacterAbility.display_name(body.character_id) + "!")
 	callout(body.position, go, st["a"], mine)
 	if feedback:
-		Sound.play_varied(st["snd"], 1.0 if mine else 0.5, 1.0, 0.04)
+		Sound.play_varied("ab_" + body.character_id, 1.0 if mine else 0.5, 1.08, 0.03)
 		if mine:
 			Haptics.ability()
 	punch.emit(0.45 if mine else 0.15, 0.06 if mine else 0.0)

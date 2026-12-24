@@ -5,6 +5,8 @@ extends Node
 ## With --room=create it opens a private room from the ONLINE screen, writes
 ## the code to --code-file and starts once someone joins; --room=join reads
 ## that file and joins. Otherwise it joins quick match, aims at the nearest opponent whenever it can launch,
+## With --rewards (and --account-server, --official-server) it plays for an account
+## and waits at the end until the server has paid for the match.
 ## saves a screenshot every few seconds to DIR, and quits after the results.
 
 var _addr: String = "127.0.0.1"
@@ -23,6 +25,9 @@ var _started_room: bool = false
 var _asked_screen: bool = false
 var _lobby_clock: float = 0.0
 var _pick_after: float = 2.0  # --pick-after=SECONDS, to try things during the hero picks
+
+
+var _rewards: bool = "--rewards" in OS.get_cmdline_user_args()
 
 
 func _ready() -> void:
@@ -68,7 +73,7 @@ func _process(delta: float) -> void:
 		return
 	var main: Node = get_parent()
 	var screen: Node = main.call("current_screen") if main.has_method("current_screen") else null
-	if not _requested and _clock > 1.0:
+	if not _requested and _clock > 1.0 and (not _rewards or Account.is_all_sent()):
 		_requested = _request(main)
 	if _room == "create" and not _started_room and Online.lobby.get("players", []).size() >= 2:
 		_started_room = true
@@ -142,7 +147,13 @@ func _play(game: Match) -> void:
 			for id: int in game.looks():
 				var look: Dictionary = game.looks()[id]
 				print("[net-bot] look %s=%s,%s,%s" % [world.get_body(id).display_name, look["avatar"], look["border"], look["title"]])
-		elif _clock - _results_clock > 6.0:
+			if _rewards:
+				_say_progress("phone")
+		elif _rewards and not (Account.is_all_sent() and _clock - _results_clock > 1.0):
+			return
+		elif _rewards or _clock - _results_clock > 6.0:
+			if _rewards:
+				_say_progress("server")
 			get_tree().quit(0)
 		return
 	var me: SimBody = game.player
@@ -154,3 +165,9 @@ func _play(game: Match) -> void:
 			best = b
 	if best != null and _rng.randf() < 0.05:
 		Online.send_launch((best.position - me.position).normalized(), _rng.randf_range(0.7, 1.0))
+
+
+func _say_progress(who: String) -> void:
+	var p: PlayerProgress = PlayerProfile.data
+	print("[net-bot] %s says matches=%d kos=%d damage=%d coins=%d trophies=%d record=%s receipt=%s" % [who, p.counters.get("matches", 0),
+		p.counters.get("kos", 0), p.counters.get("damage", 0), p.coins, p.trophies, SaveData.digest(PlayerStats.all()).left(8), Online.mirror.setup.has("receipt")])

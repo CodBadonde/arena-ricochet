@@ -15,10 +15,15 @@ var quick: bool = false
 var mode: int = NetProtocol.MODE_ELIMINATION
 ## "random" picks one when the match starts.
 var arena_id: String = "random"
+## Set by a server that pays rewards (D-091): results are written down under it.
+var receipt_id: String = ""
+## Results to write down: {"account", "summary", "left", "away"}.
+var receipts: Array[Dictionary] = []
 var host_peer: int = 0
 var state: State = State.LOBBY
 ## In join order: {"peer": int, "name": String, "character": String, "look": Dictionary, "body": int,
-## "away": bool, "heroes": int (HeroDraft.mask)}. Away members lost their
+## "away": bool, "heroes": int (HeroDraft.mask), "account": String ("" = none),
+## "items": Dictionary (HeroDraft)}. Away members lost their
 ## connection mid-match: a bot plays for them until they come back (D-043).
 var members: Array[Dictionary] = []
 
@@ -65,10 +70,10 @@ func is_full() -> bool:
 	return members.size() >= NetProtocol.MAX_PLAYERS
 
 
-func add_member(peer: int, player_name: String, character: String, look: Dictionary = {}, heroes: int = -1) -> bool:
+func add_member(peer: int, player_name: String, character: String, look: Dictionary = {}, heroes: int = -1, account: String = "", items: Variant = null) -> bool:
 	if state != State.LOBBY or is_full() or has_peer(peer):
 		return false
-	members.append({"peer": peer, "name": player_name, "character": character, "look": look, "body": -1, "away": false, "heroes": heroes})
+	members.append({"peer": peer, "name": player_name, "character": character, "look": look, "body": -1, "away": false, "heroes": heroes, "account": account, "items": items})
 	if host_peer == 0 and not quick:
 		host_peer = peer
 	send_lobby()
@@ -138,6 +143,8 @@ func remove_member(peer: int) -> void:
 	if i < 0:
 		return
 	var body_id: int = int(members[i]["body"])
+	if state == State.PLAYING and countdown <= 0.0:
+		_write_receipt(members[i], true)
 	members.remove_at(i)
 	if state == State.PLAYING and world != null and body_id >= 0:
 		_hand_to_bot(body_id)
@@ -159,10 +166,10 @@ func set_character(peer: int, character: String) -> void:
 
 
 ## A new look for someone waiting in the lobby, such as another skin.
-func set_look(peer: int, look: Dictionary, heroes: int = -1) -> void:
+func set_look(peer: int, look: Dictionary, heroes: int = -1, account: String = "", items: Variant = null) -> void:
 	var i: int = member_index(peer)
 	if i >= 0 and state == State.LOBBY:
-		members[i]["heroes"] = heroes
+		members[i].merge({"heroes": heroes, "account": account, "items": items}, true)
 	if i >= 0 and state == State.LOBBY and members[i]["look"] != look:
 		members[i]["look"] = look
 		send_lobby()
@@ -203,7 +210,7 @@ func begin_pick(bots: int) -> bool:
 	arena_id = ArenaLayout.by_id(arena_id).id  # "random" is drawn now, so people can pick for it
 	draft = HeroDraft.new(_rng)
 	for m: Dictionary in members:
-		draft.add_player(int(m["peer"]), String(m["name"]), m["look"], String(m["character"]), int(m["heroes"]))
+		draft.add_player(int(m["peer"]), String(m["name"]), m["look"], String(m["character"]), int(m["heroes"]), m["items"])
 	for i: int in bots:
 		draft.add_bot()
 	state = State.PICK
@@ -281,6 +288,8 @@ func _begin_match() -> void:
 	tick = 0
 	var setup: Dictionary = {"arena": layout.id, "mode": mode, "bodies": setup_bodies, "code": code, "quick": quick,
 		"tick_rate": NetProtocol.TICK_RATE, "countdown": countdown, "traps": true}
+	if receipt_id != "":
+		setup["receipt"] = receipt_id
 	_setup = setup
 	for m: Dictionary in members:
 		var mine: Dictionary = setup.duplicate(true)
@@ -426,8 +435,32 @@ func _finish() -> void:
 	var winner_id: int = world.winner.id if world.winner != null else -1
 	_over_message = [NetProtocol.S_OVER, tick, winner_id, bodies]
 	outbox.append([PackedInt32Array(), NetProtocol.CHANNEL_RELIABLE, _over_message])
+	for m: Dictionary in members:
+		_write_receipt(m, false)
 	state = State.OVER
 	_linger = NetProtocol.ROOM_LINGER
+
+
+## How the match went for one player, for their account. The same numbers the
+## phone gets (Match), but nobody can change these.
+func _write_receipt(m: Dictionary, left: bool) -> void:
+	if receipt_id == "" or m["account"] == "" or (left and not quick):
+		return
+	var body: SimBody = world.get_body(int(m["body"]))
+	var s: Dictionary = PlayerProgress.summary_from_match(world, body, mode == NetProtocol.MODE_CAPTURE)
+	s["ranked"] = quick
+	s["private"] = not quick
+	s["real_share"] = NetProtocol.real_share(_setup["bodies"])
+	if left and body.placement <= 0:  # gave up while still in it
+		s["placement"] = world.bodies.size()
+		s["took_part"] = false
+	receipts.append({"account": m["account"], "summary": s, "left": left, "away": bool(m["away"])})
+
+
+func take_receipts() -> Array[Dictionary]:
+	var out: Array[Dictionary] = receipts
+	receipts = []
+	return out
 
 
 ## Peers that messages with an empty peer list go to.

@@ -197,9 +197,9 @@ func _enter_phase() -> void:
 	if _phase == "pick":
 		_tray.show()
 		UiKit.animate_in(_tray, 0.0, Vector2(0, 120), 0.4)
-		Sound.play("go", 0.6)
+		Sound.play("match_found", 0.9)
 	elif _phase == "ready":
-		Sound.play("ab_power", 0.7)
+		Sound.play("match_found", 0.9, 1.12)
 		Haptics.pulse(40, 0.6)
 	_tray.visible = _phase == "pick"
 	_layout()

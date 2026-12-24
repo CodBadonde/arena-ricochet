@@ -1,7 +1,9 @@
 extends Node
 ## Autoload "Account" (D-057): keeps the player's progress saved online. Makes
-## an account by itself the first time there is a server to reach, sends progress
-## a few seconds after it changes, and picks up what another phone has saved.
+## an account by itself the first time there is a server to reach, and tells it
+## what the player did a few seconds later (Ledger, D-091). The server works out
+## what that gives and answers with the progress as it is now, which also brings
+## in what another phone of the player's did.
 ## Playing never waits for any of this: progress.cfg on the phone stays the
 ## working copy, and everything is tried again later when there is no connection.
 ##
@@ -10,7 +12,8 @@ extends Node
 
 ## Anything the account screen shows has changed.
 signal changed
-## The progress on this phone was replaced by a save from the account.
+## The progress on this phone is not what it was: replaced by the account's, or
+## another phone of the player's did something.
 signal progress_replaced
 ## The last request is finished with.
 signal _idled
@@ -20,7 +23,7 @@ enum State {
 	OFF,        ## the player deleted the account, or was signed out
 	WAITING,    ## not saved online yet, or not since the last change
 	SAVED,
-	CHOICE,     ## this phone and the account were both played: the player picks
+	CHOICE,     ## Google Play leads to another account, and this phone was played too: the player picks
 	UPDATE,     ## the account was saved by a newer version of the game
 }
 
@@ -35,8 +38,7 @@ const RETRY_MAX: float = 600.0
 
 var client: AccountClient
 var state: State = State.NO_SERVER
-## Two saves to pick from while state is CHOICE: {"rev", "save", "saved_at"}. With
-## "id" and "key" too when it is another account, the one linked to Google Play.
+## The account linked to Google Play while state is CHOICE: {"id", "key", "rev", "save", "seal", "saved_at"}.
 var choice: Dictionary = {}
 ## The player closed the question; it isn't pushed at them again until the next
 ## launch, and stays on the account screen.
@@ -48,7 +50,7 @@ var google_problem: String = ""
 var _address: String = AccountProtocol.SERVER
 var _port: int = AccountProtocol.DEFAULT_PORT
 var _started: bool = false
-## {"id", "key", "code", "next_code", "rev", "last_id", "digest", "played", "saved_at", "off", "google"}
+## {"id", "key", "code", "next_code", "rev", "digest" (of the choices the server has), "saved_at", "off", "google"}
 var _a: Dictionary = {}
 var _timer: float = INF
 var _retry: float = RETRY_FIRST
@@ -87,11 +89,34 @@ func start() -> void:
 	PlayerProfile.changed.connect(func() -> void: _schedule(SAVE_DELAY))
 	if _address == "":
 		return
+	PlayerProfile.ledger = Ledger.load_or_new()
+	if ledger().base.is_empty():  # from here on everything is written down
+		ledger().start_from(local_save(), "")
 	if str(_a.get("off", "")) != "":
 		_set_state(State.OFF)
 		return
 	_set_state(State.WAITING)
 	_schedule(0.0)
+
+
+func ledger() -> Ledger:
+	return PlayerProfile.ledger
+
+
+## The account to play online matches for: [id, key], [] if there is none yet.
+func for_match() -> Array:
+	return [_a["id"], _a["key"]] if is_on() and int(_a.get("rev", 0)) > 0 else []
+
+
+## Tells the server now instead of in a few seconds.
+func push() -> void:
+	if not is_all_sent():
+		_schedule(0.0)
+
+
+## The server knows everything that happened here.
+func is_all_sent() -> bool:
+	return is_on() and int(_a.get("rev", 0)) > 0 and ledger().entries.is_empty() and str(_a.get("digest", "")) == SaveData.digest(_choices())
 
 
 ## The player has to do something: pick a save, or update the game.
@@ -207,7 +232,7 @@ func use_found(info: Dictionary) -> void:
 	_a = {"id": info["id"], "key": info["key"], "code": info["code"], "rev": info["rev"], "google": info.get("google", false)}
 	_google_due = not has_google()
 	google_problem = ""
-	_apply(info["save"], int(info["saved_at"]))
+	_apply(info)
 
 
 ## Deletes the account from the server. The phone keeps its own progress.
@@ -230,23 +255,12 @@ func choose(online: bool) -> void:
 		return
 	var picked: Dictionary = choice
 	choice = {}
-	if picked.has("key"):  # the account linked to Google Play, not this phone's
-		if online:
-			_a = {"id": picked["id"], "key": picked["key"], "code": "", "rev": picked["rev"], "google": true}
-			_apply(picked["save"], int(picked["saved_at"]))
-		else:
-			_google_due = true
-			_google_move = true
-			_set_state(State.WAITING)
-			_schedule(0.0)
-		return
-	_a["rev"] = picked["rev"]
 	if online:
-		_apply(picked["save"], int(picked["saved_at"]))
+		_a = {"id": picked["id"], "key": picked["key"], "code": "", "rev": picked["rev"], "google": true}
+		_apply(picked)
 	else:
-		_a["last_id"] = ""
-		_a["digest"] = ""
-		_store()
+		_google_due = true
+		_google_move = true
 		_set_state(State.WAITING)
 		_schedule(0.0)
 
@@ -256,6 +270,10 @@ func choose(online: bool) -> void:
 ## This phone's progress as it would be saved online.
 func local_save() -> Dictionary:
 	return SaveData.make(PlayerProfile.data, PlayerStats.all(), GameSettings.online_name.strip_edges(), GameSettings.player_character)
+
+
+func _choices() -> Dictionary:
+	return SaveData.choices(PlayerProfile.data, GameSettings.online_name.strip_edges(), GameSettings.player_character)
 
 
 func _notification(what: int) -> void:
@@ -292,34 +310,30 @@ func _sync() -> void:
 		_google_ask = false
 		changed.emit()
 		return
-	var save: Dictionary = local_save()
-	var digest: String = SaveData.digest(save)
 	if int(_a.get("rev", 0)) == 0:
 		if str(_a.get("id", "")) == "":
 			_a = {"id": AccountProtocol.make_id(), "key": AccountProtocol.make_key(), "code": AccountProtocol.make_code(), "rev": 0}
-		_send(AccountProtocol.CREATE, {"id": _a["id"], "key": _a["key"], "code": _a["code"]}, save, digest)
+			if ledger().full:  # played for months without an account: the list has gaps
+				ledger().start_from(local_save(), "")
+			_store()
+		_send(AccountProtocol.CREATE, {"id": _a["id"], "key": _a["key"], "code": _a["code"], "base": ledger().base, "seal": ledger().seal})
 	elif is_changing_code():
 		_ask(AccountProtocol.NEW_CODE, {"id": _a["id"], "key": _a["key"], "code": _a["next_code"]})
 	else:
-		var args: Dictionary = {"id": _a["id"], "key": _a["key"], "base": _a["rev"], "last_id": str(_a.get("last_id", ""))}
-		if digest == str(_a.get("digest", "")):
-			args["save"] = {}  # nothing new here: just see if another phone saved
-			_ask(AccountProtocol.SYNC, args)
-		else:
-			_send(AccountProtocol.SYNC, args, save, digest)
+		_send(AccountProtocol.SYNC, {"id": _a["id"], "key": _a["key"]})
 
 
-## Sends a save. Its id is written down first, so if the reply gets lost the
-## phone still recognises its own save next time.
-func _send(action: String, args: Dictionary, save: Dictionary, digest: String) -> void:
-	args["save"] = save
-	args["save_id"] = AccountProtocol.make_id()
-	if action == AccountProtocol.SYNC:
-		_a["last_id"] = args["save_id"]
-	_store()
+## Tells the server what happened here, in parts if it is a lot. If the reply gets
+## lost it is all sent again: the server knows by the numbers what it has done.
+func _send(action: String, args: Dictionary) -> void:
+	args["log"] = ledger().entries.slice(0, RewardRules.MAX_BATCH)
+	args["more"] = ledger().entries.size() > RewardRules.MAX_BATCH
+	args["day"] = PlayerProfile.today()
+	var now: Dictionary = _choices()
+	var digest: String = SaveData.digest(now)
+	args["choices"] = now if digest != str(_a.get("digest", "")) and not args["more"] else {}
 	_ask(action, args)
 	_sent["digest"] = digest
-	_sent["played"] = SaveData.play_digest(save)
 
 
 func _ask(action: String, args: Dictionary) -> void:
@@ -387,21 +401,22 @@ func _take_answer(status: String, info: Dictionary) -> void:
 		return
 	match status:
 		AccountProtocol.OK_SAVED:
+			if SaveData.is_newer_format(info["save"]):
+				_set_state(State.UPDATE)
+				return
 			_a["rev"] = info["rev"]
-			_a["last_id"] = ""
 			_a["saved_at"] = int(Time.get_unix_time_from_system())
-			if _sent.has("digest"):
-				_a["digest"] = _sent["digest"]
-				_a["played"] = _sent["played"]
+			_settle(info)
 			_store()
 			if action == AccountProtocol.CREATE:
+				Online.client.send_account()
 				_google_due = google_problem == ""
 				_schedule(0.0)
 			_set_state(State.SAVED)
-			if SaveData.digest(local_save()) != _a.get("digest", ""):
+			if _sent.get("more", false):
+				_schedule(0.0)
+			elif not is_all_sent():
 				_schedule(SAVE_DELAY)  # played on while it was being sent
-		AccountProtocol.NEWER:
-			_on_newer(info)
 		AccountProtocol.DONE:  # new code
 			_a["code"] = _a["next_code"]
 			_a["next_code"] = ""
@@ -440,10 +455,10 @@ func _on_google(status: String, info: Dictionary) -> void:
 			var broken: bool = SaveData.clean(info["save"]).is_empty()
 			if broken or SaveData.is_untouched(local_save()):
 				_a = {"id": info["id"], "key": info["key"], "code": "", "rev": info["rev"], "google": true}
-				if broken:  # damaged online: this phone's copy replaces it
+				if broken:
 					_store()
 				else:
-					_apply(info["save"], int(info["saved_at"]))
+					_apply(info)
 					return
 			else:
 				choice = info
@@ -453,41 +468,48 @@ func _on_google(status: String, info: Dictionary) -> void:
 	changed.emit()
 
 
-## The account holds a save this phone hasn't seen. Take it if nothing was
-## played here since the last sync; otherwise the player has to pick.
-func _on_newer(info: Dictionary) -> void:
-	if SaveData.is_newer_format(info["save"]):
-		_set_state(State.UPDATE)
-	elif SaveData.clean(info["save"]).is_empty():
-		_a["rev"] = info["rev"]  # damaged online: this phone's copy replaces it
-		_a["digest"] = ""
-		_schedule(0.0)
-	elif SaveData.play_digest(local_save()) == str(_a.get("played", "")):
-		_a["rev"] = info["rev"]
-		_apply(info["save"], int(info["saved_at"]))
-	else:
-		choice = info
-		_set_state(State.CHOICE)
+## Takes over what the server made of it.
+func _settle(info: Dictionary) -> void:
+	# The player's look, name and hero: ours if just changed, else the account's
+	var held_back: bool = _sent["choices"].is_empty() and _sent["digest"] != str(_a.get("digest", ""))
+	var ours: bool = held_back or SaveData.digest(_choices()) != _sent["digest"]
+	ledger().clock_ahead = int(info["time"]) - int(Time.get_unix_time_from_system())
+	ledger().confirm(info["upto"], info["save"], info["seal"])
+	var good: Dictionary = SaveData.clean(info["save"])
+	if not ours:
+		if good["name"] != "":
+			GameSettings.online_name = good["name"]
+		if good["fighter"] != "":
+			GameSettings.player_character = good["fighter"]
+	var stats: Dictionary = good["stats"]
+	var news: bool = PlayerProfile.settle(good["progress"], stats, ours)
+	if stats != PlayerStats.all():
+		PlayerStats.replace(stats)
+		news = true
+	if not ours:
+		GameSettings.save_settings()
+		_a["digest"] = SaveData.digest(_choices())
+	if news:
+		progress_replaced.emit()
 
 
-## Replaces the progress on this phone with a save from the account.
-func _apply(save: Dictionary, when: int) -> void:
+## Replaces the progress on this phone with that of the account it moves to.
+func _apply(info: Dictionary) -> void:
 	SafeFile.save(REPLACED_PATH, local_save())
-	var good: Dictionary = SaveData.clean(save)
+	var good: Dictionary = SaveData.clean(info["save"])
 	if good["name"] != "":
 		GameSettings.online_name = good["name"]
 	if good["fighter"] != "":
 		GameSettings.player_character = good["fighter"]
 	GameSettings.tutorial_done = true
+	ledger().start_from(info["save"], info["seal"])
 	PlayerStats.replace(good["stats"])
 	PlayerProfile.replace(PlayerProgress.from_dict(good["progress"]))
 	GameSettings.save_settings()
-	var now: Dictionary = local_save()
-	_a["digest"] = SaveData.digest(now)
-	_a["played"] = SaveData.play_digest(now)
-	_a["last_id"] = ""
-	_a["saved_at"] = when
+	_a["digest"] = SaveData.digest(_choices())
+	_a["saved_at"] = int(info["saved_at"])
 	_store()
+	Online.client.send_account()
 	choice = {}
 	_timer = INF
 	_set_state(State.SAVED)

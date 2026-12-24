@@ -71,6 +71,8 @@ var _last_count: int = -1
 var _countdown: float = 0.0
 var _aim_touch: int = -1
 var _was_settled: bool = true
+var _heart: float = 0.0  # seconds to the next heartbeat
+var _last_clock: int = 0
 var _idle_warned: float = 0.0
 var _beacon: StartBeacon
 var _end_timer: float = -1.0  # menu backdrop only; real matches end with the finale
@@ -455,7 +457,7 @@ func _update_stance_cues(delta: float) -> void:
 	var settled: bool = player.steady >= 1.0
 	if settled and not _was_settled and player.at_rest and world.tuning.steady_power:
 		(views[player.id] as TokenView).on_settled()
-		Sound.play("aim_tick", 0.7, 1.7)
+		Sound.play("settled", 0.8)
 		Haptics.tick()
 	_was_settled = settled
 	# Online the mirror's idle clock runs on the server and arrives with the state
@@ -476,6 +478,7 @@ func _process(delta: float) -> void:
 	_update_beacon()
 	if not paused:
 		_update_stance_cues(delta)
+	_update_soundscape(delta)
 	# A shot lined up while rolling turns ready by itself, without moving the finger
 	if _aim_touch != -1 and _aim.active and player != null and player.alive:
 		_update_aim()
@@ -645,7 +648,7 @@ func use_player_ability() -> void:
 		_last_ability_ms = now
 		return
 	# Say why nothing happened, so a press never feels ignored
-	Sound.play("ui_back", 0.6)
+	Sound.play("ui_denied", 0.8)
 	Haptics.pulse(25, 0.4)
 	var why: String = "ALREADY ARMED"
 	if not world.running:
@@ -701,7 +704,7 @@ func _update_aim() -> void:
 	# Rising tick (and a light buzz) each time power crosses a quarter
 	var step: int = 0 if (_aim.cancelled or not _aim.can_fire) else floori(_aim.power * 4.0 + 0.001)
 	if step > _aim_step:
-		Sound.play("aim_tick", 0.5, 0.9 + 0.18 * step)
+		Sound.play("aim_tick", 0.6, 0.84 + 0.12 * step)
 		Haptics.tick()
 	_aim_step = step
 
@@ -851,7 +854,7 @@ func _on_ability_effect(kind: String, source: SimBody, target: SimBody, point: V
 			_fx.dust(point, 1.0)
 			_trauma = minf(1.0, _trauma + (0.35 if kind == "quake" else 0.15))
 			if _feedback_on():
-				Sound.play_varied("wall", 0.8, 0.6, 0.05)
+				Sound.play_varied(_wall_sound(), 0.8, 0.6, 0.05)
 		"chain":
 			if target != null:
 				_fx.sparks(target.position, Color(1.0, 0.95, 0.4), Color(0.6, 0.8, 1.0), 0.8)
@@ -939,7 +942,7 @@ func _on_wall_hit(body: SimBody, point: Vector2, _normal: Vector2, speed: float,
 		return
 	var mine: bool = body == player
 	var vol: float = clampf(0.15 + strength * 0.7, 0.1, 0.8) * (1.0 if mine else 0.55)
-	Sound.play_varied("bumper" if bumper else "wall", vol, 1.0 + (0.0 if bumper else 0.2 - strength * 0.3))
+	Sound.play_varied("bumper" if bumper else _wall_sound(), vol, 1.0 + (0.0 if bumper else 0.2 - strength * 0.3))
 	if mine and strength > 0.25:
 		Haptics.pulse(int(10 + 25 * strength), 0.3 + 0.4 * strength)
 
@@ -947,35 +950,35 @@ func _on_wall_hit(body: SimBody, point: Vector2, _normal: Vector2, speed: float,
 func _on_trap_used(kind: String, index: int, body: SimBody, point: Vector2) -> void:
 	_trap_view.pulse(index)
 	var mine: bool = body == player
-	var sfx: String = "ab_splat"
-	var volume: float = 0.7 if mine else 0.35
+	var sfx: String = "trap_heal"
+	var volume: float = 0.9 if mine else 0.45
 	match kind:
 		SimTraps.VINE:
 			_fx.ring(layout.traps[index]["c"], Color(0.45, 1.0, 0.45), 40.0, 130.0, 0.4, 10.0)
 			_fx.sparks(point, Color(0.45, 1.0, 0.45), Color(0.8, 1.0, 0.6), 0.6)
-			sfx = "ab_heal"
+			sfx = "trap_heal"
 		SimTraps.TABLET:
 			_fx.ring(point, Color(1.0, 0.7, 0.2), 20.0, 110.0, 0.35, 10.0)
-			sfx = "ab_charge"
+			sfx = "trap_power"
 		SimTraps.GEAR:
 			_fx.launch_puff(point, body.velocity.normalized(), 1.0, Color(1.0, 0.75, 0.3))
 			_fx.ring(layout.traps[index]["c"], Color(1.0, 0.75, 0.3), 40.0, 120.0, 0.35, 10.0)
-			sfx = "ab_power"
+			sfx = "trap_launch"
 		SimTraps.VORTEX:
 			var pair: int = int(layout.traps[index]["pair"])
 			_trap_view.pulse(pair)
 			_fx.ring(layout.traps[index]["c"], Color(0.7, 0.45, 1.0), 110.0, 20.0, 0.35, 10.0)
 			_fx.ring(layout.traps[pair]["c"], Color(0.7, 0.45, 1.0), 20.0, 130.0, 0.4, 10.0)
-			sfx = "ab_warp"
+			sfx = "trap_warp"
 		SimTraps.CRACK:
 			_fx.sparks(point, BREAK_COLOURS.get(layout.id, Color(0.75, 0.55, 0.35)), Color.WHITE, 0.6)
-			sfx = "hit_light"
+			sfx = "crate_crack"
 		SimTraps.SMASH:
 			_on_smashed(layout.traps[index], body, point)
-			sfx = "ab_boom" if layout.traps[index]["kind"] == SimTraps.EMBER else "hit_heavy"
+			sfx = "fin_boom" if layout.traps[index]["kind"] == SimTraps.EMBER else "crate_smash"
 	if not _feedback_on():
 		return
-	Sound.play_varied(sfx, volume, 1.1)
+	Sound.play_varied(sfx, volume, 1.0, 0.05)
 	if mine:
 		Haptics.pulse(30, 0.5)
 
@@ -1022,6 +1025,42 @@ func _on_eliminated(body: SimBody, by: SimBody) -> void:
 		Haptics.knockout()
 
 
+## What the outer walls and blocks of this arena sound like.
+func _wall_sound() -> String:
+	match layout.id:
+		"ice_temple":
+			return "wall_ice"
+		"brassworks":
+			return "wall_brass"
+	return "wall_stone"
+
+
+## Sounds that follow the match rather than one event: your stone sliding, your
+## heart when you are nearly out, the last seconds, and the music getting hotter.
+func _update_soundscape(delta: float) -> void:
+	if attract or world == null:
+		return
+	var playing: bool = world.running and not world.finished and not paused
+	var clock: float = world.time_left() if world.time_limit > 0.0 else INF
+	if playing and _hitstop <= 0.0 and player != null and player.alive and not player.at_rest:
+		Sound.slide(player.speed() / maxf(1.0, world.tuning.max_launch_speed))
+	var weakest: float = 1.0
+	var alive: Array[SimBody] = world.alive_bodies()
+	for b: SimBody in alive:
+		weakest = minf(weakest, b.health / maxf(1.0, b.max_health))
+	if world.running and not tutorial:
+		Sound.heat(not world.finished and BattleFeel.is_close(world.tuning, alive.size(), world.bodies.size(), weakest, clock))
+	if not playing:
+		return
+	if clock <= 10.0 and ceili(clock) != _last_clock and clock > 0.0:
+		_last_clock = ceili(clock)
+		Sound.play("clock_tick", 0.8, 1.0 if _last_clock > 3 else 1.26)
+	_heart -= delta
+	if _heart <= 0.0 and player != null and player.alive and player.health <= player.max_health * world.tuning.heartbeat_health:
+		_heart = 1.0
+		Sound.play("heartbeat", 0.8)
+
+
 ## The path a knocked out token flies along: away from the hit that did it, up to
 ## the first wall. Nowhere if nobody hit it (poison, idling).
 func _fling(body: SimBody, last: bool) -> Vector2:
@@ -1044,9 +1083,10 @@ func _on_match_over(winner: SimBody) -> void:
 	paused = false  # online the pause menu may still be open
 	_start_finale(champion)
 	if not tutorial and player != null:
-		PlayerStats.record_match(player, winner == player)
 		_recorded = true
-		PlayerProfile.record_match(_match_summary())
+		var summary: Dictionary = _match_summary()
+		PlayerStats.record_match(summary)
+		PlayerProfile.record_match(summary, _receipt())
 
 
 func player_won() -> bool:
@@ -1153,4 +1193,10 @@ func _record_leaving() -> void:
 	if player.placement <= 0:
 		s["placement"] = world.bodies.size()
 		s["took_part"] = false
-	PlayerProfile.record_leave(s)
+	PlayerProfile.record_leave(s, _receipt())
+
+
+## The number under which our server wrote down this battle's result, "" if it
+## didn't: the server then pays from that and not from what the phone says (D-091).
+func _receipt() -> String:
+	return str(net.setup.get("receipt", "")) if net != null and Online.on_official_server() else ""

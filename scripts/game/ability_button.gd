@@ -28,6 +28,8 @@ func _process(delta: float) -> void:
 	var ready: bool = body != null and body.ability_ready() and not body.armed
 	if ready and not _was_ready and body.alive:
 		_press = 0.6  # little pop when it becomes ready
+		if _time > 1.0:
+			Sound.play("ability_ready", 0.8)
 	_was_ready = ready
 	visible = body != null and body.alive and world.tuning.abilities_enabled
 	queue_redraw()

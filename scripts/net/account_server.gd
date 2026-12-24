@@ -20,6 +20,9 @@ const LIMITS: Dictionary = {
 }
 
 var store: AccountStore
+## See AccountStore.
+var imports: bool = true
+var test_tools: bool = false
 var google: GoogleCheck
 
 var _enet: ENetMultiplayerPeer
@@ -36,6 +39,8 @@ func _init() -> void:
 
 func start(port: int, dir: String, tls_dir: String) -> Error:
 	store = AccountStore.new(dir)
+	store.imports = imports
+	store.test_tools = test_tools
 	if not store.open():
 		_log("can't use the folder %s" % dir)
 		return ERR_CANT_CREATE
@@ -54,6 +59,8 @@ func start(port: int, dir: String, tls_dir: String) -> Error:
 	_log("Google Play sign-in is %s" % ("on" if google.is_on() else "off"))
 	if google.is_on() and GooglePlay.CLIENT_ID not in ["", google.client_id]:
 		_log("WARNING: the app has a different Google client id, so signing in will fail")
+	if test_tools:
+		_log("WARNING: test tools are on, so players can give themselves anything")
 	_log("listening on UDP port %d, %d accounts in %s" % [port, store.count, dir])
 	return OK
 

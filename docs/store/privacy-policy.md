@@ -14,7 +14,7 @@ Slam Stones is made by [LEGAL NAME], trading as [DEVELOPER NAME], in the United 
 |---|---|
 | A random account number and scrambled copies of the keys that open it | To know which progress is yours |
 | The player name you choose | To show it to other players and give it back to you. Please don't use your real name |
-| Your game progress: level, Coins, Gems, heroes, looks, challenges and match record | To save it and restore it on a new phone |
+| Your game progress: level, Coins, Gems, heroes, looks, challenges, match record and what you did to earn them | To save it and restore it on a new phone |
 | If you use Google Play Games: a scrambled copy of your Play Games player ID | To find your progress on a new phone |
 | When your account was made and last saved | To keep the newest save |
 
