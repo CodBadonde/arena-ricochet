@@ -4,6 +4,7 @@ extends RefCounted
 ## the UI kit (logo, currency, chests, frames). One place that knows the paths,
 ## caches the textures and falls back to the old token art if a file is missing.
 ##   assets/poses/<id>.png       full-body character art (character select, results)
+##   assets/poses/win/<id>.webp  the winner's pose on the results podium (D-098)
 ##   assets/portraits/<id>.png   head-and-shoulders crop of the pose (tiles, cards)
 ##   assets/abilities/<id>.png   round ability icon (ability button, select, HUD)
 ##   assets/ui/<name>.png        logo, coin, gem, star, trophy, lock, drop_closed,
@@ -79,6 +80,15 @@ static func pose(id: String, skin: String = "") -> Texture2D:
 	if tex == null:
 		tex = _load("res://assets/poses/%s.png" % id)
 	return tex if tex != null else CharacterRoster.texture(id)
+
+
+## The winner's pose for the results podium, see CharacterRoster.winner_stance().
+## Null if there is none for what the hero wears: then show pose(), as the plain
+## hero's picture would change their clothes.
+static func win_pose(id: String, skin: String = "") -> Texture2D:
+	if SkinCatalog.fits(skin, id) and SkinCatalog.has_art(skin):
+		return _skin_art(id, skin, "win")
+	return _load("res://assets/poses/win/%s.webp" % id)
 
 
 static func portrait(id: String, skin: String = "") -> Texture2D:

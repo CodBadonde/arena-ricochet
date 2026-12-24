@@ -597,6 +597,10 @@ class Podium extends Control:
 	## The stone top is seen at a slant; soles stand this far down from the top
 	## edge of the picture (fraction of the podium's width).
 	const TOP_DEPTH: float = 0.074
+	## The winner from soles to head, and to the top of a raised fist or sword, as
+	## shares of the stage height. Whichever is reached first decides the size.
+	const WINNER_BODY: float = 0.53
+	const WINNER_REACH: float = 0.59
 	## When the MVP ribbon is stamped on.
 	const MVP_AT: float = 1.3
 	var ranked: Array[SimBody] = []
@@ -741,7 +745,9 @@ class Podium extends Control:
 			if tk <= 0.0:
 				continue
 			var bounce: float = absf(sin(tk * PI * 1.5)) * (1.0 - tk) * 60.0
-			var pose: Texture2D = GameArt.pose(b.character_id, PlayerLook.skin_for(looks.get(b.id, {}), b.character_id))
+			var skin: String = PlayerLook.skin_for(looks.get(b.id, {}), b.character_id)
+			var win: Texture2D = GameArt.win_pose(b.character_id, skin) if idx == 0 else null
+			var pose: Texture2D = win if win != null else GameArt.pose(b.character_id, skin)
 			var ph: float = size.y * (0.55 if idx == 0 else 0.47)
 			var pw: float = ph * pose.get_width() / pose.get_height()
 			if pw > w * 1.1:
@@ -749,6 +755,14 @@ class Podium extends Control:
 				ph = pw * pose.get_height() / pose.get_width()
 			# Body over the middle of the podium, soles on the stone (D-041)
 			var anchor: Vector2 = CharacterRoster.pose_anchor(b.character_id)
+			var top: float = 0.0  # of the art, as a fraction of the picture
+			if win != null:
+				# Sized by the body, not the picture: arms are up and glows have room
+				var stance: Vector4 = CharacterRoster.winner_stance(b.character_id, skin)
+				anchor = Vector2(stance.x, stance.w)
+				top = stance.y
+				ph = size.y * minf(WINNER_BODY / (stance.w - stance.z), WINNER_REACH / (stance.w - stance.y))
+				pw = ph * win.get_width() / win.get_height()
 			var feet := Vector2(cx, base_y - h + (bw * TOP_DEPTH if block_art != null else 6.0) - bounce)
 			var breathe: float = 1.0 + 0.012 * sin(_t * 2.3 + s)
 			var tall: float = ph * breathe
@@ -760,7 +774,7 @@ class Podium extends Control:
 			draw_texture_rect(pose, Rect2(feet.x - pw * anchor.x, feet.y - tall * anchor.y, pw, tall), false)
 
 			# Tags over the head
-			var tag_y: float = feet.y - ph * anchor.y - 10.0
+			var tag_y: float = feet.y - ph * (anchor.y - top) - 10.0
 			# YOU and MVP share one row, so they stay clear of the banner
 			var both: bool = b == mvp and b == player
 			if b == mvp:

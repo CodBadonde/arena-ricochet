@@ -54,7 +54,7 @@ static func price(id: String, with_gems: bool = false) -> int:
 
 
 static func art_path(id: String, part: String) -> String:
-	return "res://assets/skins/%s_%s" % [id, {"pose": "pose.png", "portrait": "portrait.png", "tokens": "tokens.webp"}[part]]
+	return "res://assets/skins/%s_%s" % [id, {"pose": "pose.png", "portrait": "portrait.png", "tokens": "tokens.webp", "win": "win.webp"}[part]]
 
 
 static func has_art(id: String) -> bool:

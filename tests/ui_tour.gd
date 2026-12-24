@@ -4,6 +4,7 @@ extends Node
 ##   godot --path . --resolution 2340x1080 -- --ui-tour --screens=menu,shop --shots=/tmp/shots
 ## Screens: menu drop shop progress season leave settings match capture emotes results online
 ##   traps (every arena with its traps, plus the arena picker), podiums (all 36 on the results podium),
+##   winners (every hero and skin in their winner pose; `--part=0` to `5` for eight at a time; D-098),
 ##   rules (countdown beacon, steady ring, idle warning; D-046, D-047),
 ##   victory (the results screen's counting, level-up, claims with real taps, and that every number agrees; D-087),
 ##   victoryquiet (a loss with nothing to claim, a skipped show, the last levels, reduced motion),
@@ -1917,6 +1918,41 @@ func _do_podiums() -> void:
 		layer.add_child(screen)
 		await _wait(2.6)
 		await _shot("podium_%02d" % (i / 3))
+		screen.queue_free()
+	layer.queue_free()
+
+
+## Every hero and skin as the winner, with whom they beat (D-098). Eight at a time
+## with `--part=0` to `--part=5`, so several can run side by side.
+func _do_winners() -> void:
+	var shows: Array[Array] = []
+	for id: String in CharacterRoster.ids():
+		shows.append([id, ""])
+	for skin: String in SkinCatalog.available():
+		shows.append([String(SkinCatalog.entry(skin)["hero"]), skin])
+	var part: int = -1
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--part="):
+			part = int(arg.trim_prefix("--part="))
+	var layer := CanvasLayer.new()
+	layer.layer = 50
+	add_child(layer)
+	var ids: Array[String] = CharacterRoster.ids()
+	for i: int in shows.size():
+		if part >= 0 and i / 8 != part:
+			continue
+		var world := SimWorld.new(ArenaLayout.arena_03(), SimTuning.new())
+		for k: int in 3:
+			var id: String = shows[i][0] if k == 0 else ids[(ids.find(shows[i][0]) + k) % ids.size()]
+			var b: SimBody = world.add_body(id, k > 0, CharacterRoster.display_name(id), k)
+			b.placement = k + 1
+			b.damage_dealt = 100.0 - 20.0 * k
+		world.winner = world.bodies[0]
+		var looks: Dictionary = {} if shows[i][1] == "" else {world.bodies[0].id: {"skin": shows[i][1]}}
+		var screen := ResultsScreen.new(world, world.bodies[0], looks)
+		layer.add_child(screen)
+		await _wait(2.6)
+		await _shot("winner_%s" % (shows[i][1] if shows[i][1] != "" else shows[i][0]))
 		screen.queue_free()
 	layer.queue_free()
 
