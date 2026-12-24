@@ -1,7 +1,8 @@
 class_name ShopScreen
 extends Control
 ## Spend Coins on characters, skins, titles and avatar borders (Phase A: no real
-## money). Gem packs are listed as "coming later" so the plan is visible.
+## money). Test builds list the Gem packs as "coming later" so the plan is
+## visible; the store build leaves them out until they can be bought (D-090).
 
 signal back_requested
 signal tab_picked(id: String)
@@ -38,7 +39,8 @@ func _ready() -> void:
 
 	var tab_row := HBoxContainer.new()
 	tab_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	_tab_buttons = UiKit.tabs(TABS, _show_tab, 300)
+	# GEMS is last, so the other tabs keep their numbers without it
+	_tab_buttons = UiKit.tabs(TABS.slice(0, -1) if BuildInfo.is_store() else TABS, _show_tab, 300)
 	for b: Button in _tab_buttons:
 		tab_row.add_child(b)
 	main.add_child(tab_row)

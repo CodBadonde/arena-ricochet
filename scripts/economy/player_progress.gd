@@ -69,6 +69,10 @@ var unseen: Array = []
 var new_looks: Dictionary = {}
 ## The guided tour of the menus (TourSteps, D-082): chapters finished.
 var tour: int = 0
+## Decides what Drops and new challenges turn out to be (drop_rng, reroll_rng), so
+## the server gets the same result as the phone without asking it (D-091).
+var luck: int = 0
+var drops_opened: int = 0
 var tour_done: bool:
 	get:
 		return tour >= TourSteps.CHAPTERS.size()
@@ -80,8 +84,11 @@ const SAVE_KEYS: Array[String] = [
 	"trophies", "season_best", "best_trophies", "season_matches", "season_ranked", "season", "pass_xp",
 	"pass_claimed", "pass_bonuses", "fighter_picks", "season_report", "unseen",
 	"player_name", "avatar", "skins", "hero_of_day", "tumble_today", "tumble_paid", "tumble_best",
-	"new_looks", "gifts_claimed", "gift_day", "tour",
+	"new_looks", "gifts_claimed", "gift_day", "tour", "luck", "drops_opened",
 ]
+## What the player chooses freely among what they own, or that only decides what
+## is shown. The server takes these from the phone; it works out all the rest (D-091).
+const CHOICE_KEYS: Array[String] = ["title", "border", "player_name", "avatar", "skins", "tour", "new_looks"]
 
 
 ## DEATH DEFIER: winning with this share of your health left, or less.
@@ -134,6 +141,33 @@ static func from_dict(d: Dictionary) -> PlayerProgress:
 		if p.level >= road_level:
 			p.owned[EconomyCatalog.ROAD[road_level]] = true
 	return p
+
+
+## Takes over everything from `other`, so screens holding this object stay right.
+func copy_from(other: PlayerProgress) -> void:
+	for key: String in SAVE_KEYS:
+		var value: Variant = other.get(key)
+		set(key, value.duplicate(true) if value is Dictionary or value is Array else value)
+
+
+# --- Luck ------------------------------------------------------------------------
+
+func draw_luck(rng: RandomNumberGenerator) -> void:
+	luck = rng.randi_range(1, SaveData.MAX_NUMBER)
+
+
+func drop_rng() -> RandomNumberGenerator:
+	return _lucky("drop/%d" % drops_opened)
+
+
+func reroll_rng(index: int) -> RandomNumberGenerator:
+	return _lucky("reroll/%s/%d/%d" % [day, rerolls_used, index])
+
+
+func _lucky(what: String) -> RandomNumberGenerator:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = ("%d/%s" % [luck, what]).sha256_buffer().decode_s64(0)
+	return rng
 
 
 # --- Calendar ------------------------------------------------------------------
@@ -627,6 +661,18 @@ static func summary_from_match(world: SimWorld, player: SimBody, capture: bool) 
 	}
 
 
+## Adds a finished match to a match record per hero (PlayerStats).
+static func add_to_record(stats: Dictionary, s: Dictionary) -> void:
+	var id: String = s["character"]
+	var row: Dictionary = stats.get(id, {})
+	var add: Dictionary = {"matches": 1, "wins": int(s["wins"]), "kos": int(s["kos"]),
+		"deaths": 0 if float(s["health_ratio"]) > 0.0 else 1, "damage": int(s["damage"])}
+	for field: String in add:
+		row[field] = int(row.get(field, 0)) + int(add[field])
+	row["best_hit"] = maxi(int(row.get("best_hit", 0)), int(s["best_hit"]))
+	stats[id] = row
+
+
 ## Battles where the hardest feats count: against Normal bots or better, and
 ## not in private rooms, where friends could let each other win.
 static func is_fair(s: Dictionary) -> bool:
@@ -1022,6 +1068,7 @@ func open_drop(rng: RandomNumberGenerator) -> Dictionary:
 	if drops_pending <= 0:
 		return {}
 	drops_pending -= 1
+	drops_opened += 1
 	var roll: int = rng.randi_range(1, 100)
 	var pick: Dictionary = EconomyCatalog.DROP_TABLE[-1]
 	for entry: Dictionary in EconomyCatalog.DROP_TABLE:

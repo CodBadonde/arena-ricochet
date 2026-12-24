@@ -11,6 +11,10 @@ extends Node
 ##   wrong          a code nobody has finds nothing
 ##   coins:N        earn N Coins
 ##   has:N          check this phone has N Coins
+##   cheat:N        put N Coins straight into the phone's own progress
+##   battles:N      win N battles on this phone
+##   drops          open every waiting Drop
+##   honest         the server's answer changed nothing since the last battles or drops
 ##   gets:N         wait until another phone's save arrives and there are N Coins
 ##   choice:online / choice:phone   wait to be asked which save to keep, and answer
 ##   newcode:FILE   change the code and write the new one to FILE
@@ -23,6 +27,8 @@ extends Node
 ##   noserver       check nothing is sent while there is no server address
 
 const PATIENCE: float = 25.0
+
+var _earned: String = ""  # fingerprint of the progress after battles or drops
 
 
 func _ready() -> void:
@@ -44,6 +50,13 @@ func _run() -> void:
 	get_tree().quit()
 
 
+func _fingerprint() -> String:
+	var all: Dictionary = PlayerProfile.data.to_dict()
+	all.erase("luck")
+	all.erase("unseen")  # the menu shows and clears these by itself
+	return SaveData.digest(all)
+
+
 func _until(done: Callable) -> bool:
 	var clock: float = 0.0
 	while not done.call():
@@ -55,7 +68,7 @@ func _until(done: Callable) -> bool:
 
 
 func _all_saved() -> bool:
-	return Account.state == Account.State.SAVED and (Account.code() != "" or Account.is_code_unknown()) and Account._a["digest"] == SaveData.digest(Account.local_save())
+	return Account.state == Account.State.SAVED and (Account.code() != "" or Account.is_code_unknown()) and Account.is_all_sent()
 
 
 func _step(what: String, arg: String) -> bool:
@@ -87,6 +100,26 @@ func _step(what: String, arg: String) -> bool:
 		"coins":
 			PlayerProfile.debug_add_coins(int(arg))
 			return true
+		"cheat":
+			PlayerProfile.data.coins = int(arg)
+			PlayerProfile.data.owned["shark"] = true
+			PlayerProfile._save()
+			return true
+		"battles":
+			for i: int in int(arg):
+				PlayerProfile.record_match({"character": "rammer", "matches": 1, "wins": 1, "placement": 1, "field": 4, "top_half": 1,
+					"kos": 2, "damage": 180, "best_hit": 22, "health_ratio": 0.6, "difficulty": 1, "took_part": true, "ranked": false})
+			_earned = _fingerprint()
+			return true
+		"drops":
+			if PlayerProfile.data.drops_pending == 0:
+				return false
+			while not PlayerProfile.open_drop().is_empty():
+				pass
+			_earned = _fingerprint()
+			return true
+		"honest":
+			return _fingerprint() == _earned
 		"has":
 			return PlayerProfile.data.coins == int(arg)
 		"gets":

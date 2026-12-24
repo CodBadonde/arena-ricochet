@@ -8,15 +8,19 @@ extends RefCounted
 ## of overwriting it.
 const FORMAT: int = 1
 const MAX_NUMBER: int = 2000000000
-## Progress that moves with the date alone. Two phones that differ only here
-## haven't really been played apart, so the player isn't asked to choose.
-const CALENDAR_KEYS: Array[String] = ["day", "daily", "rerolls_used", "wins_today", "match_coins_today",
-	"week", "weekly", "weekly_bonus_claimed", "unseen", "new_looks", "tumble_today", "tumble_paid", "hero_of_day"]
-
 
 static func make(progress: PlayerProgress, stats: Dictionary, name: String, fighter: String) -> Dictionary:
 	return {"format": FORMAT, "progress": progress.to_dict().duplicate(true), "stats": stats.duplicate(true),
 		"name": name, "fighter": fighter}
+
+
+## Only what the player chooses freely (PlayerProgress.CHOICE_KEYS), to send to the server.
+static func choices(progress: PlayerProgress, name: String, fighter: String) -> Dictionary:
+	var out: Dictionary = make(progress, {}, name, fighter)
+	for key: String in out["progress"].keys():
+		if not key in PlayerProgress.CHOICE_KEYS:
+			out["progress"].erase(key)
+	return out
 
 
 static func is_newer_format(save: Dictionary) -> bool:
@@ -99,14 +103,6 @@ static func _is_challenge(c: Variant) -> bool:
 ## Changes whenever anything in the save changes.
 static func digest(save: Dictionary) -> String:
 	return JSON.stringify(save, "", true, true).sha256_text()
-
-
-## Changes only when the player has really done something (see CALENDAR_KEYS).
-static func play_digest(save: Dictionary) -> String:
-	var progress: Dictionary = save["progress"].duplicate()
-	for key: String in CALENDAR_KEYS:
-		progress.erase(key)
-	return digest({"progress": progress, "stats": save["stats"]})
 
 
 ## True for a phone where nothing has been played or collected yet, so a save from

@@ -54,9 +54,9 @@ func _ready() -> void:
 		if _screen is Match and (_screen as Match).is_online():
 			show_online())
 	Account.progress_replaced.connect(func() -> void:
-		if _screen is MainMenu:
+		if _screen is MainMenu and Online.mirror == null:  # a match may be about to replace it
 			show_menu())  # shows the new numbers
-	if not debug_tour or "--account" in args:
+	if not debug_tour or "--account" in args or "--rewards" in args:
 		Account.start()
 
 
@@ -101,6 +101,10 @@ func _run_server() -> void:
 			accounts_dir = arg.trim_prefix("--accounts-dir=")
 		elif arg.begins_with("--accounts-port="):
 			accounts_port = int(arg.trim_prefix("--accounts-port="))
+		elif arg == "--no-imports":
+			accounts.imports = false
+		elif arg == "--test-tools":
+			accounts.test_tools = true
 		elif arg.begins_with("--google-client="):
 			if not accounts.google.load_client(arg.trim_prefix("--google-client=")):
 				print("[google] no usable client file, so Google Play sign-in stays off")
@@ -115,11 +119,14 @@ func _run_server() -> void:
 	add_child(accounts)
 	if accounts.start(accounts_port if accounts_port > 0 else port + 1, accounts_dir, server.tls_dir) != OK:
 		get_tree().quit(1)
+		return
+	server.accounts = accounts.store
 
 
 ## Swaps screens behind the diamond-wipe transition. `build` makes the new screen.
 func _set_screen(build: Callable) -> void:
 	close_settings()
+	Sound.play("screen_change", 0.8)
 	_transition.run(func() -> void: _set_screen_now(build.call()))
 
 

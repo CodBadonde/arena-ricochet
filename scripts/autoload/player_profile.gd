@@ -1,8 +1,8 @@
 extends Node
 ## Autoload "PlayerProfile": owns the player's PlayerProgress (Coins, unlocks,
 ## challenges, Drops, achievements), saves it to user://progress.cfg and gives
-## it today's local date. Phase A of docs/ECONOMY.md: everything is on this
-## device and there is no real money.
+## it today's local date. Everything happens on the phone at once. When there is a
+## server it is also written in the Ledger, and the server's result counts (D-091).
 
 signal changed
 
@@ -11,6 +11,8 @@ const SAVE_PATH: String = "user://progress.cfg"
 var data: PlayerProgress
 ## The report from the last finished match, for the results screen.
 var last_report: Dictionary = {}
+## Set by Account when there is a server.
+var ledger: Ledger
 
 var _rng := RandomNumberGenerator.new()
 
@@ -18,6 +20,7 @@ var _rng := RandomNumberGenerator.new()
 func _ready() -> void:
 	_rng.randomize()
 	_load()
+	_draw_luck()
 	data.refresh(today())
 	_keep_fighter_playable()
 	_fill_identity(GameSettings.online_name, GameSettings.player_character)
@@ -28,11 +31,56 @@ func _ready() -> void:
 func replace(progress: PlayerProgress) -> void:
 	var before: PlayerProgress = data
 	data = progress
+	_draw_luck()
 	data.refresh(today())
 	last_report = {}
 	_keep_fighter_playable()
 	_fill_identity(before.player_name, before.avatar)
 	_save()
+
+
+## The server went through part of the ledger and has `save` now. Takes that over,
+## then does again what it hasn't seen. Usually nothing changes: both follow the
+## same rules. `stats` is the match record, brought up to date in place.
+## `keep_choices`: the player changed their look meanwhile. True if there is
+## anything new to see.
+func settle(progress: Dictionary, stats: Dictionary, keep_choices: bool) -> bool:
+	data.refresh(today())
+	var fresh: PlayerProgress = PlayerProgress.from_dict(progress)
+	ledger.replay(fresh, stats)
+	fresh.refresh(_not_before(today(), fresh.day))
+	fresh.check_titles()
+	if keep_choices:
+		RewardRules.take_choices(fresh, data.to_dict())
+	if fresh.player_name == "":
+		fresh.player_name = data.player_name
+	fresh.avatar = fresh.avatar_id()
+	# What there is to show belongs to this phone
+	fresh.unseen = data.unseen
+	fresh.season_report = data.season_report
+	if SaveData.digest(fresh.to_dict()) == SaveData.digest(data.to_dict()):
+		return false
+	data.luck = fresh.luck  # changes nothing the player can see
+	var news: bool = SaveData.digest(fresh.to_dict()) != SaveData.digest(data.to_dict())
+	if news and OS.is_debug_build() and ("--account" in OS.get_cmdline_user_args() or "--rewards" in OS.get_cmdline_user_args()):
+		_print_differences(fresh)
+	data.copy_from(fresh)
+	_keep_fighter_playable()
+	_fill_identity(data.player_name, "")
+	_save()
+	return news
+
+
+## Tests: what the server's result changed here.
+func _print_differences(fresh: PlayerProgress) -> void:
+	for key: String in PlayerProgress.SAVE_KEYS:
+		if fresh.get(key) != data.get(key):
+			print("[account] server says %s = %s, was %s" % [key, fresh.get(key), data.get(key)])
+
+
+func _draw_luck() -> void:
+	if data.luck == 0:
+		data.draw_luck(_rng)
 
 
 ## A name and a picture for players who haven't chosen any (and saves from
@@ -50,8 +98,23 @@ func _keep_fighter_playable() -> void:
 
 
 ## Local date as "YYYY-MM-DD": daily challenges and Drops reset at local midnight.
+## With a server it follows the server's clock, and never goes back.
 func today() -> String:
-	return Time.get_date_string_from_system()
+	if ledger == null:
+		return Time.get_date_string_from_system()
+	var zone: int = int(Time.get_time_zone_from_system()["bias"]) * 60
+	return _not_before(Time.get_date_string_from_unix_time(int(Time.get_unix_time_from_system()) + ledger.clock_ahead + zone), data.day)
+
+
+static func _not_before(date: String, earliest: String) -> String:
+	return date if date > earliest else earliest
+
+
+## Writes down something that was just done, for the server.
+func _log(ok: bool, kind: String, args: Array) -> bool:
+	if ok and ledger != null:
+		ledger.write(kind, args, data.day)
+	return ok
 
 
 ## Call before showing anything date-based (the app may stay open past midnight).
@@ -63,36 +126,46 @@ func refresh() -> void:
 		_save()
 
 
-func record_match(summary: Dictionary) -> Dictionary:
+## `receipt`: where our server wrote down the result of an online match, "" if it didn't.
+func record_match(summary: Dictionary, receipt: String = "") -> Dictionary:
 	last_report = data.record_match(summary, today())
+	if receipt == "":
+		_log(true, Ledger.MATCH, [Ledger.pack(summary)])
+	else:
+		_log(true, Ledger.ONLINE, [receipt, Ledger.pack(summary)])
 	_save()
 	return last_report
 
 
 ## A match left before it was over: only Trophies move.
-func record_leave(summary: Dictionary) -> void:
+func record_leave(summary: Dictionary, receipt: String = "") -> void:
 	data.record_leave(summary, today())
 	data.take_rank_rewards()
+	if receipt == "":
+		_log(true, Ledger.LEAVE, [Ledger.pack(summary)])
+	else:
+		_log(true, Ledger.ONLINE_LEAVE, [receipt, Ledger.pack(summary)])
 	_save()
 
 
 ## A finished go of the daily side game.
 func record_tumble(score: int, won: bool = false) -> Dictionary:
 	var report: Dictionary = data.record_tumble(score, today(), won)
+	_log(true, Ledger.TUMBLE, [score, won])
 	_save()
 	return report
 
 
 func claim_tier(tier: int) -> Dictionary:
 	var reward: Dictionary = data.claim_tier(tier)
-	_saved(not reward.is_empty())
+	_saved(_log(not reward.is_empty(), Ledger.TIER, [tier]))
 	return reward
 
 
 ## The lowest waiting tier of an achievement, [] if none is.
 func claim_achievement(id: String) -> Array[Dictionary]:
 	var rewards: Array[Dictionary] = data.claim_achievement(id)
-	_saved(not rewards.is_empty())
+	_saved(_log(not rewards.is_empty(), Ledger.ACHIEVEMENT, [id]))
 	return rewards
 
 
@@ -100,12 +173,12 @@ func claim_achievement(id: String) -> Array[Dictionary]:
 func claim_gift(hero: String = "") -> Dictionary:
 	data.refresh(today())
 	var reward: Dictionary = data.claim_gift(hero)
-	_saved(not reward.is_empty())
+	_saved(_log(not reward.is_empty(), Ledger.GIFT, [hero]))
 	return reward
 
 
 func pick_fighter(id: String) -> bool:
-	return _saved(data.pick_fighter(id))
+	return _saved(_log(data.pick_fighter(id), Ledger.PICK, [id]))
 
 
 ## The end-of-season summary, once; {} when there is nothing new to show.
@@ -128,11 +201,11 @@ func take_unseen() -> Array[Dictionary]:
 
 
 func unlock(id: String) -> bool:
-	return _saved(data.unlock(id))
+	return _saved(_log(data.unlock(id), Ledger.UNLOCK, [id]))
 
 
 func buy(item_id: String) -> bool:
-	return _saved(data.buy(item_id))
+	return _saved(_log(data.buy(item_id), Ledger.BUY, [item_id]))
 
 
 func equip(item_id: String) -> bool:
@@ -144,7 +217,7 @@ func see_looks(ids: Array[String]) -> void:
 
 
 func buy_skin(id: String, with_gems: bool = false) -> bool:
-	return _saved(data.buy_skin(id, with_gems))
+	return _saved(_log(data.buy_skin(id, with_gems), Ledger.SKIN, [id, with_gems]))
 
 
 func wear_skin(hero: String, id: String) -> bool:
@@ -168,7 +241,7 @@ func rename(text: String) -> void:
 
 
 func reroll(index: int) -> bool:
-	return _saved(data.reroll(index, _rng))
+	return _saved(_log(data.reroll(index, data.reroll_rng(index)), Ledger.REROLL, [index]))
 
 
 ## The guided tour has reached `chapter` (TourSteps).
@@ -178,46 +251,45 @@ func save_tour(chapter: int) -> void:
 
 
 func open_drop() -> Dictionary:
-	var reward: Dictionary = data.open_drop(_rng)
-	_saved(not reward.is_empty())
+	var reward: Dictionary = data.open_drop(data.drop_rng())
+	_saved(_log(not reward.is_empty(), Ledger.DROP, []))
 	return reward
 
 
-## Test builds only (Settings > Test tools).
+## Test builds only (Settings > Test tools). A server only plays along with `--test-tools`.
 func debug_add_coins(amount: int) -> void:
-	data.coins += amount
-	_saved(true)
+	_debug("coins", amount)
 
 
 func debug_add_trophies(amount: int) -> void:
-	data.trophies += amount
-	data.season_best = maxi(data.season_best, data.trophies)
-	data.take_rank_rewards()
-	_saved(true)
+	_debug("trophies", amount)
 
 
 func debug_add_xp(amount: int) -> void:
-	data.add_xp(amount)
-	_saved(true)
+	_debug("xp", amount)
+
+
+func debug_add_drop() -> void:
+	_debug("drop", 1)
 
 
 ## As if the last login gift was claimed on an earlier day; after the last one it
 ## starts again from day 1.
 func debug_next_gift() -> void:
-	if not data.gifts_left():
-		data.gifts_claimed = 0
-	data.gift_day = ""
-	_saved(true)
+	_debug("gift", 0)
 
 
 func debug_reset() -> void:
 	var old_name: String = data.player_name
-	data = PlayerProgress.create()
-	data.refresh(today())
+	_debug("reset", 0)
 	last_report = {}
 	_keep_fighter_playable()
 	_fill_identity(old_name, "")
-	_saved(true)
+	_save()
+
+
+func _debug(what: String, amount: int) -> void:
+	_saved(_log(Ledger.debug(data, what, amount), Ledger.DEBUG, [what, amount]))
 
 
 func _saved(ok: bool) -> bool:

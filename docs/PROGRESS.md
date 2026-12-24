@@ -35,6 +35,91 @@ Template:
 
 ---
 
+## 2026-12-24: New sounds and music
+**By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** the PR this entry is in
+
+**Done**
+- Every sound effect rebuilt from studio recordings, and three new music tracks played on sampled instruments. 126 files instead of 46.
+- Each of the 36 heroes has their own ability sound. Hits, launches, walls and knockouts have several takes, and walls sound like rock, ice or brass.
+- New: the battle music heats up when it's close, your stone rumbles as it slides, a heartbeat when you're nearly out, ticks in the last 10 seconds, a chime when your ability is charged, and sounds of their own for traps, crates and the lobby.
+- Heavy hits now carry on a phone speaker.
+- After Conor's first listen: the menu track was too cheery, so it is replaced by a slow, dark one (war drums, low cellos, horns, choir) built on the battle tune.
+- A test checks that every sound the code asks for exists.
+- Contains the fix for changing hero and the live battle window (PR 134).
+
+**Decisions** (also add to DECISIONS.md)
+- D-093, supersedes D-016.
+
+**Next up**
+- Tune by ear from what Conor says on the phone: loudness per family is at the top of `tools/audio/sounds.py`.
+
+**Blockers / questions for Conor**
+- Listen on the phone: does anything annoy, is anything too loud or too quiet?
+
+---
+
+## 2026-12-24: The live battle window comes back after changing hero
+**By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** #133
+
+**Done**
+- Changing hero on the BATTLE! page and coming back could leave the LIVE • ELIMINATION (or PAINT CAPTURE) window missing. It was opened a moment before the page had its size, which happens on phones that run at 120 frames a second. The window now waits for the page.
+- Seen and fixed on this computer by copying that timing; not tried on a phone yet.
+- To check it again: `--ui-tour --screens=herochange` (both modes, online, private and solo, back by SELECT and by BACK).
+
+**Decisions** (also add to DECISIONS.md)
+- None.
+
+**Next up**
+- The sound upgrade.
+
+**Blockers / questions for Conor**
+- None.
+
+---
+
+## 2026-12-24: Cheat protection: rewards on the server
+**By:** Claude (Conor's main account) · **Milestone:** M2 (release stage R2) · **PRs/Issues:** #77
+
+**Done**
+- Once the server is on, it works out Coins, Gems, XP, Trophies, challenges, Drops, gifts and unlocks itself. A changed app can ask for anything but only gets what the rules give.
+- Online matches are paid from what the server saw. Changing the phone's date earns nothing twice.
+- Playing feels the same and still works without a connection. Existing progress is kept.
+- Two phones of one player now add up instead of asking which to keep.
+- Tested with a real server on this computer: 1,300 things done over two weeks end up the same on phone and server, 21 kinds of made-up requests give nothing, and two phones were paid for a real online match. Not tested on a phone or over the internet yet.
+- Nothing changes for players until there is a server.
+
+**Decisions** (also add to DECISIONS.md)
+- D-091.
+
+**Next up**
+- Switch on the server, then try it on two phones. Then a leaderboard is possible.
+
+**Blockers / questions for Conor**
+- Renting the server. Before strangers get the game: close the door for old progress (`--no-imports`, see [ONLINE.md](ONLINE.md#rewards-d-091)).
+
+---
+
+## 2026-12-24: A build for Google Play
+**By:** Claude (Conor's main account) · **Milestone:** M4 (release stage R2) · **PRs/Issues:** #83
+
+**Done**
+- Every build now also makes the file Google Play wants (a signed app bundle), without the test tools and without the GEMS tab with dollar prices. Test builds keep both.
+- The build stops if something would make Google refuse it, or if the app asks for a permission our privacy answers don't mention.
+- Signing uses one secret that only Conor has. Nothing secret is in the repo or the logs.
+- Settings has a place for the privacy policy link. It shows once the page is online.
+- Nothing has been uploaded to Google.
+
+**Decisions** (also add to DECISIONS.md)
+- D-090.
+
+**Next up**
+- Once the key is set, the next build on `main` publishes `store-build-N`. That file can go into an internal test.
+
+**Blockers / questions for Conor**
+- Make the upload key (about 3 minutes). Developer name, game email and web address are still open.
+
+---
+
 ## 2026-12-23: Google Play page drafts
 **By:** Claude (Conor's main account) · **Milestone:** M4 (release stage R2) · **PRs/Issues:** #84
 

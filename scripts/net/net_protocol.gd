@@ -7,11 +7,11 @@ extends RefCounted
 ## server owns the simulation and sends back snapshots and events.
 
 ## Bump when packets change shape. Phones on a different version are refused.
-const VERSION: int = 14  # 2: emotes; 3: encryption, rejoin, launch replies, packed zones (D-043); 4: traps; 5: steady power; 6: start zones and power-ups (D-047); 7: Brassworks (D-049), breakables (D-050); 8: balance and 3-player starts (D-059); 9: balance, round two (D-060); 10: arena votes in quick matches (D-061); 11: player looks (D-062); 12: Dash (D-072); 13: 1v1 and 8-player quick matches (D-078); 14: hero picks (D-086)
+const VERSION: int = 15  # 2: emotes; 3: encryption, rejoin, launch replies, packed zones (D-043); 4: traps; 5: steady power; 6: start zones and power-ups (D-047); 7: Brassworks (D-049), breakables (D-050); 8: balance and 3-player starts (D-059); 9: balance, round two (D-060); 10: arena votes in quick matches (D-061); 11: player looks (D-062); 12: Dash (D-072); 13: 1v1 and 8-player quick matches (D-078); 14: hero picks (D-086); 15: accounts in matches (D-091)
 const DEFAULT_PORT: int = 7777
-## Address of our public server. Empty until it is open; filling it in also makes
-## Trophies online only (D-078).
-const OFFICIAL_SERVER: String = ""
+## Address of our public server. Empty until it is open; filling it in (in
+## AccountProtocol) also makes Trophies online only (D-078).
+const OFFICIAL_SERVER: String = AccountProtocol.SERVER
 ## Largest packet a phone may send. Anything bigger is dropped.
 const MAX_CLIENT_PACKET: int = 512
 ## Players a server accepts unless started with `--max-players=N` (measured: docs/ONLINE.md).
@@ -81,16 +81,19 @@ const C_CHARACTER: int = 9      # [C_CHARACTER, character_id]
 const C_EMOTE: int = 10         # [C_EMOTE, index] (see Emotes)
 const C_PROFILE: int = 11       # [C_PROFILE, name, look, heroes] (changed while connected; used from the next room or queue)
 const C_PICK: int = 12          # [C_PICK, character_id, lock: bool, skin_id] (while heroes are picked: looking at it, or locking it in)
+## [C_ACCOUNT, id, key]: whose rewards these are (D-091). Only ever sent to our own server.
+const C_ACCOUNT: int = 13
 
 # Server → phone
 const S_WELCOME: int = 101      # [S_WELCOME, peer_id, token, resumed: bool]
 const S_ERROR: int = 102        # [S_ERROR, text]
 const S_LOBBY: int = 103        # [S_LOBBY, info: Dictionary] (info["phase"]: "queue", "room" waiting for its host, "pick" or "ready" with info["time"] seconds left)
-const S_START: int = 104        # [S_START, setup: Dictionary] (setup["resume"] when coming back mid-match)
+const S_START: int = 104        # [S_START, setup: Dictionary] (setup["resume"] when coming back mid-match; setup["receipt"]: the result is written down under this, see Ledger)
 const S_SNAPSHOT: int = 105     # [S_SNAPSHOT, tick, flags (running, finished, then SimTraps.pack_damage), match_time, countdown, bodies: Array[PackedFloat32Array], zones: PackedFloat32Array]
 const S_EVENTS: int = 106       # [S_EVENTS, events: Array] each event [tick, kind, ...]
 const S_OVER: int = 107         # [S_OVER, tick, winner_id, bodies (full incl. stats)]
 const S_REFUSED: int = 108      # [S_REFUSED, seq] that launch was not allowed
+const S_HEROES: int = 109       # [S_HEROES, heroes] what this player may pick, when the server checks that (HeroDraft.mask)
 
 const MODE_ELIMINATION: int = 0
 const MODE_CAPTURE: int = 2

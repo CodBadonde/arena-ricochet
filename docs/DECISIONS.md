@@ -760,3 +760,36 @@ The Android export loaded `default_tuning.tres` with `abilities = null` (the edi
 **Decision:** Tick 13 to 15, 16 to 17, and 18 and over. Store pictures lead with battles and armoured heroes, nothing that looks made for young children.
 **Alternatives considered:** Including under 13s (Families rules, more limits on accounts and later on purchases); 18 and over only (shuts out many likely players).
 **Consequences:** Google can still refuse the page if it thinks the pictures appeal to children. Teenagers are covered by the UK Children's Code, so a risk check is needed before real online play (#84).
+
+## D-090: Test builds and the Google Play build are the same code with one switch
+**Date:** 2026-12-24 · **Status:** Accepted · **Decided by:** Conor (go ahead), Claude (how)
+**Context:** Google Play needs a signed app bundle without test tools or prices that don't work. Conor still tests with APKs that need those tools. The repo is public.
+**Decision:**
+- The export feature `store` marks the Google Play build. `BuildInfo.is_store()` is the only place that asks for it.
+- Both builds come from the same workflow run and have the same version number.
+- Google keeps the key that signs what players install. We only hold an upload key, as one GitHub secret that Conor makes personally. Claude never sees it.
+- The build never uploads anything. Conor does that by hand.
+**Alternatives considered:** Deleting the test tools (Conor uses them); a second export preset (two lists of settings that drift apart); a keystore file plus passwords as secrets (three things to copy, and hard to make on a phone); uploading from the workflow (needs a powerful Google key in GitHub).
+**Consequences:** Anything unfinished or for testing only must check `BuildInfo.is_store()`. A new Android permission fails the build until `docs/store` is updated.
+
+## D-091: The server works out rewards from what players did
+**Date:** 2026-12-24 · **Status:** Accepted · **Decided by:** Conor (go ahead with cheat protection), Claude (how), issue #77
+**Context:** Accounts (D-057) kept whatever Coins, Gems, Trophies and unlocks the phone sent, so a changed app could make them up. That has to end before a leaderboard or purchases.
+**Decision:**
+- Phones send a list of what the player did (`Ledger`). The server applies the same rules to its own copy, and its result counts. Amounts and prices are unchanged.
+- The phone still does everything at once and works without a connection. Drops and new challenges follow a number from the server, so both sides get the same result.
+- Online matches are paid from the result the server wrote down itself. The server also decides which heroes and looks an account may use online.
+- Dates are held to what can be true, and never go back: one real day pays once.
+- Battles against bots can't be proven. They are limited to what is possible and to 300 a day, and give no Trophies once the server is open (as in D-078).
+- Two phones played apart now add up, instead of asking which one to keep.
+- Progress from before the server is brought along until `--no-imports` is set. Conor decides when; the suggestion is before the game opens to strangers.
+- Nothing changes while there is no server.
+**Alternatives considered:** Only online matches pay (hurts everyone who plays without a connection); playing every bot battle again on the server (phones and servers round numbers differently, and it costs processor time); asking the server before every purchase or Drop (slow, and useless without a connection).
+**Consequences:** The server must be updated before the app when rewards change. Test tools stop working on accounts unless the server runs with `--test-tools`.
+
+## D-093: Sounds are mixed from free studio recordings and real instruments
+**Date:** 2026-12-24 · **Status:** Accepted (Conor asked to "go elite on sounds"; he judges the result by ear) · **Decided by:** Claude
+**Supersedes:** D-016 (everything synthesised from scratch).
+**Decision:** Every effect is rebuilt as a mix of several recordings, and the music is new, original and played on sampled instruments. Only material that may be sold in a game and sit in a public repo is used: CC0 recordings (kept in `tools/audio/sources/`) and an MIT orchestra. Each of the 36 heroes gets an ability sound of their own, often-heard sounds get several takes, and the battle music gets a second layer for close fights. How it works: `docs/AUDIO.md`.
+**Why:** The old sounds were bare tones and noise, and the heavy ones were mostly bass that a phone speaker cannot play (the big explosion lost 13 dB there).
+**Consequences:** Nothing to pay and no credit needed on screen; sources are listed in `assets/audio/CREDITS.md`. A new hero needs an `ab_<id>` recipe. If Conor later wants music by a composer, only the `music_*.ogg` files change; the two battle layers must stay equally long.

@@ -11,7 +11,7 @@ var port: int = NetProtocol.DEFAULT_PORT
 var rooms: Dictionary = {}  # code -> NetRoom
 ## peer id -> {"name", "character", "look", "heroes": int (HeroDraft.mask), "hello": bool, "room": String, "queue": int (mode or -1), "seats": int,
 ## "queued_at": float, "budget": float (commands), "packets": float (any packet),
-## "since": float, "token": String}
+## "since": float, "token": String, "sent_look": as the phone claims it, "account": String ("" = none), "progress": PlayerProgress of that account}
 var peers: Dictionary = {}
 ## Tickets for getting back into a match: token -> {"peer": int, "room": String}.
 var sessions: Dictionary = {}
@@ -21,6 +21,17 @@ var tls_dir: String = "user://tls"
 ## Print a line of load figures every this many seconds (0 = never).
 var stats_every: float = 0.0
 
+## The accounts, on a server that pays rewards (D-091): it writes down results,
+## and lets players use only the heroes and looks they own. null in Wi-Fi play.
+var accounts: AccountStore:
+	set(value):
+		accounts = value
+		accounts.played.connect(_on_account_played)
+
+## Looking up an account reads the disk, so it counts as this many commands.
+const ACCOUNT_COST: float = 6.0
+## Results waiting to be written down, one a tick so the disk never holds up matches.
+var _receipts: Array[Dictionary] = []
 var _enet: ENetMultiplayerPeer
 var _rng := RandomNumberGenerator.new()
 var _clock: float = 0.0
@@ -66,6 +77,9 @@ func stop() -> void:
 
 
 func _exit_tree() -> void:
+	for r: Dictionary in _receipts:
+		_write_receipt(r)
+	_receipts.clear()
 	stop()
 
 
@@ -99,12 +113,15 @@ func _physics_process(delta: float) -> void:
 	for code: String in codes:
 		var room: NetRoom = rooms[code]
 		_send_outbox(room)
+		_collect_receipts(room)
 		if room.state == NetRoom.State.CLOSED:
 			_close_room(code)
 	for peer: int in _kick:
 		if _enet != null and peers.has(peer):
 			_enet.disconnect_peer(peer)
 	_kick.clear()
+	if not _receipts.is_empty():
+		_write_receipt(_receipts.pop_front())
 	_stats.end_tick()
 	if stats_every > 0.0 and _stats.elapsed() >= stats_every and _enet != null:
 		print("[stats] ", _stats.report(peers.size(), rooms.size(), _enet.host))
@@ -135,7 +152,7 @@ func _close_room(code: String) -> void:
 func _on_peer_connected(peer: int) -> void:
 	peers[peer] = {"name": "PLAYER", "character": "rammer", "look": {}, "heroes": 0, "hello": false, "room": "", "queue": -1, "seats": NetProtocol.QUICK_DEFAULT,
 		"queued_at": 0.0, "budget": float(NetProtocol.MAX_COMMANDS_PER_SEC),
-		"packets": float(NetProtocol.MAX_PACKETS_PER_SEC), "since": _clock, "token": ""}
+		"packets": float(NetProtocol.MAX_PACKETS_PER_SEC), "since": _clock, "token": "", "sent_look": {}, "account": "", "progress": null}
 	_enet.get_peer(peer).set_timeout(32, NetProtocol.DROP_MIN_MS, NetProtocol.DROP_MAX_MS)
 	_log("peer %d connected (%d online)" % [peer, peers.size()])
 
@@ -233,7 +250,7 @@ func _handle(peer: int, bytes: PackedByteArray) -> void:
 			_send_queue_state()
 		NetProtocol.C_CREATE:
 			_leave_room(peer)
-			var room := NetRoom.new(_new_code(), _rng.randi())
+			var room: NetRoom = _new_room()
 			room.mode = NetProtocol.valid_mode(msg[1] if msg.size() > 1 else 0)
 			room.arena_id = _arena_from(msg)
 			rooms[room.code] = room
@@ -262,10 +279,17 @@ func _handle(peer: int, bytes: PackedByteArray) -> void:
 		NetProtocol.C_PROFILE:
 			info["name"] = NetProtocol.clean_name(msg[1] if msg.size() > 1 else "")
 			info["look"] = PlayerLook.clean(msg[2] if msg.size() > 2 else {})
+			info["sent_look"] = info["look"]
 			info["heroes"] = HeroDraft.clean_mask(msg[3] if msg.size() > 3 else 0)
-			var room: NetRoom = rooms.get(info["room"], null)
-			if room != null:
-				room.set_look(peer, info["look"], info["heroes"])
+			_check_owned(peer, info)
+		NetProtocol.C_ACCOUNT:
+			if accounts != null and msg.size() >= 3 and (info["account"] in ["", msg[1]] or info["room"] == "") and float(info["budget"]) >= ACCOUNT_COST:
+				info["budget"] = float(info["budget"]) - ACCOUNT_COST
+				var progress: PlayerProgress = accounts.progress_for(msg[1], msg[2])
+				if progress != null:
+					info["account"] = msg[1]
+					info["progress"] = progress
+					_check_owned(peer, info)
 		NetProtocol.C_CHARACTER:
 			var cid: String = str(msg[1]) if msg.size() > 1 else ""
 			if CharacterRoster.ids().has(cid):
@@ -297,8 +321,10 @@ func _hello(peer: int, info: Dictionary, msg: Array) -> void:
 	var cid: String = str(msg[3]) if msg.size() > 3 else ""
 	info["character"] = cid if CharacterRoster.ids().has(cid) else "rammer"
 	info["look"] = PlayerLook.clean(msg[5] if msg.size() > 5 else {})
+	info["sent_look"] = info["look"]
 	info["heroes"] = HeroDraft.clean_mask(msg[6] if msg.size() > 6 else 0)
 	_send(peer, NetProtocol.CHANNEL_RELIABLE, [NetProtocol.S_WELCOME, peer, info["token"], false])
+	_check_owned(peer, info)
 
 
 ## A phone with a ticket for a match that is still going gets its fighter back,
@@ -316,8 +342,11 @@ func _resume(peer: int, info: Dictionary, token: String) -> bool:
 		var before: Dictionary = peers[old]
 		info["name"] = before["name"]
 		info["look"] = before["look"]
+		info["sent_look"] = before["sent_look"]
 		info["heroes"] = before["heroes"]
 		info["character"] = before["character"]
+		info["account"] = before["account"]
+		info["progress"] = before["progress"]
 		before["room"] = ""
 		before["token"] = ""
 		_kick.append(old)
@@ -363,10 +392,17 @@ func _new_code() -> String:
 
 func _join(peer: int, room: NetRoom) -> void:
 	var info: Dictionary = peers[peer]
-	if room.add_member(peer, info["name"], info["character"], info["look"], info["heroes"]):
+	if room.add_member(peer, info["name"], info["character"], info["look"], info["heroes"], info["account"], _items_of(info)):
 		info["room"] = room.code
 		info["queue"] = -1
 	_send_outbox(room)
+
+
+func _new_room() -> NetRoom:
+	var room := NetRoom.new(_new_code(), _rng.randi())
+	if accounts != null:
+		room.receipt_id = NetSecurity.make_token()
+	return room
 
 
 func _leave_room(peer: int) -> void:
@@ -380,8 +416,53 @@ func _leave_room(peer: int) -> void:
 	if room != null:
 		room.remove_member(peer)
 		_send_outbox(room)
+		_collect_receipts(room)
 	if was_queued:
 		_send_queue_state()
+
+
+# --- Accounts (D-091) --------------------------------------------------------------------
+
+func _checks_owned() -> bool:
+	return accounts != null and not accounts.test_tools
+
+
+## Leaves a player only the heroes and looks their account owns, whatever the
+## phone says, and tells the phone which heroes that is. Without an account: what
+## a new player has.
+func _check_owned(peer: int, info: Dictionary) -> void:
+	if _checks_owned():
+		var p: PlayerProgress = info["progress"]
+		info["heroes"] = RewardRules.heroes_of(p if p != null else PlayerProgress.create(), int(Time.get_unix_time_from_system()))
+		info["look"] = RewardRules.look_of(p, info["sent_look"])
+		_send(peer, NetProtocol.CHANNEL_RELIABLE, [NetProtocol.S_HEROES, info["heroes"]])
+	var room: NetRoom = rooms.get(info["room"], null)
+	if room != null:
+		room.set_look(peer, info["look"], info["heroes"], info["account"], _items_of(info))
+
+
+func _items_of(info: Dictionary) -> Variant:
+	if not _checks_owned():
+		return null
+	return info["progress"].items if info["progress"] != null else {}
+
+
+## The account was saved: a hero bought a moment ago can be used at once.
+func _on_account_played(id: String, progress: PlayerProgress) -> void:
+	for peer: int in peers:
+		if peers[peer]["account"] == id:
+			peers[peer]["progress"] = progress
+			_check_owned(peer, peers[peer])
+
+
+func _collect_receipts(room: NetRoom) -> void:
+	for r: Dictionary in room.take_receipts():
+		r["id"] = room.receipt_id
+		_receipts.append(r)
+
+
+func _write_receipt(r: Dictionary) -> void:
+	accounts.add_receipt(r["account"], r["id"], r["summary"], r["left"], r["away"], int(Time.get_unix_time_from_system()))
 
 
 # --- Quick match -------------------------------------------------------------------------
@@ -414,7 +495,7 @@ func _update_queues(delta: float) -> void:
 			continue
 		var waited: float = _clock - float(peers[waiting[0]]["queued_at"])
 		if waiting.size() >= seats or waited >= NetProtocol.quick_wait(seats):
-			var room := NetRoom.new(_new_code(), _rng.randi())
+			var room: NetRoom = _new_room()
 			room.quick = true
 			room.mode = mode
 			rooms[room.code] = room

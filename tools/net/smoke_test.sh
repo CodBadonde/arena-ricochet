@@ -9,7 +9,7 @@ set -u
 GODOT="${1:-godot}"
 PORT=7787  # the proxy listens on 7777, where the app connects
 LOG=$(mktemp -d)
-"$GODOT" --headless --path . -- --server --port=$PORT > "$LOG/server.log" 2>&1 &
+"$GODOT" --headless --path . -- --server --port=$PORT --test-tools > "$LOG/server.log" 2>&1 &
 SERVER=$!
 python3 tools/net/lag_proxy.py --listen=7777 --to=$PORT --delay=60 --jitter=10 --loss=1 --cut-client=2 --cut=24:9 > "$LOG/proxy.log" 2>&1 &
 PROXY=$!

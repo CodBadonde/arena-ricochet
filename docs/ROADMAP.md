@@ -76,7 +76,7 @@ Started early at Conor's request (premium feel): SFX, music, haptics, screen tra
 
 ## M5: Competitive features ⏳
 
-- Player accounts: built and tested (D-057), switched on when the server exists. Google Play sign-in: built (D-088), needs the server and the [Google setup](GOOGLE_SIGN_IN.md). Then rewards worked out on the server
+- Player accounts: built and tested (D-057), switched on when the server exists. Google Play sign-in: built (D-088), needs the server and the [Google setup](GOOGLE_SIGN_IN.md). Rewards worked out on the server: built (D-091), switched on with the server
 - Player statistics online
 - Ranks (Trophies) and a free season pass: first version done on the device (D-042). Needs accounts: rank matchmaking, worldwide leaderboard. Needs Play billing: the paid track
 - Further candidates from the long-term vision (characters, cosmetics, hazards, power-ups, teams, seasons), prioritised later
