@@ -27,6 +27,7 @@ const BUY: String = "buy"            # [item]
 const SKIN: String = "skin"          # [skin, with_gems]
 const REROLL: String = "reroll"      # [index]
 const DROP: String = "drop"          # []
+const EVENT: String = "event"        # [step] a Crown Rush reward
 const DEBUG: String = "debug"        # [what, amount] test tools; a real server refuses them
 
 ## A match summary as a short list, in this order. The example says the type.
@@ -34,6 +35,7 @@ const SUMMARY: Dictionary = {
 	"character": "", "field": 0, "placement": 0, "wins": 0, "kos": 0, "damage": 0, "best_hit": 0, "bank_hits": 0, "bank_kos": 0,
 	"multi_ko": 0, "triple_ko": 0, "health_ratio": 0.0, "paint_pct": 0, "difficulty": 0,
 	"took_part": false, "capture": false, "ranked": false, "private": false, "real_share": 0.0,
+	"event": false, "crown": 0,
 }
 
 ## Everything as the server last had it (SaveData.make), and its signature under
@@ -136,6 +138,8 @@ static func apply(p: PlayerProgress, stats: Dictionary, kind: String, args: Arra
 			ok = p.reroll(args[0], p.reroll_rng(args[0]))
 		DROP:
 			ok = not p.open_drop(p.drop_rng()).is_empty()
+		EVENT:
+			ok = not p.claim_event(args[0]).is_empty()
 		DEBUG:
 			ok = debug(p, args[0], args[1])
 		_:
@@ -161,6 +165,11 @@ static func debug(p: PlayerProgress, what: String, amount: int) -> bool:
 			if not p.gifts_left():
 				p.gifts_claimed = 0
 			p.gift_day = ""
+		"event":  # opens or closes it, or adds seconds with the crown
+			if amount > 0:
+				p.crown_seconds += amount
+			else:
+				p.event_test = not p.event_test
 		"reset":
 			var today: String = p.day
 			var fresh: PlayerProgress = PlayerProgress.create()

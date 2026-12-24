@@ -231,3 +231,16 @@ Same test as above, only Dash changed. 280 to 840 matches per number, give or ta
 | Stats 3/4/2/3 | 45% | 23% |
 | Stats 3/4/2/3, Nitro to 90% | 56% | 26% |
 | **Now: 3/4/2/3, Nitro to 80%** | **50%** | **24%** |
+
+## Crown Rush (D-097)
+
+Four bots with the same hero, traps on, goal 20 seconds, clock 60 seconds.
+
+| Arena | Bots | Matches | Median length | Won on the goal | Steals per match | KOs per match |
+|---|---|---|---|---|---|---|
+| Twin Shrines | Easy | 24 | 45 s | 21 | 9 | 0.0 |
+| Twin Shrines | Normal | 200 | 50 to 56 s | 145 | 18 | 0.2 |
+| Brassworks | Easy | 24 | 55 s | 16 | 12 | 0.0 |
+| Brassworks | Normal | 24 | 52 s | 18 | 20 | 0.1 |
+
+A fighter holds the crown about 12 seconds a match on average. In Twin Shrines the two left and right starts won 60% of matches and the top and bottom ones 40%; starts are shuffled, so this evens out.

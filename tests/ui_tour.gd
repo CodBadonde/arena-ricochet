@@ -34,6 +34,7 @@ extends Node
 ##   clips (scenes for short upright videos, see clip_tour.gd),
 ##   light (no hard edges in the light behind heroes),
 ##   lobby (looking for players, a room, picks and last look for 2, 4 and 8 players, then a real one with taps; D-086),
+##   event (Crown Rush: the card, its page, claims with real taps, a match, its results; D-097),
 ##   faces (token expressions, once there is art for them)
 
 var _dir: String = "user://shots"
@@ -144,6 +145,94 @@ func _pick_gift_hero(screen: GiftScreen) -> void:
 
 
 ## Day 1 with real taps from the title screen, then every other day.
+## The weekend event from the title screen to the results and back, whatever day it is.
+func _do_event() -> void:
+	var p: PlayerProgress = PlayerProfile.data
+	p.tour = TourSteps.CHAPTERS.size()
+	p.event_test = true
+	_main.show_menu()
+	await _wait(2.5)
+	await _shot("event_home")
+	p.pass_xp = SeasonCatalog.total_xp(2)  # the tallest this column gets
+	_main.current_screen()._refresh()
+	await _wait(0.3)
+	await _shot("event_home_full")
+	var column: VBoxContainer = _main.current_screen()._right
+	var last: Control = column.get_child(-1) as Control
+	_expect(last.get_global_rect().end.y < _main.current_screen()._nav.get_global_rect().position.y, "every card fits above the tabs")
+	_expect(Attention.tab("home", p) > 0, "a weekend not played yet has a red dot")
+	await _tap(_main.current_screen(), "Event")
+	await _wait(5.0)
+	_expect(_main.current_screen() is EventScreen, "the card opens the event")
+	await _shot("event_page")
+	PlayerProfile.debug_add_crown_time(160)
+	(_main.current_screen() as EventScreen)._rebuild()
+	await _wait(0.5)
+	await _shot("event_claims")
+	var coins: int = p.coins
+	await _tap(_main.current_screen(), "Claim0")
+	await _wait(1.2)
+	_expect(p.coins == coins + 100, "the first reward pays 100 Coins")
+	await _tap(_main.current_screen(), "Claim1")
+	await _wait(1.5)
+	await _shot("event_drop")
+	_main._handle_back()
+	await _wait(0.8)
+	await _shot("event_claimed")
+	await _tap(_main.current_screen(), "Play")
+	await _wait(2.6)
+	var game: Match = _main.current_screen() as Match
+	_expect(game != null and game.event, "PLAY starts a Crown Rush match")
+	await _shot("event_count")
+	await _wait(2.6)
+	await _shot("event_go")
+	var got: Array[bool] = [false]
+	for i: int in 400:
+		if game.world.crown.holder >= 0 and not got[0]:
+			got[0] = true
+			await _wait(0.15)
+			await _shot("event_taken")
+			await _wait(1.0)
+			await _shot("event_held")
+		if got[0] or game.world.finished:
+			break
+		await _wait(0.1)
+	# The player takes it and is about to win
+	game.bots_active = false
+	var me: SimBody = game.player
+	game.world.crown._give(me, game.world.crown.holder_body())
+	await _wait(0.12)
+	await _shot("event_mine")
+	me.crown_time = 15.5
+	await _wait(0.5)
+	await _shot("event_warning")
+	me.crown_time = 19.8
+	await _wait(0.7)
+	await _shot("event_crowned")
+	await _wait(1.3)
+	await _shot("event_winner")
+	await _wait(8.0)
+	for i: int in 6:  # past the level-up pages
+		if not get_tree().get_nodes_in_group("popup").is_empty():
+			_main._handle_back()
+		await _wait(0.8)
+	await _shot("event_results")
+	_expect(p.crown_battles == 1 and p.crown_seconds == 180, "the match's 20 seconds count (%d)" % p.crown_seconds)
+	await _tap(_main.current_screen(), "Rematch")
+	await _wait(2.0)
+	_expect(_main.current_screen() is Match and (_main.current_screen() as Match).event, "REMATCH stays in the event")
+	_main._on_match_exit("event")
+	await _wait(1.5)
+	_expect(_main.current_screen() is EventScreen, "EVENT leads back to its page")
+	PlayerProfile.debug_toggle_event()
+	p.gifts_claimed = LoginGifts.DAYS
+	await _wait(1.5)
+	await _shot("event_closed")
+	_main.show_menu()
+	await _wait(2.0)
+	await _shot("event_home_closed")
+
+
 func _do_gifts() -> void:
 	var p: PlayerProgress = PlayerProfile.data
 	p.gifts_claimed = 0

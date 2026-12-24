@@ -165,6 +165,18 @@ Example challenge pool, built from what the simulation already tracks:
 | Play 3 matches with a Speed 4+ character | Finish top half in 10 matches |
 | Bank a shot off a wall into an opponent | Win without taking more than 50 damage |
 
+### Weekend event (D-097)
+
+Crown Rush pays for seconds with the crown over the whole weekend (`EventCatalog.STEPS`). A match gives 20 at most and about 12 on average.
+
+| Seconds | Reward |
+|---|---|
+| 20 | 100 Coins |
+| 60 | Free Drop |
+| 150 | 200 Coins |
+| 270 | 10 Gems |
+| 400 | Title CROWN KEEPER, or 500 Coins for whoever has it |
+
 ## 7. Achievements
 
 Permanent goals with Bronze / Silver / Gold steps. Rewards are Coins, a few Gems, and **titles and borders you can't buy**, which is what makes them worth showing off.

@@ -188,6 +188,7 @@ const ITEMS: Array[Dictionary] = [
 	{"id": "title_hat_trick", "type": "title", "name": "HAT-TRICK HERO", "rarity": "LEGENDARY", "how": "KO three rivals in one launch", "stat": "triple_ko", "target": 1, "fair": true},
 	{"id": "title_battle_boss", "type": "title", "name": "BATTLE BOSS", "rarity": "LEGENDARY", "how": "Win an 8-player battle with 5 KOs", "stat": "boss_wins", "target": 1, "fair": true},
 	{"id": "title_full_house", "type": "title", "name": "FULL HOUSE", "rarity": "LEGENDARY", "how": "Own all %s heroes", "stat": "owned", "target": 36},
+	{"id": "title_crown_keeper", "type": "title", "name": "CROWN KEEPER", "rarity": "EPIC", "source": "Hold the crown for 400 seconds in one Crown Rush weekend"},
 	{"id": "title_lucky", "type": "title", "name": "LUCKY", "rarity": "RARE", "source": "In 2 of every 100 Ricochet Drops"},
 	{"id": "border_none", "type": "border", "name": "CLASSIC", "default": true, "color": Color("263142")},
 	{"id": "border_steel", "type": "border", "name": "STEEL", "price": 1000, "color": Color("9fb2c8")},

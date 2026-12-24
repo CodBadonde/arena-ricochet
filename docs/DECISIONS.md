@@ -793,3 +793,16 @@ The Android export loaded `default_tuning.tres` with `abilities = null` (the edi
 **Decision:** Every effect is rebuilt as a mix of several recordings, and the music is new, original and played on sampled instruments. Only material that may be sold in a game and sit in a public repo is used: CC0 recordings (kept in `tools/audio/sources/`) and an MIT orchestra. Each of the 36 heroes gets an ability sound of their own, often-heard sounds get several takes, and the battle music gets a second layer for close fights. How it works: `docs/AUDIO.md`.
 **Why:** The old sounds were bare tones and noise, and the heavy ones were mostly bass that a phone speaker cannot play (the big explosion lost 13 dB there).
 **Consequences:** Nothing to pay and no credit needed on screen; sources are listed in `assets/audio/CREDITS.md`. A new hero needs an `ab_<id>` recipe. If Conor later wants music by a composer, only the `music_*.ogg` files change; the two battle layers must stay equally long.
+
+## D-097: The weekend event is Crown Rush
+**Date:** 2026-12-24 · **Status:** Accepted (Conor asked for a weekend event; Claude chose the idea and numbers, which are to be tuned from play) · **Decided by:** Conor (build one), Claude (what)
+**Context:** Players need a reason to come back every week. It has to work with the art there is, and against bots until the server is on. Conor put the race mode aside until after launch.
+**Decision:**
+- Friday to Sunday, local time, every week. One crown: hold it to score, ram the holder to steal it. 20 seconds wins, a match lasts a minute at most, and damage is halved so the crown decides.
+- A steal needs a real hit (the same speed that counts as a knock) by the faster side, and can't be answered for 0.8 seconds.
+- Only arenas with an open middle: Twin Shrines and Brassworks take turns.
+- Rewards follow the seconds held over the weekend, not wins, so every match counts and nobody has to win. A step reached is never lost.
+- It pays Trophies, Coins and XP like any battle of four, and counts as neither Elimination nor Paint Capture for achievements about those.
+- The rules live in the simulation (`SimCrown`), so the server can run them later.
+**Alternatives considered:** A race (Conor: not now); a boss battle (needs new art); double rewards on a normal mode (nothing new to play).
+**Consequences:** About 300 Coins, a Drop, 10 Gems and once a title for roughly an hour of play each weekend. New `event` and `crown` fields in battle summaries, so the server must be updated before the app.

@@ -235,6 +235,17 @@ Monetisation and progression (currencies, character unlocks, season pass, shop, 
 
 One gift a day for 14 days: a Rare hero of your choice on day 7 (D-084), and a free Rare skin at the end. A missed day loses nothing. Amounts: `docs/ECONOMY.md`, section 6.
 
+## Weekend event: Crown Rush (D-097)
+
+Open Friday to Sunday from a card on the title screen. You and three bots; people later (#137).
+
+- The crown starts in the middle. Touch it to pick it up; you score for every second you hold it. Launching with it is fine, and ramming others while you hold it keeps it.
+- A real hit on the holder by someone faster takes it. Knocking the holder out takes it too; a holder who falls on their own drops it.
+- 20 seconds with the crown wins. After 60 seconds the most crown time wins, then the most health. Being the last one standing also wins.
+- Damage is at 50%. Abilities, power-ups and the rule against sitting still work as always.
+- Arenas: Twin Shrines and Brassworks in turn, a new one every weekend.
+- Seconds add up over the weekend and pay at 20, 60, 150, 270 and 400 (ECONOMY.md).
+
 ## Daily side game: Token Tumble (D-063)
 
 A quick single-player game on the MISSIONS screen. A wall of fighter tokens moves in from the right; fire tokens from the left, bouncing them off the top and bottom. Three or more of the same fighter smash, and anything left hanging tumbles. Clear the wall to win and get all three stars, whatever the score (D-066); if it reaches the line, the go is over. A new wall every day, the same for everyone. The first go each day pays Coins ([ECONOMY.md](ECONOMY.md)).

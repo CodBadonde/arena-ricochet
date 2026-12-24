@@ -253,6 +253,15 @@ func _build_dev_rows(list: VBoxContainer) -> void:
 		PlayerProfile.debug_next_gift()
 		status.text = "Login gift %d is ready" % (PlayerProfile.data.gifts_claimed + 1), 380))
 	list.add_child(season_tools)
+	var event_tools := HBoxContainer.new()
+	event_tools.add_theme_constant_override("separation", 20)
+	event_tools.add_child(UiKit.button("WEEKEND EVENT ANY DAY", func() -> void:
+		PlayerProfile.debug_toggle_event()
+		status.text = "Crown Rush: %s" % ("open every day" if PlayerProfile.data.event_test else "Friday to Sunday"), 560))
+	event_tools.add_child(UiKit.button("+60 s WITH THE CROWN", func() -> void:
+		PlayerProfile.debug_add_crown_time(60)
+		status.text = "Seconds with the crown: %d" % PlayerProfile.data.crown_seconds, 520))
+	list.add_child(event_tools)
 	if Reminders.available():
 		list.add_child(UiKit.button("TEST NOTIFICATION", func() -> void:
 			Reminders.send_test()

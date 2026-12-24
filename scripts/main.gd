@@ -201,6 +201,7 @@ func _make_menu() -> Node:
 	menu.gifts_pressed.connect(func() -> void:
 		if _screen == menu and not _transition.busy and _settings_layer == null:  # it can open by itself
 			show_gifts())
+	menu.event_pressed.connect(show_event)
 	if Tour.due():
 		start_tour.call_deferred()
 	return menu
@@ -281,6 +282,8 @@ func show_heroes() -> void:
 func show_goal(item: String) -> void:
 	if PlayerProgress.mastery_of_item(item) > 0:
 		show_progress(ProgressScreen.MASTERY, item.get_slice("_", 1))
+	elif item == EventCatalog.STEPS[-1].get("item", ""):
+		show_event()
 	elif SeasonCatalog.is_season_item(item):
 		show_season(SeasonScreen.Tab.RANK if SeasonCatalog.rank_of_title(item) >= 0 else SeasonScreen.Tab.PASS)
 	else:
@@ -323,6 +326,25 @@ func show_gifts() -> void:
 		var screen := GiftScreen.new()
 		screen.back_requested.connect(show_menu)
 		return screen)
+
+
+## The weekend event (D-097).
+func show_event() -> void:
+	_set_screen(func() -> Node:
+		var screen := EventScreen.new()
+		screen.play_requested.connect(start_event_match)
+		screen.back_requested.connect(show_menu)
+		return screen)
+
+
+func start_event_match() -> void:
+	GameSettings.save_settings()
+	_set_screen(func() -> Node:
+		var game := Match.new()
+		game.event = true
+		game.exit_requested.connect(_on_match_exit)
+		game.settings_requested.connect(open_settings)
+		return game)
 
 
 func show_online(action: String = "") -> void:
@@ -422,7 +444,13 @@ func _on_match_exit(target: String) -> void:
 		GameSettings.finish_tutorial()
 	# Easy again until it is won; after that, whatever the match setup says
 	var first_again: bool = _screen is Match and (_screen as Match).first_battle and not (_screen as Match).player_won()
+	# Once the weekend is over its page says so, so a rematch goes there
+	var was_event: bool = _screen is Match and (_screen as Match).event
+	if was_event:
+		PlayerProfile.refresh()
 	match target:
+		"event":
+			show_event()
 		"tour":
 			show_tour()
 		"rematch":
@@ -430,6 +458,10 @@ func _on_match_exit(target: String) -> void:
 				start_tutorial()
 			elif first_again:
 				start_first_battle()
+			elif was_event and PlayerProfile.data.event_on():
+				start_event_match()
+			elif was_event:
+				show_event()
 			else:
 				start_match()
 		"select":
@@ -489,7 +521,7 @@ func _handle_back() -> void:
 		show_menu()
 	elif _screen is LoadingScreen:
 		pass  # nothing to go back to yet
-	elif _screen is ProgressScreen or _screen is ShopScreen or _screen is SeasonScreen or _screen is ProfileScreen or _screen is GiftScreen:
+	elif _screen is ProgressScreen or _screen is ShopScreen or _screen is SeasonScreen or _screen is ProfileScreen or _screen is GiftScreen or _screen is EventScreen:
 		show_menu()
 	else:
 		get_tree().quit()

@@ -15,6 +15,11 @@ static func floor_share(share: float) -> String:
 	return "%.1f%%" % (share * 100.0)
 
 
+## Time with the crown as shown.
+static func seconds(value: float) -> String:
+	return "%d s" % floori(value + 0.001)
+
+
 # --- Progress as one number --------------------------------------------------------
 # "Level 4, a quarter of the way to 5" is 4.25, so a bar can run through any
 # number of levels in one go.
