@@ -701,8 +701,8 @@ func _test_audio_assets() -> void:
 	var base: AudioStream = load(SoundBank.DIR + "music_battle.ogg")
 	var hot: AudioStream = load(SoundBank.DIR + "music_battle_hot.ogg")
 	_check(absf(base.get_length() - hot.get_length()) < 0.002, "both layers of the battle music are equally long")
-	# Every sound the code asks for by name exists
-	var asked := RegEx.create_from_string("(?:Sound\\.play(?:_varied)?(?:\\.bind)?\\(|\"snd\": |sfx = |set_meta\\(\"sfx\", )\"(\\w+)\"")
+	# Every sound the code asks for by its full name exists (not "ab_" + hero)
+	var asked := RegEx.create_from_string("(?:Sound\\.play(?:_varied)?(?:\\.bind)?\\(|\"snd\": |sfx = |set_meta\\(\"sfx\", )\"(\\w+)\"(?! \\+)")
 	var unknown: Array[String] = []
 	var found: int = 0
 	for path: String in _scripts_in("res://scripts"):
