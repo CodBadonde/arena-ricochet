@@ -205,3 +205,48 @@ jobs:
             --target "${{ github.event.pull_request.head.sha }}" --prerelease --latest=false \
             --title "Preview: PR #${{ github.event.pull_request.number }} (0.1.${{ github.run_number }})" \
             --notes "Preview APK for PR #${{ github.event.pull_request.number }}, replaced on every push. Not merged yet."
+
+      # --- Google Play build (D-090, docs/ANDROID_BUILD.md) ---------------------
+      # After the test build is out, so nobody waits for it. Every run makes and
+      # checks one; only main, with Conor's key in the secrets, publishes one.
+
+      - name: Make the store settings
+        run: |
+          # The first preset is "Android": same as the test build but for these
+          sed -i '0,/^custom_features=.*/s//custom_features="store"/' export_presets.cfg
+          sed -i '0,/^gradle_build\/export_format=.*/s//gradle_build\/export_format=1/' export_presets.cfg
+          git diff --unified=0 export_presets.cfg
+          python3 -m venv ~/signing
+          ~/signing/bin/pip install --quiet cryptography==50.0.1
+
+      # The key is only given to this one step, and never to pull requests. The
+      # keystore's password is made up for this run, and the keystore is deleted.
+      - name: Export the signed app bundle
+        env:
+          UPLOAD_KEY: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && secrets.UPLOAD_KEY || '' }}
+        run: |
+          export UPLOAD_KEYSTORE_PASSWORD="$(openssl rand -hex 24)"
+          echo "::add-mask::$UPLOAD_KEYSTORE_PASSWORD"
+          keystore="$RUNNER_TEMP/upload.keystore"
+          trap 'rm -f "$keystore"' EXIT
+          ~/signing/bin/python tools/android/upload_keystore.py "$keystore"
+          if [ -n "$UPLOAD_KEY" ]; then echo "STORE_KEY=yes" >> "$GITHUB_ENV"; else echo "::notice::No upload key here, so this app bundle is only for checking"; fi
+          unset UPLOAD_KEY
+          mkdir -p store
+          GODOT_ANDROID_KEYSTORE_RELEASE_PATH="$keystore" \
+          GODOT_ANDROID_KEYSTORE_RELEASE_USER=upload \
+          GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD="$UPLOAD_KEYSTORE_PASSWORD" \
+            ~/godot/godot --headless --path . --install-android-build-template --export-release "Android" "store/slam-stones-0.1.${{ github.run_number }}.aab"
+
+      - name: Check the app bundle
+        run: tools/android/check_store_build.sh "store/slam-stones-0.1.${{ github.run_number }}.aab" "${{ github.run_number }}"
+
+      - name: Publish the store build
+        if: env.STORE_KEY == 'yes'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "store-build-${{ github.run_number }}" store/*.aab \
+            --target "${{ github.sha }}" --prerelease --latest=false \
+            --title "Google Play build 0.1.${{ github.run_number }}" \
+            --notes "For uploading to Google Play Console. It can't be installed straight onto a phone: use the test build for that."

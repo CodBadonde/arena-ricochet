@@ -204,7 +204,7 @@ func load_settings() -> void:
 	remind_events = cfg.get_value("prefs", "remind_events", true)
 	reminder_asks = cfg.get_value("prefs", "reminder_asks", 0)
 	reminder_asked_day = str(cfg.get_value("prefs", "reminder_asked_day", ""))
-	dev_tools = cfg.get_value("debug", "dev_tools", false)
+	dev_tools = cfg.get_value("debug", "dev_tools", false) and not BuildInfo.is_store()
 	show_debug = cfg.get_value("debug", "show_debug", false) and dev_tools
 	online_name = str(cfg.get_value("online", "name", online_name))
 	server_address = str(cfg.get_value("online", "server", server_address))

@@ -19,6 +19,27 @@ Template:
 
 ---
 
+## 2026-12-24: A build for Google Play
+**By:** Claude (Conor's main account) · **Milestone:** M4 (release stage R2) · **PRs/Issues:** #83
+
+**Done**
+- Every build now also makes the file Google Play wants (a signed app bundle), without the test tools and without the GEMS tab with dollar prices. Test builds keep both.
+- The build stops if something would make Google refuse it, or if the app asks for a permission our privacy answers don't mention.
+- Signing uses one secret that only Conor has. Nothing secret is in the repo or the logs.
+- Settings has a place for the privacy policy link. It shows once the page is online.
+- Nothing has been uploaded to Google.
+
+**Decisions** (also add to DECISIONS.md)
+- D-090.
+
+**Next up**
+- Once the key is set, the next build on `main` publishes `store-build-N`. That file can go into an internal test.
+
+**Blockers / questions for Conor**
+- Make the upload key (about 3 minutes). Developer name, game email and web address are still open.
+
+---
+
 ## 2026-12-23: Google Play page drafts
 **By:** Claude (Conor's main account) · **Milestone:** M4 (release stage R2) · **PRs/Issues:** #84
 

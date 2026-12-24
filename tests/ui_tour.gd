@@ -28,6 +28,7 @@ extends Node
 ##   rarity (the roster by rarity, owned and locked),
 ##   scroll (swipes and taps all over every list in the menus; needs no display:
 ##   `--headless --fixed-fps 60`. Prints SCRIPT ERROR for any that doesn't work; D-075),
+##   storebuild (what the Google Play build leaves out; run it with and without `--store`; D-090),
 ##   store (the Google Play pictures, at --resolution 1920x1080 --fixed-fps 30; `--pics=smash,aim` for some of them),
 ##   light (no hard edges in the light behind heroes),
 ##   lobby (looking for players, a room, picks and last look for 2, 4 and 8 players, then a real one with taps; D-086),
@@ -2240,3 +2241,50 @@ func _control_at(root: Control, at: Vector2) -> Control:
 			if hit != null:
 				return hit
 	return root if root.mouse_filter != Control.MOUSE_FILTER_IGNORE and root.get_global_rect().has_point(at) else null
+
+
+## The Google Play build (D-090), with `--store` added: seven taps on the version
+## open nothing, old developer settings are ignored, and the shop has no prices in dollars.
+## Without `--store` the same taps must open the test tools.
+func _do_storebuild() -> void:
+	var store: bool = BuildInfo.is_store()
+	GameSettings.dev_tools = true
+	GameSettings.save_settings()
+	GameSettings.load_settings()
+	_expect(GameSettings.dev_tools != store, "saved developer tools are %s" % ("ignored" if store else "kept"))
+	GameSettings.dev_tools = false
+	GameSettings.save_settings()
+	_main.open_settings()
+	await _wait(0.8)
+	var settings: SettingsScreen = _main._settings_layer.get_child(0)
+	(settings._version.get_parent().get_parent() as ScrollContainer).ensure_control_visible(settings._version)
+	await _wait(0.4)
+	var at: Vector2 = get_viewport().get_screen_transform() * settings._version.get_global_rect().get_center()
+	for i: int in 7:
+		for down: bool in [true, false]:
+			var e := InputEventMouseButton.new()
+			e.button_index = MOUSE_BUTTON_LEFT
+			e.position = at
+			e.global_position = at
+			e.pressed = down
+			Input.parse_input_event(e)
+			await _wait(0.03)
+	await _wait(0.5)
+	var texts: PackedStringArray = _texts(settings)
+	_expect(GameSettings.dev_tools != store and texts.has("TEST TOOLS (TEST BUILDS ONLY)") != store, "test tools %s" % ("stay shut" if store else "open"))
+	await _shot("storebuild_settings")
+	GameSettings.dev_tools = false
+	GameSettings.save_settings()
+	_main.close_settings()
+	_main.show_shop()
+	await _wait(1.5)
+	var shop: ShopScreen = _main.current_screen()
+	_expect(shop._tab_buttons.size() == (4 if store else 5), "%d shop tabs" % shop._tab_buttons.size())
+	for i: int in shop._tab_buttons.size():
+		shop.show_tab(i)
+		await _wait(0.4)
+		var dollars: bool = false
+		for b: Node in shop.find_children("*", "Button", true, false):
+			dollars = dollars or (b as Button).text.contains("$")
+		_expect(dollars == (i == 4), "%s: %s" % [shop._tab_buttons[i].text, "dollar prices" if dollars else "no dollar prices"])
+		await _shot("storebuild_shop_%d" % i)

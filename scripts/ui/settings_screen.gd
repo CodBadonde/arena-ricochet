@@ -110,6 +110,13 @@ func _ready() -> void:
 	if Reminders.available():
 		_build_reminder_rows(list)
 
+	if BuildInfo.PRIVACY_URL != "":
+		list.add_child(_section("PRIVACY"))
+		var privacy: Button = UiKit.button("PRIVACY POLICY", func() -> void: OS.shell_open(BuildInfo.PRIVACY_URL), 400)
+		privacy.name = "Privacy"
+		privacy.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		list.add_child(privacy)
+
 	if GameSettings.dev_tools:
 		_build_dev_rows(list)
 
@@ -166,9 +173,9 @@ func _on_account_changed() -> void:
 
 
 ## Seven quick taps on the version number switch developer tools on or off,
-## like Android's own hidden developer menu.
+## like Android's own hidden developer menu. Not in the store build (D-090).
 func _on_version_input(event: InputEvent) -> void:
-	if not (event is InputEventMouseButton and (event as InputEventMouseButton).pressed):
+	if BuildInfo.is_store() or not (event is InputEventMouseButton and (event as InputEventMouseButton).pressed):
 		return
 	var now: int = Time.get_ticks_msec()
 	_version_taps = _version_taps + 1 if now - _version_tap_ms < 900 else 1

@@ -33,9 +33,9 @@ python3 tools/store/make_store_art.py /tmp/shots /tmp/store
 
 ## Still to do in the game before the closed test
 
-- [ ] Signed app bundle (AAB) instead of the debug APK, with the upload key kept out of the repo (#83)
-- [ ] Take TEST TOOLS out of store builds (Settings, tap the version 7 times)
-- [ ] Hide the GEMS tab with dollar prices until purchases exist (#87): the text there promises them "with the Play Store release"
-- [ ] Privacy policy link in Settings
+- [x] Signed app bundle (AAB) instead of the debug APK (#83, D-090). Conor still has to make the upload key: [ANDROID_BUILD.md](../ANDROID_BUILD.md#the-upload-key)
+- [x] Take TEST TOOLS out of store builds
+- [x] Hide the GEMS tab with dollar prices in store builds until purchases exist (#87)
+- [ ] Privacy policy link in Settings: built, shows once `PRIVACY_URL` in `scripts/data/build_info.gd` has the web address
 - [ ] Name filter, report and block before strangers meet online (#81)
 - [ ] Put the two web pages online (after Conor's yes)
