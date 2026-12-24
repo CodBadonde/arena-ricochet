@@ -20,7 +20,7 @@
 | Headless server (`-- --server`), server pack in every test build | Hosting box on the internet (needs Conor's account) |
 | Quick match (Elimination or Capture), private rooms with join codes, bots fill seats | Skill-based matchmaking, regions |
 | Server runs physics, damage, abilities, floor paint and results; own launches show at once | Instant ability presses (still one round trip) |
-| Snapshot interpolation, event replay, Capture paint sync | Server-side wallet (D-020) |
+| Snapshot interpolation, event replay, Capture paint sync; rewards worked out on the server (D-091) | Proof of battles played on the phone |
 | Version check, input checks, command rate limit, packet size limit | Built-in default server address (one line once the server exists) |
 | Encryption (DTLS); reconnect to a running match; spectate after a KO | Spectating a match you didn't play in |
 | Unit tests + a real two-phone smoke test in CI | Load test on the real box; several servers side by side |
@@ -54,7 +54,7 @@ tools/net/smoke_test.sh path/to/godot            # server + 2 headless phones on
 - Bots choose last if they can: never the hero a player is looking at, nor one a player with few heroes may need.
 - Once every player has locked in, bots hurry and the clock is cut short. Then 3.5 seconds to see the line-up.
 - Leaving gives your seat to a bot. A lost connection keeps your seat, during the picks too.
-- The phone tells the server which heroes it has, so a changed app could claim more (issue #77).
+- On our server the account decides which heroes, skins, borders and titles you have, not the phone (D-091). In Wi-Fi play the phone is believed.
 - Times are in `NetProtocol`: `PICK_TIME`, `READY_TIME`. Pictures: `--ui-tour --screens=lobby`.
 
 ## How many players one server holds (measured 2026-12-22)
@@ -96,10 +96,10 @@ Every test build release now includes `arena-ricochet-server-0.1.N.pck`. It runs
 2. Open **UDP ports 7777** (matches) **and 7778** (accounts) in the provider's firewall.
 3. Install the server with Docker (`server/Dockerfile`) or systemd (`server/arena-ricochet.service`).
 4. Trust it: on first start the server makes its own key and certificate in `--tls-dir`. Copy **`server.crt`** (public) into the repo as `resources/net/server.crt`; the app then only talks to that server. **`server.key`** is secret: it stays on the server, with one backup kept by Conor. Losing it means every player has to update the app.
-   Then set `SERVER` in `scripts/net/account_protocol.gd` to the server's address: that one line switches accounts on in the app.
+   Then set `SERVER` in `scripts/net/account_protocol.gd` to the server's address: that one line switches on accounts, rewards on the server and the official matches in the app.
    Back up the accounts folder (`--accounts-dir`) every day, somewhere other than the server: it is every player's progress.
 5. Run `tools/net/load_test.sh` style clients against it (`-- --load-clients=50 --addr=...`) and set `--max-players`.
-6. Put the server's address in the app (later: a built-in default and a domain name, e.g. `play.<domain>`).
+6. Later: a domain name instead of the number, e.g. `play.<domain>`.
 
 When there are many players, the same server pack can run on a game-server host such as Edgegap that starts servers near players and charges per match.
 
@@ -110,11 +110,11 @@ When there are many players, the same server pack can run on a game-server host 
 - **New phone:** Settings, ACCOUNT, I HAVE A CODE, and type the 16-letter code from the old phone. Up to 5 phones can share an account.
 - **Google Play (D-088)**, once set up: the account is linked by itself and comes back on a new phone with no code. See [GOOGLE_SIGN_IN.md](GOOGLE_SIGN_IN.md).
 - **No connection:** play as normal. The phone keeps its own copy and sends it later.
-- **Two phones played apart:** the player sees both saves side by side and picks one. The other is never replaced without asking.
+- **Two phones played apart:** what was done on both adds up (D-091). The player only has to choose when Google Play leads to a different account than the phone's.
 - **Code leaked:** NEW CODE stops the old code and signs out every other phone.
 - **DELETE ACCOUNT** removes the online copy and its backup from the server. The phone keeps its progress. Google Play requires this button, plus a web page where people can ask for the same; the page is still to do.
 
-**Not protected yet:** the phone still works out its own rewards, so a changed app could save made-up Coins or Trophies to its own account. Before a public leaderboard or real purchases, the server has to award those itself (D-020).
+**Faked Coins and unlocks** don't work once the server is on: see [Rewards](#rewards-d-091).
 
 For developers:
 
@@ -123,6 +123,33 @@ For developers:
 - Try it: `godot --headless --path . -- --server`, then the app with `-- --account-server=127.0.0.1:7778`.
 - `tools/net/account_test.sh <godot>` plays two phones through everything above against a real server (in CI, about 45 seconds).
 - Measured: a full save is 9 kB and takes the server about 2 ms.
+
+## Rewards (D-091)
+
+- **The phone tells the server what the player did, never what they have.** "Won this battle", "bought this hero", "opened a Drop". The server applies the game's own rules to its own copy, and that copy counts.
+- **Nothing feels slower.** The phone does everything at once with the same rules, and normally has the same result. Without a connection it keeps the list and sends it later.
+- **Online matches are paid from what the server saw.** Only those give Trophies, and a lost match can't be kept quiet to save a winning streak.
+- **Each real day pays once.** Turning the phone's date on or back earns nothing extra. Play without a connection counts on its own days, up to 14 days back.
+- **Prices, odds, daily limits** are checked on the server, and what a Drop holds is fixed by a number the server gives out.
+- **Progress from before the server is kept**, see the switch below.
+
+**What a cheater can still do:** battles against bots are played on the phone, so the server can't see them. It holds them to what is possible, counts at most 300 a day and never gives Trophies for them. So a changed app can earn like someone who plays bots all day, but no more. A leaderboard should use Trophies.
+
+**Two switches on the server:**
+
+| Option | When |
+|---|---|
+| `--no-imports` | Add it before the game opens to strangers. Until then a phone with progress from before the server brings it along unchecked, which is what testers need, but it could be made up. Such accounts are marked `imported`. |
+| `--test-tools` | Only on a private test server: makes the test tools in Settings work, and believes the phone about heroes and looks. Without it the server takes test Coins away again at the next save. |
+
+For developers:
+
+- `scripts/economy/ledger.gd` is the list and the rules both sides share (`Ledger.apply`). `scripts/net/reward_rules.gd` is what the server believes. `AccountStore._play` puts them together. `NetRoom.receipts` are the results of online matches.
+- A new way to earn or spend needs an entry kind in `Ledger`, a shape in `RewardRules.SHAPES` and a line in `PlayerProfile`. `_test_rewards_same_on_both` must do it too.
+- **Update the server before the app** when prices, rewards or items change: the server's version of the rules wins.
+- `tools/net/rewards_test.sh <godot>` plays a real match with two accounts and compares phone and server (in CI).
+- Measured on the development machine: 1 to 2 ms for a normal save, about 9 ms for 100 battles at once.
+- For real purchases (#87): grant them from Google's receipt and keep them outside `seal`, or deleting an account and starting again could bring spent Gems back.
 
 ## How it fits together (for developers)
 

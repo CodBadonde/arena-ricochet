@@ -771,3 +771,18 @@ The Android export loaded `default_tuning.tres` with `abilities = null` (the edi
 - The build never uploads anything. Conor does that by hand.
 **Alternatives considered:** Deleting the test tools (Conor uses them); a second export preset (two lists of settings that drift apart); a keystore file plus passwords as secrets (three things to copy, and hard to make on a phone); uploading from the workflow (needs a powerful Google key in GitHub).
 **Consequences:** Anything unfinished or for testing only must check `BuildInfo.is_store()`. A new Android permission fails the build until `docs/store` is updated.
+
+## D-091: The server works out rewards from what players did
+**Date:** 2026-12-24 · **Status:** Accepted · **Decided by:** Conor (go ahead with cheat protection), Claude (how), issue #77
+**Context:** Accounts (D-057) kept whatever Coins, Gems, Trophies and unlocks the phone sent, so a changed app could make them up. That has to end before a leaderboard or purchases.
+**Decision:**
+- Phones send a list of what the player did (`Ledger`). The server applies the same rules to its own copy, and its result counts. Amounts and prices are unchanged.
+- The phone still does everything at once and works without a connection. Drops and new challenges follow a number from the server, so both sides get the same result.
+- Online matches are paid from the result the server wrote down itself. The server also decides which heroes and looks an account may use online.
+- Dates are held to what can be true, and never go back: one real day pays once.
+- Battles against bots can't be proven. They are limited to what is possible and to 300 a day, and give no Trophies once the server is open (as in D-078).
+- Two phones played apart now add up, instead of asking which one to keep.
+- Progress from before the server is brought along until `--no-imports` is set. Conor decides when; the suggestion is before the game opens to strangers.
+- Nothing changes while there is no server.
+**Alternatives considered:** Only online matches pay (hurts everyone who plays without a connection); playing every bot battle again on the server (phones and servers round numbers differently, and it costs processor time); asking the server before every purchase or Drop (slow, and useless without a connection).
+**Consequences:** The server must be updated before the app when rewards change. Test tools stop working on accounts unless the server runs with `--test-tools`.

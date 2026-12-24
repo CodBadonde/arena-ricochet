@@ -2881,6 +2881,7 @@ func _test_rewards_same_on_both() -> void:
 	rng.seed = 7
 	var p: PlayerProgress = PlayerProgress.create()
 	p.draw_luck(rng)
+	p.set_avatar("robo")
 	p.refresh("2026-12-10")
 	p.coins = 9000
 	p.gems = 800

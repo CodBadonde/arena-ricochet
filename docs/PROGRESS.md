@@ -19,6 +19,28 @@ Template:
 
 ---
 
+## 2026-12-24: Cheat protection: rewards on the server
+**By:** Claude (Conor's main account) · **Milestone:** M2 (release stage R2) · **PRs/Issues:** #77
+
+**Done**
+- Once the server is on, it works out Coins, Gems, XP, Trophies, challenges, Drops, gifts and unlocks itself. A changed app can ask for anything but only gets what the rules give.
+- Online matches are paid from what the server saw. Changing the phone's date earns nothing twice.
+- Playing feels the same and still works without a connection. Existing progress is kept.
+- Two phones of one player now add up instead of asking which to keep.
+- Tested with a real server on this computer: 1,300 things done over two weeks end up the same on phone and server, 21 kinds of made-up requests give nothing, and two phones were paid for a real online match. Not tested on a phone or over the internet yet.
+- Nothing changes for players until there is a server.
+
+**Decisions** (also add to DECISIONS.md)
+- D-091.
+
+**Next up**
+- Switch on the server, then try it on two phones. Then a leaderboard is possible.
+
+**Blockers / questions for Conor**
+- Renting the server. Before strangers get the game: close the door for old progress (`--no-imports`, see [ONLINE.md](ONLINE.md#rewards-d-091)).
+
+---
+
 ## 2026-12-24: A build for Google Play
 **By:** Claude (Conor's main account) · **Milestone:** M4 (release stage R2) · **PRs/Issues:** #83
 
