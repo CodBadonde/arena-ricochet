@@ -576,17 +576,22 @@ func cast_circle(from: Vector2, dir: Vector2, max_dist: float, radius: float, ig
 	var via: Array[Vector2] = []
 	# Starting on a pad does not trigger it, and one trip closes the pair
 	var vortexes: bool = use_traps and not traps.list.is_empty() and traps.open_vortex_at(from) < 0
+	var near: Array = _near_sweep(from, from + d * max_dist, radius, ignore, hit_bodies)
+	vortexes = vortexes and traps.vortex_near(from, from + d * max_dist)
+	var low: Vector2 = layout.bounds.position + Vector2(radius, radius)
+	var high: Vector2 = layout.bounds.end - Vector2(radius, radius)
 	while travelled < max_dist:
 		travelled = minf(travelled + CAST_STEP, max_dist)
 		var p: Vector2 = origin + d * travelled
-		var hit: Dictionary = _overlap_at(p, radius, ignore, hit_bodies)
-		if not hit.is_empty():
-			hit["point"] = prev
-			hit["distance"] = maxf(0.0, travelled - CAST_STEP)
-			hit["hit"] = true
-			if not via.is_empty():
-				hit["via"] = via
-			return hit
+		if not near.is_empty() or p.x < low.x or p.x > high.x or p.y < low.y or p.y > high.y:
+			var hit: Dictionary = _overlap_at(p, radius, near)
+			if not hit.is_empty():
+				hit["point"] = prev
+				hit["distance"] = maxf(0.0, travelled - CAST_STEP)
+				hit["hit"] = true
+				if not via.is_empty():
+					hit["via"] = via
+				return hit
 		prev = p
 		if vortexes:
 			var index: int = traps.open_vortex_at(p)
@@ -596,10 +601,32 @@ func cast_circle(from: Vector2, dir: Vector2, max_dist: float, radius: float, ig
 				via = [p, out]
 				origin += out - p
 				prev = out
+				near = _near_sweep(origin, origin + d * max_dist, radius, ignore, hit_bodies)
 	var miss: Dictionary = {"hit": false, "point": origin + d * max_dist, "normal": Vector2.ZERO, "distance": max_dist, "body": null}
 	if not via.is_empty():
 		miss["via"] = via
 	return miss
+
+
+## Everything a sweep from `a` to `b` could touch, in the order it is checked: the
+## solids (dictionaries), then the bodies. Leaves the steps along it little to do.
+func _near_sweep(a: Vector2, b: Vector2, radius: float, ignore: SimBody, hit_bodies: bool) -> Array:
+	var out: Array = []
+	for cap: Dictionary in layout.capsules:
+		var ends: PackedVector2Array = Geometry2D.get_closest_points_between_segments(a, b, cap["a"], cap["b"])
+		if ends[0].distance_to(ends[1]) < radius + float(cap["r"]) + 1.0:
+			out.append(cap)
+	for circ: Dictionary in layout.circles:
+		var c: Vector2 = circ["c"]
+		if c.distance_to(Geometry2D.get_closest_point_to_segment(c, a, b)) < radius + float(circ["r"]) + 1.0:
+			out.append(circ)
+	if hit_bodies:
+		for body: SimBody in bodies:
+			if body == ignore or not body.alive:
+				continue
+			if body.position.distance_to(Geometry2D.get_closest_point_to_segment(body.position, a, b)) < radius + body.radius + 1.0:
+				out.append(body)
+	return out
 
 
 ## What a sweep reports for a solid; empty if it has been smashed. "break" is
@@ -612,7 +639,7 @@ func _solid_hit(solid: Dictionary, away: Vector2) -> Dictionary:
 	return {"normal": away.normalized(), "body": null, "break": int(solid["break"])}
 
 
-func _overlap_at(p: Vector2, radius: float, ignore: SimBody, hit_bodies: bool) -> Dictionary:
+func _overlap_at(p: Vector2, radius: float, near: Array) -> Dictionary:
 	var rect: Rect2 = layout.bounds
 	if p.x < rect.position.x + radius:
 		return {"normal": Vector2.RIGHT, "body": null}
@@ -622,21 +649,16 @@ func _overlap_at(p: Vector2, radius: float, ignore: SimBody, hit_bodies: bool) -
 		return {"normal": Vector2.DOWN, "body": null}
 	if p.y > rect.end.y - radius:
 		return {"normal": Vector2.UP, "body": null}
-	for cap: Dictionary in layout.capsules:
-		var c: Vector2 = Geometry2D.get_closest_point_to_segment(p, cap["a"], cap["b"])
-		if p.distance_to(c) < radius + float(cap["r"]):
-			var found: Dictionary = _solid_hit(cap, p - c)
-			if not found.is_empty():
-				return found
-	for circ: Dictionary in layout.circles:
-		if p.distance_to(circ["c"]) < radius + float(circ["r"]):
-			var found: Dictionary = _solid_hit(circ, p - Vector2(circ["c"]))
-			if not found.is_empty():
-				return found
-	if hit_bodies:
-		for b: SimBody in bodies:
-			if b == ignore or not b.alive:
-				continue
+	for thing: Variant in near:
+		if thing is SimBody:
+			var b: SimBody = thing
 			if p.distance_to(b.position) < radius + b.radius:
 				return {"normal": (p - b.position).normalized(), "body": b}
+			continue
+		var solid: Dictionary = thing
+		var c: Vector2 = solid["c"] if solid.has("c") else Geometry2D.get_closest_point_to_segment(p, solid["a"], solid["b"])
+		if p.distance_to(c) < radius + float(solid["r"]):
+			var found: Dictionary = _solid_hit(solid, p - c)
+			if not found.is_empty():
+				return found
 	return {}

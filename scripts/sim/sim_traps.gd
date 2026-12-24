@@ -238,6 +238,16 @@ func open_vortex_at(p: Vector2) -> int:
 	return -1
 
 
+## Could a sweep from `a` to `b` cross an open vortex?
+func vortex_near(a: Vector2, b: Vector2) -> bool:
+	for i: int in list.size():
+		if list[i]["kind"] == VORTEX and is_ready(i):
+			var c: Vector2 = list[i]["c"]
+			if c.distance_to(Geometry2D.get_closest_point_to_segment(c, a, b)) < float(list[i]["r"]) + 1.0:
+				return true
+	return false
+
+
 func _covers(index: int, p: Vector2) -> bool:
 	var t: Dictionary = list[index]
 	return t.has("r") and p.distance_squared_to(t["c"]) < float(t["r"]) * float(t["r"])

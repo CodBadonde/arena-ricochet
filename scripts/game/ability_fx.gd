@@ -97,11 +97,13 @@ var _time: float = 0.0
 var _top: Node2D
 var _font: Font
 var _tex: Dictionary = {}
-var _state: Dictionary = {}  # body id -> {"emit": CPUParticles2D, "recent": float, "live": bool, "drop": float}
+var _state: Dictionary = {}  # body id -> {"emit": CPUParticles2D, "recent": float, "live": float, "drop": float}
 var _splats: Array[Dictionary] = []
+var _drawn: bool = false
 
 
 func _ready() -> void:
+	material = Brush.material()
 	_font = UiKit.font()
 	_tex["dot"] = _dot_texture(32, 1.0)
 	_tex["blob"] = _dot_texture(32, 3.0)
@@ -230,10 +232,13 @@ func _process(delta: float) -> void:
 		return
 	delta *= speed
 	_time += delta
+	var busy: bool = false
 	for body: SimBody in world.bodies:
 		var s: Dictionary = _get_state(body)
 		s["recent"] = maxf(0.0, float(s["recent"]) - delta)
 		var live: float = live_level(body) if body.alive else 0.0
+		s["live"] = live
+		busy = busy or live > 0.0
 		var em: CPUParticles2D = s["emit"]
 		em.position = body.position
 		em.emitting = live > 0.0
@@ -256,7 +261,10 @@ func _process(delta: float) -> void:
 	for sp: Dictionary in _splats:
 		sp["t"] = float(sp["t"]) + delta
 	_splats = _splats.filter(func(sp: Dictionary) -> bool: return sp["t"] < sp["life"])
-	queue_redraw()
+	busy = busy or not _splats.is_empty()
+	if busy or _drawn:
+		queue_redraw()
+	_drawn = busy
 
 
 ## How strongly a body's ability is showing right now (0 = not at all).
@@ -290,13 +298,13 @@ func _draw() -> void:
 		var a: float = (1.0 - k) * minf(1.0, float(sp["t"]) * 10.0)
 		var c: Color = sp["color"]
 		var r: float = float(sp["r"]) * (0.6 + 0.4 * minf(1.0, float(sp["t"]) * 6.0))
-		draw_circle(sp["pos"], r, Color(c, 0.55 * a))
-		draw_circle(sp["pos"] + Vector2(r * 0.25, -r * 0.25), r * 0.35, Color(c.lightened(0.5), 0.5 * a))
+		Brush.disc(self, sp["pos"], r, Color(c, 0.55 * a))
+		Brush.disc(self, sp["pos"] + Vector2(r * 0.25, -r * 0.25), r * 0.35, Color(c.lightened(0.5), 0.5 * a))
 	var glow: Texture2D = _tex["glow"]
 	for body: SimBody in world.bodies:
 		if not body.alive:
 			continue
-		var live: float = live_level(body)
+		var live: float = _get_state(body)["live"]
 		if live <= 0.0:
 			continue
 		var st: Dictionary = style(body.character_id)
@@ -312,10 +320,8 @@ func _draw() -> void:
 		draw_texture_rect(glow, Rect2(pos - Vector2(size, size) / 2.0, Vector2(size, size)), false, Color(ca, 0.55 + 0.25 * pulse))
 		# Spinning dashed ring: "this ability is on"
 		var ring_r: float = r + 26.0 + 6.0 * pulse
-		for i: int in 8:
-			var a0: float = _time * 3.0 + TAU * i / 8.0
-			draw_arc(pos, ring_r, a0, a0 + TAU / 16.0, 8, Color(0, 0, 0, 0.6), 12.0, true)
-			draw_arc(pos, ring_r, a0, a0 + TAU / 16.0, 8, Color(cb.lightened(0.3), 0.95), 7.0, true)
+		Brush.dashes(self, pos, ring_r, 8, _time * 3.0, Color(0, 0, 0, 0.6), 12.0)
+		Brush.dashes(self, pos, ring_r, 8, _time * 3.0, Color(cb.lightened(0.3), 0.95), 7.0)
 		var moving: bool = not body.at_rest and body.velocity.length() > 60.0
 		if moving and body.flight_effect:
 			_draw_speed_lines(body, ca, cb)
@@ -333,7 +339,7 @@ func _draw_speed_lines(body: SimBody, ca: Color, cb: Color) -> void:
 		var start: Vector2 = body.position - dir * (body.radius + 10.0 + k * 40.0) + side * off
 		var length: float = (90.0 + 160.0 * speed_k) * (1.0 - absf(float(i) / 8.0 - 0.5))
 		var col: Color = ca if i % 2 == 0 else cb
-		draw_line(start, start - dir * length, Color(col, 0.75 * (1.0 - k * 0.6)), 6.0 - 3.0 * k, true)
+		Brush.line(self, start, start - dir * length, Color(col, 0.75 * (1.0 - k * 0.6)), 6.0 - 3.0 * k)
 
 
 ## Stampede: blazing horns and a bow wave in front of the charging bull.
@@ -345,8 +351,8 @@ func _draw_charge(body: SimBody, ca: Color, cb: Color) -> void:
 	var flick: float = 0.85 + 0.15 * sin(_time * 40.0)
 	# Hot wedge of air in front
 	var tip: Vector2 = p + dir * r * 2.6 * flick
-	draw_colored_polygon(PackedVector2Array([tip, p + side * r * 1.5, p - side * r * 1.5]), Color(ca, 0.45))
-	draw_colored_polygon(PackedVector2Array([p + dir * r * 2.0 * flick, p + side * r * 0.9, p - side * r * 0.9]), Color(cb, 0.55))
+	Brush.triangle(self, tip, p + side * r * 1.5, p - side * r * 1.5, Color(ca, 0.45))
+	Brush.triangle(self, p + dir * r * 2.0 * flick, p + side * r * 0.9, p - side * r * 0.9, Color(cb, 0.55))
 	# Two horns
 	for sgn: float in [-1.0, 1.0]:
 		var base: Vector2 = p + side * sgn * r * 0.75 + dir * r * 0.3
@@ -360,7 +366,7 @@ func _draw_charge(body: SimBody, ca: Color, cb: Color) -> void:
 		var k: float = fmod(_time * 4.0 + i / 3.0, 1.0)
 		var rr: float = r * (1.3 + k * 1.4)
 		var ang: float = dir.angle()
-		draw_arc(p, rr, ang - 0.9, ang + 0.9, 18, Color(cb, 0.8 * (1.0 - k)), 8.0 * (1.0 - k) + 2.0, true)
+		Brush.arc(self, p, rr, ang - 0.9, ang + 0.9, Color(cb, 0.8 * (1.0 - k)), 8.0 * (1.0 - k) + 2.0)
 
 
 # --- Signature looks: one bold shape per character, drawn while live -------------
@@ -380,8 +386,8 @@ func _draw_signature(body: SimBody, sig: String, ca: Color, cb: Color, live: flo
 				for sgn: float in [-1.0, 1.0]:
 					var base: Vector2 = p + Vector2(sgn * r * 0.7, -r * 0.6)
 					var tip: Vector2 = base + Vector2(sgn * r * 0.7, -r * 0.9)
-					draw_line(base, tip, Color(1.0, 0.95, 0.85), 12.0, true)
-					draw_line(base, tip, Color(ca, 0.9), 5.0, true)
+					Brush.line(self, base, tip, Color(1.0, 0.95, 0.85), 12.0)
+					Brush.line(self, base, tip, Color(ca, 0.9), 5.0)
 		"jet":
 			# Twin exhaust flames behind (or spinning when stopped)
 			for i: int in 3:
@@ -389,8 +395,8 @@ func _draw_signature(body: SimBody, sig: String, ca: Color, cb: Color, live: flo
 				var off: Vector2 = side * (float(i) - 1.0) * r * 0.55
 				var base: Vector2 = p - dir * r * 0.8 + off
 				var tip: Vector2 = base - dir * r * (1.6 + 0.8 * flick) * (1.3 if i == 1 else 1.0)
-				draw_colored_polygon(PackedVector2Array([base + side * 14.0, tip, base - side * 14.0]), Color(ca, 0.85))
-				draw_colored_polygon(PackedVector2Array([base + side * 7.0, base.lerp(tip, 0.6), base - side * 7.0]), Color(1.0, 1.0, 0.9, 0.9))
+				Brush.triangle(self, base + side * 14.0, tip, base - side * 14.0, Color(ca, 0.85))
+				Brush.triangle(self, base + side * 7.0, base.lerp(tip, 0.6), base - side * 7.0, Color(1.0, 1.0, 0.9, 0.9))
 		"shield":
 			# Rotating armour plates
 			for i: int in 6:
@@ -422,8 +428,8 @@ func _draw_signature(body: SimBody, sig: String, ca: Color, cb: Color, live: flo
 				var d := Vector2.from_angle(a)
 				var h: float = r * (0.7 + 0.5 * (0.5 + 0.5 * sin(t * 23.0 + i * 1.9)))
 				var base: Vector2 = p + d * (r + 2.0)
-				draw_colored_polygon(PackedVector2Array([base + d.orthogonal() * 12.0, base + d * h - dir * 10.0, base - d.orthogonal() * 12.0]), Color(ca, 0.85))
-				draw_colored_polygon(PackedVector2Array([base + d.orthogonal() * 6.0, base + d * h * 0.55, base - d.orthogonal() * 6.0]), Color(cb.lightened(0.4), 0.95))
+				Brush.triangle(self, base + d.orthogonal() * 12.0, base + d * h - dir * 10.0, base - d.orthogonal() * 12.0, Color(ca, 0.85))
+				Brush.triangle(self, base + d.orthogonal() * 6.0, base + d * h * 0.55, base - d.orthogonal() * 6.0, Color(cb.lightened(0.4), 0.95))
 		"crystals":
 			# Ice spikes growing out of the token
 			for i: int in 9:
@@ -431,8 +437,8 @@ func _draw_signature(body: SimBody, sig: String, ca: Color, cb: Color, live: flo
 				var d := Vector2.from_angle(a)
 				var h: float = r * (0.8 + 0.3 * float(i % 3))
 				var base: Vector2 = p + d * r
-				draw_colored_polygon(PackedVector2Array([base + d.orthogonal() * 10.0, base + d * h, base - d.orthogonal() * 10.0]), Color(ca, 0.9))
-				draw_line(base, base + d * h, Color(1, 1, 1, 0.9), 2.0, true)
+				Brush.triangle(self, base + d.orthogonal() * 10.0, base + d * h, base - d.orthogonal() * 10.0, Color(ca, 0.9))
+				Brush.line(self, base, base + d * h, Color(1, 1, 1, 0.9), 2.0)
 		"drip":
 			# Waste oozing out of the token in heavy drips
 			for i: int in 7:
@@ -441,18 +447,15 @@ func _draw_signature(body: SimBody, sig: String, ca: Color, cb: Color, live: flo
 				var k: float = fmod(t * 1.3 + i * 0.29, 1.0)
 				var c: Vector2 = p + d * (r * 0.9 + k * 46.0)
 				var dr: float = 15.0 * (1.0 - k * 0.5)
-				draw_circle(c, dr + 4.0, Color(0.05, 0.1, 0.0, 0.9 * (1.0 - k * 0.6)))
-				draw_circle(c, dr, Color(ca, 1.0 - k * 0.6))
-				draw_circle(c + Vector2(-4, -4), 4.5, Color(1, 1, 1, 0.7 * (1.0 - k)))
+				Brush.disc(self, c, dr + 4.0, Color(0.05, 0.1, 0.0, 0.9 * (1.0 - k * 0.6)))
+				Brush.disc(self, c, dr, Color(ca, 1.0 - k * 0.6))
+				Brush.disc(self, c + Vector2(-4, -4), 4.5, Color(1, 1, 1, 0.7 * (1.0 - k)))
 			if body.character_id == "toxic":
 				# Hazard warning ring around Toxic while it leaks
-				draw_arc(p, r + 14.0, 0.0, TAU, 56, Color(0.05, 0.05, 0.0, 0.95), 18.0, true)
-				for i: int in 16:
-					if i % 2 == 0:
-						var a0: float = -t * 2.0 + TAU * i / 16.0
-						draw_arc(p, r + 14.0, a0, a0 + TAU / 16.0, 6, Color(1.0, 0.85, 0.05), 14.0, true)
+				Brush.ring(self, p, r + 14.0, Color(0.05, 0.05, 0.0, 0.95), 18.0)
+				Brush.dashes(self, p, r + 14.0, 8, -t * 2.0, Color(1.0, 0.85, 0.05), 14.0)
 			else:
-				draw_arc(p, r + 6.0, 0.0, TAU, 40, Color(cb, 0.95), 9.0, true)
+				Brush.ring(self, p, r + 6.0, Color(cb, 0.95), 9.0)
 		"vortex":
 			# Spiral arms swirling around the token
 			for arm: int in 4:
@@ -499,10 +502,10 @@ func _draw_signature(body: SimBody, sig: String, ca: Color, cb: Color, live: flo
 				if z["kind"] == "strike" and z["owner"] == body.id:
 					aim = z["pos"]
 			var rr: float = 70.0 + 10.0 * sin(t * 10.0)
-			draw_arc(aim, rr, 0.0, TAU, 40, Color(ca, 0.95), 6.0, true)
+			Brush.ring(self, aim, rr, Color(ca, 0.95), 6.0)
 			for i: int in 4:
 				var d := Vector2.from_angle(TAU * i / 4.0 + t)
-				draw_line(aim + d * (rr - 24.0), aim + d * (rr + 24.0), Color(ca, 0.95), 6.0, true)
+				Brush.line(self, aim + d * (rr - 24.0), aim + d * (rr + 24.0), Color(ca, 0.95), 6.0)
 			if aim != p:
 				draw_dashes(p, aim, ca)
 
@@ -512,7 +515,7 @@ func draw_dashes(from: Vector2, to: Vector2, col: Color) -> void:
 	var d: Vector2 = (to - from) / maxf(1.0, length)
 	var k: float = fmod(_time * 120.0, 40.0)
 	while k < length:
-		draw_line(from + d * k, from + d * minf(k + 20.0, length), Color(col, 0.7), 4.0, true)
+		Brush.line(self, from + d * k, from + d * minf(k + 20.0, length), Color(col, 0.7), 4.0)
 		k += 40.0
 
 
@@ -525,7 +528,7 @@ func _burst(pos: Vector2, radius: float, st: Dictionary, strength: float) -> voi
 	p.texture = _tex[preset["tex"]]
 	p.one_shot = true
 	p.explosiveness = 1.0
-	p.amount = int(32 * strength)
+	p.amount = Graphics.sparks(int(32 * strength))
 	p.lifetime = 0.6
 	p.spread = 180.0
 	p.gravity = Vector2.ZERO
@@ -574,7 +577,7 @@ func _stampede_hit(bull: SimBody, point: Vector2, st: Dictionary) -> void:
 
 func _get_state(body: SimBody) -> Dictionary:
 	if not _state.has(body.id):
-		_state[body.id] = {"emit": _make_emitter(body), "recent": 0.0, "drop": 0.0}
+		_state[body.id] = {"emit": _make_emitter(body), "recent": 0.0, "live": 0.0, "drop": 0.0}
 	return _state[body.id]
 
 
@@ -583,7 +586,7 @@ func _make_emitter(body: SimBody) -> CPUParticles2D:
 	var preset: Dictionary = PRESETS[st["p"]]
 	var p := CPUParticles2D.new()
 	p.texture = _tex[preset["tex"]]
-	p.amount = int(preset["amount"])
+	p.amount = Graphics.sparks(int(preset["amount"]))
 	p.lifetime = float(preset["life"])
 	p.emitting = false
 	p.local_coords = false

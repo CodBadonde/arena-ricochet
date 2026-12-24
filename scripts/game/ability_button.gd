@@ -14,6 +14,7 @@ var _was_ready: bool = false
 
 
 func _ready() -> void:
+	material = Brush.material()
 	_font = UiKit.font()
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
@@ -54,7 +55,7 @@ func _draw() -> void:
 	var charge: float = body.ability_charge()
 	var usable: bool = world.can_use_ability(body)
 	var ready: bool = body.ability_ready() and not body.armed
-	draw_circle(c, r + 8.0, Color(0, 0, 0, 0.55))
+	Brush.disc(self, c, r + 8.0, Color(0, 0, 0, 0.55))
 	# Conor's painted ability icon fills the button, dimmed while charging
 	var tex: Texture2D = GameArt.ability_icon(body.character_id)
 	var icon: float = r * 2.0
@@ -72,17 +73,17 @@ func _draw() -> void:
 		draw_texture_rect(ring, Rect2(c - Vector2(outer, outer), Vector2(outer, outer) * 2.0), false)
 		var groove: float = outer * 0.865
 		if charge > 0.0:
-			draw_arc(c, groove, -PI / 2.0, -PI / 2.0 + TAU * charge, 64, Color(accent.lightened(0.2), 0.95), outer * 0.11, true)
+			Brush.arc(self, c, groove, -PI / 2.0, -PI / 2.0 + TAU * charge, Color(accent.lightened(0.2), 0.95), outer * 0.11)
 	else:
-		draw_arc(c, r + 2.0, 0.0, TAU, 64, Color(1, 1, 1, 0.15), 10.0, true)
+		Brush.ring(self, c, r + 2.0, Color(1, 1, 1, 0.15), 10.0)
 		if charge > 0.0:
-			draw_arc(c, r + 2.0, -PI / 2.0, -PI / 2.0 + TAU * charge, 64, accent, 10.0, true)
+			Brush.arc(self, c, r + 2.0, -PI / 2.0, -PI / 2.0 + TAU * charge, accent, 10.0)
 	if body.armed:
 		var pulse: float = 0.5 + 0.5 * sin(_time * 10.0)
-		draw_arc(c, r + 14.0 + pulse * 4.0, 0.0, TAU, 64, Color(UiKit.ACCENT, 0.9), 6.0, true)
+		Brush.ring(self, c, r + 14.0 + pulse * 4.0, Color(UiKit.ACCENT, 0.9), 6.0)
 	elif ready:
 		var pulse2: float = 0.5 + 0.5 * sin(_time * 5.0)
-		draw_arc(c, r + 12.0 + pulse2 * 6.0, 0.0, TAU, 64, Color(accent, 0.35 + 0.4 * pulse2 if usable else 0.25), 4.0, true)
+		Brush.ring(self, c, r + 12.0 + pulse2 * 6.0, Color(accent, 0.35 + 0.4 * pulse2 if usable else 0.25), 4.0)
 	# Status text in the middle
 	var text: String
 	if body.armed:

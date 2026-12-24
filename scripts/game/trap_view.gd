@@ -32,6 +32,7 @@ var _broken_for: PackedFloat32Array = PackedFloat32Array()
 
 
 func _ready() -> void:
+	material = Brush.material()
 	for t: Dictionary in world.layout.traps:
 		var s := Sprite2D.new()
 		s.texture = GameArt.prop(String(t["art"]))
@@ -86,8 +87,8 @@ func _draw() -> void:
 		var c: Vector2 = world.layout.traps[i]["c"]
 		var r: float = float(SIZES[kind]) * 0.5
 		var a: float = 0.3 + 0.12 * sin(_time * 3.0)
-		draw_circle(c, r + 14.0, Color(GLOW[kind], a * 0.5))
-		draw_arc(c, r + 10.0, 0.0, TAU, 56, Color(GLOW[kind], a + 0.25), 5.0, true)
+		Brush.disc(self, c, r + 14.0, Color(GLOW[kind], a * 0.5))
+		Brush.ring(self, c, r + 10.0, Color(GLOW[kind], a + 0.25), 5.0)
 
 
 func _process(delta: float) -> void:

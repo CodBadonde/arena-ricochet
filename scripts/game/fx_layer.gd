@@ -16,6 +16,7 @@ var speed: float = 1.0:
 		for tw: Tween in _tweens:
 			tw.set_speed_scale(maxf(speed, 0.01))
 
+var _drawn: bool = false
 var _tweens: Array[Tween] = []
 var _rings: Array[Dictionary] = []
 var _flashes: Array[Dictionary] = []
@@ -26,6 +27,7 @@ var _shard_tex: Texture2D
 
 
 func _ready() -> void:
+	material = Brush.material()
 	_font = UiKit.font()
 	z_index = 6
 	_spark_tex = _make_dot_texture(16)
@@ -36,6 +38,10 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	var busy: bool = not (_rings.is_empty() and _flashes.is_empty() and _bolts.is_empty())
+	if not busy and not _drawn:
+		return
+	_drawn = busy
 	var real: float = delta
 	delta *= speed
 	for ring: Dictionary in _rings:
@@ -56,7 +62,7 @@ func _draw() -> void:
 		var radius: float = lerpf(ring["r0"], ring["r1"], 1.0 - pow(1.0 - k, 3.0))
 		var col: Color = ring["color"]
 		col.a *= 1.0 - k
-		draw_arc(ring["pos"], radius, 0.0, TAU, 64, col, ring["width"] * (1.0 - k * 0.7), true)
+		Brush.ring(self, ring["pos"], radius, col, ring["width"] * (1.0 - k * 0.7))
 	for b: Dictionary in _bolts:
 		var fade: float = 1.0 - b["t"] / b["life"]
 		draw_polyline(b["pts"], Color(b["color"], fade), 10.0 * fade + 2.0, true)
@@ -66,14 +72,14 @@ func _draw() -> void:
 		var k: float = f["t"] / f["life"]
 		var a: float = 1.0 - k
 		var r: float = f["r"] * (0.6 + 0.6 * k)
-		draw_circle(f["pos"], r * (1.0 - k * 0.5), Color(1, 1, 0.9, 0.85 * a * a))
+		Brush.disc(self, f["pos"], r * (1.0 - k * 0.5), Color(1, 1, 0.9, 0.85 * a * a))
 		var rays: int = f["rays"]
 		for i: int in rays:
 			var ang: float = f["rot"] + TAU * i / rays
 			var dir := Vector2.from_angle(ang)
 			var inner: float = r * (0.8 + 1.2 * k)
 			var outer: float = inner + f["r"] * (1.6 - k) * (0.7 + 0.5 * float(i % 2))
-			draw_line(f["pos"] + dir * inner, f["pos"] + dir * outer, Color(f["color"], a), maxf(2.0, 9.0 * a), true)
+			Brush.line(self, f["pos"] + dir * inner, f["pos"] + dir * outer, Color(f["color"], a), maxf(2.0, 9.0 * a))
 
 
 ## Jagged electric arc between two points (Volt's chain, Magnet's pull).
@@ -95,7 +101,7 @@ func sparks(pos: Vector2, color_a: Color, color_b: Color, strength: float) -> vo
 	p.texture = _spark_tex
 	p.one_shot = true
 	p.explosiveness = 1.0
-	p.amount = int(8 + 40 * s)
+	p.amount = Graphics.sparks(int(8 + 40 * s))
 	p.lifetime = 0.35 + 0.35 * s
 	p.spread = 180.0
 	p.initial_velocity_min = 250.0 + 300.0 * s
@@ -146,7 +152,7 @@ func smash(pos: Vector2, n: Vector2, color_a: Color, color_b: Color, crushing: b
 		p.texture = _shard_tex
 		p.one_shot = true
 		p.explosiveness = 1.0
-		p.amount = int(10 + 14 * big)
+		p.amount = Graphics.sparks(int(10 + 14 * big))
 		p.lifetime = 0.5 + 0.2 * big
 		p.direction = n.orthogonal() * side
 		p.spread = 24.0
@@ -176,7 +182,7 @@ func confetti(pos: Vector2, accent: Color) -> void:
 		p.texture = _shard_tex
 		p.one_shot = true
 		p.explosiveness = 0.92
-		p.amount = 26
+		p.amount = Graphics.sparks(26)
 		p.lifetime = 1.7
 		p.direction = Vector2.UP
 		p.spread = 75.0
@@ -208,7 +214,7 @@ func shards(pos: Vector2, color_a: Color, color_b: Color, strength: float) -> vo
 		p.texture = _shard_tex
 		p.one_shot = true
 		p.explosiveness = 1.0
-		p.amount = int(4 + 10 * strength)
+		p.amount = Graphics.sparks(int(4 + 10 * strength))
 		p.lifetime = 0.6 + 0.3 * strength
 		p.spread = 180.0
 		p.gravity = Vector2.ZERO
@@ -241,7 +247,7 @@ func launch_puff(pos: Vector2, dir: Vector2, power: float, color: Color) -> void
 	p.texture = _spark_tex
 	p.one_shot = true
 	p.explosiveness = 0.95
-	p.amount = int(10 + 24 * s)
+	p.amount = Graphics.sparks(int(10 + 24 * s))
 	p.lifetime = 0.45
 	p.direction = -dir
 	p.spread = 35.0
@@ -275,7 +281,7 @@ func dust(pos: Vector2, strength: float, normal: Vector2 = Vector2.ZERO) -> void
 	p.texture = _spark_tex
 	p.one_shot = true
 	p.explosiveness = 1.0
-	p.amount = int(6 + 14 * s)
+	p.amount = Graphics.sparks(int(6 + 14 * s))
 	p.lifetime = 0.4
 	if normal != Vector2.ZERO:
 		p.direction = normal
@@ -337,7 +343,7 @@ func elimination(pos: Vector2, color: Color) -> void:
 	p.texture = _spark_tex
 	p.one_shot = true
 	p.explosiveness = 0.9
-	p.amount = 60
+	p.amount = Graphics.sparks(60)
 	p.lifetime = 1.0
 	p.spread = 180.0
 	p.initial_velocity_min = 200.0

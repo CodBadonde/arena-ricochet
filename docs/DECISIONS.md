@@ -793,3 +793,15 @@ The Android export loaded `default_tuning.tres` with `abilities = null` (the edi
 **Decision:** Every effect is rebuilt as a mix of several recordings, and the music is new, original and played on sampled instruments. Only material that may be sold in a game and sit in a public repo is used: CC0 recordings (kept in `tools/audio/sources/`) and an MIT orchestra. Each of the 36 heroes gets an ability sound of their own, often-heard sounds get several takes, and the battle music gets a second layer for close fights. How it works: `docs/AUDIO.md`.
 **Why:** The old sounds were bare tones and noise, and the heavy ones were mostly bass that a phone speaker cannot play (the big explosion lost 13 dB there).
 **Consequences:** Nothing to pay and no credit needed on screen; sources are listed in `assets/audio/CREDITS.md`. A new hero needs an `ab_<id>` recipe. If Conor later wants music by a composer, only the `music_*.ogg` files change; the two battle layers must stay equally long.
+
+## D-095: One look for every phone, made cheaper, with a LOW setting as the safety net
+**Date:** 2026-12-24 · **Status:** Accepted, except 32-bit phones (Proposed) · **Decided by:** Conor (go ahead), Claude (how), issue #82
+**Context:** Everything was tuned on a top phone. A busy battle needed over 1,500 draw calls a frame, and the game held on to every big picture it had ever shown.
+**Decision:**
+- Make the full look cheaper first. Shapes in battles are drawn with `Brush`, not `draw_circle`, `draw_arc` or smooth `draw_line`, which each cost a draw call.
+- Graphics is AUTO, HIGH or LOW. LOW halves sparks and smoke, stops at 60 pictures a second on 120 Hz screens, draws the live window in the match menu at half size, and lets go of big pictures that aren't on screen. Nothing a player needs to read is ever left out.
+- AUTO chooses LOW for phones with 4 GB or less, and after about 16 seconds of battle under 45 pictures a second. Choosing AUTO again gives the phone a fresh chance.
+- Phones under about 6 GB let go of big pictures on any setting.
+- Proposed: no 32-bit version for now. Google Play only insists on 64-bit, and 32-bit would be a second build to test on phones we don't have.
+**Alternatives considered:** Drawing battles at a lower resolution (Godot can't do that for 2D without blurring names and buttons); compressed textures (visibly worse on the painted art); more levels (nobody could tell them apart).
+**Consequences:** New battle effects should use `Brush` and `Graphics.sparks()`. The limits are guesses until a real cheaper phone is tried.

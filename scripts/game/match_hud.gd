@@ -105,14 +105,16 @@ func _ready() -> void:
 
 
 func _process(_delta: float) -> void:
-	_status.queue_redraw()
+	_status.refresh()
 	_connection.visible = game.is_online() and not _results_shown and Online.is_stalled()
 	_keep_buttons_over_arena()
 	if _timer.visible:
 		var left: float = game.world.time_left()
 		var secs: int = ceili(left)
-		_timer.text = "%d:%02d" % [secs / 60, secs % 60]
-		_timer.add_theme_color_override("font_color", UiKit.DANGER if left <= 10.0 else UiKit.TEXT)
+		var clock: String = "%d:%02d" % [secs / 60, secs % 60]
+		if _timer.text != clock:
+			_timer.text = clock
+			_timer.add_theme_color_override("font_color", UiKit.DANGER if left <= 10.0 else UiKit.TEXT)
 	_debug.visible = GameSettings.show_debug
 	if GameSettings.show_debug:
 		var p: SimBody = game.player

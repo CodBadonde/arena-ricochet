@@ -102,6 +102,7 @@ func _ready() -> void:
 	for row: Dictionary in GameSettings.TUNING_UI:
 		if row.get("key", "") in PLAYER_ROWS:
 			list.add_child(_make_slider(row))
+	list.add_child(_make_graphics())
 	list.add_child(_make_check("reduced_motion", "Reduce motion and flashes", func() -> bool: return GameSettings.reduced_motion,
 		func(v: bool) -> void: GameSettings.reduced_motion = v))
 	list.add_child(_make_check("show_emotes", "Show other players' emotes", func() -> bool: return GameSettings.show_emotes,
@@ -338,6 +339,39 @@ func _make_check(key: String, text: String, getter: Callable, setter: Callable) 
 	check.toggled.connect(setter)
 	_rows[key] = {"check": check, "getter": getter}
 	return check
+
+
+## AUTO, HIGH or LOW (D-095). Picking AUTO again gives the phone a fresh chance.
+func _make_graphics() -> Control:
+	var line := HBoxContainer.new()
+	line.custom_minimum_size.y = 74
+	line.add_theme_constant_override("separation", 14)
+	var caption := UiKit.label("Graphics", 30)
+	caption.custom_minimum_size.x = 456
+	caption.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	line.add_child(caption)
+	var note := UiKit.label("", 24, UiKit.TEXT_DIM)
+	note.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	var group := ButtonGroup.new()
+	var tell: Callable = func() -> void:
+		note.text = "Fewer sparks, smoother on slower phones" if Graphics.is_low() else "Everything on"
+		if GameSettings.graphics == Graphics.AUTO:
+			note.text = "Picked for this phone: %s" % Graphics.NAMES[Graphics.level()]
+	for i: int in Graphics.NAMES.size():
+		var b: Button = UiKit.button(Graphics.NAMES[i], func() -> void:
+			GameSettings.graphics = i
+			GameSettings.graphics_slow = false
+			GameSettings.save_settings()
+			Graphics.apply()
+			tell.call(), 190)
+		b.name = "Graphics" + Graphics.NAMES[i]
+		b.toggle_mode = true
+		b.button_group = group
+		b.set_pressed_no_signal(GameSettings.graphics == i)
+		line.add_child(b)
+	line.add_child(note)
+	tell.call()
+	return line
 
 
 func _refresh(key: String) -> void:

@@ -20,6 +20,7 @@ var _font: Font
 
 
 func _ready() -> void:
+	material = Brush.material()
 	_font = UiKit.font()
 	accent = accent.lerp(Color.WHITE, 0.25)
 	var g := Gradient.new()
@@ -59,15 +60,15 @@ func _draw() -> void:
 		var w: float = r * (1.25 - 0.35 * i)
 		draw_polygon(PackedVector2Array([c + Vector2(-w, 0), c + Vector2(w, 0), c + Vector2(w * 0.5, -1300), c + Vector2(-w * 0.5, -1300)]),
 			PackedColorArray([Color(accent, 0.24 * a), Color(accent, 0.24 * a), Color(accent, 0.0), Color(accent, 0.0)]))
-	draw_circle(c, r * 1.7, Color(accent, 0.22 * a))
+	Brush.disc(self, c, r * 1.7, Color(accent, 0.22 * a))
 	# Rings closing in on the token
 	for i: int in 3:
 		var t: float = fmod(_time * 0.9 + i / 3.0, 1.0)
-		draw_arc(c, lerpf(POOL * 0.95, r + 16.0, t * t), 0.0, TAU, 72, Color(accent, a * t), 5.0 + 9.0 * t, true)
+		Brush.ring(self, c, lerpf(POOL * 0.95, r + 16.0, t * t), Color(accent, a * t), 5.0 + 9.0 * t)
 	# Turning target marks
 	for i: int in 4:
 		var from: float = _time * 1.6 + TAU * i / 4.0
-		draw_arc(c, r + 30.0, from, from + 0.9, 16, Color(UiKit.ACCENT, a), 12.0, true)
+		Brush.arc(self, c, r + 30.0, from, from + 0.9, Color(UiKit.ACCENT, a), 12.0)
 	# Big arrow. It comes from the side with room: below when near the top edge.
 	var up: float = 1.0 if c.y < area.y * 0.42 else -1.0
 	var bob: float = 16.0 * absf(sin(_time * 5.0))

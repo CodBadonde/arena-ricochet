@@ -24,11 +24,13 @@ var side_layout: bool = false
 var right_top: float = 130.0
 
 var _font: Font
+var _shown: Array = []
 var _card: StyleBoxTexture  # Conor's HUD card (D-039), null if missing
 var _bar_frame: StyleBoxTexture
 
 
 func _ready() -> void:
+	material = Brush.material()
 	_font = UiKit.font()
 	_card = GameArt.slice("hud_card", Vector4(100, 22, 34, 22), ROW_CHIP.y / 91.0)
 	_bar_frame = GameArt.slice("healthbar_frame", Vector4(14, 12, 14, 12), 0.5)
@@ -56,6 +58,19 @@ func chip_rects() -> Array[Rect2]:
 		else:
 			out.append(Rect2(Vector2(size.x - SIDE - s.x, right_top + (i - LEFT_MAX) * (s.y + GAP)), s))
 	return out
+
+
+## Called every frame; draws again only when something on a chip changed.
+func refresh() -> void:
+	var now: Array = [side_layout, right_top, size]
+	for b: SimBody in world.bodies:
+		now.append(b.health_ratio())
+		now.append(b.alive)
+		if world.paint != null:
+			now.append(roundi(world.coverage(b) * 1000.0))
+	if now != _shown:
+		_shown = now
+		queue_redraw()
 
 
 func _draw() -> void:
@@ -125,5 +140,5 @@ func _draw_chip(r: Rect2, b: SimBody, leader: int) -> void:
 		draw_string(_font, Vector2(r.position.x + text_x, y), "%.1f%%%s" % [world.coverage(b) * 100.0, "  TOP" if leading and not side_layout else ""],
 			HORIZONTAL_ALIGNMENT_LEFT, -1, 19, Color(UiKit.ACCENT if leading else UiKit.TEXT, alpha))
 	if not b.alive:
-		draw_line(icon.position, icon.end, UiKit.DANGER, 5.0, true)
-		draw_line(Vector2(icon.end.x, icon.position.y), Vector2(icon.position.x, icon.end.y), UiKit.DANGER, 5.0, true)
+		Brush.line(self, icon.position, icon.end, UiKit.DANGER, 5.0)
+		Brush.line(self, Vector2(icon.end.x, icon.position.y), Vector2(icon.position.x, icon.end.y), UiKit.DANGER, 5.0)
