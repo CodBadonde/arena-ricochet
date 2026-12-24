@@ -101,6 +101,8 @@ jobs:
             ~/.gradle/wrapper
             ~/.m2/repository
           key: gradle-${{ env.GODOT_RELEASE }}-${{ hashFiles('tools/android/*/build.gradle') }}
+          # Most of an older cache is still right, and Maven refuses too many downloads
+          restore-keys: gradle-${{ env.GODOT_RELEASE }}-
 
       - name: Test and build the reminders library
         run: |

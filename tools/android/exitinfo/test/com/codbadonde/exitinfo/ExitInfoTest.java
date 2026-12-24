@@ -6,6 +6,7 @@ import static org.robolectric.Shadows.shadowOf;
 import android.app.ActivityManager;
 import android.app.ApplicationExitInfo;
 import android.content.Context;
+import android.os.Build;
 
 import org.junit.Before;
 import org.junit.Test;
@@ -14,6 +15,7 @@ import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
 import org.robolectric.annotation.Config;
 import org.robolectric.shadows.ShadowActivityManager;
+import org.robolectric.util.ReflectionHelpers;
 
 /** Runs the library against real Android code on a computer (Robolectric). */
 @RunWith(RobolectricTestRunner.class)
@@ -49,8 +51,9 @@ public class ExitInfoTest {
     }
 
     @Test
-    @Config(sdk = 29)
     public void cannotSayBeforeAndroid11() {
+        // Not @Config(sdk = 29): that downloads a whole extra Android
+        ReflectionHelpers.setStaticField(Build.VERSION.class, "SDK_INT", 29);
         assertEquals("", ExitInfo.last(context, "0"));
     }
 
