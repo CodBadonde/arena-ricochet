@@ -101,6 +101,10 @@ jobs:
             ~/.gradle/wrapper
             ~/.m2/repository
           key: gradle-${{ env.GODOT_RELEASE }}-${{ hashFiles('tools/android/*/build.gradle') }}
+          # A changed library starts from the last cache: downloading everything
+          # again makes Maven Central refuse us (429)
+          restore-keys: |
+            gradle-${{ env.GODOT_RELEASE }}-
 
       - name: Test and build the reminders library
         run: |
