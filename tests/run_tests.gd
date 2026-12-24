@@ -26,6 +26,11 @@ func _initialize() -> void:
 	_test_arena_ids_round_trip()
 	_test_arena_traits()
 	_test_paint_trail_and_steal()
+	_test_crown_rules()
+	_test_crown_ends()
+	_test_crown_bots()
+	_test_event_calendar()
+	_test_event_rewards()
 	_test_capture_match_ends_on_time()
 	_test_capture_lowers_damage()
 	_test_mutual_ko_has_winner()
@@ -602,6 +607,160 @@ func _test_paint_trail_and_steal() -> void:
 
 
 ## Capture (D-033): same hit, much less damage, so knockouts only come late.
+func _crown_world(count: int = 3) -> SimWorld:
+	var w := SimWorld.new(ArenaLayout.by_id("twin_shrines"), SimTuning.new())
+	for i: int in count:
+		w.add_body("rammer", true, "B%d" % i, i)
+	w.start_crown()
+	w.running = true
+	return w
+
+
+## Rams body `a` into body `b` at `speed`, away from the walls.
+func _ram(w: SimWorld, a: int, b: int, speed: float) -> void:
+	w.bodies[b].position = Vector2(960, 400)
+	w.bodies[b].velocity = Vector2.ZERO
+	w.bodies[a].position = Vector2(960 - 100, 400)
+	w.bodies[a].velocity = Vector2(speed, 0)
+	w.bodies[a].at_rest = false
+	_run(w, 0.05)
+
+
+func _test_crown_rules() -> void:
+	var w := _crown_world()
+	var taken: Array = []
+	w.crown.taken.connect(func(b: SimBody, from: SimBody) -> void: taken.append([b.id, from.id if from != null else -1]))
+	_check(w.crown.holder == SimCrown.NOBODY and w.crown.position == w.layout.bounds.get_center(), "crown: starts loose in the middle")
+	for id: String in EventCatalog.ARENAS:
+		var there := SimWorld.new(ArenaLayout.by_id(id), SimTuning.new())
+		_check(not there.cast_circle(there.layout.bounds.get_center(), Vector2.UP, 1.0, there.tuning.token_radius)["hit"], "crown: %s has an open middle" % id)
+	_run(w, 0.5)
+	_check(w.bodies.all(func(b: SimBody) -> bool: return b.crown_time == 0.0), "crown: nobody scores while it is loose")
+	w.bodies[0].position = w.crown.position + Vector2(70, 0)
+	_run(w, 1.0)
+	_check(taken == [[0, -1]] and absf(w.bodies[0].crown_time - 1.0) < 0.05, "crown: touching it takes it, a second is a second (%.2f)" % w.bodies[0].crown_time)
+	_ram(w, 1, 0, 100.0)
+	_check(w.crown.holder == 0, "crown: a nudge doesn't steal it")
+	_ram(w, 0, 1, 1500.0)
+	_check(w.crown.holder == 0, "crown: the holder keeps it when ramming someone")
+	_ram(w, 1, 0, 1500.0)
+	_check(w.crown.holder == 1 and taken[-1] == [1, 0] and w.bodies[1].crown_steals == 1, "crown: ramming the holder steals it")
+	_ram(w, 2, 1, 1500.0)
+	_check(w.crown.holder == 1, "crown: it can't be stolen again straight away")
+	_run(w, w.tuning.crown_guard)
+	_ram(w, 2, 1, 1500.0)
+	_check(w.crown.holder == 2, "crown: a moment later it can")
+	w.bodies[2].health = 0.0
+	w._last_hitter[2] = 0
+	w.step(1.0 / 60.0)
+	_check(w.crown.holder == 0, "crown: knocking out the holder takes it")
+	var d := _crown_world()
+	d.crown._give(d.bodies[0], null)
+	d.bodies[0].health = 0.0
+	d.step(1.0 / 60.0)
+	_check(d.crown.holder == SimCrown.NOBODY and d.crown.position == d.bodies[0].position, "crown: it stays where a holder fell on their own")
+
+
+func _test_crown_ends() -> void:
+	var w := _crown_world()
+	w.crown._give(w.bodies[1], null)
+	w.bodies[0].crown_time = 5.0
+	w.bodies[1].crown_time = w.tuning.crown_goal - 0.5
+	_run(w, 0.4)
+	_check(not w.finished, "crown: not before the goal")
+	_run(w, 0.2)
+	_check(w.finished and w.winner == w.bodies[1] and w.bodies[0].placement == 2 and w.bodies[2].placement == 3, "crown: reaching the goal wins, the rest are ranked by crown time")
+	var s: Dictionary = PlayerProgress.summary_from_match(w, w.bodies[1], w.is_capture())
+	_check(s["event"] and s["crown"] == EventCatalog.MAX_SECONDS and s["took_part"] and not s["capture"], "crown: the summary counts all %d seconds, and not as Capture" % EventCatalog.MAX_SECONDS)
+	_check(EventCatalog.MAX_SECONDS == roundi(SimTuning.new().crown_goal) and is_equal_approx(_shipped_tuning().crown_goal, SimTuning.new().crown_goal), "crown: rewards and rules agree on the goal")
+	var t := _crown_world()
+	t.bodies[2].crown_time = 3.0
+	t.match_time = t.time_limit - 0.01
+	t.step(1.0 / 60.0)
+	_check(t.finished and t.winner == t.bodies[2], "crown: the most crown time wins when the clock runs out")
+
+
+## The tuning the game ships with.
+func _shipped_tuning() -> SimTuning:
+	return load("res://resources/default_tuning.tres") as SimTuning
+
+
+func _test_crown_bots() -> void:
+	var decided: int = 0
+	var steals: int = 0
+	for m: int in 6:
+		var layout: ArenaLayout = ArenaLayout.by_id(EventCatalog.arena(m))
+		layout.enable_traps()
+		layout.use_starts(EventCatalog.SEATS)
+		var w := SimWorld.new(layout, SimTuning.new())
+		var bots: Array[BotBrain] = []
+		for i: int in EventCatalog.SEATS:
+			w.add_body("rammer", true, "B", i)
+			bots.append(BotBrain.new(w, i, m * 10 + i))
+		w.start_crown()
+		w.running = true
+		while not w.finished and w.match_time < 90.0:
+			for b: BotBrain in bots:
+				b.update(1.0 / 60.0)
+			w.step(1.0 / 60.0)
+		decided += int(w.winner != null and w.winner.crown_time > 5.0)
+		for b: SimBody in w.bodies:
+			steals += b.crown_steals
+	_check(decided == 6, "crown: bots play for it and somebody wins (%d of 6)" % decided)
+	_check(steals > 30, "crown: it keeps changing hands (%d times in 6 matches)" % steals)
+
+
+func _test_event_calendar() -> void:
+	var on: Array = range(21, 28).map(func(d: int) -> bool: return EventCatalog.is_on("2026-12-%d" % d))
+	_check(on == [false, false, false, false, true, true, true], "event: open Friday, Saturday and Sunday")
+	_check(EventCatalog.time_left("2026-12-25", 0) == "3d 0h" and EventCatalog.time_left("2026-12-27", 86400 - 90) == "2m" and EventCatalog.time_left("2026-12-27", 3600 * 20) == "4h 0m", "event: closes on Sunday at midnight")
+	var week: int = PlayerProgress.week_of("2026-12-25")
+	_check(PlayerProgress.week_of("2026-12-27") == week and EventCatalog.arena(week) != EventCatalog.arena(week + 1), "event: one arena a weekend, another the next")
+	var seconds: Array = EventCatalog.STEPS.map(func(s: Dictionary) -> int: return s["seconds"])
+	var sorted: Array = seconds.duplicate()
+	sorted.sort()
+	_check(seconds == sorted and seconds[0] <= EventCatalog.MAX_SECONDS, "event: every step takes longer, and one good match reaches the first")
+	var p := PlayerProgress.create()
+	p.refresh("2026-12-23")
+	var note: Dictionary = ReminderPlan.build("2026-12-23", 18, p, true, true)[1]
+	_check(note["at"].begins_with("2026-12-25") and "Crown Rush" in note["title"] and note["channel"] == ReminderPlan.EVENTS, "event: a reminder on Friday")
+
+
+func _crown_match(seconds: int, extra: Dictionary = {}) -> Dictionary:
+	return _summary(false, 0, {"event": true, "crown": seconds}.merged(extra))
+
+
+func _test_event_rewards() -> void:
+	var p := PlayerProgress.create()
+	p.tour = TourSteps.CHAPTERS.size()
+	p.refresh("2026-12-24")
+	p.record_match(_crown_match(20), "2026-12-24")
+	_check(p.crown_seconds == 0 and Attention.event(p) == 0, "event: nothing counts on a Thursday")
+	p.refresh("2026-12-25")
+	_check(Attention.event(p) == 1 and Attention.tab("home", p) == 2, "event: a dot until it is played once")
+	p.record_match(_crown_match(12), "2026-12-25")
+	_check(p.crown_seconds == 12 and Attention.event(p) == 0 and p.claim_event(0).is_empty(), "event: then no dot, and nothing to claim yet")
+	p.record_match(_crown_match(10), "2026-12-26")
+	var coins: int = p.coins
+	_check(p.crown_seconds == 22 and p.event_next_step() == 1 and Attention.event(p) == 1, "event: seconds add up over the weekend, and a reward brings the dot back")
+	_check(p.claim_event(0)["amount"] == 100 and p.coins == coins + 100 and p.claim_event(0).is_empty() and p.claim_event(9).is_empty() and p.claim_event(-1).is_empty(), "event: a reward pays once")
+	p.crown_seconds = 400
+	var drops: int = p.drops_pending
+	p.claim_event(1)
+	_check(p.drops_pending == drops + 1 and p.claim_event(3)["amount"] == 10 and p.gems == 10, "event: Drops and Gems too")
+	coins = p.coins
+	p.unseen = []
+	p.refresh("2026-12-28")
+	_check(p.coins == coins + 200 and p.has_item("title_crown_keeper") and p.unseen.size() == 2, "event: rewards not collected are handed over on Monday")
+	_check(p.crown_seconds == 0 and p.crown_claimed.is_empty() and p.crown_battles == 0 and not p.event_on(), "event: and the next weekend starts from zero")
+	p.refresh("2027-01-01")
+	p.crown_seconds = 400
+	_check(p.claim_event(4) == {"kind": "coins", "amount": 500}, "event: Coins for whoever has the title")
+	var sent: Dictionary = Ledger.unpack(RewardRules.phone_battle(Ledger.pack(_crown_match(5000, {"field": 4}))))
+	_check(sent["crown"] == EventCatalog.MAX_SECONDS and sent["event"], "event: the server believes one match's worth of seconds")
+	_check(Ledger.unpack(RewardRules.phone_battle(Ledger.pack(_summary(true, 0, {"crown": 20}))))["crown"] == 0, "event: and none from other modes")
+
+
 func _test_capture_lowers_damage() -> void:
 	var hits: Array[float] = []
 	for capture: bool in [false, true]:
@@ -2922,8 +3081,8 @@ func _test_rewards_same_on_both() -> void:
 	var kinds: Dictionary = {}
 	for i: int in 400:
 		var date: String = Time.get_date_string_from_unix_time(NOW - (13 - i / 30) * 86400)
-		var todo: Array[Array] = [["match", [Ledger.pack(_battle({"placement": 1 + i % 3, "wins": int(i % 3 == 0), "kos": i % 4, "bank_kos": mini(1, i % 4), "health_ratio": 0.5 * (i % 3), "triple_ko": int(i % 4 == 3), "character": EconomyCatalog.STARTERS[i % 4]}))]],
-			["drop", []], ["tier", [i / 8 + 1]], ["gift", ["volt" if p.gifts_claimed == 6 else ""]], ["tumble", [i * 40, i % 2 == 0]], ["reroll", [i % 3]],
+		var todo: Array[Array] = [["match", [Ledger.pack(_battle({"placement": 1 + i % 3, "wins": int(i % 3 == 0), "kos": i % 4, "bank_kos": mini(1, i % 4), "health_ratio": 0.5 * (i % 3), "triple_ko": int(i % 4 == 3), "character": EconomyCatalog.STARTERS[i % 4], "event": i % 2 == 0, "crown": 20 * int(i % 2 == 0)}))]],
+			["drop", []], ["tier", [i / 8 + 1]], ["gift", ["volt" if p.gifts_claimed == 6 else ""]], ["tumble", [i * 40, i % 2 == 0]], ["reroll", [i % 3]], ["event", [i % 5]],
 			["achievement", [EconomyCatalog.ACHIEVEMENTS[i % EconomyCatalog.ACHIEVEMENTS.size()]["id"]]], ["unlock", [EconomyCatalog.PRICES.keys()[i % 20]]],
 			["buy", ["title_pocket_change"]], ["pick", ["boom"]], ["skin", [SkinCatalog.available()[i % SkinCatalog.available().size()], true]], ["leave", [Ledger.pack(_battle({"placement": 4, "wins": 0}))]]]
 		for t: Array in todo:
@@ -2931,7 +3090,7 @@ func _test_rewards_same_on_both() -> void:
 				kinds[t[0]] = true
 				ledger.last += 1
 				ledger.entries.append([ledger.last, p.day, t[0], t[1]])
-	_check(kinds.size() == 12, "rewards: the test does every kind of thing (%s)" % ", ".join(kinds.keys()))
+	_check(kinds.size() == 13, "rewards: the test does every kind of thing (%s)" % ", ".join(kinds.keys()))
 	var reply: Array = []
 	while not ledger.entries.is_empty():
 		var more: bool = ledger.entries.size() > RewardRules.MAX_BATCH
@@ -2962,7 +3121,7 @@ func _test_rewards_cheats() -> void:
 	var start: Dictionary = opened[2]["save"]["progress"]
 	var log: Array = []
 	for t: Array in [["debug", ["coins", 5000]], ["unlock", ["shark"]], ["buy", ["border_gold"]], ["skin", [SkinCatalog.available()[0], true]], ["skin", [SkinCatalog.available()[0], false]],
-			["drop", []], ["tier", [50]], ["tier", [-1]], ["achievement", ["a_wins"]], ["achievement", ["nothing"]], ["pick", ["boom"]], ["reroll", [99]], ["reroll", [-1]], ["online", ["x", Ledger.pack(_battle())]],
+			["drop", []], ["tier", [50]], ["tier", [-1]], ["event", [0]], ["event", [99]], ["event", [-1]], ["achievement", ["a_wins"]], ["achievement", ["nothing"]], ["pick", ["boom"]], ["reroll", [99]], ["reroll", [-1]], ["online", ["x", Ledger.pack(_battle())]],
 			["coins", [5]], ["match", []], ["match", [[1, 2]]], ["match", [Ledger.pack(_battle({"character": "shark"}))]], ["match", [Ledger.pack(_battle({"character": "../x"}))]], ["tumble", ["a", 1]], ["gift", [5]]]:
 		log.append([log.size() + 1, "2026-12-23", t[0], t[1]])
 	var fake: PlayerProgress = PlayerProgress.create()

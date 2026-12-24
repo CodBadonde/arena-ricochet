@@ -61,6 +61,12 @@ var tumble_best: int = 0  # best score ever
 # Login gifts (LoginGifts, D-081)
 var gifts_claimed: int = 0
 var gift_day: String = ""  # the date the last one was claimed
+# The weekend event (EventCatalog, D-097), all of it for this week only
+var crown_seconds: int = 0  # time with the crown so far
+var crown_battles: int = 0
+var crown_claimed: Dictionary = {}  # step of EventCatalog.STEPS -> true
+## Test tools: open whatever day it is.
+var event_test: bool = false
 ## What the last season paid out, until the player has seen it ({} = nothing).
 var season_report: Dictionary = {}
 ## Fighters, ranks, titles and borders already given that the player hasn't been
@@ -87,6 +93,7 @@ const SAVE_KEYS: Array[String] = [
 	"pass_claimed", "pass_bonuses", "fighter_picks", "season_report", "unseen",
 	"player_name", "avatar", "skins", "hero_of_day", "tumble_today", "tumble_paid", "tumble_best",
 	"new_looks", "gifts_claimed", "gift_day", "tour", "luck", "drops_opened", "blocked",
+	"crown_seconds", "crown_battles", "crown_claimed", "event_test",
 ]
 ## What the player chooses freely among what they own, or that only decides what
 ## is shown. The server takes these from the phone; it works out all the rest (D-091).
@@ -216,6 +223,7 @@ func refresh(date: String) -> void:
 		hero_of_day = EconomyCatalog.featured(day, is_owned)
 	var w: int = week_of(date)
 	if w != week:
+		_end_event()
 		week = w
 		weekly_bonus_claimed = false
 		weekly = []
@@ -459,6 +467,8 @@ func look_goal(item_id: String) -> Dictionary:
 	var rank: int = SeasonCatalog.rank_of_title(item_id)
 	if rank >= 0:
 		return {"value": season_best, "target": int(SeasonCatalog.RANKS[rank]["from"])}
+	if item_id == EventCatalog.STEPS[-1].get("item", ""):
+		return {"value": crown_seconds, "target": EventCatalog.STEPS[-1]["seconds"]}
 	var goal: Dictionary = EconomyCatalog.goal_of(item_id)
 	return {} if goal.is_empty() else {"value": stat_value(goal["stat"]), "target": goal["target"]}
 
@@ -657,7 +667,7 @@ static func summary_from_match(world: SimWorld, player: SimBody, capture: bool) 
 	var won: bool = world.winner == player
 	var paint_pct: int = roundi(world.coverage(player) * 100.0) if world.paint != null else 0
 	return {
-		"took_part": SeasonCatalog.took_part(roundi(player.damage_dealt), player.eliminations, paint_pct),
+		"took_part": SeasonCatalog.took_part(roundi(player.damage_dealt), player.eliminations, paint_pct) or player.crown_time >= 1.0,
 		"character": player.character_id,
 		"matches": 1,
 		"wins": 1 if won else 0,
@@ -674,6 +684,8 @@ static func summary_from_match(world: SimWorld, player: SimBody, capture: bool) 
 		"health_ratio": player.health_ratio() if player.alive else 0.0,
 		"paint_pct": paint_pct,
 		"capture": capture,
+		"event": world.crown != null,
+		"crown": floori(player.crown_time + 0.001),
 		"difficulty": world.tuning.bot_difficulty,
 	}
 
@@ -722,6 +734,8 @@ func record_match(s: Dictionary, date: String) -> Dictionary:
 	var reached_before: Dictionary = _reached_tiers()
 	var values_before: Dictionary = _achievement_values()
 	report["trophies"] = record_placement(s, date)
+	report["event"] = bool(s.get("event", false))
+	_record_event(s)
 
 	# Match Coins, capped per day
 	var lines: Array = [["MATCH", EconomyCatalog.COINS_MATCH]]
@@ -861,6 +875,80 @@ func record_tumble(score: int, date: String, won: bool = false) -> Dictionary:
 	tumble_today = maxi(tumble_today, score)
 	tumble_best = maxi(tumble_best, score)
 	return report
+
+
+# --- The weekend event ------------------------------------------------------------
+
+## Whether Crown Rush can be played on this player's day.
+func event_on() -> bool:
+	return event_test or EventCatalog.is_on(day)
+
+
+## A finished Crown Rush match: its seconds with the crown count for the weekend.
+func _record_event(s: Dictionary) -> void:
+	if s.get("event", false) and event_on():
+		crown_battles += 1
+		crown_seconds += int(s.get("crown", 0))
+
+
+func event_step_ready(step: int) -> bool:
+	return step >= 0 and step < EventCatalog.STEPS.size() and not crown_claimed.get(step, false) \
+		and crown_seconds >= int(EventCatalog.STEPS[step]["seconds"])
+
+
+## Steps reached whose reward is still waiting.
+func event_rewards_ready() -> Array[int]:
+	var out: Array[int] = []
+	for step: int in EventCatalog.STEPS.size():
+		if event_step_ready(step):
+			out.append(step)
+	return out
+
+
+## The step to play for: the first not reached yet, -1 when all are.
+func event_next_step() -> int:
+	for step: int in EventCatalog.STEPS.size():
+		if crown_seconds < int(EventCatalog.STEPS[step]["seconds"]):
+			return step
+	return -1
+
+
+## What a step pays this player: Coins when they already had its title.
+func event_reward(step: int) -> Dictionary:
+	var entry: Dictionary = EventCatalog.STEPS[step]
+	if entry["kind"] == "title" and has_item(entry["item"]) and not crown_claimed.get(step, false):
+		return {"kind": "coins", "amount": entry["fallback"]}
+	return entry
+
+
+## Takes a step's reward. Returns it ({} if there is nothing to take).
+func claim_event(step: int) -> Dictionary:
+	if not event_step_ready(step):
+		return {}
+	var reward: Dictionary = event_reward(step).duplicate()
+	crown_claimed[step] = true
+	match reward["kind"]:
+		"coins":
+			coins += int(reward["amount"])
+		"gems":
+			gems += int(reward["amount"])
+		"drop":
+			drops_pending += int(reward["amount"])
+		"title":
+			_add_look(reward["item"])
+	return reward
+
+
+## The weekend is over. Nothing earned is lost: rewards still waiting are handed
+## over and shown the next time the game opens.
+func _end_event() -> void:
+	for step: int in event_rewards_ready():
+		var reward: Dictionary = claim_event(step)
+		reward["why"] = "CROWN RUSH REWARD"
+		unseen.append(reward)
+	crown_seconds = 0
+	crown_battles = 0
+	crown_claimed = {}
 
 
 # --- Ranks ------------------------------------------------------------------------

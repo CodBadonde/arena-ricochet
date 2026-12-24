@@ -33,7 +33,9 @@ var finished: bool = false
 var winner: SimBody = null
 ## Floor paint (paint and capture modes, D-012). Null when paint is off.
 var paint: SimPaint = null
-## Capture mode: seconds of play before the match ends on coverage. 0 = no limit.
+## The crown (Crown Rush, D-097). Null in every other mode.
+var crown: SimCrown = null
+## Capture and Crown Rush: seconds of play before the match ends on points. 0 = no limit.
 var time_limit: float = 0.0
 ## Multiplies all damage (Capture lowers it so KOs only come late; D-033).
 var damage_mult: float = 1.0
@@ -115,11 +117,23 @@ func start_capture() -> void:
 	damage_mult = tuning.capture_damage
 
 
+## Crown Rush (D-097): one crown in the middle, a match clock, and lower damage.
+func start_crown() -> void:
+	crown = SimCrown.new(self)
+	time_limit = tuning.crown_time
+	damage_mult = tuning.crown_damage
+
+
+## Whether this is a match for the floor, won on coverage when the clock runs out.
+func is_capture() -> bool:
+	return paint != null and time_limit > 0.0
+
+
 func coverage(body: SimBody) -> float:
 	return paint.coverage(body.id) if paint != null else 0.0
 
 
-## Seconds left in a timed (capture) match, or -1 when there is no limit.
+## Seconds left in a timed match, or -1 when there is no limit.
 func time_left() -> float:
 	return maxf(0.0, time_limit - match_time) if time_limit > 0.0 else -1.0
 
@@ -218,8 +232,12 @@ func step(dt: float) -> void:
 		for body: SimBody in bodies:
 			if body.alive:
 				_collide_static(body)
+		if crown != null and running:
+			crown.pick_up()
 	_update_rest()
 	_resolve_eliminations()
+	if crown != null and running and not finished:
+		crown.score(dt)
 	_check_time_limit()
 
 
@@ -322,10 +340,11 @@ func _collide_bodies() -> void:
 			_apply_impact_damage(a, b, s_a, s_b, damage_speed, a.position + n * a.radius)
 			# The slower side of a real hit is the one that got knocked
 			if approach > tuning.knock_speed:
-				if s_a >= s_b:
-					knock(b)
-				else:
-					knock(a)
+				var fast: SimBody = a if s_a >= s_b else b
+				var slow: SimBody = b if s_a >= s_b else a
+				knock(slow)
+				if crown != null:
+					crown.on_hit(fast, slow)
 			abilities.on_contact(a, b, va, vb, n)
 			abilities.on_contact(b, a, vb, va, -n)
 
@@ -508,6 +527,8 @@ func _resolve_eliminations() -> void:
 			if _last_hit_bank.get(body.id, false):
 				by.bank_kos += 1
 		eliminated.emit(body, by)
+		if crown != null:
+			crown.on_out(body, by)
 	if remaining <= 1:
 		finished = true
 		running = false
@@ -537,24 +558,30 @@ func _ranks_above(x: SimBody, y: SimBody) -> bool:
 	return x.eliminations > y.eliminations
 
 
-## Capture mode: when time runs out, survivors are ranked by floor coverage,
-## then health. Only an exact tie on both is a draw.
+## When time runs out, survivors are ranked by floor coverage (Capture) or time
+## with the crown (Crown Rush), then health. Only an exact tie on both is a draw.
+## Crown Rush also ends as soon as somebody has held the crown long enough.
 func _check_time_limit() -> void:
-	if finished or not running or time_limit <= 0.0 or match_time < time_limit:
+	if finished or not running or time_limit <= 0.0:
+		return
+	var crowned: bool = crown != null and crown.holder_body() != null and crown.time_to_goal(crown.holder_body()) <= 0.0
+	if match_time < time_limit and not crowned:
 		return
 	finished = true
 	running = false
 	var survivors: Array[SimBody] = alive_bodies()
-	survivors.sort_custom(_capture_ranks_above)
+	survivors.sort_custom(_points_rank_above)
 	for i: int in survivors.size():
 		survivors[i].placement = i + 1
 	winner = null
-	if survivors.size() == 1 or (survivors.size() > 1 and _capture_ranks_above(survivors[0], survivors[1])):
+	if survivors.size() == 1 or (survivors.size() > 1 and _points_rank_above(survivors[0], survivors[1])):
 		winner = survivors[0]
 	match_over.emit(winner)
 
 
-func _capture_ranks_above(x: SimBody, y: SimBody) -> bool:
+func _points_rank_above(x: SimBody, y: SimBody) -> bool:
+	if crown != null and not is_equal_approx(x.crown_time, y.crown_time):
+		return x.crown_time > y.crown_time
 	var cx: int = paint.cells_owned(x.id) if paint != null else 0
 	var cy: int = paint.cells_owned(y.id) if paint != null else 0
 	if cx != cy:

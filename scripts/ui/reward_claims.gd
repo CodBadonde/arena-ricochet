@@ -33,6 +33,20 @@ static func achievements(ids: Array, every_tier: bool, tree: SceneTree, from: Ve
 	return got
 
 
+## Takes these Crown Rush steps.
+static func event(steps: Array, tree: SceneTree, from: Vector2) -> Array[Dictionary]:
+	var got: Array[Dictionary] = []
+	Purse.cover(1, tree)
+	for step: int in steps:
+		var reward: Dictionary = PlayerProfile.claim_event(step)
+		if not reward.is_empty():
+			reward["why"] = "%s  •  %d SECONDS" % [EventCatalog.TITLE, EventCatalog.STEPS[step]["seconds"]]
+			got.append(reward)
+	Purse.from = from
+	Purse.cover(-1, tree)
+	return got
+
+
 ## Shows what was taken. Coins or Gems from a single reward fly straight to the
 ## balance; everything else gets its page, and a free hero is picked last.
 ## `after` gets "open_drop" if the player asked for the Drop, "pick" to show the

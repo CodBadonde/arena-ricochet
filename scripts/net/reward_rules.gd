@@ -28,7 +28,7 @@ const SHAPES: Dictionary = {
 	Ledger.ONLINE: [TYPE_STRING, TYPE_ARRAY], Ledger.ONLINE_LEAVE: [TYPE_STRING, TYPE_ARRAY],
 	Ledger.TUMBLE: [TYPE_INT, TYPE_BOOL], Ledger.TIER: [TYPE_INT], Ledger.ACHIEVEMENT: [TYPE_STRING],
 	Ledger.GIFT: [TYPE_STRING], Ledger.PICK: [TYPE_STRING], Ledger.UNLOCK: [TYPE_STRING], Ledger.BUY: [TYPE_STRING],
-	Ledger.SKIN: [TYPE_STRING, TYPE_BOOL], Ledger.REROLL: [TYPE_INT], Ledger.DROP: [], Ledger.DEBUG: [TYPE_STRING, TYPE_INT],
+	Ledger.SKIN: [TYPE_STRING, TYPE_BOOL], Ledger.REROLL: [TYPE_INT], Ledger.DROP: [], Ledger.EVENT: [TYPE_INT], Ledger.DEBUG: [TYPE_STRING, TYPE_INT],
 }
 
 
@@ -100,6 +100,8 @@ static func phone_battle(packed: Array) -> Array:
 	s["health_ratio"] = clampf(s["health_ratio"], 0.0, 1.0)
 	s["paint_pct"] = clampi(s["paint_pct"], 0, 100) if s["capture"] else 0
 	s["difficulty"] = clampi(s["difficulty"], 0, 2)
+	s["event"] = s["event"] and s["field"] == EventCatalog.SEATS and not s["capture"]
+	s["crown"] = clampi(s["crown"], 0, EventCatalog.MAX_SECONDS) if s["event"] else 0
 	s["ranked"] = false
 	s["real_share"] = 0.0
 	return Ledger.pack(s)

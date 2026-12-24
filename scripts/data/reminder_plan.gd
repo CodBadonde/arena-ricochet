@@ -19,7 +19,7 @@ const EVENTS: String = "events"
 ## Shown by Android in the phone's settings, where each can be switched off too.
 const CHANNELS: Array[Dictionary] = [
 	{"id": DAILY, "name": "Daily challenges"},
-	{"id": EVENTS, "name": "Seasons and free heroes"},
+	{"id": EVENTS, "name": "Events, seasons and free heroes"},
 ]
 
 ## In turn, one per day away.
@@ -71,6 +71,8 @@ static func _event(date: String, p: PlayerProgress) -> Dictionary:
 		return _note(EVENTS, "Season %d has started" % season, "A new season pass is open, with new rewards to earn.")
 	if season > 0 and SeasonCatalog.days_left(season, date) == SEASON_WARNING_DAYS:
 		return _note(EVENTS, "Season %d ends tomorrow night" % season, "Last chance to climb the ranks and the season pass.")
+	if EventCatalog.weekday(date) == EventCatalog.FIRST_DAY:
+		return _note(EVENTS, "Crown Rush is on this weekend", "Grab the crown, keep it, and collect the rewards. Open until Sunday night.")
 	var week: int = PlayerProgress.week_of(date)
 	if PlayerProgress.week_of(add_days(date, -1)) != week:
 		var names: Array[String] = []

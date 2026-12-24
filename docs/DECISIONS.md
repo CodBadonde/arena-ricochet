@@ -806,3 +806,16 @@ The Android export loaded `default_tuning.tres` with `abilities = null` (the edi
 - Matches on our server need an account. Bans stop online play, not play against bots, and follow the Google Play account.
 **Alternatives considered:** A paid moderation service (cost, and names would leave our server); banning by phone (needs a device ID, which we don't collect); a web page for the desk (one more thing to secure); automatic bans (too easy to abuse).
 **Consequences:** `NetProtocol.VERSION` is 16. No filter catches everything, so somebody has to look at the reports. Anything new that players can write or draw needs the same treatment.
+
+## D-097: The weekend event is Crown Rush
+**Date:** 2026-12-24 · **Status:** Accepted (Conor asked for a weekend event; Claude chose the idea and numbers, which are to be tuned from play) · **Decided by:** Conor (build one), Claude (what)
+**Context:** Players need a reason to come back every week. It has to work with the art there is, and against bots until the server is on. Conor put the race mode aside until after launch.
+**Decision:**
+- Friday to Sunday, local time, every week. One crown: hold it to score, ram the holder to steal it. 20 seconds wins, a match lasts a minute at most, and damage is halved so the crown decides.
+- A steal needs a real hit (the same speed that counts as a knock) by the faster side, and can't be answered for 0.8 seconds.
+- Only arenas with an open middle: Twin Shrines and Brassworks take turns.
+- Rewards follow the seconds held over the weekend, not wins, so every match counts and nobody has to win. A step reached is never lost.
+- It pays Trophies, Coins and XP like any battle of four, and counts as neither Elimination nor Paint Capture for achievements about those.
+- The rules live in the simulation (`SimCrown`), so the server can run them later.
+**Alternatives considered:** A race (Conor: not now); a boss battle (needs new art); double rewards on a normal mode (nothing new to play).
+**Consequences:** About 300 Coins, a Drop, 10 Gems and once a title for roughly an hour of play each weekend. New `event` and `crown` fields in battle summaries, so the server must be updated before the app.

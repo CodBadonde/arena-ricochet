@@ -41,6 +41,14 @@ static func gifts(p: PlayerProgress) -> int:
 	return 1 if p.gift_ready() else 0
 
 
+## Crown Rush: rewards to collect, or a weekend it hasn't been played yet.
+static func event(p: PlayerProgress) -> int:
+	if not p.tour_done:  # its card isn't there yet
+		return 0
+	var waiting: int = p.event_rewards_ready().size()
+	return waiting if waiting > 0 else int(p.event_on() and p.crown_battles == 0)
+
+
 ## New titles or borders to look at on PROFILE; both when `type` is "".
 static func looks(p: PlayerProgress, type: String = "") -> int:
 	return p.new_looks.keys().filter(func(id: String) -> bool:
@@ -51,7 +59,7 @@ static func looks(p: PlayerProgress, type: String = "") -> int:
 static func tab(id: String, p: PlayerProgress) -> int:
 	match id:
 		"home":
-			return gifts(p)
+			return gifts(p) + event(p)
 		"missions":
 			return dailies(p) + side_game(p) + drops(p)
 		"progress":

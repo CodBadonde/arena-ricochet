@@ -27,6 +27,8 @@ var show_ready: bool = true
 var show_tag: bool = true
 ## Screen height the HUD covers at the top; names stay below it.
 var top_inset: float = 0.0
+## Pushes the name and health up to make room for the crown.
+var tag_lift: float = 0.0
 ## Below 1 in slow motion (set by Match).
 var speed_scale: float = 1.0
 
@@ -116,6 +118,11 @@ func setup(p_body: SimBody, p_is_player: bool, skin: String = "") -> void:
 	_overlay.draw.connect(_draw_overlay)
 	add_child(_overlay)
 	_update_scale()
+
+
+## How much bigger than normal it is drawn (the winner's moment).
+func grown() -> float:
+	return _squash_node.scale.x if _win_t >= 0.0 else 1.0
 
 
 func _update_scale() -> void:
@@ -503,9 +510,9 @@ func _draw_overlay() -> void:
 	# Against the top wall the name would leave the screen, so it moves below.
 	# The gap between the two limits stops it flickering back and forth.
 	var canvas: Transform2D = get_global_transform_with_canvas()
-	var name_top: float = canvas.origin.y - (r + 72.0) * canvas.get_scale().y
+	var name_top: float = canvas.origin.y - (r + 72.0 + tag_lift) * canvas.get_scale().y
 	_tag_below = name_top < top_inset + (24.0 if _tag_below else 4.0)
-	var top: Vector2 = Vector2(-w / 2.0, r + 52.0 if _tag_below else -r - 30.0)
+	var top: Vector2 = Vector2(-w / 2.0, r + 52.0 if _tag_below else -r - 30.0 - tag_lift)
 	_overlay.draw_rect(Rect2(top - Vector2(3, 3), Vector2(w + 6, h + 6)), Color(0, 0, 0, 0.7))
 	_overlay.draw_rect(Rect2(top, Vector2(w * _ghost_health, h)), Color(1, 1, 1, 0.85))
 	_overlay.draw_rect(Rect2(top, Vector2(w * _shown_health, h)), UiKit.health_color(body.health_ratio()))

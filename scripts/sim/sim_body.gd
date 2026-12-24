@@ -39,6 +39,9 @@ var bank_kos: int = 0
 var flight_kos: int = 0
 var best_flight_kos: int = 0
 var placement: int = 0
+## Crown Rush: seconds spent carrying the crown, and times taken from a rival.
+var crown_time: float = 0.0
+var crown_steals: int = 0
 
 # Steady power and knocks (D-046)
 ## How settled this token is, 0 to 1. Launching spends it; it fills while the

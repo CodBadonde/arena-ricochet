@@ -255,13 +255,18 @@ func _build_ready() -> void:
 		row.add_child(_ready_button("OpenDrop", GameArt.ui("drop_closed"), "FREE DROP", "OPEN" if p.drops_pending == 1 else "OPEN  (%d)" % p.drops_pending, _open_drop, 3.0))
 	if tiers > 0:
 		row.add_child(_ready_button("ClaimSeason", GameArt.icon("flag"), "SEASON", "CLAIM" if tiers == 1 else "CLAIM  %d" % tiers, _claim_season, 3.4))
-	if goals > 0:
+	var event_steps: int = p.event_rewards_ready().size()
+	if event_steps > 0 and row.get_child_count() < 3:
+		row.add_child(_ready_button("ClaimEvent", GameArt.ui("crown"), EventCatalog.TITLE, "CLAIM" if event_steps == 1 else "CLAIM  %d" % event_steps, _claim_event, 3.2))
+	if goals > 0 and row.get_child_count() < 3:
 		row.add_child(_ready_button("ClaimAchievements", GameArt.achievement_badge(_waiting_goals()[0]), "ACHIEVEMENTS", "CLAIM" if goals == 1 else "CLAIM  %d" % goals, _claim_achievements, 3.8))
 	var buttons: int = row.get_child_count()
 	_ready_box.add_child(_heading("READY TO CLAIM" if buttons > 0 else "NEXT UP"))
 	if buttons == 3:
 		for b: Button in row.get_children():
 			b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	elif _report.get("event", false) and p.event_next_step() >= 0:
+		row.add_child(_next_event_step(p.event_next_step(), buttons))
 	else:
 		var near: String = p.nearest_achievement({}) if String(_report.get("nearest", "")) == "" else String(_report["nearest"])
 		# It may have been finished by a claim since
@@ -324,11 +329,21 @@ func _next_goal(id: String, buttons: int) -> Control:
 	var t: int = p.tiers_reached(a)
 	var target: int = int(a["tiers"][t])
 	var value: int = p.stat_value(a["stat"])
+	return _goal_row(GameArt.achievement_badge(id), EconomyCatalog.tier_goal(a, t), value, target, EconomyCatalog.TIER_COLORS[t], buttons)
+
+
+## After a Crown Rush match: how far to the weekend's next reward.
+func _next_event_step(step: int, buttons: int) -> Control:
+	var target: int = EventCatalog.STEPS[step]["seconds"]
+	return _goal_row(GameArt.ui("crown"), "Seconds with the crown this weekend", PlayerProfile.data.crown_seconds, target, UiKit.ACCENT, buttons)
+
+
+func _goal_row(art: Texture2D, words: String, value: int, target: int, color: Color, buttons: int) -> Control:
 	var row := HBoxContainer.new()
 	row.name = "NextGoal"
 	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_theme_constant_override("separation", 12)
-	var badge: TextureRect = GameArt.rect(GameArt.achievement_badge(id), Vector2(56, 56))
+	var badge: TextureRect = GameArt.rect(art, Vector2(56, 56))
 	badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(badge)
 	var box := VBoxContainer.new()
@@ -336,13 +351,13 @@ func _next_goal(id: String, buttons: int) -> Control:
 	box.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	box.add_theme_constant_override("separation", 3)
 	row.add_child(box)
-	var goal := UiKit.label(EconomyCatalog.tier_goal(a, t), 22, UiKit.ACCENT_2, 4)
+	var goal := UiKit.label(words, 22, UiKit.ACCENT_2, 4)
 	if buttons == 2:
 		goal.add_theme_font_size_override("font_size", UiKit.fit_size(goal.text, 22, 180.0, 15))
 	goal.clip_text = true
 	goal.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	box.add_child(goal)
-	box.add_child(UiKit.progress_bar(float(value) / float(target), EconomyCatalog.TIER_COLORS[t], 13))
+	box.add_child(UiKit.progress_bar(float(value) / float(target), color, 13))
 	box.add_child(UiKit.label("%s / %s" % [UiKit.thousands(value), UiKit.thousands(target)], 18, UiKit.TEXT, 3))
 	return row
 
@@ -357,6 +372,11 @@ func _open_drop() -> void:
 func _claim_season() -> void:
 	finish(true)
 	_show_claimed(RewardClaims.season(PlayerProfile.data.unclaimed_tiers(), get_tree(), get_global_mouse_position()))
+
+
+func _claim_event() -> void:
+	finish(true)
+	_show_claimed(RewardClaims.event(PlayerProfile.data.event_rewards_ready(), get_tree(), get_global_mouse_position()))
 
 
 func _claim_achievements() -> void:

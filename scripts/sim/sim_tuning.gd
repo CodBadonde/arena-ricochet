@@ -111,6 +111,20 @@ extends Resource
 ## but usually only near the end of the clock (D-033).
 @export var capture_damage: float = 0.5
 
+@export_group("Crown Rush")
+## The weekend event (D-097): length of a match, and the seconds with the crown
+## that win it early.
+@export var crown_time: float = 60.0
+@export var crown_goal: float = 20.0
+## All damage is multiplied by this, so the crown decides and not the knockouts.
+@export var crown_damage: float = 0.5
+## Size of the crown on the floor: a token touching this circle picks it up.
+@export var crown_radius: float = 34.0
+## Seconds after it changes hands before it can again.
+@export var crown_guard: float = 0.8
+## The match says who is about to win from this many seconds before the goal.
+@export var crown_warning: float = 5.0
+
 @export_group("Feel")
 ## Seconds of freeze per 10 damage on big hits.
 @export var hit_stop: float = 0.03

@@ -74,6 +74,7 @@ func _ready() -> void:
 	_root.add_child(_center_label)
 
 	_hint = UiKit.label("Break crates to charge your ability. Cross a glowing spring to heal." if game.first_battle
+		else ("Hold the crown for %d seconds to win. Ram whoever has it to steal it!" % roundi(game.world.tuning.crown_goal)) if game.event
 		else "Touch anywhere, pull back to aim, release to launch. Round button = your ability", 30, UiKit.TEXT, 10)
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	# Over the bottom wall, below whoever starts at the south
@@ -333,6 +334,7 @@ func show_results() -> void:
 	_clear_overlay()
 	var results := ResultsScreen.new(game.world, game.player, game.looks(), game.world.winner == game.player)
 	results.first_battle = game.first_battle
+	results.event = game.event
 	results.choice_made.connect(func(target: String) -> void: game.exit_requested.emit(target))
 	_overlay = results
 	_root.add_child(results)

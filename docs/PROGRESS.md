@@ -42,6 +42,29 @@ Template:
 
 ---
 
+## 2026-12-24: Weekend event, Crown Rush
+**By:** Claude (Conor's main account) · **Milestone:** M4 (release stage R2) · **PRs/Issues:** #136, follow-up #137
+
+**Done**
+- **Crown Rush**, open every Friday to Sunday: one crown lies in the middle, whoever holds it scores a second a second, and ramming the holder steals it. First to 20 seconds wins, or the most when the minute is up.
+- Four fighters, you against three bots, in Twin Shrines one weekend and Brassworks the next.
+- Seconds with the crown add up over the weekend and pay five rewards (Coins, a Drop, Gems, the title CROWN KEEPER). Rewards not collected are handed over on Monday.
+- Its own page with a live match, a card on the title screen, red dots, a Friday notification, and progress on the results screen.
+- The crown is cut out of Conor's Champion badge, no new art needed.
+- Test tool in Settings: WEEKEND EVENT ANY DAY.
+- Checked with rule and reward tests, a tour with real taps (`--ui-tour --screens=event`), and simulated matches (docs/BALANCE.md).
+
+**Decisions** (also add to DECISIONS.md)
+- D-097.
+
+**Next up**
+- Crown Rush against other players once the server is on (#137).
+
+**Blockers / questions for Conor**
+- Play a few on the phone: is 20 seconds right, and do the bots fight hard enough for the crown?
+
+---
+
 ## 2026-12-24: Community starter kit
 **By:** Claude (Conor's main account) · **Milestone:** M4 (release stage R2) · **PRs/Issues:** #131
 

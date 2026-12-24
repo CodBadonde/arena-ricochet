@@ -177,6 +177,14 @@ func claim_gift(hero: String = "") -> Dictionary:
 	return reward
 
 
+## A Crown Rush reward (EventCatalog.STEPS), {} if it isn't there to take.
+func claim_event(step: int) -> Dictionary:
+	data.refresh(today())
+	var reward: Dictionary = data.claim_event(step)
+	_saved(_log(not reward.is_empty(), Ledger.EVENT, [step]))
+	return reward
+
+
 func pick_fighter(id: String) -> bool:
 	return _saved(_log(data.pick_fighter(id), Ledger.PICK, [id]))
 
@@ -292,6 +300,15 @@ func debug_add_drop() -> void:
 ## starts again from day 1.
 func debug_next_gift() -> void:
 	_debug("gift", 0)
+
+
+## Opens the weekend event on any day, or closes it again.
+func debug_toggle_event() -> void:
+	_debug("event", 0)
+
+
+func debug_add_crown_time(seconds: int) -> void:
+	_debug("event", seconds)
 
 
 func debug_reset() -> void:
