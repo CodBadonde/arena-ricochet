@@ -13,6 +13,7 @@ import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
 import org.robolectric.annotation.Config;
+import org.robolectric.shadows.ShadowActivityManager;
 
 /** Runs the library against real Android code on a computer (Robolectric). */
 @RunWith(RobolectricTestRunner.class)
@@ -55,6 +56,7 @@ public class ExitInfoTest {
 
     private void add(String process, int reason, int status, long at) {
         ActivityManager manager = (ActivityManager) context.getSystemService(Context.ACTIVITY_SERVICE);
-        shadowOf(manager).addApplicationExitInfo(process, reason, status, at);
+        shadowOf(manager).addApplicationExitInfo(ShadowActivityManager.ApplicationExitInfoBuilder.newBuilder()
+                .setProcessName(process).setReason(reason).setStatus(status).setTimestamp(at).build());
     }
 }
