@@ -235,6 +235,10 @@ Monetisation and progression (currencies, character unlocks, season pass, shop, 
 
 One gift a day for 14 days: a Rare hero of your choice on day 7 (D-084), and a free Rare skin at the end. A missed day loses nothing. Amounts: `docs/ECONOMY.md`, section 6.
 
+## Player safety (D-094)
+
+The only thing players write is their name, so there is no chat to police. Names go through a filter on the phone and the server. Before choosing a name or playing on our server, players agree once to short rules. Anyone they met online can be reported (name, cheating, spoiling matches) or blocked, from the scoreboard, the lobby or Settings. Conor deals with reports inside the game.
+
 ## Weekend event: Crown Rush (D-097)
 
 Open Friday to Sunday from a card on the title screen. You and three bots; people later (#137).
