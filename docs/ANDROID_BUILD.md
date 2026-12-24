@@ -34,6 +34,30 @@ base64 -w0 debug.keystore
 
 Paste the output into **Settings → Secrets and variables → Actions → New repository secret**, name `ANDROID_DEBUG_KEYSTORE_BASE64`. Never commit keystores.
 
+## The Google Play build (D-090)
+
+Google Play doesn't take our test APKs. It wants a signed release **app bundle** (`.aab`). The same workflow makes one after every test build:
+
+| | Test build | Google Play build |
+|---|---|---|
+| File | `.apk`, installs straight onto a phone | `.aab`, only for uploading to Play Console |
+| Release page | `test-build-N` | `store-build-N` (only from `main`, only once the key below is set) |
+| Signed with | debug key | Conor's upload key; Google then signs what players get |
+| Test tools, GEMS tab with dollar prices | yes | no (`BuildInfo.is_store()`) |
+
+- `tools/android/check_store_build.sh` stops the build if anything is wrong: app ID, version, Android version, debug mode, a permission that `docs/store` doesn't mention, or files that must not ship.
+- Pull requests make and check a bundle too, signed with a throwaway key.
+- See the game as the store has it: `godot --path . -- --store`. Test: `--ui-tour --screens=storebuild`, with and without `--store`.
+- Uploading is always done by Conor, by hand.
+
+### The upload key
+
+One GitHub secret, `UPLOAD_KEY`: an RSA private key (PKCS#8, base64, one line). `tools/android/upload_keystore.py` turns it into a keystore for the few minutes it is needed. The same key always gives the same certificate, which is how Google knows us, so the fixed values in that file must never change.
+
+- Set it at **Settings → Secrets and variables → Actions → New repository secret**. The easiest way to make one is the page Claude sent Conor. On a computer: `openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:3072 | openssl pkcs8 -topk8 -nocrypt -outform DER | base64 -w0`
+- Keep a copy in a password manager: GitHub never shows a secret again. If it is lost, [Google can reset it](https://support.google.com/googleplay/android-developer/answer/9842756?hl=en); players aren't affected.
+- Never put it in the repo, a chat or a log. Pull requests never get it.
+
 ## Building locally
 
 Install Godot 4.8 stable, its export templates, Android SDK (build-tools) and JDK 17. In **Editor Settings → Export → Android** set the SDK and JDK paths, run `tools/android/build_reminders.sh`, `tools/android/build_playgames.sh` and **Project → Install Android Build Template**, then **Project → Export → Android → Export Project** (debug). App ID: `com.codbadonde.slamstones`.

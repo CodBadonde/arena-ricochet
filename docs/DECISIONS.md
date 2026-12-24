@@ -760,3 +760,14 @@ The Android export loaded `default_tuning.tres` with `abilities = null` (the edi
 **Decision:** Tick 13 to 15, 16 to 17, and 18 and over. Store pictures lead with battles and armoured heroes, nothing that looks made for young children.
 **Alternatives considered:** Including under 13s (Families rules, more limits on accounts and later on purchases); 18 and over only (shuts out many likely players).
 **Consequences:** Google can still refuse the page if it thinks the pictures appeal to children. Teenagers are covered by the UK Children's Code, so a risk check is needed before real online play (#84).
+
+## D-090: Test builds and the Google Play build are the same code with one switch
+**Date:** 2026-12-24 · **Status:** Accepted · **Decided by:** Conor (go ahead), Claude (how)
+**Context:** Google Play needs a signed app bundle without test tools or prices that don't work. Conor still tests with APKs that need those tools. The repo is public.
+**Decision:**
+- The export feature `store` marks the Google Play build. `BuildInfo.is_store()` is the only place that asks for it.
+- Both builds come from the same workflow run and have the same version number.
+- Google keeps the key that signs what players install. We only hold an upload key, as one GitHub secret that Conor makes personally. Claude never sees it.
+- The build never uploads anything. Conor does that by hand.
+**Alternatives considered:** Deleting the test tools (Conor uses them); a second export preset (two lists of settings that drift apart); a keystore file plus passwords as secrets (three things to copy, and hard to make on a phone); uploading from the workflow (needs a powerful Google key in GitHub).
+**Consequences:** Anything unfinished or for testing only must check `BuildInfo.is_store()`. A new Android permission fails the build until `docs/store` is updated.
