@@ -842,3 +842,14 @@ The Android export loaded `default_tuning.tres` with `abilities = null` (the edi
 - The rules live in the simulation (`SimCrown`), so the server can run them later.
 **Alternatives considered:** A race (Conor: not now); a boss battle (needs new art); double rewards on a normal mode (nothing new to play).
 **Consequences:** About 300 Coins, a Drop, 10 Gems and once a title for roughly an hour of play each weekend. New `event` and `crown` fields in battle summaries, so the server must be updated before the app.
+
+## D-098: Only the winner gets a winner pose, sized by the body
+**Date:** 2026-12-24 · **Status:** Accepted · **Decided by:** Conor (the art), Claude (how)
+**Context:** Conor painted a winner pose for all 36 heroes and for IRON BULL. Raised arms, swords and glows make the pictures much taller than the hero, and some effects ran into the border.
+**Decision:**
+- First place shows the winner pose; second and third stay as they were, so the winner stands out.
+- `CharacterRoster.WINNER_STANCES` holds the feet, head and highest point of each pose. The podium sizes the winner by body height, limited by the highest point so tags stay clear of the banner.
+- Pictures keep their whole canvas and fade before the border, so nothing ends in a straight edge. Effects on the ground stay, as in the standing poses.
+- A skin shows its own winner pose, or its standing picture if it has none, never the plain hero's.
+- No symbol that can be taken for a swastika, in any art. Three of Void's runes are painted over.
+**Consequences:** New winner art goes through `tools/art/import_win_poses.py` (heroes) or `import_skin.py` (skins) and needs a row in `WINNER_STANCES`. Check with `--ui-tour --screens=winners`. The app grows by the 41 new pictures.

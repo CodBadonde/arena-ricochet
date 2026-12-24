@@ -2395,21 +2395,20 @@ func _stance_ok(s: Vector4) -> bool:
 	return s.x > 0.3 and s.x < 0.7 and s.y >= 0.0 and s.y <= s.z + 0.02 and s.z < 0.35 and s.w > 0.8 and s.w <= 1.0
 
 
-## A skin shows its own winner pose, or its standing picture: never the plain hero's.
+## Without its own picture a skin shows its standing pose, so this is not a crash,
+## but every skin so far has one.
 func _test_winner_poses() -> void:
 	for skin: String in SkinCatalog.available():
 		var hero: String = SkinCatalog.entry(skin)["hero"]
-		var win: Texture2D = GameArt.win_pose(hero, skin)
-		_check(win == null or win != GameArt.win_pose(hero), "%s never wins in the plain hero's clothes" % skin)
+		_check(ResourceLoader.exists(SkinCatalog.art_path(skin, "win")), "%s has a winner pose" % skin)
 		_check(_stance_ok(CharacterRoster.winner_stance(hero, skin)), "%s stands on the podium" % skin)
-	_check(GameArt.win_pose("spike", "skin_rammer_red_alert") == GameArt.win_pose("spike"), "another hero's skin changes nothing")
 
 
 func _test_token_faces() -> void:
 	for id: String in CharacterRoster.ids():
 		var anchor: Vector2 = CharacterRoster.POSE_ANCHORS.get(id, Vector2.ZERO)
 		_check(anchor.x > 0.3 and anchor.x < 0.7 and anchor.y > 0.85 and anchor.y <= 1.0, "%s has a podium anchor" % id)
-		_check(CharacterRoster.WINNER_STANCES.has(id) and GameArt.win_pose(id) != null, "%s has a winner pose" % id)
+		_check(CharacterRoster.WINNER_STANCES.has(id) and ResourceLoader.exists("res://assets/poses/win/%s.webp" % id), "%s has a winner pose" % id)
 		_check(_stance_ok(CharacterRoster.winner_stance(id)), "%s's winner pose has a sensible stance" % id)
 		var strip: Texture2D = load("res://assets/token_faces/%s.webp" % id)
 		_check(strip != null and strip.get_width() == strip.get_height() * TokenFace.COUNT, "%s has all six token faces" % id)

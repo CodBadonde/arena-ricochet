@@ -600,7 +600,7 @@ class Podium extends Control:
 	## The winner from soles to head, and to the top of a raised fist or sword, as
 	## shares of the stage height. Whichever is reached first decides the size.
 	const WINNER_BODY: float = 0.53
-	const WINNER_REACH: float = 0.59
+	const WINNER_REACH: float = 0.57
 	## When the MVP ribbon is stamped on.
 	const MVP_AT: float = 1.3
 	var ranked: Array[SimBody] = []

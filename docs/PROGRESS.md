@@ -19,6 +19,44 @@ Template:
 
 ---
 
+## 2026-12-24: Winner poses for all 36 heroes
+**By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** combined PR with IRON BULL, on top of #138
+
+**Done**
+- The winner on the victory screen celebrates in Conor's new winner pose. Second and third place keep their standing pose.
+- Skins win in their own clothes: IRON BULL has its own drawing, the four recoloured skins got recoloured winner poses.
+- Every winner is sized by the body and stands with the soles on the stone, however high the arms go.
+- Changed on the art: Void's beam, Quake's floor cracks and faint glows at the border fade out instead of being cut. Three small runes near Void that could be taken for a swastika are painted out, also in Void's standing picture and portrait, which were already in the game.
+- Looked at all 41 winners in pictures (`--ui-tour --screens=winners`). Not on a phone yet.
+
+**Decisions** (also add to DECISIONS.md)
+- D-098.
+
+**Next up**
+- Conor tries the preview build.
+
+**Blockers / questions for Conor**
+- None.
+
+---
+
+## 2026-12-24: IRON BULL, the first drawn skin
+**By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** follows #106, goes to main in the combined PR with the winner poses
+
+**Done**
+- Conor's IRON BULL for Rammer is in the game: hero picture, portrait, token with all six faces, and its winner pose for the victory screen. Epic, 12,000 Coins or 1,000 Gems, as planned in D-071 and D-073.
+- `tools/art/import_skin.py` takes a winner pose as an optional last picture.
+- Checked in pictures on HEROES, the shop, the lobby and in battle. Not on a phone yet.
+
+**Decisions** (also add to DECISIONS.md)
+- None.
+
+**Next up**
+- GOLDEN KING, CACTUS and HAZMAT when Conor's pictures arrive.
+
+**Blockers / questions for Conor**
+- None.
+
 ## 2026-12-24: Name filter, report and block
 **By:** Claude (Conor's main account) · **Milestone:** M4 (release stage R2) · **PRs/Issues:** #81
 

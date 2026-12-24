@@ -1,7 +1,7 @@
 # Brings Conor's winner poses into the game (D-098): the picture the winner has on
 # the results podium.
 #   python3 tools/art/import_win_poses.py FOLDER      with FOLDER/<hero id>_win.png
-#   python3 tools/art/import_win_poses.py --runes     only repairs assets/poses/void.png
+#   python3 tools/art/import_win_poses.py --runes     only repairs Void's standing picture and portrait
 # Writes assets/poses/win/<id>.webp, and the same in new colours for the recoloured
 # skins. The whole canvas is kept, so no glow is ever cut; whatever runs into the
 # border fades out before it. Every pose needs a row in CharacterRoster.WINNER_STANCES.
@@ -21,6 +21,7 @@ LONG_FADE = {'void': (14, 90, 14, 14), 'quake': (60, 14, 14, 14), 'fang': (14, 4
 # of the box each one is in. They are painted over with what is around them.
 VOID_WIN_RUNES = [(737, 325, 18, 25), (758, 674, 13, 20), (314, 178, 15, 15)]
 VOID_POSE_RUNES = [(666, 248, 18, 24), (687, 580, 13, 20)]
+VOID_PORTRAIT_RUNES = [(296, 137, 10, 15)]
 
 
 def without_runes(im, runes):
@@ -70,7 +71,7 @@ def main(folder):
 
 if __name__ == '__main__':
     if sys.argv[1] == '--runes':
-        path = A + 'poses/void.png'
-        without_runes(Image.open(path), VOID_POSE_RUNES).save(path)
+        for path, runes in (('poses/void.png', VOID_POSE_RUNES), ('portraits/void.png', VOID_PORTRAIT_RUNES)):
+            without_runes(Image.open(A + path), runes).save(A + path)
     else:
         main(sys.argv[1])

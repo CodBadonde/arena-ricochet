@@ -80,7 +80,8 @@ const WINNER_STANCES: Dictionary = {
 	"draco": Vector4(0.48, 0.054, 0.17, 0.842), "jester": Vector4(0.52, 0.038, 0.20, 0.970), "candy": Vector4(0.46, 0.050, 0.10, 0.949),
 	"shogun": Vector4(0.53, 0.038, 0.13, 0.970), "alien": Vector4(0.50, 0.068, 0.18, 0.923), "knight": Vector4(0.49, 0.046, 0.27, 0.966),
 	"hive": Vector4(0.49, 0.052, 0.12, 0.966), "chilli": Vector4(0.45, 0.054, 0.12, 0.923), "wizard": Vector4(0.52, 0.051, 0.25, 0.970),
-	"biker": Vector4(0.41, 0.066, 0.15, 0.929), "target": Vector4(0.52, 0.035, 0.10, 0.976), "shark": Vector4(0.52, 0.071, 0.14, 0.899),
+	"biker": Vector4(0.45, 0.066, 0.15, 0.929), "target": Vector4(0.52, 0.035, 0.10, 0.976), "shark": Vector4(0.52, 0.071, 0.14, 0.899),
+	"skin_rammer_iron_bull": Vector4(0.52, 0.067, 0.19, 0.936),
 }
 
 

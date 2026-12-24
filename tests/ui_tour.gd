@@ -1156,6 +1156,21 @@ func _do_skins() -> void:
 	heroes._select("rammer", true)
 	await _wait(0.8)
 	await _shot("skins_heroes_rammer")
+	# From here on Rammer wears the one with its own drawings
+	heroes._try_skin("skin_rammer_iron_bull")
+	await _wait(1.0)
+	await _shot("skins_drawn")
+	heroes._on_start()
+	await _wait(0.8)
+	await _shot("skins_drawn_popup")
+	(heroes.find_child("Back", true, false) as Button).pressed.emit()
+	PlayerProfile.data.items["skin_rammer_iron_bull"] = true
+	PlayerProfile.wear_skin("rammer", "skin_rammer_iron_bull")
+	_main.show_shop()
+	await _wait(1.2)
+	(_main.current_screen() as ShopScreen).show_tab(1)
+	await _wait(0.4)
+	await _shot("skins_drawn_shop")
 	_main.show_menu()
 	await _wait(1.5)
 	await _shot("skins_home")
@@ -1948,7 +1963,7 @@ func _do_winners() -> void:
 			b.placement = k + 1
 			b.damage_dealt = 100.0 - 20.0 * k
 		world.winner = world.bodies[0]
-		var looks: Dictionary = {} if shows[i][1] == "" else {world.bodies[0].id: {"skin": shows[i][1]}}
+		var looks: Dictionary = {} if shows[i][1] == "" else {world.bodies[0].id: PlayerLook.clean({"skin": shows[i][1]})}
 		var screen := ResultsScreen.new(world, world.bodies[0], looks)
 		layer.add_child(screen)
 		await _wait(2.6)
