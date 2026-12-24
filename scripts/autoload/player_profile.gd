@@ -86,8 +86,8 @@ func _draw_luck() -> void:
 ## A name and a picture for players who haven't chosen any (and saves from
 ## before there were any).
 func _fill_identity(old_name: String, old_avatar: String) -> void:
-	if data.player_name.strip_edges() == "":
-		data.player_name = old_name.strip_edges() if old_name.strip_edges() != "" else "PLAYER%04d" % _rng.randi_range(1000, 9999)
+	if data.player_name.strip_edges() == "" or not NameFilter.is_ok(data.player_name):
+		data.player_name = NetProtocol.clean_name(old_name) if old_name.strip_edges() != "" and NameFilter.is_ok(old_name) else "PLAYER%04d" % _rng.randi_range(1000, 9999)
 	if data.avatar == "" and not data.set_avatar(old_avatar):
 		data.avatar = EconomyCatalog.STARTERS[0]
 
@@ -233,11 +233,26 @@ func set_avatar(id: String) -> bool:
 	return _saved(data.set_avatar(id))
 
 
-## An empty name keeps the old one.
-func rename(text: String) -> void:
+## An empty name keeps the old one. False, and nothing changes, if others may not see it.
+func rename(text: String) -> bool:
+	var tidy: String = NetProtocol.clean_name(text)
+	if not NameFilter.is_ok(tidy):
+		return false
 	if text.strip_edges() != "":
-		data.player_name = NetProtocol.clean_name(text)
+		data.player_name = tidy
 		_save()
+	return true
+
+
+## Never be matched with this player again (D-094).
+func block(tag: String, their_name: String) -> void:
+	if _saved(data.block(tag, their_name)):
+		Account.push()
+
+
+func unblock(tag: String) -> void:
+	if _saved(data.blocked.erase(tag)):
+		Account.push()
 
 
 func reroll(index: int) -> bool:

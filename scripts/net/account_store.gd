@@ -5,6 +5,8 @@ extends RefCounted
 ##   <dir>/accounts/ab/<id>.cfg   {id, keys, code, rev, save, logs, receipts, phone_battles, imported, created, saved_at}
 ##   <dir>/codes/cd/<hash>.cfg    {id}: finds the account for a recovery code
 ##   <dir>/google/ef/<hash>.cfg   {id}: finds the account for a Google player (D-088)
+##   <dir>/tags/<tag>.cfg         {id}: finds the account for a player id (AccountProtocol.tag_of)
+##   and what SafetyDesk keeps
 ##   <dir>/seal.key               signs the saves phones get back
 ## Keys, codes and Google ids are stored only as SHA-256 hashes: a stolen copy of the disk
 ## can't be used to sign in.
@@ -34,16 +36,20 @@ var imports: bool = true
 ## Obey the test tools in Settings (`--test-tools`). Never on the real server.
 var test_tools: bool = false
 
+## Reports, new names and bans.
+var desk: SafetyDesk
+
 var _seal_key: PackedByteArray
 
 
 func _init(p_dir: String) -> void:
 	dir = p_dir
+	desk = SafetyDesk.new(self)
 
 
 ## Makes the folders and counts the accounts. False if the disk can't be used.
 func open() -> bool:
-	for sub: String in ["accounts", "codes", "google"]:
+	for sub: String in ["accounts", "codes", "google", "tags", "reports", "banned"]:
 		if DirAccess.make_dir_recursive_absolute(dir.path_join(sub)) != OK:
 			return false
 	var key_path: String = dir.path_join("seal.key")
@@ -72,7 +78,7 @@ func handle(action: String, args: Dictionary, now: int) -> Array:
 			return _create(args, now)
 		AccountProtocol.RECOVER:
 			return _recover(args)
-		AccountProtocol.SYNC, AccountProtocol.NEW_CODE, AccountProtocol.DELETE:
+		AccountProtocol.SYNC, AccountProtocol.NEW_CODE, AccountProtocol.DELETE, AccountProtocol.ADMIN:
 			if not AccountProtocol.is_hex(args.get("id"), 32) or not AccountProtocol.is_hex(args.get("key"), 64):
 				return [AccountProtocol.BAD, {}]
 			var account: Dictionary = _load(args["id"])
@@ -85,6 +91,8 @@ func handle(action: String, args: Dictionary, now: int) -> Array:
 					return _sync(account, args, now)
 				AccountProtocol.NEW_CODE:
 					return _new_code(account, args)
+				AccountProtocol.ADMIN:
+					return desk.handle(account, args, now)
 			return _delete(account)
 	return [AccountProtocol.BAD, {}]
 
@@ -129,7 +137,7 @@ func _create(args: Dictionary, now: int) -> Array:
 		var rng := RandomNumberGenerator.new()
 		rng.randomize()
 		account["save"]["progress"]["luck"] = rng.randi_range(1, SaveData.MAX_NUMBER)
-	if not _write_code(code_hash, id) or not _write(account):
+	if not _write_code(code_hash, id) or not _write_id(tag_path(AccountProtocol.tag_of(id)), id) or not _write(account):
 		return [AccountProtocol.BUSY, {}]
 	count += 1
 	return _saved_reply(account, args, now)
@@ -140,9 +148,10 @@ func _create(args: Dictionary, now: int) -> Array:
 func _sync(account: Dictionary, args: Dictionary, now: int) -> Array:
 	if not _request_ok(args):
 		return [AccountProtocol.BAD, {}]
+	desk.confirm_notices(account, args.get("notice"))
 	var before: Array = [SaveData.digest(account["save"]), account["logs"].duplicate(), account["receipts"].size()]
 	_play(account, args, now, RewardRules.BACKLOG_DAYS)
-	if before != [SaveData.digest(account["save"]), account["logs"], account["receipts"].size()]:
+	if typeof(args.get("notice")) == TYPE_INT or before != [SaveData.digest(account["save"]), account["logs"], account["receipts"].size()]:
 		account["rev"] = int(account["rev"]) + 1
 		account["saved_at"] = now
 		if not _write(account):
@@ -152,7 +161,8 @@ func _sync(account: Dictionary, args: Dictionary, now: int) -> Array:
 
 func _saved_reply(account: Dictionary, args: Dictionary, now: int) -> Array:
 	return [AccountProtocol.OK_SAVED, {"rev": account["rev"], "save": account["save"], "seal": _seal(account["save"]),
-		"upto": account["logs"][String(args["key"]).sha256_text()], "time": now}]
+		"upto": account["logs"][String(args["key"]).sha256_text()], "time": now,
+		"notices": account.get("notices", []), "name_locked": account.get("name_locked", 0), "admin": desk.is_admin(account["id"])}]
 
 
 func _recover(args: Dictionary) -> Array:
@@ -191,6 +201,7 @@ func google(args: Dictionary, player: String) -> Array:
 	if not owner.is_empty() and args.get("move") != true:
 		return _let_in(owner, args["key"])  # the player picks between the two
 	account["google"] = who
+	desk.carry_ban(account)
 	if not _write(account) or not _write_id(_google_path(who), id):
 		return [AccountProtocol.BUSY, {}]
 	if before not in ["", who]:
@@ -245,6 +256,8 @@ func _delete(account: Dictionary) -> Array:
 	_remove(_code_path(account["code"]))
 	if account.get("google", "") != "":
 		_remove(_google_path(account["google"]))
+	_remove(tag_path(AccountProtocol.tag_of(account["id"])))
+	desk.forget(AccountProtocol.tag_of(account["id"]))
 	_remove(_account_path(account["id"]))
 	if not _load(account["id"]).is_empty():
 		return [AccountProtocol.BUSY, {}]
@@ -284,6 +297,9 @@ func _play(account: Dictionary, args: Dictionary, now: int, days: int) -> void:
 		p.check_titles()
 	var choices: Dictionary = SaveData.clean(args["choices"])
 	if not choices.is_empty():
+		if int(account.get("name_locked", 0)) > now:
+			choices["name"] = player_name
+			choices["progress"].erase("player_name")
 		RewardRules.take_choices(p, choices["progress"])
 		player_name = choices["name"]
 		fighter = choices["fighter"]
@@ -379,6 +395,15 @@ func _code_path(code_hash: String) -> String:
 
 func _google_path(who: String) -> String:
 	return dir.path_join("google").path_join(who.left(2)).path_join(who + ".cfg")
+
+
+func tag_path(tag: String) -> String:
+	return dir.path_join("tags").path_join(tag + ".cfg")
+
+
+## The account of a player id, {} if there is none.
+func find(tag: Variant) -> Dictionary:
+	return _load(_id_at(tag_path(tag))) if AccountProtocol.is_tag(tag) else {}
 
 
 func _load(id: String) -> Dictionary:

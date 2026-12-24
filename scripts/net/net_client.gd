@@ -15,6 +15,8 @@ signal events_received(msg: Array)
 signal match_finished(msg: Array)
 signal launch_refused(msg: Array)
 signal heroes_checked
+## The server took a report about player `tag`, or couldn't.
+signal reported(tag: String, taken: bool)
 
 ## Seconds to wait for a server before giving up.
 const CONNECT_TIMEOUT: float = 6.0
@@ -142,6 +144,8 @@ func _receive(msg: Array) -> void:
 			match_finished.emit(msg)
 		NetProtocol.S_REFUSED:
 			launch_refused.emit(msg)
+		NetProtocol.S_REPORTED:
+			reported.emit(str(msg[1]), bool(msg[2]))
 		NetProtocol.S_HEROES:
 			checked_heroes = int(msg[1])
 			heroes_checked.emit()
@@ -233,6 +237,11 @@ func send_launch(dir: Vector2, power: float, seq: int = 0) -> void:
 func send_emote(index: int) -> void:
 	if is_welcomed:
 		_put([NetProtocol.C_EMOTE, index])
+
+
+func send_report(tag: String, reason: String) -> void:
+	if is_welcomed:
+		_put([NetProtocol.C_REPORT, tag, reason])
 
 
 func send_ability() -> void:

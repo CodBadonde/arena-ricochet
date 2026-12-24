@@ -151,6 +151,27 @@ For developers:
 - Measured on the development machine: 1 to 2 ms for a normal save, about 9 ms for 100 battles at once.
 - For real purchases (#87): grant them from Google's receipt and keep them outside `seal`, or deleting an account and starting again could bring spent Gems back.
 
+## Player safety (D-094)
+
+- **Names** go through a filter on the phone (it says so while you type) and again on the server.
+- **PLAY FAIR:** the rules, agreed to once before choosing a name or playing on our server.
+- **REPORT and BLOCK:** next to each person on the scoreboard, by tapping them in the lobby, or in Settings, PLAYERS. Only people met in the last 24 hours can be reported. Blocked players are never put in the same quick match or room, and the list is saved with the account.
+- **Three different players reporting the same name** change it without waiting for anyone: PLAYER1234, kept for 1 day, then 7, then 30 if it happens again. The player is told.
+- **Conor's desk:** Settings, PLAYERS, REPORTS. Shows who was reported and why, most reported first. Give a new name, ban from online play (1 day, 7 days, for good), lift a ban, close the case, or give or take back Coins and Gems. FIND works with any player ID (players see theirs in Settings, ACCOUNT). Every tap asks SURE?, and everything is written to `admin_log.txt` on the server.
+- **Bans** stop online play only. A ban follows the Google Play account to a new game account. Someone without Google can start again, but with nothing.
+- **Playing on our server needs an account**, or bans and reports would mean nothing. It is made by itself.
+- Wi-Fi play has the name filter but no report or block: there is no server, and you know who you're playing.
+
+**Switch-on:** all of it starts with the server. To open the desk, put Conor's player ID in `admins.txt` in the accounts folder, one ID a line:
+
+```
+echo "K7QXM-2AB9C  # Conor" >> /home/game/accounts/admins.txt
+```
+
+Whoever has Conor's recovery code can use the desk too, so keep it private.
+
+For developers: `name_filter.gd` (word lists, in ROT13), `safety_desk.gd` (reports, bans, the desk), `NetServer` "Player safety", `player_card.gd`, `players_popup.gd`, `admin_popup.gd`, `rules_popup.gd`. The player id (`AccountProtocol.tag_of`) travels in a player's look as `tag`; only our server puts it there. `load_test.sh` style clients have no accounts, so test a server with `--test-tools`. Pictures: `--ui-tour --screens=safety`.
+
 ## How it fits together (for developers)
 
 ```

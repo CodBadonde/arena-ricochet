@@ -370,7 +370,9 @@ func _standings(ranked: Array[SimBody]) -> Control:
 		headers.append("FLOOR")
 	var grid := GridContainer.new()
 	grid.columns = headers.size()
-	grid.add_theme_constant_override("h_separation", 26)
+	# The REPORT buttons have to fit on a 16:9 phone too
+	var reports: bool = looks.keys().any(func(id: int) -> bool: return id != player.id and PlayerLook.tag_of(looks[id]) != "")
+	grid.add_theme_constant_override("h_separation", 14 if reports else 26)
 	var big: bool = ranked.size() <= 6
 	grid.add_theme_constant_override("v_separation", 12 if big else 4)
 	for h: String in headers:
@@ -396,7 +398,7 @@ func _standings(ranked: Array[SimBody]) -> Control:
 			names.alignment = BoxContainer.ALIGNMENT_CENTER
 			names.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			names.add_theme_constant_override("separation", -6)
-			nm.add_theme_font_size_override("font_size", UiKit.fit_size(nm.text, fs, 200.0 if with_paint else 260.0))
+			nm.add_theme_font_size_override("font_size", UiKit.fit_size(nm.text, fs, (200.0 if with_paint else 260.0) - (60.0 if reports else 0.0)))
 			names.add_child(nm)
 			var title: String = PlayerLook.title_of(looks[b.id])
 			if title != "":
@@ -405,6 +407,8 @@ func _standings(ranked: Array[SimBody]) -> Control:
 			var fighter: TextureRect = GameArt.rect(GameArt.portrait(b.character_id, _skin(b)), Vector2(fs + 16, fs + 16))
 			fighter.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			who.add_child(fighter)
+			if not mine and PlayerLook.tag_of(looks[b.id]) != "":
+				who.add_child(_report_button(b))
 		else:
 			who.add_child(nm)
 		cells.append(who)
@@ -427,6 +431,16 @@ func _standings(ranked: Array[SimBody]) -> Control:
 	center.add_child(grid)
 	scroll.add_child(center)
 	return scroll
+
+
+## Opens the player's card, to report or block them (D-094).
+func _report_button(b: SimBody) -> Button:
+	var open: Button = SafetyPopup.named("Report_%d" % b.id, UiKit.button("REPORT", func() -> void:
+		add_child(PlayerCard.new(PlayerLook.tag_of(looks[b.id]), b.display_name, looks[b.id])), 0))
+	open.custom_minimum_size = Vector2(92, 50)
+	open.add_theme_font_size_override("font_size", 14)
+	open.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	return open
 
 
 ## A number that counts up from zero once its row appears; `text` words it.

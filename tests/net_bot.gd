@@ -7,6 +7,7 @@ extends Node
 ## that file and joins. Otherwise it joins quick match, aims at the nearest opponent whenever it can launch,
 ## With --rewards (and --account-server, --official-server) it plays for an account
 ## and waits at the end until the server has paid for the match.
+## With --report it reports and blocks everyone it met once the match is over.
 ## saves a screenshot every few seconds to DIR, and quits after the results.
 
 var _addr: String = "127.0.0.1"
@@ -147,6 +148,8 @@ func _play(game: Match) -> void:
 			for id: int in game.looks():
 				var look: Dictionary = game.looks()[id]
 				print("[net-bot] look %s=%s,%s,%s" % [world.get_body(id).display_name, look["avatar"], look["border"], look["title"]])
+			if "--report" in OS.get_cmdline_user_args():
+				_report(game)
 			if _rewards:
 				_say_progress("phone")
 		elif _rewards and not (Account.is_all_sent() and _clock - _results_clock > 1.0):
@@ -165,6 +168,16 @@ func _play(game: Match) -> void:
 			best = b
 	if best != null and _rng.randf() < 0.05:
 		Online.send_launch((best.position - me.position).normalized(), _rng.randf_range(0.7, 1.0))
+
+
+func _report(game: Match) -> void:
+	Online.client.reported.connect(func(_tag: String, taken: bool) -> void: print("[net-bot] report %s" % ("taken" if taken else "refused")))
+	Online.client.send_report("AAAAAAAAAA", "cheat")  # nobody we met
+	await get_tree().create_timer(0.6).timeout
+	for r: Dictionary in Online.recent:
+		Online.client.send_report(r["tag"], "cheat")
+		PlayerProfile.block(r["tag"], r["name"])
+		print("[net-bot] met %s, blocked %d" % [r["name"], PlayerProfile.data.blocked.size()])
 
 
 func _say_progress(who: String) -> void:

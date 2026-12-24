@@ -25,7 +25,7 @@ The return targets are roughly the top quarter of mobile games in [GameAnalytics
 
 - Rewards worked out on the server (#77, built), Google sign-in (#78)
 - Crash reports and play statistics (#79), matchmaking by skill (#80)
-- Name filter, report, block and bans (#81)
+- Name filter, report, block and bans (#81): built, D-094
 - Cheaper phones (#82), signed store build (#83), store and legal pages (#84), rights to all assets (#85)
 - Closed test (#86)
 

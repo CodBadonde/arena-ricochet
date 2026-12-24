@@ -7,6 +7,8 @@ extends RefCounted
 ## Our privacy policy on the web. Empty until the page is online (docs/store):
 ## Google wants the link inside the app too.
 const PRIVACY_URL: String = ""
+## The full player rules on the web (docs/store/player-rules.md), the same way.
+const RULES_URL: String = ""
 
 
 ## The store build has no developer tools and shows nothing that can't be used yet.

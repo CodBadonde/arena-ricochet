@@ -19,6 +19,29 @@ Template:
 
 ---
 
+## 2026-12-24: Name filter, report and block
+**By:** Claude (Conor's main account) · **Milestone:** M4 (release stage R2) · **PRs/Issues:** #81
+
+**Done**
+- Rude names, adverts and phone numbers are refused, also with the usual tricks (numbers for letters, spaces, Cyrillic look-alikes). Invisible characters are removed.
+- Players agree to short rules once, before choosing a name or playing on our server (Google Play asks for this).
+- REPORT and BLOCK on the scoreboard, in the lobby and in Settings. Blocked players are never matched.
+- A page for Conor on his own phone: see reports, change a name, ban, lift, give or take back Coins and Gems.
+- Three players reporting the same name change it by themselves.
+- Tests for the rules; the online rewards test now also reports and blocks for real.
+- Drafts updated: player rules, privacy policy, Play Console answers.
+
+**Decisions** (also add to DECISIONS.md)
+- D-094.
+
+**Next up**
+- With the server: put Conor's player ID in `admins.txt` (docs/ONLINE.md).
+
+**Blockers / questions for Conor**
+- None. The report and block buttons show once there is a server; the name filter works now.
+
+---
+
 ## 2026-12-24: Community starter kit
 **By:** Claude (Conor's main account) · **Milestone:** M4 (release stage R2) · **PRs/Issues:** #131
 

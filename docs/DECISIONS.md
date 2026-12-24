@@ -793,3 +793,16 @@ The Android export loaded `default_tuning.tres` with `abilities = null` (the edi
 **Decision:** Every effect is rebuilt as a mix of several recordings, and the music is new, original and played on sampled instruments. Only material that may be sold in a game and sit in a public repo is used: CC0 recordings (kept in `tools/audio/sources/`) and an MIT orchestra. Each of the 36 heroes gets an ability sound of their own, often-heard sounds get several takes, and the battle music gets a second layer for close fights. How it works: `docs/AUDIO.md`.
 **Why:** The old sounds were bare tones and noise, and the heavy ones were mostly bass that a phone speaker cannot play (the big explosion lost 13 dB there).
 **Consequences:** Nothing to pay and no credit needed on screen; sources are listed in `assets/audio/CREDITS.md`. A new hero needs an `ab_<id>` recipe. If Conor later wants music by a composer, only the `music_*.ogg` files change; the two battle layers must stay equally long.
+
+## D-094: Players can report and block, and Conor handles it from his phone
+**Date:** 2026-12-24 · **Status:** Accepted · **Decided by:** Conor (go ahead), Claude (how), issue #81
+**Context:** Google Play wants rules, reporting and blocking wherever players see something other players made. For us that is only the player name: chat stays set emotes. Conor works alone and mostly on a phone.
+**Decision:**
+- A name filter on the phone and the server. A refused name leaves the old one in place.
+- Rules are agreed to once, before choosing a name or playing on our server.
+- Every account has a public player ID, which can't be turned back into the account.
+- Reports count only for people who really met, once per player. Three for the same name change it at once; everything else waits for Conor.
+- Conor's tools are inside the game, only for player IDs listed in a file on the server, and the server checks every request.
+- Matches on our server need an account. Bans stop online play, not play against bots, and follow the Google Play account.
+**Alternatives considered:** A paid moderation service (cost, and names would leave our server); banning by phone (needs a device ID, which we don't collect); a web page for the desk (one more thing to secure); automatic bans (too easy to abuse).
+**Consequences:** `NetProtocol.VERSION` is 16. No filter catches everything, so somebody has to look at the reports. Anything new that players can write or draw needs the same treatment.

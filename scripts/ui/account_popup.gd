@@ -124,6 +124,8 @@ func _build_main() -> void:
 		Account.State.CHOICE:
 			_buttons([_named("Choose", UiKit.primary_button("CHOOSE", func() -> void: add_child(AccountChoice.new(Account.choice)), 460, UiKit.GOOD))])
 	_build_google()
+	if Account.tag() != "":
+		_text("PLAYER ID  " + AccountProtocol.pretty_tag(Account.tag()), 26, UiKit.TEXT_DIM)
 	if Account.code() != "":
 		_text("YOUR CODE", 28, UiKit.ACCENT_2)
 		var code := _text(AccountProtocol.pretty_code(Account.code()) if _show_code else "••••-••••-••••-••••", 64)

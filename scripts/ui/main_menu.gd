@@ -129,7 +129,12 @@ func _after_reveal() -> void:
 ## Today's login gift first (the guided tour shows a new player theirs), then the
 ## notification question on the way back.
 func _what_next() -> void:
-	if offer_gifts and not Tour.due() and not Tour.is_running() and _offered_on != PlayerProfile.data.day and PlayerProfile.data.gift_ready() \
+	var notices: PackedStringArray = Account.take_notices() if get_tree().get_nodes_in_group("popup").all(func(n: Node) -> bool: return n.is_queued_for_deletion()) else PackedStringArray()
+	if not notices.is_empty():
+		var popup := NoticePopup.new(notices)
+		popup.closed.connect(_what_next, CONNECT_DEFERRED)
+		_root.add_child(popup)
+	elif offer_gifts and not Tour.due() and not Tour.is_running() and _offered_on != PlayerProfile.data.day and PlayerProfile.data.gift_ready() \
 			and int(PlayerProfile.data.counters.get("matches", 0)) > 0:
 		_offered_on = PlayerProfile.data.day
 		gifts_pressed.emit()

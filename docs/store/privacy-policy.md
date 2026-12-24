@@ -16,6 +16,9 @@ Slam Stones is made by [LEGAL NAME], trading as [DEVELOPER NAME], in the United 
 | The player name you choose | To show it to other players and give it back to you. Please don't use your real name |
 | Your game progress: level, Coins, Gems, heroes, looks, challenges, match record and what you did to earn them | To save it and restore it on a new phone |
 | If you use Google Play Games: a scrambled copy of your Play Games player ID | To find your progress on a new phone |
+| Players you've blocked, by player ID and the name they had | So you aren't matched with them again |
+| Reports: who reported whom, why, the name at that time and when | To stop rude names, cheating and spoiled matches |
+| New names we gave you, and bans | To keep the game safe and fair |
 | When your account was made and last saved | To keep the newest save |
 
 When your phone connects, our server also sees its internet address. It needs this to answer you and to stop attacks. We don't use it to work out where you are.
@@ -30,7 +33,7 @@ Sound, control and reminder settings. Reminders are planned by your phone itself
 
 ## What other players see
 
-Your player name, hero, avatar, title, border and match results, and any emotes you use. There is no chat.
+Your player name, a player ID (so they can report or block you), hero, avatar, title, border and match results, and any emotes you use. There is no chat. Nobody is told who reported or blocked them.
 
 If you play over Wi-Fi with someone nearby, your phones talk to each other directly, and the other phone gets the same information.
 
@@ -47,7 +50,7 @@ We use this information to give you the game you asked for (contract), and to ke
 
 ## How long we keep it
 
-Until you delete your account. Safety copies are replaced within [NUMBER] days. We keep emails you send us for up to [NUMBER] months.
+Until you delete your account. Reports about you go once we have dealt with them. If you were banned and used Google Play Games, we keep the scrambled Play Games player ID and the ban, so that a new account doesn't get round it. Safety copies are replaced within [NUMBER] days. We keep emails you send us for up to [NUMBER] months.
 
 ## How we protect it
 

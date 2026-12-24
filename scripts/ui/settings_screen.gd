@@ -107,6 +107,17 @@ func _ready() -> void:
 	list.add_child(_make_check("show_emotes", "Show other players' emotes", func() -> bool: return GameSettings.show_emotes,
 		func(v: bool) -> void: GameSettings.show_emotes = v))
 
+	list.add_child(_section("PLAYERS"))
+	var players := HBoxContainer.new()
+	players.add_theme_constant_override("separation", 24)
+	players.add_child(SafetyPopup.named("Players", UiKit.button("REPORT & BLOCK", func() -> void: add_child(PlayersPopup.new()), 400)))
+	if Account.is_admin():
+		players.add_child(SafetyPopup.named("Admin", UiKit.primary_button("REPORTS", func() -> void: add_child(AdminPopup.new()), 300)))
+	var players_note := UiKit.label("People you met online, and who you've blocked.", 26, UiKit.TEXT_DIM)
+	players_note.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	players.add_child(players_note)
+	list.add_child(players)
+
 	if Reminders.available():
 		_build_reminder_rows(list)
 

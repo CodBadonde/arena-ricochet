@@ -37,9 +37,14 @@ const DELETE: String = "delete"      # {id, key}
 ## go of the Google player it had, `move` takes the player from another account.
 const GOOGLE: String = "google"
 
+## {id, key, do, tag, ...}: the desk for reports, only for accounts in admins.txt (SafetyDesk).
+const ADMIN: String = "admin"
+
 # Reply statuses
 ## {rev, save, seal, upto, time}: the account's save now, after the phone's entry
-## number `upto`, and the server's clock
+## number `upto`, and the server's clock. Also `notices` ([[number, text], ...] to show the
+## player; SYNC's `notice` says up to which it has them), `name_locked` (the player can't
+## change their name until then) and `admin`: may use the desk for reports.
 const OK_SAVED: String = "saved"
 const FOUND: String = "found"        # {id, rev, save, seal, saved_at}
 const DONE: String = "done"
@@ -50,9 +55,11 @@ const TAKEN: String = "taken"        # id or code already in use: make new ones
 const NO_GOOGLE: String = "no_google"        # Google didn't confirm the player
 const OTHER_GOOGLE: String = "other_google"  # the account is linked to another Google player
 const BUSY: String = "busy"          # too many tries, or the server is full
+const REFUSED: String = "refused"    # not for this account
 const BAD: String = "bad"            # malformed request, or an app too old
 
 const CODE_LENGTH: int = 16
+const TAG_LENGTH: int = 10
 
 
 static func encode(message: Array) -> PackedByteArray:
@@ -93,6 +100,25 @@ static func make_code() -> String:
 	for byte: int in Crypto.new().generate_random_bytes(CODE_LENGTH):
 		out += NetProtocol.CODE_ALPHABET[byte % NetProtocol.CODE_ALPHABET.length()]
 	return out
+
+
+## The player id others may see (D-094): always the same for an account, but the
+## account's own id can't be worked out from it.
+static func tag_of(id: String) -> String:
+	var out: String = ""
+	for byte: int in ("slam-stones-player/" + id).sha256_buffer().slice(0, TAG_LENGTH):
+		out += NetProtocol.CODE_ALPHABET[byte % NetProtocol.CODE_ALPHABET.length()]
+	return out
+
+
+## Tags become file names, so nothing else may pass.
+static func is_tag(value: Variant) -> bool:
+	return typeof(value) == TYPE_STRING and value.length() == TAG_LENGTH and clean_code(value) == value
+
+
+## "K7QXM2AB9C" -> "K7QXM-2AB9C".
+static func pretty_tag(tag: String) -> String:
+	return tag.left(5) + "-" + tag.substr(5)
 
 
 ## "K7QXM2AB9CDEFGH3" -> "K7QX-M2AB-9CDE-FGH3".

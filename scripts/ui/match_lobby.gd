@@ -238,6 +238,7 @@ func _show_seats() -> void:
 			var seat := LobbySeat.new()
 			_seats.append(seat)
 			_seat_layer.add_child(seat)
+			seat.tapped.connect(func(who: Dictionary) -> void: add_child(PlayerCard.new(PlayerLook.tag_of(who["look"]), who["name"], who["look"])))
 		while _seats.size() > count:
 			(_seats.pop_back() as LobbySeat).queue_free()
 		_layout()

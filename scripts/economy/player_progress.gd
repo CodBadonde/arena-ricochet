@@ -22,6 +22,8 @@ var skins: Dictionary = {}  # character id -> the skin it wears (owned ones are 
 ## see and the picture, any owned fighter's portrait. Empty until PlayerProfile
 ## fills them in.
 var player_name: String = ""
+## Players this one doesn't want to meet (D-094): player id -> their name then.
+var blocked: Dictionary = {}
 var avatar: String = ""
 var mastery: Dictionary = {}  # character id -> points
 var counters: Dictionary = {}  # lifetime stats for achievements
@@ -84,11 +86,11 @@ const SAVE_KEYS: Array[String] = [
 	"trophies", "season_best", "best_trophies", "season_matches", "season_ranked", "season", "pass_xp",
 	"pass_claimed", "pass_bonuses", "fighter_picks", "season_report", "unseen",
 	"player_name", "avatar", "skins", "hero_of_day", "tumble_today", "tumble_paid", "tumble_best",
-	"new_looks", "gifts_claimed", "gift_day", "tour", "luck", "drops_opened",
+	"new_looks", "gifts_claimed", "gift_day", "tour", "luck", "drops_opened", "blocked",
 ]
 ## What the player chooses freely among what they own, or that only decides what
 ## is shown. The server takes these from the phone; it works out all the rest (D-091).
-const CHOICE_KEYS: Array[String] = ["title", "border", "player_name", "avatar", "skins", "tour", "new_looks"]
+const CHOICE_KEYS: Array[String] = ["title", "border", "player_name", "avatar", "skins", "tour", "new_looks", "blocked"]
 
 
 ## DEATH DEFIER: winning with this share of your health left, or less.
@@ -148,6 +150,21 @@ func copy_from(other: PlayerProgress) -> void:
 	for key: String in SAVE_KEYS:
 		var value: Variant = other.get(key)
 		set(key, value.duplicate(true) if value is Dictionary or value is Array else value)
+
+
+# --- Blocked players (D-094) ---------------------------------------------------------
+
+const MAX_BLOCKED: int = 100
+
+
+## The oldest makes room when there are too many.
+func block(tag: String, their_name: String) -> bool:
+	if not AccountProtocol.is_tag(tag) or blocked.has(tag):
+		return false
+	while blocked.size() >= MAX_BLOCKED:
+		blocked.erase(blocked.keys()[0])
+	blocked[tag] = NameFilter.safe(their_name)
+	return true
 
 
 # --- Luck ------------------------------------------------------------------------

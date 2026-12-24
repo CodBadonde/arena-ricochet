@@ -34,6 +34,7 @@ extends Node
 ##   clips (scenes for short upright videos, see clip_tour.gd),
 ##   light (no hard edges in the light behind heroes),
 ##   lobby (looking for players, a room, picks and last look for 2, 4 and 8 players, then a real one with taps; D-086),
+##   safety (names, player rules, reporting and blocking, the desk for reports; D-094),
 ##   faces (token expressions, once there is art for them)
 
 var _dir: String = "user://shots"
@@ -1995,6 +1996,143 @@ func _do_traps() -> void:
 
 
 ## Walks the account screen with real taps, against a real server.
+## Names, rules, a player's card from the lobby and the results, the lists, a
+## notice, and the desk with made-up answers.
+func _do_safety() -> void:
+	GameSettings.rules_agreed = 0
+	var p: PlayerProgress = PlayerProfile.data
+	p.player_name = "CONOR"
+	_main.show_profile()
+	await _wait(1.8)
+	var screen: Node = _main.current_screen()
+	await _tap(screen, "NameEdit")
+	await _wait(0.6)
+	await _shot("safety_1_rules")
+	await _tap(screen, "Agree")
+	await _wait(0.6)
+	var edit: NameEdit = screen.find_child("NameEdit", true, false)
+	if not GameSettings.rules_agreed == RulesPopup.VERSION or not edit.has_focus():
+		printerr("SCRIPT ERROR: safety: agreeing should lead back to the name")
+	for typed: String in ["S", "SM", "MODERATOR"]:
+		edit.text = typed
+		edit.text_changed.emit(typed)
+	await _wait(0.2)
+	await _shot("safety_2_name")
+	edit.release_focus()
+	if p.player_name != "CONOR" or edit.text != "CONOR":
+		printerr("SCRIPT ERROR: safety: the name before a rude one should stay, got ", p.player_name)
+
+	var look: Dictionary = PlayerLook.clean({"avatar": "boom", "border": "border_gold", "title": "title_rookie", "tag": AccountProtocol.tag_of("ben")})
+	_main.show_online()
+	await _wait(1.5)
+	Online.client.peer_id = 1
+	Online.lobby_changed.emit({"phase": "pick", "quick": true, "mode": 0, "arena": "stone_ruins", "time": 15.0, "players": [
+		{"peer": 1, "name": "CONOR", "character": "rammer", "look": PlayerLook.clean({}), "locked": false},
+		{"peer": 2, "name": "BEN", "character": "boom", "look": look, "locked": false}]})
+	await _wait(0.8)
+	var lobby: MatchLobby = _main.current_screen()._lobby
+	lobby._seats[1].name = "BenSeat"
+	await _tap(lobby, "BenSeat")
+	await _wait(0.6)
+	await _shot("safety_3_lobby_card")
+	await _tap(lobby, "Report")
+	await _wait(0.3)
+	await _shot("safety_4_reasons")
+	Online.client.is_welcomed = true
+	await _tap(lobby, "Reason_cheat")
+	await _wait(0.2)
+	Online.client.reported.emit(look["tag"], true)
+	await _wait(0.3)
+	await _shot("safety_5_thanks")
+	Online.client.is_welcomed = false
+	Online.client.peer_id = 0
+
+	await _safety_results(look, false)
+	await _safety_results(look, true)
+
+	PlayerProfile.block(look["tag"], "BEN")
+	Online.recent.assign([{"tag": AccountProtocol.tag_of("1"), "name": "MIDNIGHT MOOSE", "look": look}, {"tag": AccountProtocol.tag_of("2"), "name": "CAL", "look": look}])
+	Account._a = {"id": "a", "key": "b", "rev": 3, "admin": true}
+	PlayerProfile.ledger = Ledger.new()
+	Account.state = Account.State.SAVED
+	p.unseen.clear()
+	_main.show_menu()
+	await _wait(2.0)
+	_main.current_screen()._root.add_child(NoticePopup.new(PackedStringArray(["Players reported your name, so you have a new one: PLAYER4821. You can choose another from 26 December. Please keep it friendly."])))
+	await _wait(0.6)
+	await _shot("safety_7_notice")
+	_main._handle_back()
+	_main.open_settings()
+	await _wait(0.6)
+	var settings: Node = _main._settings_layer.get_child(0)
+	var row: Control = settings.find_child("Players", true, false)
+	(settings.find_children("*", "ScrollContainer", true, false)[0] as ScrollContainer).ensure_control_visible(row)
+	await _wait(0.4)
+	await _shot("safety_8_settings")
+	await _tap(settings, "Players")
+	await _wait(0.6)
+	await _shot("safety_9_players")
+	await _tap(settings, "Unblock_" + str(look["tag"]))
+	await _wait(0.3)
+	if not p.blocked.is_empty():
+		printerr("SCRIPT ERROR: safety: UNBLOCK did nothing")
+	_main._handle_back()
+	await _wait(0.2)
+	var desk := AdminPopup.new()
+	settings.add_child(desk)
+	await _wait(0.3)
+	desk._busy = false
+	desk._message = ""
+	for n: int in 5:
+		desk._cases.append({"tag": AccountProtocol.tag_of(str(n)), "name": ["MR RUDE", "WWWWWWWWWWWWWW", "FASTFINGERS", "BEN", "PLAYER2041"][n], "people": 5 - n, "reasons": {"name": 5 - n, "cheat": 1},
+			"names": ["MR RUDE", "MR RUDER"], "last": 0, "ban": {} if n else {"until": 1799000000, "why": "name"}, "renames": 1, "created": 1798000000, "level": 7,
+			"coins": 4300, "gems": 120, "trophies": 310, "matches": 61, "wins": 20})
+	desk.rebuild()
+	await _wait(0.3)
+	await _shot("safety_10_desk")
+	for n: int in 2:
+		desk._case = desk._cases[n]
+		desk.rebuild()
+		await _wait(0.3)
+		await _shot("safety_11_case_%d" % n)
+	Account.state = Account.State.NO_SERVER
+	Account._a = {}
+	PlayerProfile.ledger = null
+
+
+## The scoreboard with seven people to report; everything has to fit.
+func _safety_results(look: Dictionary, capture: bool) -> void:
+	GameSettings.paint_mode = GameSettings.PAINT_CAPTURE if capture else GameSettings.PAINT_OFF
+	var game: Match = await _start(7, "dash")
+	var looks: Dictionary = {}
+	for b: SimBody in game.world.bodies:
+		b.damage_dealt = 188.0
+		b.biggest_hit = 88.0
+		looks[b.id] = look.merged({"tag": AccountProtocol.tag_of(str(b.id))}, true)
+		if b != game.player:
+			b.display_name = ["BEN", "MIDNIGHT MOOSE", "WWWWWWWWWWWWWW"][b.id % 3]
+	var results := ResultsScreen.new(game.world, game.player, looks, true)
+	var on_top := CanvasLayer.new()
+	on_top.layer = 50
+	add_child(on_top)
+	on_top.add_child(results)
+	for t: Node in results.find_children("*", "Button", true, false):
+		if (t as Button).text == "SCOREBOARD":
+			(t as Button).button_pressed = true
+			(t as Button).pressed.emit()
+	await _wait(2.8)
+	await _shot("safety_6_results" + ("_capture" if capture else ""))
+	var found: Array[Node] = results.find_children("Report_*", "Button", true, false)
+	found.append_array(results.find_children("Rematch", "Button", true, false))
+	for t: Node in results.find_children("*", "Button", true, false):
+		if (t as Button).text == "MENU":
+			found.append(t)
+	if found.size() < 9 or not found.all(func(b: Node) -> bool: return get_viewport().get_visible_rect().encloses((b as Button).get_global_rect())):
+		printerr("SCRIPT ERROR: safety: the results don't fit")
+	on_top.queue_free()
+	GameSettings.paint_mode = GameSettings.PAINT_OFF
+
+
 func _do_account() -> void:
 	_main.show_menu()
 	await _wait(3.0)

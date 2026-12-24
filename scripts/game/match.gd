@@ -621,7 +621,7 @@ func send_emote(index: int) -> void:
 
 
 func _on_emoted(body: SimBody, index: int) -> void:
-	if body != player and not GameSettings.show_emotes:
+	if body != player and (not GameSettings.show_emotes or Online.is_blocked(looks().get(body.id, {}))):
 		return
 	_emote_view.show_emote(body, index)
 	if body.is_hidden() and body != player:

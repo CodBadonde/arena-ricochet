@@ -13,6 +13,7 @@ signal reconnecting_changed(active: bool)
 ## Couldn't get back into the match.
 signal match_lost(text: String)
 
+const MAX_RECENT: int = 20
 const SESSION_PATH: String = "user://online_session.cfg"
 ## Seconds between tries, and how long each may take.
 const RETRY_EVERY: float = 1.0
@@ -32,6 +33,8 @@ var last_error: String = ""
 ## Why we were sent back to the ONLINE screen; it shows this once.
 var lost_message: String = ""
 var reconnecting: bool = false
+## People met since the app was opened, last one first: {"tag", "name", "look"} (D-094).
+var recent: Array[Dictionary] = []
 
 var _rejoin_clock: float = 0.0
 var _retry_in: float = 0.0
@@ -61,6 +64,7 @@ func _ready() -> void:
 			mirror.on_refused(msg))
 	client.server_error.connect(_on_failed)
 	client.lobby_changed.connect(func(info: Dictionary) -> void:
+		_hide_blocked(info.get("players", []))
 		lobby = info
 		_stop_reconnecting()
 		lobby_changed.emit(info))
@@ -175,7 +179,31 @@ func _on_failed(text: String) -> void:
 	failed.emit(text)
 
 
+## A player we blocked can still turn up in a friend's room. Their name and title stay away.
+func _hide_blocked(people: Array) -> void:
+	for p: Dictionary in people:
+		if is_blocked(p.get("look", {})):
+			p["name"] = "BLOCKED PLAYER"
+			p["look"]["title"] = ""
+
+
+func is_blocked(look: Dictionary) -> bool:
+	return PlayerProfile.data.blocked.has(PlayerLook.tag_of(look))
+
+
+func _note_recent(bodies: Array, you: int) -> void:
+	for entry: Dictionary in bodies:
+		var tag: String = PlayerLook.tag_of(entry.get("look", {}))
+		if tag == "" or int(entry["id"]) == you or is_blocked(entry["look"]):
+			continue
+		recent = recent.filter(func(r: Dictionary) -> bool: return r["tag"] != tag)
+		recent.push_front({"tag": tag, "name": str(entry["name"]), "look": PlayerLook.clean(entry["look"])})
+	recent = recent.slice(0, MAX_RECENT)
+
+
 func _on_match_started(setup: Dictionary) -> void:
+	_note_recent(setup.get("bodies", []), int(setup.get("you", -1)))
+	_hide_blocked(setup.get("bodies", []))
 	mirror = NetMirror.new(setup)
 	lobby = {}
 	_silent = false
@@ -219,7 +247,7 @@ func my_heroes() -> int:
 
 
 func player_name() -> String:
-	return NetProtocol.clean_name(PlayerProfile.data.player_name)
+	return NameFilter.safe(PlayerProfile.data.player_name)
 
 
 ## Starts a game server inside the app. Other phones on the same Wi-Fi can join.

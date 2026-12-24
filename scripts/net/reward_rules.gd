@@ -114,8 +114,13 @@ static func take_choices(p: PlayerProgress, sent: Dictionary) -> void:
 			p.set(type, id)
 	p.set_avatar(sent.get("avatar", ""))
 	p.avatar = p.avatar_id()
-	if str(sent.get("player_name", "")) != "":
+	if str(sent.get("player_name", "")) != "" and NameFilter.is_ok(NetProtocol.clean_name(sent["player_name"])):
 		p.player_name = NetProtocol.clean_name(sent["player_name"])
+	if sent.get("blocked") is Dictionary:
+		p.blocked = {}
+		for tag: Variant in sent["blocked"]:
+			if p.blocked.size() < PlayerProgress.MAX_BLOCKED and tag is String:
+				p.block(tag, str(sent["blocked"][tag]))
 	p.skins = {}
 	for hero: String in sent.get("skins", {}):
 		p.wear_skin(hero, sent["skins"][hero])

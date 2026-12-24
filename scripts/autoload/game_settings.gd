@@ -98,6 +98,8 @@ var remind_daily: bool = true
 var remind_events: bool = true
 var reminder_asks: int = 0
 var reminder_asked_day: String = ""
+## The version of the player rules this player agreed to (RulesPopup), 0 for none.
+var rules_agreed: int = 0
 
 var _defaults: SimTuning
 
@@ -166,6 +168,7 @@ func save_settings() -> void:
 	cfg.set_value("prefs", "remind_events", remind_events)
 	cfg.set_value("prefs", "reminder_asks", reminder_asks)
 	cfg.set_value("prefs", "reminder_asked_day", reminder_asked_day)
+	cfg.set_value("prefs", "rules_agreed", rules_agreed)
 	cfg.set_value("debug", "dev_tools", dev_tools)
 	cfg.set_value("debug", "show_debug", show_debug)
 	cfg.set_value("online", "server", server_address)
@@ -204,6 +207,7 @@ func load_settings() -> void:
 	remind_events = cfg.get_value("prefs", "remind_events", true)
 	reminder_asks = cfg.get_value("prefs", "reminder_asks", 0)
 	reminder_asked_day = str(cfg.get_value("prefs", "reminder_asked_day", ""))
+	rules_agreed = cfg.get_value("prefs", "rules_agreed", 0)
 	dev_tools = cfg.get_value("debug", "dev_tools", false) and not BuildInfo.is_store()
 	show_debug = cfg.get_value("debug", "show_debug", false) and dev_tools
 	online_name = str(cfg.get_value("online", "name", online_name))

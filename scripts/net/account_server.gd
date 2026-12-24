@@ -17,6 +17,7 @@ const LIMITS: Dictionary = {
 	AccountProtocol.NEW_CODE: 40,
 	AccountProtocol.DELETE: 40,
 	AccountProtocol.GOOGLE: 120,
+	AccountProtocol.ADMIN: 600,
 }
 
 var store: AccountStore

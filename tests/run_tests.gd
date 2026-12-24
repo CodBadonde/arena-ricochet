@@ -133,6 +133,10 @@ func _online_tests() -> void:
 	_test_rewards_receipts()
 	_test_rewards_opening()
 	_test_rewards_owned_online()
+	_test_name_filter()
+	_test_safety_names_and_blocks()
+	_test_safety_reports()
+	_test_safety_matching()
 
 
 func _finish() -> void:
@@ -3349,3 +3353,159 @@ func _test_results_numbers() -> void:
 		adds_up = adds_up and sum == int(r["coins_total"]) and p.coins - coins == sum
 		adds_up = adds_up and int(r["pass_xp_before"]) + int(r["xp"]) == p.pass_xp
 	_check(adds_up, "results: every reward in the list adds up to the total")
+
+# --- Player safety (D-094) ----------------------------------------------------------
+
+## In ROT13, like the lists in NameFilter.
+const BAD_NAMES: Array[String] = ["SHPX", "shhhhpx", "S.H.P.X", "S H P X", "SH PX", "FU1G", "5UVG", "$u!g", "kKFU1GKk", "FUVG99", "OVT Q1PX", "N F F", "NFF", "88NFF", "GVG4", "O1GPU", "JU0ER", "süpx", "XVYY LBHEFRYS", "XLF", "A1TTRE", "A1663E", "UVGYRE 88", "NQZ1A", "FYNZ FGBARF", "ZBQRENGBE", "WBVA.TT", "JJJ.K.PB", "K@L.PBZ", "07700 900123", "QVFP0EQ ZR", "chgnva", "XHEJN"]
+const BAD_CYRILLIC: Array[String] = ["сука", "fuсk", "ѕhіt", "блять"]
+const GOOD_NAMES: Array[String] = ["CONOR", "PLAYER1234", "MASS HIT", "MASS HIT 8", "BIG MASS HIT 1", "SCUNTHORPE", "ESSEX LAD", "GRAPE", "PEACOCK", "SALTWATER", "SHIITAKE", "CUMBRIA", "TITAN", "TITANIC", "ANALYST", "CANAL", "ASSASSIN", "CLASS ACT", "BASS", "COCKTAIL", "DICKENS", "RACCOON", "SPICE", "MOBY 2012", "ANNA 2011", "MIDNIGHT MOOSE", "WWWWWWWWWWWWWW", "ÁNGEL", "ИВАН", "МАША", "アキラ", "NIGEL", "NIGERIA", "UNIQUE", "MONIQUE", "PAKISTAN", "SWANKY", "HOMER", "THERAPIST", "ST. JOHN", "K7", "A B", "MR T", "SEXTON", "DRAPES", "PUTNAM", "HUTCH", "DR WHO", "J.J.", "G G", "BUTT3RFLY", "SUSSEX"]
+
+
+func _test_name_filter() -> void:
+	for secret: String in BAD_NAMES:
+		var plain: String = ""
+		for ch: String in secret:
+			var c: int = ch.unicode_at(0)
+			var base: int = 65 if c >= 65 and c <= 90 else (97 if c >= 97 and c <= 122 else 0)
+			plain += char((c - base + 13) % 26 + base) if base > 0 else ch
+		_check(not NameFilter.is_ok(plain) and NameFilter.safe(plain) == NameFilter.INSTEAD, "names: %s (ROT13) is not allowed" % secret)
+	for bad: String in BAD_CYRILLIC:
+		_check(not NameFilter.is_ok(bad), "names: %s is not allowed" % bad)
+	for good: String in GOOD_NAMES:
+		_check(NameFilter.safe(good) == good, "names: %s is fine" % good)
+	for id: String in CharacterRoster.ids():
+		_check(NameFilter.is_ok(CharacterRoster.display_name(id)), "names: %s is fine" % id)
+	_check(NetProtocol.clean_name("A" + char(0x200B) + "N" + char(0x202E) + "A" + char(0x301)) == "ANA", "names: invisible and text-turning characters are left out")
+	_check(NetProtocol.clean_name(" A   B" + char(0xA0) + " ") == "A B" and NetProtocol.clean_name(char(0x3164)) == "PLAYER", "names: no blank names or long gaps")
+
+
+## A store with `count` accounts: [store, [[who, tag], ...]].
+func _open_players(count: int) -> Array:
+	var store := AccountStore.new("user://test_safety_%d" % randi())
+	store.open()
+	var out: Array = []
+	for i: int in count:
+		var who: Dictionary = {"id": AccountProtocol.make_id(), "key": AccountProtocol.make_key()}
+		_account_ask(store, "create", who.merged({"code": AccountProtocol.make_code(), "choices": _named_save("P%d" % i)}))
+		out.append([who, AccountProtocol.tag_of(who["id"])])
+	return [store, out]
+
+
+func _named_save(player_name: String, blocked: Dictionary = {}) -> Dictionary:
+	var p := PlayerProgress.create()
+	p.player_name = player_name
+	p.blocked = blocked
+	return SaveData.choices(p, "", "")
+
+
+func _test_safety_names_and_blocks() -> void:
+	var made: Array = _open_players(2)
+	var store: AccountStore = made[0]
+	var who: Dictionary = made[1][0][0]
+	var tag: String = made[1][1][1]
+	_check(AccountProtocol.is_tag(tag) and tag != made[1][0][1] and not AccountProtocol.is_tag("../../x") and not AccountProtocol.is_tag(5), "safety: every account has its own player id")
+	var reply: Dictionary = _account_ask(store, "sync", who.merged({"choices": _named_save("SH1T")}))[1]
+	_check(reply["save"]["progress"]["player_name"] == "P0", "safety: the server keeps the old name if a phone sends a rude one")
+	reply = _account_ask(store, "sync", who.merged({"choices": _named_save("ANA", {tag: "KURWA", "x": "y", 5: 6})}))[1]
+	_check(reply["save"]["progress"]["player_name"] == "ANA" and reply["save"]["progress"]["blocked"] == {tag: "PLAYER"}, "safety: blocked players are saved with the account, only real ids")
+	var p := PlayerProgress.create()
+	for i: int in PlayerProgress.MAX_BLOCKED + 3:
+		p.block(AccountProtocol.tag_of(str(i)), "X")
+	_check(p.blocked.size() == PlayerProgress.MAX_BLOCKED and not p.block(AccountProtocol.tag_of("50"), "X"), "safety: the block list has an end")
+	var look: Dictionary = PlayerLook.clean({"avatar": "robo", "tag": tag})
+	_check(PlayerLook.tag_of(look) == tag and PlayerLook.tag_of(PlayerLook.clean({"tag": "/etc"})) == "", "safety: a look carries the player id")
+	_drop_store(store)
+
+
+func _test_safety_reports() -> void:
+	var made: Array = _open_players(5)
+	var store: AccountStore = made[0]
+	var desk: SafetyDesk = store.desk
+	var all: Array = made[1]
+	var bad: Dictionary = all[4][0]
+	var tag: String = all[4][1]
+	_check(not desk.report(tag, tag, "name", NOW) and not desk.report("AAAAAAAAAA", all[0][1], "name", NOW) and not desk.report(tag, all[0][1], "smells", NOW) and not desk.report(tag, all[0][1], 7, NOW), "safety: reports need a real player and reason")
+	for i: int in 6:
+		desk.report(tag, all[0][1], "name", NOW)
+	desk.report(tag, all[1][1], "name", NOW)
+	desk.report(tag, all[2][1], "cheat", NOW)
+	_check(desk.standing(bad["id"], NOW)["name"] == "" and desk._reports(tag).size() == 3, "safety: one player reporting again and again counts once")
+	desk.report(tag, all[2][1], "name", NOW)
+	var given: String = desk.standing(bad["id"], NOW)["name"]
+	_check(given.begins_with("PLAYER") and given.length() == 10, "safety: three players reporting a name get it changed")
+	var reply: Dictionary = _account_ask(store, "sync", bad.merged({"choices": _named_save("P4")}))[1]
+	_check(reply["save"]["progress"]["player_name"] == given and reply["name_locked"] == NOW + 86400 and reply["notices"].size() == 1, "safety: it stays for a day, and the player is told")
+	_check(_account_ask(store, "sync", bad.merged({"notice": 1}))[1]["notices"].is_empty() and _account_ask(store, "sync", bad)[1]["notices"].is_empty(), "safety: and told once")
+	reply = _account_ask(store, "sync", bad.merged({"choices": _named_save("NICE")}), NOW + 86401)[1]
+	_check(reply["save"]["progress"]["player_name"] == "NICE", "safety: after that they choose a new one")
+
+	# The desk
+	var boss: Dictionary = all[3][0]
+	_check(_desk(store, boss, "list")[0] == "refused", "safety: only admins can use the desk")
+	var f := FileAccess.open(store.dir.path_join("admins.txt"), FileAccess.WRITE)
+	f.store_string("# who\n%s  # Conor\n" % AccountProtocol.pretty_tag(all[3][1]))
+	f.close()
+	_check(_account_ask(store, "sync", boss)[1]["admin"] and not _account_ask(store, "sync", bad)[1]["admin"], "safety: the phone knows who is one")
+	_check(_desk(store, {"id": boss["id"], "key": bad["key"]}, "list")[0] == "signed_out", "safety: and they need their own key")
+	var cases: Array = _desk(store, boss, "list")[1]["cases"]
+	_check(cases.size() == 1 and cases[0]["people"] == 3 and cases[0]["reasons"] == {"name": 3, "cheat": 1} and cases[0]["names"] == ["P4"], "safety: the desk shows who reported what")
+	for wrong: Dictionary in [{"days": "x", "why": "cheat"}, {"days": -5, "why": "cheat"}, {"days": 3, "why": "x"}]:
+		_check(_desk(store, boss, "ban", wrong.merged({"tag": tag}))[0] == "bad", "safety: a malformed ban is refused")
+	_check(_desk(store, boss, "look", {"tag": "AAAAAAAAAA"})[0] == "no_match" and _desk(store, boss, "explode", {"tag": tag})[0] == "bad", "safety: so are unknown players and orders")
+	var heard: Array = []
+	store.played.connect(func(id: String, _p: PlayerProgress) -> void: heard.append(id))
+	_desk(store, boss, "ban", {"tag": tag, "days": 7, "why": "cheat"})
+	_check(heard == [bad["id"]], "safety: the game server hears of a ban at once")
+	_check(not desk.standing(bad["id"], NOW + 6 * 86400)["ban"].is_empty() and desk.standing(bad["id"], NOW + 8 * 86400)["ban"].is_empty(), "safety: a ban ends by itself")
+	_check(SafetyDesk.ban_text({"until": 1798934400, "why": "cheat"}).contains("until 3 January") and SafetyDesk.ban_text({"until": 0, "why": "name"}).contains("any more"), "safety: and says until when")
+	_desk(store, boss, "ban", {"tag": tag, "days": 0, "why": "cheat"})
+	_check(desk.standing(bad["id"], NOW)["ban"].is_empty(), "safety: or is lifted")
+	reply = _desk(store, boss, "give", {"tag": tag, "coins": 500, "gems": 20})[1]["case"]
+	var before: int = reply["coins"]
+	reply = _desk(store, boss, "give", {"tag": tag, "coins": -99999, "gems": 0})[1]["case"]
+	_check(before >= 500 and reply["coins"] == 0 and reply["gems"] >= 20, "safety: Coins and Gems can be given and taken back, never below 0")
+	_desk(store, boss, "dismiss", {"tag": tag})
+	_check(_desk(store, boss, "list")[1]["cases"].is_empty(), "safety: a case can be closed")
+	_check(FileAccess.get_file_as_string(store.dir.path_join("admin_log.txt")).count("\n") == 6, "safety: everything done is written down")
+
+	# A ban goes with the Google player, not just the account
+	store.google({"id": bad["id"], "key": bad["key"]}, "g-player")
+	_desk(store, boss, "ban", {"tag": tag, "days": SafetyDesk.FOR_GOOD, "why": "cheat"})
+	desk.report(tag, all[0][1], "cheat", NOW)
+	_account_ask(store, "delete", bad)
+	_check(not FileAccess.file_exists(store.tag_path(tag)) and desk._reports(tag).is_empty(), "safety: deleting an account deletes its reports")
+	var again: Dictionary = {"id": AccountProtocol.make_id(), "key": AccountProtocol.make_key()}
+	_account_ask(store, "create", again.merged({"code": AccountProtocol.make_code()}))
+	_check(desk.standing(again["id"], NOW)["ban"].is_empty(), "safety: a new account starts clean")
+	store.google({"id": again["id"], "key": again["key"]}, "g-player")
+	_check(not desk.standing(again["id"], NOW)["ban"].is_empty(), "safety: until a banned Google player is linked to it")
+	_drop_store(store)
+
+
+func _desk(store: AccountStore, who: Dictionary, what: String, args: Dictionary = {}) -> Array:
+	return _account_ask(store, "admin", who.merged({"do": what}).merged(args))
+
+
+## Who may play, and with whom, on our own server.
+func _test_safety_matching() -> void:
+	var made: Array = _open_players(3)
+	var server := NetServer.new()
+	server.accounts = made[0]
+	var infos: Array = []
+	for i: int in 3:
+		var p := PlayerProgress.create()
+		var info: Dictionary = {"account": made[1][i][0]["id"], "tag": made[1][i][1], "progress": p, "ban": {}, "queue": -1, "room": "", "queued_at": float(i)}
+		infos.append(info)
+		server.peers[i + 1] = info
+	var line: Array[int] = [1, 2, 3]
+	_check(server._pick_group(line, 2) == [1, 2], "safety: players are matched in the order they came")
+	infos[1]["progress"].block(infos[0]["tag"], "X")
+	_check(server._pick_group(line, 3) == [1, 3] and server._keep_apart(1, 2) and not server._keep_apart(1, 3), "safety: but never with someone they blocked, whoever did it")
+	_check(server._may_play(1, infos[0]), "safety: an account can play")
+	infos[0]["ban"] = {"until": 0, "why": "cheat"}
+	infos[2]["account"] = ""
+	_check(not server._may_play(1, infos[0]) and not server._may_play(3, infos[2]), "safety: not while banned, or without one")
+	_check(server._look_from({"tag": infos[0]["tag"]}).get("tag", "") == "", "safety: a phone can't say it is someone else")
+	server.free()
+	_drop_store(made[0])
