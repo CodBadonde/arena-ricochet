@@ -27,6 +27,7 @@ Template:
 - Each of the 36 heroes has their own ability sound. Hits, launches, walls and knockouts have several takes, and walls sound like rock, ice or brass.
 - New: the battle music heats up when it's close, your stone rumbles as it slides, a heartbeat when you're nearly out, ticks in the last 10 seconds, a chime when your ability is charged, and sounds of their own for traps, crates and the lobby.
 - Heavy hits now carry on a phone speaker.
+- After Conor's first listen: the menu track was too cheery, so it is replaced by a slow, dark one (war drums, low cellos, horns, choir) built on the battle tune.
 - A test checks that every sound the code asks for exists.
 - Contains the fix for changing hero and the live battle window (PR 134).
 

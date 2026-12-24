@@ -293,53 +293,67 @@ def music_battle_hot() -> np.ndarray:
 # --- Menu ----------------------------------------------------------------------------------------
 
 def music_menu() -> np.ndarray:
-    """F major, easy and proud: marimba and plucked strings over a head-nodding beat,
-    with the battle tune turned into something warm on the horns."""
-    s = Song(98, 24, swing=0.22)
-    A, A2, B = range(0, 8), range(8, 16), range(16, 24)
-    pads = {"F": "F3 A3 C4 E4", "Dm": "D3 F3 A3 C4", "Bb": "Bb2 D3 F3 A3", "C": "C3 E3 G3 Bb3", "Gm": "G2 Bb2 D3 F3", "Am": "A2 C3 E3 G3"}
-    root = {"F": "F2", "Dm": "D2", "Bb": "Bb1", "C": "C2", "Gm": "G1", "Am": "A1"}
-    prog = ["F", "Dm", "Bb", "C"] * 4 + ["Bb", "Am", "Gm", "F", "Bb", "Am", "Gm", "C"]
+    """D minor, slow and heavy: the camp the night before the battle. War drums, bouncing
+    low cellos, a drone, then the battle tune at half speed on low horns and a choir."""
+    s = Song(84, 32)
+    A, A2, B, C = range(0, 8), range(8, 16), range(16, 24), range(24, 32)
+    prog = ["Dm", "Dm", "Bb", "Bb", "Dm", "Dm", "Eb", "A"] + ["Dm", "Dm", "Bb", "Gm", "Dm", "Bb", "Eb", "A"] \
+        + ["Bb", "C", "Dm", "Dm", "Gm", "Bb", "Eb", "A"] + ["Dm", "Dm", "Dm", "Dm", "Bb", "Bb", "A", "A"]
+    root = {"Dm": "D2", "Bb": "Bb1", "Gm": "G1", "Eb": "Eb2", "A": "A1", "C": "C2"}
+    pads = {"Dm": "D3 A3 D4 F4", "Bb": "Bb2 F3 Bb3 D4", "Gm": "G2 D3 Bb3 D4", "Eb": "Eb3 Bb3 Eb4 G4", "A": "A2 E3 A3 C#4", "C": "C3 G3 C4 E4"}
+    third = {"Dm": 3, "Bb": 4, "Gm": 3, "Eb": 4, "A": 4, "C": 4}
 
-    bass, mari, pizz, held = [], [], [], []
+    # Low cellos in a stubborn gallop, always coming back to the root
+    run, bass, held, deep = [], [], [], []
     for b, c in enumerate(prog):
         r, at = key(root[c]), b * 4
-        bass += [(at, .6, r, .95), (at + .75, .2, r, .7), (at + 1.5, .4, r + 12, .8), (at + 2, .4, r + 7, .8), (at + 2.75, .2, r, .7), (at + 3.25, .2, r + 7, .7), (at + 3.5, .4, r + 12, .8)]
-        ks = [key(k) + 24 for k in pads[c].split()]
-        for j, i in ((0, 0), (.75, 2), (1.5, 1), (2, 3), (2.75, 2), (3.5, 1)):
-            mari.append((at + j, .3, ks[i], .85 if j in (0, 2) else .65))
-        for j in (.5, 1.25, 2.5, 3.25):
-            pizz += [(at + j, .2, k - 12, .6) for k in ks[1:3]]
-        held += [(at, 3.9, k - 12, .55) for k in ks[:3]]
-    s.part("bass", 33, bass, 3, lp=2500)
-    s.part("bass", 38, bass, -8, lp=700)
-    s.part("pluck", 12, mari, 2, -0.25)
-    s.part("pluck", 45, pizz, 0, 0.35)
-    s.part("pad", 48, [n for n in held if n[0] >= 32], -5)
-    s.part("pad", 89, held, -7)
-    s.part("pluck", 27, [(b * 4 + o, .16, key(k) + 12, .55) for b, c in enumerate(prog) for o in (1, 3) for k in pads[c].split()[1:]], -8, 0.5, hp=300)
+        for j, (o, k) in enumerate(((0, 0), (.5, 0), (.75, 0), (1, 7), (1.5, 0), (1.75, 0), (2, third[c]), (2.5, 0), (2.75, 0), (3, 7), (3.5, third[c]), (3.75, 0))):
+            run.append((at + o, .22, r + 12 + k, .95 if o == int(o) else .62))
+        bass += [(at, 1.4, r, .95), (at + 1.5, .4, r, .75), (at + 2, 1.4, r, .85), (at + 3.5, .4, r, .75)]
+        ks = [key(k) for k in pads[c].split()]
+        held += [(at, 3.95, k, .7) for k in ks]
+        deep += [(at, 3.95, ks[0], .9), (at, 3.95, ks[1], .7)]
+    cellos(s, "strings", run, 0, -0.25)
+    cellos(s, "strings", [(a, l, k + 12, v * .8) for a, l, k, v in run if a >= 64 and a < 96], -4, 0.35)
+    s.part("strings", 43, [(a, l, k - 12, v) for a, l, k, v in run if a == int(a)], -2, 0.1)
+    synth_bass(s, bass, 700, -9)
 
-    warm = "A4/1.5 C5/.5 F5/2 | E5/.75 D5/.25 C5/.5 A4/2.5 | D5/1 C5/.5 A4/.5 F4/1 G4/1 | G4/3 -/1 | " \
-           "A4/1.5 C5/.5 F5/2 | G5/.75 F5/.25 E5/.5 C5/2.5 | D5/1 F5/.5 D5/.5 C5/1 A4/1 | G4/2 C5/2"
-    s.part("tune", 60, tune(warm, 32, 0.75, -12), 5)
-    s.part("tune", 71, tune(warm, 32, 0.6), -3, 0.2)
-    bridge = "D5/1.5 F5/.5 A5/2 | G5/1 E5/1 C5/2 | Bb4/1.5 D5/.5 G5/1 F5/1 | F5/1 E5/.5 C5/.5 A4/2 | D5/1.5 F5/.5 A5/2 | C6/1 A5/.5 G5/.5 E5/2 | F5/1 G5/.5 A5/.5 Bb5/1 A5/1 | G5/3 -/1"
-    s.part("tune", 60, tune(bridge, 64, 0.8, -12), 5)
-    s.part("tune", 48, tune(bridge, 64, 0.7), -1, -0.2)
-    s.part("tune", 9, [n for n in tune(bridge, 64, 0.5, 12)], -8, 0.3)
-    s.part("tune", 11, tune("C6/.5 A5/.5 F5/1 -/2 | -/2 C6/.5 D6/.5 A5/1 | -/4 | -/2 E5/.5 G5/.5 C6/1 | C6/.5 A5/.5 F5/1 -/2 | -/2 F6/.5 E6/.5 C6/1 | -/4 | E5/.5 G5/.5 Bb5/.5 C6/2.5", 0, 0.75), 9, 0.2)
+    # Drone, choir and low brass
+    s.part("pad", 48, [n for n in held if n[0] < 96], -4, lp=3500)
+    s.part("pad", 52, [(a, l, k, v) for a, l, k, v in held if 32 <= a < 96], 0)
+    s.part("pad", 52, [(b * 4, 7.9, key(k), .6) for b in (24, 26) for k in ("D3", "A3", "D4")], 0)
+    s.part("brass", 57, [n for n in deep if n[0] >= 64 and n[0] < 96] + [(b * 4 + 2, 1.9, key(root[prog[b]]) + 12, .85) for b in (1, 3, 5, 7, 27, 29, 31)], 0, -0.15)
+    s.part("brass", 58, [n for n in deep if 32 <= n[0] < 96], -2, 0.1)
+    stab = [(b * 4 + o, .3, key(root[prog[b]]) + 12 + k, 1.0) for b in B for o in (0, 1.5) for k in (0, 7)]
+    s.part("brass", 57, stab, 0, 0.2)
+    s.part("brass", 30, [(a, l * 3, k, v * .8) for a, l, k, v in stab], -13, 0.3, hp=120, lp=3200)
 
-    kicks = every("x--x------x-----", A) + every("x--x------x--x--", A2) + every("x-----x-x-x-----", B)
-    s.hit("drums", kit("kick"), kicks, -8)
-    s.hit("drums", kit("snap"), every("----x-------x---", A), -13)
-    s.hit("drums", kit("clap"), every("----x-------x---", range(8, 24)), -13)
-    s.hit("drums", kit("snare"), every("----x-------x---", range(8, 24)), -18)
-    s.hit("tops", kit("shaker"), every("xxxxxxxxxxxxxxxx", range(0, 24)), -21, 5)
-    s.hit("tops", kit("hat"), every("--x---x---x---x-", range(8, 24)), -21, 2)
-    s.hit("tops", kit("stone"), every("-------x--x-----------x---x-----", range(0, 24)), -19, 2)
-    s.hit("drums", kit("crash"), [64], -20)
-    s.part("drums", 116, [(b, .3, k, .7) for b, k in ((30, 52), (30.5, 50), (31, 48), (31.5, 45), (62, 52), (62.75, 50), (63.5, 45), (94, 52), (94.5, 50), (95, 48), (95.5, 45))], -3)
-    x = mixdown(s, kicks, {"drums": (-23, 0.02, 0), "tops": (-30, 0.03, 0), "bass": (-25, 0, 0.3), "pluck": (-21.5, 0.09, 0.1), "pad": (-27, 0.16, 0.3), "tune": (-17.5, 0.14, 0.08)})
+    # The battle tune at half speed, low; then its answer with everyone behind it
+    hook = "D4/3! F4/1 | A4/2! G4/1 F4/1 | G4/1.5 F4/.5 D4/2 | -/2 D4/1 Bb3/1 | D4/3! F4/1 | A4/2! Bb4/1 A4/1 | G4/1.5 F4/.5 Eb4/2 | E4/2 C#4/2"
+    s.part("tune", 60, tune(hook, 32, 0.8, -12), 3)
+    s.part("tune", 57, tune(hook, 32, 0.7, -12), -4, 0.15)
+    s.part("tune", 42, tune(hook, 32, 0.8), -2, -0.2)
+    lift = "D5/3! Bb4/1 | C5/2! G4/1 E4/1 | F4/1.5! G4/.5 A4/2 | D5/2 A4/2 | Bb4/3! A4/.5 G4/.5 | F4/1.5 G4/.5 Bb4/2 | G4/2! Bb4/1 Eb5/1 | E5/2! C#5/2"
+    s.part("tune", 60, tune(lift, 64, 0.95, -12), 4)
+    s.part("tune", 57, tune(lift, 64, 0.85, -12), -1, 0.15)
+    s.part("tune", 48, tune(lift, 64, 0.8), -4, -0.2)
+    s.part("tune", 52, tune(lift, 64, 0.8), -2)
+
+    # War drums, no shakers, no claps
+    beat = every("x-----x-x---x---x-----x-x-x-xx--", range(0, 24)) + every("x-----x-x---x---", range(24, 28)) + every("x--x--x-x--x--x-", range(28, 31)) + [124 + i / 4 for i in range(0, 14)]
+    s.part("taiko", 116, [(b, .4, 45 if b % 4 == 0 else (48 if b % 1 == 0 else 52), 1.0 if b % 4 == 0 else (.8 if b % 1 == 0 else .62)) for b in beat], 2)
+    s.part("taiko", 47, [(b * 4, 1.5, key(root[prog[b]]) + (12 if key(root[prog[b]]) < 36 else 0), .85) for b in range(0, 32, 2)] + [(94 + i / 4, .25, 45, .5 + i * .06) for i in range(8)], -2)
+    booms = [b * 4.0 for b in range(0, 32, 2)] + [b * 4.0 for b in range(17, 24, 2)]
+    s.hit("drums", kit("bigdrum"), booms, -5)
+    kicks = every("x---------x-----", A2) + every("x-----x---x-----", B)
+    s.hit("drums", kit("kick"), kicks, -9)
+    s.hit("drums", kit("stomp"), every("--------x-------", range(0, 32)), -7)
+    s.hit("drums", reverb(kit("snare"), 0.12, 1.2), every("--------x-------", B), -13)
+    s.hit("tops", filt(kit("stone"), "low", 4500), every("------x-------x-", range(0, 32)), -16, 2)
+    s.hit("drums", kit("crash"), [64, 96], -19)
+    s.hit("drums", kit("rise"), [64 - 2.9, 128 - 2.9], -24)
+    x = mixdown(s, booms + kicks, {"drums": (-24.5, 0.05, 0), "taiko": (-24.5, 0.12, 0), "tops": (-32, 0.08, 0), "bass": (-32, 0, 0.3),
+                                  "strings": (-20.5, 0.13, 0.12), "pad": (-24, 0.2, 0.2), "brass": (-21.5, 0.14, 0.1), "tune": (-17.5, 0.16, 0.08)})
     return finish(x, -17.0)
 
 

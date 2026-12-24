@@ -190,7 +190,7 @@ What is in the build now, on top of the table above:
 | Countdown / GO | Big drum with a note, then drums and brass | Buzz on GO | Big numbers |
 | Results | Victory or defeat sting, music ducks | Buzz on a win | Podium, counting stats, the MVP ribbon stamped on; Coins, XP and Trophies count up; a burst for a new level or mastery level (D-087) |
 
-- Music: an easy, proud loop on the menus and a driving one in matches, with an extra layer that comes in when the fight is close; crossfades between screens and ducks while paused.
+- Music: a deep, slow war-drum loop on the menus (D minor, low cellos, horns and choir; Conor asked for "a deeper battle style") and a driving one in matches, with an extra layer that comes in when the fight is close; crossfades between screens and ducks while paused.
 - Every hero has their own ability sound. A chime says your ability is charged, a heartbeat that you are nearly out, a tick counts the last 10 seconds.
 - How the audio is made and mixed: [AUDIO.md](AUDIO.md) (D-093). Credits: `assets/audio/CREDITS.md`.
 - Settings: music volume, sound volume, vibration on/off and strength. Screen shake and hit-stop sliders stay under Feel. "Reduce motion and flashes" turns off shake, camera moves, full-screen flashes and confetti, and makes screens fade (D-072).
