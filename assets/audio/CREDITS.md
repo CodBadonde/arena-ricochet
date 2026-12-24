@@ -1,31 +1,20 @@
 # Audio credits
 
-Every sound effect and music loop in this folder was synthesised from scratch by
-`tools/audio/generate_audio.py` (numpy oscillators, noise and filters). No
-samples, recordings or third-party sound packs are used, so there are no
-licence terms to follow and the audio can ship in a commercial build.
+Everything in this folder is made by `tools/audio/build_audio.py` from the
+recordings in `tools/audio/sources/` and a sampled orchestra (docs/AUDIO.md).
+The music is original, written for this game. All of the material may be used in
+a game that is sold, and none of it requires a credit on screen.
 
-To change a sound, edit the matching `sfx_*` or `music_*` function in the script
-and run `python3 tools/audio/generate_audio.py [name ...]` (needs numpy and
-ffmpeg with libvorbis). Godot re-imports the .ogg files on the next editor open.
+| Material | By | Licence |
+|---|---|---|
+| Impacts, whooshes, stings (`sources/wyzowl`) | SFX Kit by Wyzowl, from the npm package `@fastmotion/sfx` | CC0 1.0 (public domain) |
+| Impacts, metal, glass, explosions (`sources/kenney`) | Kenney (kenney.nl), from the npm package `game-sound-effects` | CC0 1.0 |
+| Drums and cymbals (`sources/sonicpi`) | Freesound authors, from the Sonic Pi sample set (Ubuntu package `sonic-pi-samples`, which lists each author) | CC0 1.0 |
+| Cello section (`sources/vsco`) | VSCO 2 Community Edition by Versilian Studios, from the npm package `@minicut/music-samples-2` | CC0 1.0 |
+| Orchestra, marimba, bass (not in the repo, only used to render) | MuseScore General SoundFont, S. Christian Collins, based on FluidR3 by Frank Wen (Ubuntu package `musescore-general-soundfont-lossless`) | MIT |
 
-| File | Used for |
-|---|---|
-| ui_click, ui_back, ui_select, ui_confirm | Buttons, back, picking an option, START/PLAY |
-| launch, aim_tick | Launching; power ticks while aiming |
-| hit_light, hit_heavy | Token-to-token impacts |
-| wall, bumper | Wall and obstacle hits; the bouncy centre bumper |
-| ko | Knockout |
-| smash | Extra weight under the biggest hits |
-| ko_final, triumph | The last knockout of a match; the winner's moment |
-| count, go | Countdown beeps and GO |
-| reward, reward_big | A small prize; a new fighter, rank, title or border, and the rarer crate prizes |
-| coins | Coins landing in your balance |
-| challenge_done | A challenge finished in the last match |
-| level_up, mastery_up | A new level, or a new mastery level, on the results screen |
-| trophies, mvp | Trophies counting up; the MVP ribbon landing |
-| victory, defeat | Results screen stings |
-| music_menu (100 bpm, 8 bars) | Menu, character select |
-| music_battle (128 bpm, 16 bars) | Matches |
-| tt_land, tt_pop, tt_tumble, tt_push | Daily side game: a token landing, smashing, a pile falling, the wall moving in |
-| music_tumble (122 bpm, 12 bars) | Daily side game |
+The rest (deep thumps, wind, electricity, roars, saw, engine) is synthesised by the script.
+
+MIT notice for the SoundFont: Copyright (c) 2000-2002, 2008 Frank Wen; mono version (c) 2014-2017
+Michael Cowgill; adaptation (c) 2018-2021 S. Christian Collins; Temple Blocks (c) 2002 Ethan Winer;
+Drumline Cymbals (c) 2016 Michael Schorsch.

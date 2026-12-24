@@ -19,6 +19,28 @@ Template:
 
 ---
 
+## 2026-12-24: New sounds and music
+**By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** the PR this entry is in
+
+**Done**
+- Every sound effect rebuilt from studio recordings, and three new music tracks played on sampled instruments. 126 files instead of 46.
+- Each of the 36 heroes has their own ability sound. Hits, launches, walls and knockouts have several takes, and walls sound like rock, ice or brass.
+- New: the battle music heats up when it's close, your stone rumbles as it slides, a heartbeat when you're nearly out, ticks in the last 10 seconds, a chime when your ability is charged, and sounds of their own for traps, crates and the lobby.
+- Heavy hits now carry on a phone speaker.
+- A test checks that every sound the code asks for exists.
+- Contains the fix for changing hero and the live battle window (PR 134).
+
+**Decisions** (also add to DECISIONS.md)
+- D-093, supersedes D-016.
+
+**Next up**
+- Tune by ear from what Conor says on the phone: loudness per family is at the top of `tools/audio/sounds.py`.
+
+**Blockers / questions for Conor**
+- Listen on the phone: does anything annoy, is anything too loud or too quiet?
+
+---
+
 ## 2026-12-24: The live battle window comes back after changing hero
 **By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** #133
 

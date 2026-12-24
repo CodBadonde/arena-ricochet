@@ -681,16 +681,40 @@ func _test_exact_mutual_ko_tiebreak() -> void:
 	_check(w2.winner == w2.bodies[1], "equal overkill: more damage dealt wins")
 
 
+func _scripts_in(dir: String) -> Array[String]:
+	var out: Array[String] = []
+	for f: String in DirAccess.get_files_at(dir):
+		if f.ends_with(".gd"):
+			out.append(dir + "/" + f)
+	for d: String in DirAccess.get_directories_at(dir):
+		out.append_array(_scripts_in(dir + "/" + d))
+	return out
+
+
 func _test_audio_assets() -> void:
-	var sound: GDScript = load("res://scripts/autoload/sound.gd")
-	var names: Array[String] = []
-	names.append_array(sound.SFX_NAMES)
-	names.append_array(sound.MUSIC_NAMES)
+	var names: Array[String] = SoundBank.file_names()
 	var missing: Array[String] = []
 	for n: String in names:
-		if not load(sound.AUDIO_DIR + n + ".ogg") is AudioStream:
+		if not load(SoundBank.DIR + n + ".ogg") is AudioStream:
 			missing.append(n)
 	_check(missing.is_empty(), "all %d sounds load %s" % [names.size(), str(missing) if missing else ""])
+	var base: AudioStream = load(SoundBank.DIR + "music_battle.ogg")
+	var hot: AudioStream = load(SoundBank.DIR + "music_battle_hot.ogg")
+	_check(absf(base.get_length() - hot.get_length()) < 0.002, "both layers of the battle music are equally long")
+	# Every sound the code asks for by name exists
+	var asked := RegEx.create_from_string("(?:Sound\\.play(?:_varied)?(?:\\.bind)?\\(|\"snd\": |sfx = |set_meta\\(\"sfx\", )\"(\\w+)\"")
+	var unknown: Array[String] = []
+	var found: int = 0
+	for path: String in _scripts_in("res://scripts"):
+		for m: RegExMatch in asked.search_all(FileAccess.get_file_as_string(path)):
+			found += 1
+			if not SoundBank.has(m.get_string(1)):
+				unknown.append("%s in %s" % [m.get_string(1), path.get_file()])
+	_check(found > 80 and unknown.is_empty(), "the %d sounds the code plays exist %s" % [found, str(unknown) if unknown else ""])
+	var t := SimTuning.new()
+	_check(not BattleFeel.is_close(t, 5, 8, 0.1, INF) and BattleFeel.is_close(t, 2, 8, 1.0, INF), "the music heats up for the last two")
+	_check(not BattleFeel.is_close(t, 2, 2, 0.9, INF) and BattleFeel.is_close(t, 2, 2, 0.2, INF), "and in a duel once somebody is nearly out")
+	_check(BattleFeel.is_close(t, 4, 4, 1.0, 9.0), "and when the clock runs down")
 
 
 ## Big hits and the last knockout (D-068): rules only, and never slower than the

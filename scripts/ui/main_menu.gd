@@ -426,7 +426,7 @@ func _battle_button() -> Button:
 		b.add_theme_stylebox_override(key, plate)
 	b.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	b.custom_minimum_size = Vector2(LEFT_W, 168)
-	b.set_meta("sfx", "ui_confirm")
+	b.set_meta("sfx", "ui_start")
 	b.name = "Battle"
 	var fx := BattleGlow.new()
 	fx.show_behind_parent = true

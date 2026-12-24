@@ -786,3 +786,10 @@ The Android export loaded `default_tuning.tres` with `abilities = null` (the edi
 - Nothing changes while there is no server.
 **Alternatives considered:** Only online matches pay (hurts everyone who plays without a connection); playing every bot battle again on the server (phones and servers round numbers differently, and it costs processor time); asking the server before every purchase or Drop (slow, and useless without a connection).
 **Consequences:** The server must be updated before the app when rewards change. Test tools stop working on accounts unless the server runs with `--test-tools`.
+
+## D-093: Sounds are mixed from free studio recordings and real instruments
+**Date:** 2026-12-24 · **Status:** Accepted (Conor asked to "go elite on sounds"; he judges the result by ear) · **Decided by:** Claude
+**Supersedes:** D-016 (everything synthesised from scratch).
+**Decision:** Every effect is rebuilt as a mix of several recordings, and the music is new, original and played on sampled instruments. Only material that may be sold in a game and sit in a public repo is used: CC0 recordings (kept in `tools/audio/sources/`) and an MIT orchestra. Each of the 36 heroes gets an ability sound of their own, often-heard sounds get several takes, and the battle music gets a second layer for close fights. How it works: `docs/AUDIO.md`.
+**Why:** The old sounds were bare tones and noise, and the heavy ones were mostly bass that a phone speaker cannot play (the big explosion lost 13 dB there).
+**Consequences:** Nothing to pay and no credit needed on screen; sources are listed in `assets/audio/CREDITS.md`. A new hero needs an `ab_<id>` recipe. If Conor later wants music by a composer, only the `music_*.ogg` files change; the two battle layers must stay equally long.

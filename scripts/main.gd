@@ -126,6 +126,7 @@ func _run_server() -> void:
 ## Swaps screens behind the diamond-wipe transition. `build` makes the new screen.
 func _set_screen(build: Callable) -> void:
 	close_settings()
+	Sound.play("screen_change", 0.8)
 	_transition.run(func() -> void: _set_screen_now(build.call()))
 
 
