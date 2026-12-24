@@ -807,6 +807,17 @@ The Android export loaded `default_tuning.tres` with `abilities = null` (the edi
 **Alternatives considered:** A paid moderation service (cost, and names would leave our server); banning by phone (needs a device ID, which we don't collect); a web page for the desk (one more thing to secure); automatic bans (too easy to abuse).
 **Consequences:** `NetProtocol.VERSION` is 16. No filter catches everything, so somebody has to look at the reports. Anything new that players can write or draw needs the same treatment.
 
+## D-096: Crash reports and play counts, only with a yes and never per player
+**Date:** 2026-12-24 · **Status:** Accepted · **Decided by:** Conor (go ahead, and to ask each player once), Claude (how), issue #79
+**Context:** Before strangers play we need to see crashes and where players stop. Players can be 13. UK guidance allows usage counts without asking if there is a way to switch them off, but it isn't clear that crash reports are covered, and EU countries are often stricter.
+**Decision:**
+- The game asks once, before the first screen, with two equal buttons. Before a yes nothing is written down or sent. The switch stays in Settings.
+- Nothing at all happens until our server is on.
+- Our own server collects it. It keeps daily totals and a list of problems, and nothing that tells one player from another. Phones work out themselves whether a player came back.
+- Values are cut out of error messages, so no player's name can slip through.
+**Alternatives considered:** On from the start with a switch (more data, riskier outside the UK); a ready-made service such as Firebase or Sentry (nicer charts, but another company gets the data); only Google Play's own figures (nothing about the tutorial or battles).
+**Consequences:** We only see players who say yes, so the figures are shares and not totals, and we can't follow one player's path. Mistakes in our scripts are only reported by test builds, because Godot leaves those checks out of the Google Play build. How to read it: `docs/INSIGHTS.md`.
+
 ## D-097: The weekend event is Crown Rush
 **Date:** 2026-12-24 · **Status:** Accepted (Conor asked for a weekend event; Claude chose the idea and numbers, which are to be tuned from play) · **Decided by:** Conor (build one), Claude (what)
 **Context:** Players need a reason to come back every week. It has to work with the art there is, and against bots until the server is on. Conor put the race mode aside until after launch.

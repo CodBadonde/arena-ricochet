@@ -121,8 +121,12 @@ func _ready() -> void:
 	if Reminders.available():
 		_build_reminder_rows(list)
 
-	if BuildInfo.PRIVACY_URL != "":
+	if BuildInfo.PRIVACY_URL != "" or Insights.available():
 		list.add_child(_section("PRIVACY"))
+	if Insights.available():
+		list.add_child(_make_check("insights", "Send crash reports and play counts (never your name or account)", Insights.is_on,
+			func(v: bool) -> void: Insights.set_answer(v)))
+	if BuildInfo.PRIVACY_URL != "":
 		var privacy: Button = UiKit.button("PRIVACY POLICY", func() -> void: OS.shell_open(BuildInfo.PRIVACY_URL), 400)
 		privacy.name = "Privacy"
 		privacy.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN

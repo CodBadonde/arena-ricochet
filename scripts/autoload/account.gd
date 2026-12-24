@@ -99,6 +99,15 @@ func start() -> void:
 	_schedule(0.0)
 
 
+## Our server, "" while there is none.
+func server_address() -> String:
+	return _address
+
+
+func server_port() -> int:
+	return _port
+
+
 func ledger() -> Ledger:
 	return PlayerProfile.ledger
 

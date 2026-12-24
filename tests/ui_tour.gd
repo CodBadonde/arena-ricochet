@@ -19,6 +19,7 @@ extends Node
 ##   account (the account screen; needs `--account --account-server=127.0.0.1:7778` and a server running;
 ##       add `--fake-google=nobody` for the Google Play part, with the server set up as in tools/net/google_test.sh),
 ##   reminders (the notification question and its settings; D-065),
+##   insights (the question about crash reports and its switch, needs `--account-server=127.0.0.1:7778`; D-096),
 ##   tumble (the daily side game, played with real touches: intro, aiming, smashes, results),
 ##   epic (a smash, a knockout and the last knockout, shot moment by moment; D-068),
 ##   reroll (swapping a daily challenge: the warning, BACK, RE-ROLL; D-076),
@@ -309,6 +310,44 @@ func _do_reminders() -> void:
 	await _shot("reminders_settings")
 	_main.close_settings()
 	Reminders.demo = false
+
+
+func _do_insights() -> void:
+	Insights.start()
+	_main._show_loading(_main._make_menu)
+	var ask: InsightsAsk = null
+	while ask == null:
+		await _wait(0.2)
+		for n: Node in get_tree().get_nodes_in_group("popup"):
+			if n is InsightsAsk:
+				ask = n
+	await _wait(1.0)
+	await _shot("insights_ask")
+	await _tap(_main.current_screen(), "Yes")
+	await _wait(2.0)
+	print("after YES: menu %s, on %s, asks again %s" % [_main.current_screen() is MainMenu, Insights.is_on(), Insights.should_ask()])
+	_main.open_settings()
+	await _wait(1.0)
+	var row: ScrollContainer = _main._settings_layer.find_children("*", "ScrollContainer", true, false)[0]
+	row.ensure_control_visible(_main._settings_layer.get_child(0)._rows["insights"]["check"])
+	await _wait(0.3)
+	await _shot("insights_settings")
+	_main.close_settings()
+	# The first go of the tutorial is counted step by step, and leaving a battle too
+	GameSettings.tutorial_done = false
+	_main.start_tutorial()
+	await _wait(5.0)
+	var coach: TutorialCoach = (_main.current_screen() as Match)._coach
+	coach._feed("launch")
+	await _wait(2.0)
+	_main.current_screen().exit_requested.emit("menu")
+	await _wait(2.0)
+	_main.start_match()
+	await _wait(5.0)
+	_main.current_screen().exit_requested.emit("menu")
+	await _wait(1.0)
+	var counts: Dictionary = Insights._d["counts"].merged(Insights._d.get("sending", {}).get("counts", {}))
+	print("counted: ", counts.values())
 
 
 ## Presses every button on the title screen with a real tap and prints where it

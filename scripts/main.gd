@@ -9,6 +9,9 @@ var _transition: ScreenTransition
 
 
 func _ready() -> void:
+	if "--insights-report" in OS.get_cmdline_user_args():
+		_print_insights()
+		return
 	if is_server_build():
 		_run_server()
 		return
@@ -58,6 +61,7 @@ func _ready() -> void:
 			show_menu())  # shows the new numbers
 	if not debug_tour or "--account" in args or "--rewards" in args:
 		Account.start()
+		Insights.start()
 
 
 ## Key art and a loading bar while the menu art loads, then the first screen.
@@ -65,6 +69,11 @@ func _show_loading(first: Callable) -> void:
 	var loading := LoadingScreen.new()
 	loading.theme = UiKit.theme()
 	var go_on: Callable = func() -> void:
+		if Insights.should_ask() and not Online.has_saved_match():
+			var ask := InsightsAsk.new()
+			loading.add_child(ask)
+			# Whoever comes back to their progress isn't a new player
+			Insights.set_answer(await ask.answered, not GameSettings.tutorial_done)
 		# Google Play may have brought a returning player's progress back meanwhile
 		_set_screen(_make_menu if first == _make_tutorial and GameSettings.tutorial_done and "--tutorial" not in OS.get_cmdline_user_args() else first)
 		Online.resume_saved_match()
@@ -123,6 +132,20 @@ func _run_server() -> void:
 	server.accounts = accounts.store
 
 
+## `-- --insights-report [--accounts-dir=DIR] [--days=N]`: what players' phones
+## sent, in words (D-096). Works beside a running server.
+func _print_insights() -> void:
+	var dir: String = "user://accounts"
+	var days: int = 28
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--accounts-dir="):
+			dir = arg.trim_prefix("--accounts-dir=")
+		elif arg.begins_with("--days="):
+			days = clampi(int(arg.trim_prefix("--days=")), 1, 365)
+	print(InsightStore.new(AccountServer.insights_dir(dir)).report(int(Time.get_unix_time_from_system()), days))
+	get_tree().quit()
+
+
 ## Swaps screens behind the diamond-wipe transition. `build` makes the new screen.
 func _set_screen(build: Callable) -> void:
 	close_settings()
@@ -135,8 +158,17 @@ func _set_screen_now(node: Node) -> void:
 		_screen.queue_free()
 	_screen = node
 	add_child(node)
+	Insights.at_screen(_describe(node), node is Match)
 	Sound.duck(false)
 	Sound.music("battle" if node is Match else ("tumble" if node is TumbleScreen else "menu"))
+
+
+## For crash reports: "battle solo stone_ruins", "ShopScreen".
+static func _describe(node: Node) -> String:
+	var game := node as Match
+	if game == null:
+		return (node.get_script() as Script).get_global_name()
+	return "battle %s %s" % [game.battle_kind(), game.layout.id] if game.battle_kind() != "" else "tutorial"
 
 
 func current_screen() -> Node:

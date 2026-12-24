@@ -29,16 +29,18 @@ Which column applies depends on the build that is uploaded. Today `SERVER` is em
 | Personal info: user IDs | | Yes: a random account number, and a scrambled Google Play Games player ID if Google is linked |
 | App activity: other actions | | Yes: progress, match record, unlocked items, blocked players, reports |
 | App activity: other user-generated content | | Yes: the player name |
-| App info and performance: diagnostics | | Yes, once Google sign-in is on: collected by Google's own library, not by us |
-| App activity: app interactions | | The same |
-| Everything else (location, contacts, photos, messages, payments, device IDs, crash logs) | | No |
-| Required or optional? | | Name, account number, progress: required. Google link: optional |
-| What for? | | App functionality, account management, fraud prevention and security. Google's library: analytics |
+| App info and performance: crash logs | | Yes, only from players who say yes (D-096) |
+| App info and performance: diagnostics | | Yes: Android version and phone model with a crash report, from players who say yes. Once Google sign-in is on, also collected by Google's own library |
+| App activity: app interactions | | The same: play counts, from players who say yes, and Google's library |
+| Everything else (location, contacts, photos, messages, payments, device IDs) | | No |
+| Required or optional? | | Name, account number, progress: required. Google link, crash logs: optional. Diagnostics and app interactions: optional from us, but Google's library may not be: check on the day |
+| What for? | | App functionality, account management, fraud prevention and security. Crash logs, diagnostics and app interactions: analytics. Google's library: analytics |
 
 - The server uses the internet address to answer the phone and to limit repeated tries. It isn't kept in the accounts, and it must not be used to work out where someone is. **Check the server's own logs when it is set up.**
 - The hosting company works for us, so using it isn't "sharing" in Google's sense.
 - Google sign-in (#78, D-088): how it works and the setup steps are in [GOOGLE_SIGN_IN.md](../GOOGLE_SIGN_IN.md). Its library [collects some data itself](https://developer.android.com/games/pgs/data-collection), and Google leaves it to us to choose the matching boxes. The two rows above are our reading: check them on the day.
-- Crash reports (#79) or purchases (#87) add rows.
+- Crash reports and play counts (#79, D-096): what they hold is in [INSIGHTS.md](../INSIGHTS.md). They carry nothing that tells one player from another, but Google still counts them as collected.
+- Purchases (#87) add rows.
 
 ## Age rating questionnaire
 

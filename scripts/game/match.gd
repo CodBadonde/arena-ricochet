@@ -92,6 +92,7 @@ var _rng := RandomNumberGenerator.new()
 ## When the player's ability last fired (Time.get_ticks_msec), to drop duplicate taps.
 var _last_ability_ms: int = -100000
 var _recorded: bool = false  # this match already counted for rewards or Trophies
+var _counted: String = ""  # how far this match got in the play counts
 
 
 func _ready() -> void:
@@ -253,6 +254,11 @@ func _build() -> void:
 			_coach = TutorialCoach.new()
 			_coach.game = self
 			add_child(_coach)
+	if _counted == "":
+		if net != null and world.running:
+			_counted = "start"  # back in a battle that was counted before
+		else:
+			_count_battle("start")
 
 
 ## The tutorial and first battle play on a copy of the player's tuning with Easy
@@ -378,6 +384,8 @@ func resume_online(mirror: NetMirror) -> void:
 
 
 func restart() -> void:
+	if net == null:  # online it is the same match, after a lost connection
+		_counted = ""
 	_teardown()
 	_build()
 
@@ -1152,6 +1160,7 @@ func _on_match_over(winner: SimBody) -> void:
 		var summary: Dictionary = _match_summary()
 		PlayerStats.record_match(summary)
 		PlayerProfile.record_match(summary, _receipt())
+		_count_battle("end")
 
 
 func player_won() -> bool:
@@ -1228,6 +1237,19 @@ func _match_summary() -> Dictionary:
 	return s
 
 
+## For the play counts (Insights): how this battle is played, "" if it isn't one.
+func battle_kind() -> String:
+	if attract or tutorial or player == null:
+		return ""
+	return "solo" if net == null else ("private" if is_private() else "online")
+
+
+## For the play counts: a tutorial step, the first time through only.
+func note_step(key: String) -> void:
+	if not GameSettings.tutorial_done:
+		Insights.count_once(key)
+
+
 func is_private() -> bool:
 	return net != null and not bool(net.setup.get("quick", true))
 
@@ -1256,6 +1278,8 @@ func leaving_forfeits() -> bool:
 ## Leaving counts as last place without Trophies while you are still in; once you
 ## are out, your place pays as usual.
 func _record_leaving() -> void:
+	if _counted == "start" and not world.finished:
+		_count_battle("left" if player.placement <= 0 else "end")  # knocked out already: that was the battle
 	if attract or tutorial or player == null or _recorded or is_private() or countdown_active():
 		return
 	_recorded = true
@@ -1264,6 +1288,12 @@ func _record_leaving() -> void:
 		s["placement"] = world.bodies.size()
 		s["took_part"] = false
 	PlayerProfile.record_leave(s, _receipt())
+
+
+func _count_battle(step: String) -> void:
+	if battle_kind() != "":
+		_counted = step
+		Insights.battle(battle_kind(), step)
 
 
 ## The number under which our server wrote down this battle's result, "" if it

@@ -107,6 +107,12 @@ jobs:
           gradle -p tools/android/reminders test --console=plain
           tools/android/build_reminders.sh
 
+      # Why the game closed last time, for crash reports (D-096)
+      - name: Test and build the exit info library
+        run: |
+          gradle -p tools/android/exitinfo test --console=plain
+          tools/android/build_exitinfo.sh
+
       # Google Play sign-in (D-088)
       - name: Build the Google Play library
         run: tools/android/build_playgames.sh
@@ -133,6 +139,10 @@ jobs:
       # Two phones are paid for an online match by the server (D-091)
       - name: Rewards test
         run: tools/net/rewards_test.sh ~/godot/godot
+
+      # Crash reports and play counts: nothing without a server or a yes (D-096)
+      - name: Insights test
+        run: tools/net/insights_test.sh ~/godot/godot
 
       - name: Set version
         run: |
@@ -169,6 +179,7 @@ jobs:
           mkdir dex && unzip -q "$apk" 'classes*.dex' -d dex
           cat dex/*.dex | grep -aq "com/codbadonde/playgames/PlayGamesBridge"
           cat dex/*.dex | grep -aq "com/google/android/gms/games/PlayGamesSdk"
+          cat dex/*.dex | grep -aq "com/codbadonde/exitinfo/ExitInfo"
           rm -r dex manifest.txt
           # Google sign-in only works for signing keys it has been told about (docs/GOOGLE_SIGN_IN.md)
           "$tools_dir/apksigner" verify --print-certs "$apk" | grep "SHA-1"
