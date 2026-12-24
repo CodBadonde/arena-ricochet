@@ -1044,9 +1044,10 @@ func _on_match_over(winner: SimBody) -> void:
 	paused = false  # online the pause menu may still be open
 	_start_finale(champion)
 	if not tutorial and player != null:
-		PlayerStats.record_match(player, winner == player)
 		_recorded = true
-		PlayerProfile.record_match(_match_summary())
+		var summary: Dictionary = _match_summary()
+		PlayerStats.record_match(summary)
+		PlayerProfile.record_match(summary, _receipt())
 
 
 func player_won() -> bool:
@@ -1153,4 +1154,10 @@ func _record_leaving() -> void:
 	if player.placement <= 0:
 		s["placement"] = world.bodies.size()
 		s["took_part"] = false
-	PlayerProfile.record_leave(s)
+	PlayerProfile.record_leave(s, _receipt())
+
+
+## The number under which our server wrote down this battle's result, "" if it
+## didn't: the server then pays from that and not from what the phone says (D-091).
+func _receipt() -> String:
+	return str(net.setup.get("receipt", "")) if net != null and Online.on_official_server() else ""

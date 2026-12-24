@@ -84,7 +84,7 @@ func update_picks(taken: Array[String], mine: String, locked: bool) -> void:
 		hero = mine
 	_locked = locked
 	var free: Array[String] = HeroDraft.choices(Online.my_heroes(), taken)
-	var own: Array[String] = CharacterRoster.ids().filter(PlayerProfile.data.can_play)
+	var own: Array[String] = CharacterRoster.ids().filter(func(id: String) -> bool: return HeroDraft.has_hero(Online.my_heroes(), id))
 	var offer: Array[String] = own.duplicate()
 	for id: String in free:
 		if not offer.has(id):
@@ -173,7 +173,7 @@ func _refresh() -> void:
 
 ## Whether any hero of the player's own is still free.
 func own_left() -> bool:
-	return _offer.any(func(id: String) -> bool: return PlayerProfile.data.can_play(id) and not _taken.has(id))
+	return _offer.any(func(id: String) -> bool: return HeroDraft.has_hero(Online.my_heroes(), id) and not _taken.has(id))
 
 
 ## A portrait to tap.

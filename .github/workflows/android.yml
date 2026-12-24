@@ -130,6 +130,10 @@ jobs:
       - name: Google sign-in test
         run: tools/net/google_test.sh ~/godot/godot
 
+      # Two phones are paid for an online match by the server (D-091)
+      - name: Rewards test
+        run: tools/net/rewards_test.sh ~/godot/godot
+
       - name: Set version
         run: |
           sed -i "s/^version\/code=.*/version\/code=${{ github.run_number }}/" export_presets.cfg

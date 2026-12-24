@@ -14,16 +14,21 @@ extends RefCounted
 ## Bump only when old apps can no longer be served: unlike matches, saving must
 ## keep working for players who haven't updated.
 const VERSION: int = 1
-## Address of our server. Empty until there is one: progress then stays on the
-## phone and nothing is sent anywhere. Set it together with
-## resources/net/server.crt (docs/ONLINE.md).
+## Address of our server, for accounts and matches. Empty until there is one:
+## progress then stays on the phone and nothing is sent anywhere. Set it together
+## with resources/net/server.crt (docs/ONLINE.md).
 const SERVER: String = ""
 const DEFAULT_PORT: int = 7778
 const MAX_REQUEST: int = 64 * 1024
 
 # Actions
-const CREATE: String = "create"      # {id, key, code, save, save_id}
-const SYNC: String = "sync"          # {id, key, base, last_id, save ({} = only ask), save_id}
+## {id, key, code, base, seal} and what SYNC has. `base` is the save the phone starts
+## from, `seal` the server's signature if it once came from there ("" if not).
+const CREATE: String = "create"
+## {id, key, log, more, day, choices}. `log` is what the player did (Ledger.entries),
+## `more` says another part follows, `day` is the phone's date and `choices` a save with
+## what the player picks freely ({} = nothing new).
+const SYNC: String = "sync"
 const RECOVER: String = "recover"    # {code, key}
 const NEW_CODE: String = "new_code"  # {id, key, code}: also signs out every other phone
 const DELETE: String = "delete"      # {id, key}
@@ -33,9 +38,10 @@ const DELETE: String = "delete"      # {id, key}
 const GOOGLE: String = "google"
 
 # Reply statuses
-const OK_SAVED: String = "saved"     # {rev}
-const NEWER: String = "newer"        # {rev, save, saved_at}: the server has a save this phone hasn't seen
-const FOUND: String = "found"        # {id, rev, save, saved_at}
+## {rev, save, seal, upto, time}: the account's save now, after the phone's entry
+## number `upto`, and the server's clock
+const OK_SAVED: String = "saved"
+const FOUND: String = "found"        # {id, rev, save, seal, saved_at}
 const DONE: String = "done"
 const GONE: String = "gone"          # no such account (deleted)
 const SIGNED_OUT: String = "signed_out"

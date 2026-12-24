@@ -220,8 +220,7 @@ func _build_dev_rows(list: VBoxContainer) -> void:
 		PlayerProfile.debug_add_coins(5000)
 		status.text = "Coins: %s" % UiKit.thousands(PlayerProfile.data.coins), 340))
 	tools.add_child(UiKit.button("+1 DROP", func() -> void:
-		PlayerProfile.data.drops_pending += 1
-		PlayerProfile.debug_add_coins(0)
+		PlayerProfile.debug_add_drop()
 		status.text = "Drops ready: %d" % PlayerProfile.data.drops_pending, 240))
 	var reset_progress: Button = UiKit.button("RESET PROGRESS", func() -> void: pass, 400)
 	reset_progress.pressed.connect(func() -> void:

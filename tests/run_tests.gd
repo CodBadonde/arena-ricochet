@@ -127,6 +127,12 @@ func _online_tests() -> void:
 	_test_account_store()
 	_test_account_google()
 	_test_account_save_data()
+	_test_rewards_same_on_both()
+	_test_rewards_cheats()
+	_test_rewards_dates()
+	_test_rewards_receipts()
+	_test_rewards_opening()
+	_test_rewards_owned_online()
 
 
 func _finish() -> void:
@@ -2701,8 +2707,42 @@ func _test_account_codes() -> void:
 	_check(AccountProtocol.decode_request(var_to_bytes([1, "sync"])).is_empty() and AccountProtocol.decode_reply(var_to_bytes(["saved", 3])).is_empty(), "account: malformed messages are refused")
 
 
-func _account_ask(store: AccountStore, action: String, args: Dictionary) -> Array:
-	return store.handle(action, args, 1000)
+const NOW: int = 1798027200  # 2026-12-23 12:00 UTC
+
+
+func _account_ask(store: AccountStore, action: String, args: Dictionary, now: int = NOW) -> Array:
+	var full: Dictionary = {"log": [], "more": false, "day": "2026-12-23", "choices": {}, "base": {}, "seal": ""}
+	full.merge(args, true)
+	return store.handle(action, bytes_to_var(var_to_bytes(full)), now)
+
+
+## A store with one account: [store, who, first answer].
+func _open_account(base: Dictionary = {}, day: String = "2026-12-23", now: int = NOW) -> Array:
+	var store := AccountStore.new("user://test_rewards_%d" % randi())
+	store.open()
+	var who: Dictionary = {"id": AccountProtocol.make_id(), "key": AccountProtocol.make_key()}
+	var reply: Array = _account_ask(store, "create", who.merged({"code": AccountProtocol.make_code(), "base": base, "day": day}), now)
+	return [store, who, reply[1]]
+
+
+func _drop_store(store: AccountStore) -> void:
+	for sub: String in ["accounts", "codes", "google"]:
+		var root: String = store.dir.path_join(sub)
+		for shard: String in DirAccess.get_directories_at(root):
+			for file: String in DirAccess.get_files_at(root.path_join(shard)):
+				DirAccess.remove_absolute(root.path_join(shard).path_join(file))
+			DirAccess.remove_absolute(root.path_join(shard))
+		DirAccess.remove_absolute(root)
+	DirAccess.remove_absolute(store.dir.path_join("seal.key"))
+	DirAccess.remove_absolute(store.dir)
+
+
+func _battle(changes: Dictionary = {}) -> Dictionary:
+	var s: Dictionary = {"character": "rammer", "matches": 1, "wins": 1, "placement": 1, "field": 4, "top_half": 1, "kos": 2, "damage": 180,
+		"best_hit": 22, "bank_hits": 3, "bank_kos": 1, "multi_ko": 0, "triple_ko": 0, "health_ratio": 0.6, "paint_pct": 0,
+		"capture": false, "difficulty": 1, "took_part": true, "ranked": false, "private": false, "real_share": 1.0}
+	s.merge(changes, true)
+	return s
 
 
 func _test_account_google() -> void:
@@ -2712,7 +2752,7 @@ func _test_account_google() -> void:
 	for i: int in 2:
 		var a: Dictionary = {"id": AccountProtocol.make_id(), "key": AccountProtocol.make_key()}
 		phones.append(a)
-		_account_ask(store, "create", a.merged({"code": AccountProtocol.make_code(), "save": {"n": i}, "save_id": AccountProtocol.make_id()}))
+		_account_ask(store, "create", a.merged({"code": AccountProtocol.make_code(), "choices": SaveData.choices(PlayerProgress.create(), "N%d" % i, "")}))
 	var x: Dictionary = phones[0]
 	var y: Dictionary = phones[1]
 	var new_phone: Dictionary = {"id": "", "key": AccountProtocol.make_key()}
@@ -2721,8 +2761,8 @@ func _test_account_google() -> void:
 	_check(store.google(x, "p1")[0] == "done" and store.google(x, "p1")[0] == "done", "google: linked, asked for twice")
 	_check(store.google({"id": x["id"], "key": new_phone["key"]}, "p2")[0] == "signed_out", "google: linking needs the account's key")
 	var found: Array = store.google(new_phone, "p1")
-	_check(found[0] == "found" and found[1]["id"] == x["id"] and found[1]["save"] == {"n": 0}, "google: a new phone finds the account")
-	_check(_account_ask(store, "sync", {"id": x["id"], "key": new_phone["key"], "base": 1, "save": {}})[0] == "saved", "google: the new phone is signed in")
+	_check(found[0] == "found" and found[1]["id"] == x["id"] and found[1]["save"]["name"] == "N0", "google: a new phone finds the account")
+	_check(_account_ask(store, "sync", {"id": x["id"], "key": new_phone["key"]})[0] == "saved", "google: the new phone is signed in")
 	_check(store.google(y, "p1")[1].get("id") == x["id"] and store._load(y["id"]).get("google", "") == "", "google: a player with another account isn't moved without asking")
 	_check(store.google(x, "p2")[0] == "other_google", "google: a linked account isn't moved without asking")
 	_check(store.google(y.merged({"move": true}), "p1")[0] == "done" and store.google(new_phone, "p1")[1]["id"] == y["id"], "google: moved when asked")
@@ -2738,12 +2778,9 @@ func _test_account_google() -> void:
 		files += DirAccess.get_files_at(store.dir.path_join("google").path_join(shard)).size()
 	_check(files == 0, "google: no link is left behind")
 	_account_ask(store, "delete", x)
-	for sub: String in ["accounts", "codes", "google"]:
-		for shard: String in DirAccess.get_directories_at(store.dir.path_join(sub)):
-			DirAccess.remove_absolute(store.dir.path_join(sub).path_join(shard))
-		DirAccess.remove_absolute(store.dir.path_join(sub))
-	DirAccess.remove_absolute(store.dir)
-	_check(not DirAccess.dir_exists_absolute(store.dir), "google: deleting both accounts leaves nothing")
+	for shard: String in DirAccess.get_directories_at(store.dir.path_join("accounts")):
+		_check(DirAccess.get_files_at(store.dir.path_join("accounts").path_join(shard)).is_empty(), "google: deleting both accounts leaves nothing")
+	_drop_store(store)
 	var fresh: PlayerProgress = PlayerProgress.create()
 	_check(SaveData.is_untouched(SaveData.make(fresh, {}, "", "")), "google: a new phone is untouched")
 	fresh.xp = 10
@@ -2757,9 +2794,10 @@ func _test_account_store() -> void:
 	var id: String = AccountProtocol.make_id()
 	var key: String = AccountProtocol.make_key()
 	var code: String = AccountProtocol.make_code()
-	var first: Dictionary = {"id": id, "key": key, "code": code, "save": {"n": 1}, "save_id": AccountProtocol.make_id()}
-	_check(_account_ask(store, "create", first) == ["saved", {"rev": 1}], "account: created")
-	_check(_account_ask(store, "create", first) == ["saved", {"rev": 1}] and store.count == 1, "account: asking again after a lost reply changes nothing")
+	var first: Dictionary = {"id": id, "key": key, "code": code}
+	var made: Array = _account_ask(store, "create", first)
+	_check(made[0] == "saved" and made[1]["rev"] == 1, "account: created")
+	_check(_account_ask(store, "create", first) == made and store.count == 1, "account: asking again after a lost reply changes nothing")
 	var thief: Dictionary = first.duplicate()
 	thief["key"] = AccountProtocol.make_key()
 	_check(_account_ask(store, "create", thief)[0] == "taken", "account: nobody else can create the same id")
@@ -2767,51 +2805,43 @@ func _test_account_store() -> void:
 	_check(_account_ask(store, "create", thief)[0] == "taken", "account: a code belongs to one account")
 
 	var who: Dictionary = {"id": id, "key": key}
-	var a2: Dictionary = who.merged({"base": 1, "last_id": "", "save": {"n": 2}, "save_id": AccountProtocol.make_id()})
-	_check(_account_ask(store, "sync", a2) == ["saved", {"rev": 2}], "account: a newer save is taken")
+	var play: Array = ["2026-12-23", "match", [Ledger.pack(_battle())]]
+	var a2: Array = _account_ask(store, "sync", who.merged({"log": [[1] + play]}))
+	_check(a2[1]["rev"] == 2 and a2[1]["upto"] == 1 and a2[1]["save"]["progress"]["counters"]["wins"] == 1, "account: a battle is taken")
+	_check(_account_ask(store, "sync", who.merged({"log": [[1] + play]})) == a2, "account: sent again after a lost reply, it counts once")
 	var other: String = AccountProtocol.make_key()
 	var found: Array = _account_ask(store, "recover", {"code": code, "key": other})
-	_check(found[0] == "found" and found[1]["id"] == id and found[1]["save"] == {"n": 2}, "account: the code finds the account on a new phone")
+	_check(found[0] == "found" and found[1]["id"] == id and found[1]["save"] == a2[1]["save"], "account: the code finds the account on a new phone")
 	_check(_account_ask(store, "recover", {"code": AccountProtocol.make_code(), "key": other})[0] == "no_match", "account: a wrong code finds nothing")
-	var b3: Dictionary = {"id": id, "key": other, "base": 2, "save": {"n": 3}, "save_id": AccountProtocol.make_id()}
-	_check(_account_ask(store, "sync", b3)[1] == {"rev": 3}, "account: the new phone can save")
-	var stale: Dictionary = who.merged({"base": 2, "last_id": a2["save_id"], "save": {"n": 9}, "save_id": AccountProtocol.make_id()})
-	var refused: Array = _account_ask(store, "sync", stale)
-	_check(refused[0] == "newer" and refused[1]["save"] == {"n": 3} and refused[1]["rev"] == 3, "account: an out-of-date phone can't overwrite, and gets the newer save")
-	var unheard: Dictionary = b3.merged({"last_id": b3["save_id"], "save": {"n": 4}, "save_id": AccountProtocol.make_id()}, true)
-	_check(_account_ask(store, "sync", unheard)[1] == {"rev": 4}, "account: a phone that never heard its save was taken carries on")
-	_check(_account_ask(store, "sync", {"id": id, "key": other, "base": 4, "save": {}}) == ["saved", {"rev": 4}], "account: asking without a save changes nothing")
-	_check(_account_ask(store, "sync", {"id": id, "key": AccountProtocol.make_key(), "base": 4, "save": {}})[0] == "signed_out", "account: a wrong key is refused")
-	for bad: Dictionary in [{}, {"id": 5, "key": key}, {"id": "../x", "key": key}, who.merged({"base": 4, "save": {"n": 1}, "save_id": "x"}), who.merged({"base": 4, "save": 7})]:
+	var b: Dictionary = {"id": id, "key": other}
+	_check(_account_ask(store, "sync", b.merged({"log": [[1] + play]}))[1]["save"]["progress"]["counters"]["wins"] == 2, "account: the new phone's battles add up with the old one's")
+	_check(_account_ask(store, "sync", who.merged({"log": [[1] + play, [2] + play]}))[1]["save"]["progress"]["counters"]["wins"] == 3, "account: and the other way round")
+	_check(_account_ask(store, "sync", b)[1]["rev"] == 4, "account: only asking changes nothing")
+	_check(_account_ask(store, "sync", {"id": id, "key": AccountProtocol.make_key()})[0] == "signed_out", "account: a wrong key is refused")
+	for bad: Dictionary in [{"id": 5, "key": key}, {"id": "../x", "key": key}, who.merged({"log": 7}), who.merged({"log": [[1, 2]]}), who.merged({"log": [[2] + play, [1] + play]}), who.merged({"choices": 7})]:
 		_check(_account_ask(store, "sync", bad)[0] == "bad", "account: a malformed request is refused")
 
 	var again := AccountStore.new(dir)
 	again.open()
-	_check(again.count == 1 and _account_ask(again, "sync", {"id": id, "key": key, "base": 4, "save": {}})[0] == "saved", "account: everything survives a server restart")
+	_check(again.count == 1 and _account_ask(again, "sync", {"id": id, "key": key})[0] == "saved", "account: everything survives a server restart")
 	var on_disk: String = FileAccess.get_file_as_string(store._account_path(id))
 	_check(on_disk.contains(id) and not on_disk.contains(key) and not on_disk.contains(code), "account: keys and codes are not readable on the server")
 
 	var fresh: String = AccountProtocol.make_code()
 	_check(_account_ask(store, "new_code", who.merged({"code": fresh}))[0] == "done" and _account_ask(store, "new_code", who.merged({"code": fresh}))[0] == "done", "account: a new code, asked for twice")
 	_check(_account_ask(store, "recover", {"code": code, "key": other})[0] == "no_match", "account: the old code stops working")
-	_check(_account_ask(store, "sync", {"id": id, "key": other, "base": 4, "save": {}})[0] == "signed_out", "account: a new code signs out other phones")
+	_check(_account_ask(store, "sync", {"id": id, "key": other})[0] == "signed_out", "account: a new code signs out other phones")
 	for i: int in AccountStore.MAX_PHONES:
 		_account_ask(store, "recover", {"code": fresh, "key": AccountProtocol.make_key()})
-	_check(_account_ask(store, "sync", who.merged({"base": 4, "save": {}}))[0] == "signed_out", "account: the oldest phone makes room for the sixth")
+	_check(_account_ask(store, "sync", who)[0] == "signed_out", "account: the oldest phone makes room for the sixth")
 	var last: String = AccountProtocol.make_key()
 	_account_ask(store, "recover", {"code": fresh, "key": last})
 	_check(_account_ask(store, "delete", {"id": id, "key": last})[0] == "done" and store.count == 0, "account: deleted")
-	_check(_account_ask(store, "sync", {"id": id, "key": last, "base": 4, "save": {}})[0] == "gone" and _account_ask(store, "recover", {"code": fresh, "key": last})[0] == "no_match", "account: gone after deleting")
+	_check(_account_ask(store, "sync", {"id": id, "key": last})[0] == "gone" and _account_ask(store, "recover", {"code": fresh, "key": last})[0] == "no_match", "account: gone after deleting")
 	_check(DirAccess.get_files_at(store._account_path(id).get_base_dir()).is_empty() and DirAccess.get_files_at(store._code_path(fresh.sha256_text()).get_base_dir()).is_empty(), "account: deleting leaves no file or backup behind")
 	store.max_accounts = 0
 	_check(_account_ask(store, "create", first)[0] == "busy", "account: a full server says so")
-	for sub: String in ["accounts", "codes", "google"]:
-		for shard: String in DirAccess.get_directories_at(dir.path_join(sub)):
-			for file: String in DirAccess.get_files_at(dir.path_join(sub).path_join(shard)):
-				DirAccess.remove_absolute(dir.path_join(sub).path_join(shard).path_join(file))
-			DirAccess.remove_absolute(dir.path_join(sub).path_join(shard))
-		DirAccess.remove_absolute(dir.path_join(sub))
-	DirAccess.remove_absolute(dir)
+	_drop_store(store)
 
 
 func _test_account_save_data() -> void:
@@ -2832,11 +2862,6 @@ func _test_account_save_data() -> void:
 	_check(SaveData.digest(SafeFile.load_newest(path)) == SaveData.digest(save), "account: nor does saving it on the phone")
 	for f: String in [path, path + ".bak"]:
 		DirAccess.remove_absolute(f)
-	var played: String = SaveData.play_digest(save)
-	p.refresh("2026-12-23")
-	_check(SaveData.play_digest(SaveData.make(p, stats, "ANA", "boom")) == played, "account: a new day alone is not playing")
-	p.coins += 1
-	_check(SaveData.play_digest(SaveData.make(p, stats, "ANA", "boom")) != played, "account: a new Coin is")
 	sent["progress"].merge({"coins": "lots", "level": 99999, "trophies": -5, "owned": {"nobody": true, "boom": true}, "daily": [{"id": "gone", "progress": 0, "done": false}], "mastery": {"boom": "x"}}, true)
 	sent["fighter"] = "nobody"
 	good = SaveData.clean(sent)
@@ -2845,6 +2870,244 @@ func _test_account_save_data() -> void:
 	_check(back.coins == PlayerProgress.create().coins and back.level == EconomyCatalog.MAX_LEVEL and back.trophies == 0 and not back.owned.has("nobody") and back.owned.has("boom") and back.daily.size() == EconomyCatalog.DAILY_COUNT and good["fighter"] == "", "account: anything this app can't use is left out")
 	_check(SaveData.clean({}).is_empty() and SaveData.clean({"format": 1, "progress": 4}).is_empty() and SaveData.is_newer_format({"format": SaveData.FORMAT + 1}), "account: a damaged or newer save is recognised")
 	_check(AccountProtocol.encode([1, "sync", {"save": save}]).size() < AccountProtocol.MAX_REQUEST / 2, "account: a save fits in one message")
+
+
+# --- Rewards on the server (D-091) ---------------------------------------------------
+
+## Weeks of play on a phone without a connection: the server must end up with
+## exactly the same, or players would see their numbers jump.
+func _test_rewards_same_on_both() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	var p: PlayerProgress = PlayerProgress.create()
+	p.draw_luck(rng)
+	p.refresh("2026-12-10")
+	p.coins = 9000
+	p.gems = 800
+	p.xp = 10
+	var stats: Dictionary = {}
+	var opened: Array = _open_account(SaveData.make(p, stats, "ANA", "rammer"), "2026-12-10", NOW - 13 * 86400)
+	var store: AccountStore = opened[0]
+	p.luck = opened[2]["save"]["progress"]["luck"]
+	var ledger := Ledger.new()
+	var kinds: Dictionary = {}
+	for i: int in 400:
+		var date: String = Time.get_date_string_from_unix_time(NOW - (13 - i / 30) * 86400)
+		var todo: Array[Array] = [["match", [Ledger.pack(_battle({"placement": 1 + i % 3, "wins": int(i % 3 == 0), "kos": i % 4, "bank_kos": mini(1, i % 4), "health_ratio": 0.5 * (i % 3), "triple_ko": int(i % 4 == 3), "character": EconomyCatalog.STARTERS[i % 4]}))]],
+			["drop", []], ["tier", [i / 8 + 1]], ["gift", ["volt" if p.gifts_claimed == 6 else ""]], ["tumble", [i * 40, i % 2 == 0]], ["reroll", [i % 3]],
+			["achievement", [EconomyCatalog.ACHIEVEMENTS[i % EconomyCatalog.ACHIEVEMENTS.size()]["id"]]], ["unlock", [EconomyCatalog.PRICES.keys()[i % 20]]],
+			["buy", ["title_pocket_change"]], ["pick", ["boom"]], ["skin", [SkinCatalog.available()[i % SkinCatalog.available().size()], true]], ["leave", [Ledger.pack(_battle({"placement": 4, "wins": 0}))]]]
+		for t: Array in todo:
+			if Ledger.apply(p, stats, t[0], t[1], date):
+				kinds[t[0]] = true
+				ledger.last += 1
+				ledger.entries.append([ledger.last, p.day, t[0], t[1]])
+	_check(kinds.size() == 12, "rewards: the test does every kind of thing (%s)" % ", ".join(kinds.keys()))
+	var reply: Array = []
+	while not ledger.entries.is_empty():
+		var more: bool = ledger.entries.size() > RewardRules.MAX_BATCH
+		reply = _account_ask(store, "sync", opened[1].merged({"log": ledger.entries.slice(0, RewardRules.MAX_BATCH), "more": more,
+			"choices": {} if more else SaveData.choices(p, "ANA", "rammer")}))
+		ledger.entries = ledger.entries.filter(func(e: Array) -> bool: return e[0] > reply[1]["upto"])
+	p.refresh("2026-12-23")
+	p.unseen = []
+	p.season_report = {}
+	var theirs: Dictionary = reply[1]["save"]["progress"]
+	for key: String in PlayerProgress.SAVE_KEYS:
+		if theirs[key] != p.get(key):
+			_check(false, "rewards: %s is %s on the server and %s on the phone" % [key, theirs[key], p.get(key)])
+	_check(SaveData.digest(theirs) == SaveData.digest(p.to_dict()) and reply[1]["save"]["stats"] == stats, "rewards: phone and server agree after %d things done" % ledger.last)
+	_drop_store(store)
+	# The odds are still the odds
+	var gems: int = 0
+	for n: int in 4000:
+		p.drops_pending = 1
+		gems += int(p.open_drop(p.drop_rng())["kind"] == "gems")
+	_check(gems > 140 and gems < 265, "rewards: about 5%% of Drops give Gems (%d of 4000)" % gems)
+
+
+func _test_rewards_cheats() -> void:
+	var opened: Array = _open_account()
+	var store: AccountStore = opened[0]
+	var who: Dictionary = opened[1]
+	var start: Dictionary = opened[2]["save"]["progress"]
+	var log: Array = []
+	for t: Array in [["debug", ["coins", 5000]], ["unlock", ["shark"]], ["buy", ["border_gold"]], ["skin", [SkinCatalog.available()[0], true]], ["skin", [SkinCatalog.available()[0], false]],
+			["drop", []], ["tier", [50]], ["tier", [-1]], ["achievement", ["a_wins"]], ["achievement", ["nothing"]], ["pick", ["boom"]], ["reroll", [99]], ["reroll", [-1]], ["online", ["x", Ledger.pack(_battle())]],
+			["coins", [5]], ["match", []], ["match", [[1, 2]]], ["match", [Ledger.pack(_battle({"character": "shark"}))]], ["match", [Ledger.pack(_battle({"character": "../x"}))]], ["tumble", ["a", 1]], ["gift", [5]]]:
+		log.append([log.size() + 1, "2026-12-23", t[0], t[1]])
+	var fake: PlayerProgress = PlayerProgress.create()
+	fake.coins = 999999
+	fake.border = "border_gold"
+	fake.title = "title_tycoon"
+	fake.avatar = "shark"
+	fake.skins = {"rammer": SkinCatalog.available()[0]}
+	fake.new_looks = {"border_gold": true, 5: true}
+	var choices: Dictionary = SaveData.choices(fake, "EVE", "shark")
+	choices["progress"]["coins"] = 999999
+	choices["progress"]["owned"] = {"shark": true}
+	choices["stats"] = {"shark": {"wins": 9000}}
+	var got: Dictionary = _account_ask(store, "sync", who.merged({"log": log, "choices": choices}))[1]["save"]
+	var same: bool = true
+	for key: String in PlayerProgress.SAVE_KEYS:
+		if got["progress"][key] != start[key] and not key in ["player_name", "avatar"]:
+			same = false
+			print("  cheat changed ", key, " ", got["progress"][key])
+	_check(same and got["stats"].is_empty() and got["progress"]["avatar"] != "shark" and got["name"] == "EVE", "cheats: asking for what isn't earned gives nothing")
+
+	log = [[100, "2026-12-23", "match", [Ledger.pack(_battle({"field": 999, "kos": 9999, "damage": 1 << 60, "best_hit": 99999, "ranked": true, "paint_pct": 9999, "bank_kos": 500, "health_ratio": INF}))]],
+		[101, "2026-12-23", "match", [Ledger.pack(_battle({"field": 999, "kos": 9999, "damage": 1 << 60, "best_hit": 99999, "ranked": true, "paint_pct": 9999, "bank_kos": 500}))]]]
+	got = _account_ask(store, "sync", who.merged({"log": log}))[1]["save"]["progress"]
+	_check(got["counters"]["matches"] == 1 and got["counters"]["kos"] == 7 and got["counters"]["damage"] == RewardRules.MAX_DAMAGE and got["counters"]["paint_total"] == 0, "cheats: an impossible battle is held to what is possible")
+	_check(got["trophies"] == 0, "cheats: a battle on the phone never gives Trophies")
+	for round_no: int in 5:
+		log = []
+		for i: int in 100:
+			log.append([1000 + round_no * 100 + i, "2026-12-23", "match", [Ledger.pack(_battle())]])
+		got = _account_ask(store, "sync", who.merged({"log": log}))[1]["save"]["progress"]
+	_check(got["counters"]["matches"] == RewardRules.PHONE_BATTLES_A_DAY, "cheats: only so many battles on the phone count a day")
+	log = []
+	for i: int in 101:
+		log.append([5000 + i, "2026-12-23", "drop", []])
+	_check(_account_ask(store, "sync", who.merged({"log": log}))[0] == "bad", "cheats: too much at once is refused")
+	_drop_store(store)
+
+
+func _test_rewards_dates() -> void:
+	_check(RewardRules.clamp_date("2026-12-23", NOW, 14) == "2026-12-23" and RewardRules.clamp_date("2026-12-24", NOW, 14) == "2026-12-24", "dates: today, and tomorrow where that has begun")
+	_check(RewardRules.clamp_date("2027-06-01", NOW, 14) == "2026-12-24" and RewardRules.clamp_date("2020-01-01", NOW, 14) == "2026-12-09", "dates: not later and not long ago")
+	for bad: String in ["", "9999-99-99", "2026-13-01", "2026-12-23x", "../../etc/", "2026-1-001"]:
+		_check(RewardRules.clamp_date(bad, NOW, 0) == RewardRules.clamp_date("2000-01-01", NOW, 0), "dates: '%s' is not a date" % bad)
+	var opened: Array = _open_account()
+	var store: AccountStore = opened[0]
+	var log: Array = []
+	for i: int in 60:  # the phone's date is turned on and back again
+		for t: Array in [["tumble", [20000, true]], ["gift", [""]]]:
+			log.append([log.size() + 1, "2026-12-24" if i % 2 == 0 else ("2026-12-23" if i % 4 == 1 else "2027-03-%02d" % (i % 28 + 1)), t[0], t[1]])
+	log = log.slice(0, 100)
+	var got: Dictionary = _account_ask(store, "sync", opened[1].merged({"log": log}))[1]["save"]["progress"]
+	_check(got["gifts_claimed"] == 1 and got["coins"] == PlayerProgress.create().coins + TumbleCatalog.max_coins() + 200, "dates: changing the phone's date earns nothing twice")
+	got = _account_ask(store, "sync", opened[1].merged({"log": [[500, "2026-12-24", "gift", [""]]], "day": "2026-12-24"}), NOW + 86400)[1]["save"]["progress"]
+	_check(got["gifts_claimed"] == 1, "dates: nor on the day that was used already")
+	got = _account_ask(store, "sync", opened[1].merged({"log": [[501, "2026-12-25", "gift", [""]]], "day": "2026-12-25"}), NOW + 2 * 86400)[1]["save"]["progress"]
+	_check(got["gifts_claimed"] == 2, "dates: the next real day pays again")
+	_drop_store(store)
+
+
+func _test_rewards_receipts() -> void:
+	var opened: Array = _open_account()
+	var store: AccountStore = opened[0]
+	var who: Dictionary = opened[1]
+	# A real room: ANA has an account, BEN doesn't
+	var room := NetRoom.new("ABCDE", 5)
+	room.quick = true
+	room.receipt_id = "r1"
+	room.add_member(1, "ANA", "rammer", {}, -1, who["id"], {})
+	room.add_member(2, "BEN", "robo")
+	room.start(2)
+	var setup: Dictionary = {}
+	for item: Array in room.take_outbox():
+		if item[2] is Array and item[2][0] == NetProtocol.S_START:
+			setup = item[2][1]
+	_check(setup.get("receipt", "") == "r1", "receipts: the phones hear the number")
+	var step: float = 1.0 / NetProtocol.TICK_RATE
+	for m: Dictionary in room.members:
+		room._hand_to_bot(int(m["body"]))
+	for i: int in 60 * 300:
+		room.step(step)
+		if room.state == NetRoom.State.OVER:
+			break
+	var written: Array[Dictionary] = room.take_receipts()
+	_check(room.state == NetRoom.State.OVER and written.size() == 1 and written[0]["account"] == who["id"] and not written[0]["left"], "receipts: one for the player with an account")
+	var body: SimBody = room.world.get_body(int(room.members[0]["body"]))
+	_check(written[0]["summary"]["placement"] == body.placement and written[0]["summary"]["ranked"] and is_equal_approx(written[0]["summary"]["real_share"], 1.0 / 3.0), "receipts: say how it really went")
+	var win: Dictionary = _battle({"ranked": true, "kos": 1})
+	store.add_receipt(who["id"], "r1", win, false, false, NOW)
+	var claim: Array = ["2026-12-23", "online", ["r1", Ledger.pack(_battle({"kos": 7, "field": 8, "ranked": true}))]]
+	var got: Dictionary = _account_ask(store, "sync", who.merged({"log": [[1] + claim, [2] + claim]}))[1]["save"]["progress"]
+	_check(got["trophies"] == roundi(18 * SeasonCatalog.FIRST_SEASON_GAIN) and got["counters"]["kos"] == 1 and got["counters"]["matches"] == 1, "receipts: pay once, and what the server saw")
+	# A lost battle that the phone keeps quiet about still ends the streak
+	store.add_receipt(who["id"], "r2", win, false, false, NOW + 60)
+	store.add_receipt(who["id"], "r3", _battle({"wins": 0, "placement": 3}), false, false, NOW + 120)
+	store.add_receipt(who["id"], "r4", win, false, false, NOW + 180)
+	claim[2][0] = "r2"
+	var last: Array = claim.duplicate(true)
+	last[2][0] = "r4"
+	got = _account_ask(store, "sync", who.merged({"log": [[3] + claim, [4] + last]}), NOW + 200)[1]["save"]["progress"]
+	_check(got["streak"] == 1 and got["counters"]["best_streak"] == 2 and got["counters"]["matches"] == 4, "receipts: a lost battle can't be hidden")
+	store.add_receipt(who["id"], "r5", win, false, false, NOW + 300)
+	store.add_receipt(who["id"], "r6", win, false, true, NOW + 300)
+	got = _account_ask(store, "sync", who, NOW + 310)[1]["save"]["progress"]
+	_check(got["counters"]["matches"] == 4, "receipts: wait a moment for the phone")
+	got = _account_ask(store, "sync", who, NOW + 900)[1]["save"]["progress"]
+	_check(got["counters"]["matches"] == 5, "receipts: paid even if the app closed before it could ask, unless a bot finished the battle")
+	_check(store.progress_for(who["id"], who["key"]) != null and store.progress_for(who["id"], AccountProtocol.make_key()) == null and store.progress_for("../x", 5) == null, "receipts: only for a phone with the key")
+	_drop_store(store)
+	# Leaving
+	room = NetRoom.new("ABCDE", 5)
+	room.quick = true
+	room.receipt_id = "r7"
+	room.add_member(1, "ANA", "rammer", {}, -1, who["id"], {})
+	room.add_member(2, "BEN", "robo", {}, -1, "b", {})
+	room.start(2)
+	room.remove_member(2)
+	_check(room.take_receipts().is_empty(), "receipts: leaving before GO costs nothing")
+	for i: int in 60 * 4:
+		room.step(step)
+	room.remove_member(1)
+	written = room.take_receipts()
+	_check(written.size() == 1 and written[0]["left"] and written[0]["summary"]["placement"] == 4 and not written[0]["summary"]["took_part"], "receipts: leaving is last place")
+
+
+func _test_rewards_opening() -> void:
+	var rich: PlayerProgress = PlayerProgress.create()
+	rich.refresh("2026-12-22")
+	rich.coins = 4321
+	rich.counters = {"matches": 30, "wins": 12}
+	rich.owned["shark"] = true
+	var base: Dictionary = SaveData.make(rich, {"shark": {"matches": 30, "wins": 12, "kos": 9, "deaths": 3, "damage": 900, "best_hit": 20}}, "ANA", "shark")
+	var opened: Array = _open_account(base)
+	var save: Dictionary = opened[2]["save"]
+	_check(save["progress"]["coins"] == 4321 and save["progress"]["owned"].has("shark") and save["stats"] == base["stats"], "opening: progress from before the server is kept")
+	var store: AccountStore = opened[0]
+	_check(store._load(opened[1]["id"])["imported"], "opening: and marked as unproven")
+	_check(_account_ask(store, "delete", opened[1])[0] == "done", "opening: deleted")
+	store.imports = false
+	var again: Dictionary = {"id": AccountProtocol.make_id(), "key": AccountProtocol.make_key(), "code": AccountProtocol.make_code(), "base": save, "seal": opened[2]["seal"]}
+	var back: Dictionary = _account_ask(store, "create", again)[1]["save"]
+	_check(back["progress"]["coins"] == 4321 and back["stats"] == save["stats"], "opening: a save the server signed is taken back after deleting")
+	var forged: Dictionary = again.duplicate(true)
+	forged.merge({"id": AccountProtocol.make_id(), "code": AccountProtocol.make_code()}, true)
+	forged["base"]["progress"]["coins"] = 99999
+	_check(_account_ask(store, "create", forged)[1]["save"]["progress"]["coins"] == PlayerProgress.create().coins, "opening: a changed one isn't, once old progress is no longer accepted")
+	_drop_store(store)
+	# New, but it looks untouched while holding something
+	var sly: Dictionary = SaveData.make(PlayerProgress.create(), {}, "", "")
+	sly["progress"].merge({"drops_pending": 5000, "gifts_claimed": 13, "fighter_picks": 40}, true)
+	opened = _open_account(sly)
+	save = opened[2]["save"]
+	_check(save["progress"]["drops_pending"] == 0 and save["progress"]["fighter_picks"] == 0, "opening: a new phone starts like everyone")
+	_drop_store(opened[0])
+
+
+func _test_rewards_owned_online() -> void:
+	var p: PlayerProgress = PlayerProgress.create()
+	p.owned["boom"] = true
+	p.items["border_gold"] = true
+	var heroes: int = RewardRules.heroes_of(p, NOW)
+	var free: Array[String] = PlayerProgress.trial_ids(PlayerProgress.week_of("2026-12-23"))
+	_check(HeroDraft.has_hero(heroes, "boom") and HeroDraft.has_hero(heroes, "robo") and free.all(func(id: String) -> bool: return HeroDraft.has_hero(heroes, id)), "owned: your heroes and this week's free ones")
+	var others: Array[String] = CharacterRoster.ids().filter(func(id: String) -> bool: return not p.is_owned(id) and not free.has(id))
+	_check(others.all(func(id: String) -> bool: return not HeroDraft.has_hero(heroes, id)), "owned: no others")
+	var claimed: Dictionary = PlayerLook.clean({"avatar": "shark", "border": "border_gold", "title": "title_tycoon", "skin": SkinCatalog.available()[0]})
+	_check(RewardRules.look_of(p, claimed) == {"avatar": EconomyCatalog.STARTERS[0], "border": "border_gold", "title": "", "skin": ""}, "owned: others only see what you own")
+	var skin: String = SkinCatalog.available()[0]
+	var hero: String = SkinCatalog.entry(skin)["hero"]
+	for items: Variant in [null, {}, {skin: true}]:
+		var draft := HeroDraft.new(RandomNumberGenerator.new())
+		draft.add_player(1, "ANA", claimed, "robo", -1, items)
+		draft.pick(1, hero, true, skin)
+		_check((draft.seat_of(1)["look"]["skin"] == skin) == (items == null or items.has(skin)), "owned: a skin has to be yours when the server checks (%s)" % str(items))
 
 
 # --- Daily side game (D-063) --------------------------------------------------------

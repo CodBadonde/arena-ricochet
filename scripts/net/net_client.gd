@@ -14,6 +14,7 @@ signal snapshot_received(msg: Array)
 signal events_received(msg: Array)
 signal match_finished(msg: Array)
 signal launch_refused(msg: Array)
+signal heroes_checked
 
 ## Seconds to wait for a server before giving up.
 const CONNECT_TIMEOUT: float = 6.0
@@ -32,6 +33,10 @@ var heroes: int = 0
 var session_token: String = ""
 ## The last welcome put us back into a match that is still running.
 var resumed: bool = false
+## The heroes the server lets us use, -1 if it takes our word for it (D-091).
+var checked_heroes: int = -1
+## Gives [id, key] of the account to play for, [] for none (Account.for_match).
+var account_for: Callable
 var connect_timeout: float = CONNECT_TIMEOUT
 
 var _enet: ENetMultiplayerPeer
@@ -66,6 +71,7 @@ func close() -> void:
 	_enet = null
 	_was_connected = false
 	is_welcomed = false
+	checked_heroes = -1
 	peer_id = 0
 	_pending.clear()
 
@@ -117,6 +123,7 @@ func _receive(msg: Array) -> void:
 			session_token = str(msg[2])
 			resumed = bool(msg[3])
 			is_welcomed = true
+			send_account()
 			welcomed.emit()
 			for queued: Array in _pending:
 				_put(queued)
@@ -135,6 +142,9 @@ func _receive(msg: Array) -> void:
 			match_finished.emit(msg)
 		NetProtocol.S_REFUSED:
 			launch_refused.emit(msg)
+		NetProtocol.S_HEROES:
+			checked_heroes = int(msg[1])
+			heroes_checked.emit()
 
 
 ## Time for a message to reach the server and come back, in seconds.
@@ -189,6 +199,13 @@ func set_character(cid: String) -> void:
 	character = cid
 	if is_welcomed:
 		_put([NetProtocol.C_CHARACTER, cid])
+
+
+## Tells our own server whose rewards the matches count for.
+func send_account() -> void:
+	var who: Array = account_for.call() if account_for.is_valid() else []
+	if is_welcomed and who.size() == 2:
+		_put([NetProtocol.C_ACCOUNT, who[0], who[1]])
 
 
 ## Tells a server we are already on about a new name or look.
