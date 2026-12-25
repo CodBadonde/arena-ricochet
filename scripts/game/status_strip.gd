@@ -111,13 +111,13 @@ func _draw_chip(r: Rect2, b: SimBody, leader: int) -> void:
 		icon = Rect2(r.position + Vector2(6, 8), Vector2(46, 46))
 		text_x = 58.0
 	if side_layout or _card == null:
-		var edge: Color = UiKit.ACCENT if mine else accent
+		var edge: Color = OwnMark.COLOR if mine else accent
 		draw_style_box(UiKit.box(Color(0.05, 0.07, 0.12, 0.84 * alpha), 14, Color(edge, (1.0 if mine else 0.65) * alpha), 3 if mine else 2), r)
 	else:
 		# Painted card: the round socket on the left holds the token
 		if r.size.y > base_h:
 			draw_rect(Rect2(r.position + Vector2(20, base_h - 10), Vector2(r.size.x - 20, r.size.y - base_h + 10)), Color(0.06, 0.08, 0.12, 0.8 * alpha))
-		_card.modulate_color = Color(1.3, 1.12, 0.75, alpha) if mine else Color(1, 1, 1, 0.55 + 0.45 * alpha)
+		_card.modulate_color = Color(0.75, 1.1, 1.35, alpha) if mine else Color(1, 1, 1, 0.55 + 0.45 * alpha)
 		draw_style_box(_card, Rect2(r.position, Vector2(r.size.x, base_h)))
 	var faces: Texture2D = GameArt.token_faces(b.character_id, PlayerLook.skin_for(looks.get(b.id, {}), b.character_id))
 	if faces != null:
@@ -130,7 +130,7 @@ func _draw_chip(r: Rect2, b: SimBody, leader: int) -> void:
 	var fs: int = 21
 	while fs > 13 and _font.get_string_size(name_text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > text_w:
 		fs -= 1
-	var name_col: Color = UiKit.ACCENT if mine else accent.lerp(Color.WHITE, 0.65)
+	var name_col: Color = OwnMark.COLOR if mine else accent.lerp(Color.WHITE, 0.65)
 	var name_at: Vector2 = r.position + Vector2(text_x, 27)
 	draw_string_outline(_font, name_at, name_text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 5, Color(0, 0, 0, 0.8 * alpha))
 	draw_string(_font, name_at, name_text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(name_col, alpha))

@@ -11,6 +11,8 @@ extends Node2D
 ## Knock-out: hold the dizzy face, then spin away.
 const KO_HOLD: float = 0.3
 const KO_SPIN: float = 0.6
+## Kept free above your own name for the arrow of OwnMark.
+const ARROW_ROOM: float = 52.0
 
 ## A knocked out token has finished flying and is gone.
 signal vanished(at: Vector2)
@@ -29,6 +31,9 @@ var show_tag: bool = true
 var top_inset: float = 0.0
 ## Pushes the name and health up to make room for the crown.
 var tag_lift: float = 0.0
+## Off in Crown Rush for everyone but you and the holder, so those two stand out.
+## The chips along the edge still say who is who.
+var show_name: bool = true
 ## Below 1 in slow motion (set by Match).
 var speed_scale: float = 1.0
 
@@ -90,10 +95,9 @@ func setup(p_body: SimBody, p_is_player: bool, skin: String = "") -> void:
 	curve.add_point(Vector2(1, 1))
 	_trail.width_curve = curve
 	var grad := Gradient.new()
-	grad.set_color(0, Color(accent, 0.0))
-	grad.set_color(1, Color(accent, 0.45))
 	_trail.gradient = grad
 	add_child(_trail)
+	reset_trail()
 
 	_squash_node = Node2D.new()
 	add_child(_squash_node)
@@ -116,10 +120,28 @@ func setup(p_body: SimBody, p_is_player: bool, skin: String = "") -> void:
 	_seen_health = body.health
 
 	_overlay = Node2D.new()
-	_overlay.z_index = 5
+	_overlay.z_index = 6 if is_player else 5  # YOU is never under another name
 	_overlay.draw.connect(_draw_overlay)
 	add_child(_overlay)
 	_update_scale()
+
+
+func reset_trail() -> void:
+	tint_trail(OwnMark.COLOR if is_player else accent, 0.6 if is_player else 0.45)
+
+
+func tint_trail(color: Color, strength: float) -> void:
+	_trail.gradient.set_color(0, Color(color, 0.0))
+	_trail.gradient.set_color(1, Color(color, strength))
+
+
+## Whether name and health hang under the token, and where they end.
+func tag_below() -> bool:
+	return _tag_below
+
+
+func tag_edge() -> float:
+	return body.radius + 72.0 if _tag_below else -body.radius - 68.0 - tag_lift
 
 
 ## How much bigger than normal it is drawn (the winner's moment).
@@ -491,6 +513,16 @@ static func _name_pill(accent_color: Color) -> StyleBox:
 	return _pills[accent_color]
 
 
+static var _own_box: StyleBoxFlat
+
+
+## YOU is the only name on a coloured plate.
+static func _own_pill() -> StyleBox:
+	if _own_box == null:
+		_own_box = UiKit.box(OwnMark.COLOR.darkened(0.45), 9, OwnMark.COLOR.lightened(0.3), 3)
+	return _own_box
+
+
 static var _frame_box: StyleBox
 static var _frame_loaded: bool = false
 
@@ -508,9 +540,9 @@ func _update_tag() -> void:
 	# Against the top wall the name would leave the screen, so it moves below.
 	# The gap between the two limits stops it flickering back and forth.
 	var canvas: Transform2D = get_global_transform_with_canvas()
-	var name_top: float = canvas.origin.y - (body.radius + 72.0 + tag_lift) * canvas.get_scale().y
+	var name_top: float = canvas.origin.y - (body.radius + 72.0 + tag_lift + (ARROW_ROOM if is_player else 0.0)) * canvas.get_scale().y
 	_tag_below = name_top < top_inset + (24.0 if _tag_below else 4.0)
-	var now := Vector4(_ghost_health, _shown_health, (body.radius + 1000.0) * (1.0 if _tag_below else -1.0) * (1.0 if show_tag else 2.0), tag_lift)
+	var now := Vector4(_ghost_health, _shown_health, (body.radius + 1000.0) * (1.0 if _tag_below else -1.0) * (1.0 if show_tag else 2.0), tag_lift + (0.0 if show_name else 1000.0))
 	if now != _tag_shown:
 		_tag_shown = now
 		_overlay.queue_redraw()
@@ -529,14 +561,16 @@ func _draw_overlay() -> void:
 	var frame: StyleBox = _health_frame()
 	if frame != null:
 		_overlay.draw_style_box(frame, Rect2(top, Vector2(w, h)).grow(4.0))
+	if not show_name:
+		return
 	var tag: String = "YOU" if is_player else body.display_name
 	# Bright name on a dark pill with the fighter's colour as its edge (D-040):
 	# readable on every floor, even for dark-coloured fighters.
 	var size: int = 26 if is_player else 23
-	var col: Color = UiKit.ACCENT if is_player else accent.lerp(Color.WHITE, 0.72)
+	var col: Color = Color.WHITE if is_player else accent.lerp(Color.WHITE, 0.72)
 	var text_w: float = _font.get_string_size(tag, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
 	var pos := Vector2(-text_w / 2.0, top.y - 13.0)
 	var pill := Rect2(pos.x - 10.0, pos.y - size * 0.86, text_w + 20.0, size * 1.12)
-	_overlay.draw_style_box(_name_pill(accent), pill)
+	_overlay.draw_style_box(_own_pill() if is_player else _name_pill(accent), pill)
 	_overlay.draw_string_outline(_font, pos, tag, HORIZONTAL_ALIGNMENT_LEFT, -1, size, 6, Color(0, 0, 0, 0.9))
 	_overlay.draw_string(_font, pos, tag, HORIZONTAL_ALIGNMENT_LEFT, -1, size, col)

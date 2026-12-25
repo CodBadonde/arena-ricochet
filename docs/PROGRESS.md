@@ -19,6 +19,26 @@ Template:
 
 ---
 
+## 2026-12-25: The crown and your own stone are easy to spot
+**By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** #136, into the combined PR #140
+
+**Done**
+- After Conor's first go at Crown Rush ("very hectic and hard to see who you or the crown are"): the crown holder shines, with turning rays, gold light over the stone, a gold trail, a bigger crown and a bright gold ring.
+- Your own stone is marked in every mode: a white and blue ring with blue light, an arrow over your name, YOU on a blue plate, a blue trail and a blue chip.
+- In Crown Rush only you and the holder have a name over the stone. The chips along the edge still say who is who.
+- Checked in pictures on all seven arenas with eight players (`--ui-tour --screens=own`), in Crown Rush, and with reduced motion. Not on a phone yet, and not in an online match.
+
+**Decisions** (also add to DECISIONS.md)
+- D-099.
+
+**Next up**
+- Conor tries the new preview build.
+
+**Blockers / questions for Conor**
+- None.
+
+---
+
 ## 2026-12-24: Winner poses for all 36 heroes
 **By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** combined PR with IRON BULL, on top of #138
 

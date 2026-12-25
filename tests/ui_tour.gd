@@ -147,7 +147,25 @@ func _pick_gift_hero(screen: GiftScreen) -> void:
 	print("day 7 gave toxic: ", PlayerProfile.data.is_owned("toxic"))
 
 
-## Day 1 with real taps from the title screen, then every other day.
+## Your own token must be easy to pick out among eight, on every floor and in both
+## modes, also for heroes whose own colour is close to the marker's.
+func _do_own() -> void:
+	var arena_before: String = GameSettings.arena_id
+	var mode_before: int = GameSettings.paint_mode
+	var heroes: Array[String] = ["rammer", "tide", "frost", "volt", "shark", "candy", "dash", "knight"]
+	var arenas: Array[ArenaLayout] = ArenaLayout.all()
+	for i: int in arenas.size():
+		GameSettings.arena_id = arenas[i].id
+		GameSettings.paint_mode = GameSettings.PAINT_CAPTURE if i % 3 == 2 else GameSettings.PAINT_OFF
+		var game: Match = await _start(7, heroes[i % heroes.size()])
+		var marks: Array[Node] = game.find_children("*", "OwnMark", true, false)
+		_expect(marks.size() == 1 and (marks[0] as OwnMark).view.body == game.player, "%s: one marker, on the player" % arenas[i].id)
+		await _wait(2.0)
+		await _shot("own_" + arenas[i].id)
+	GameSettings.arena_id = arena_before
+	GameSettings.paint_mode = mode_before
+
+
 ## The weekend event from the title screen to the results and back, whatever day it is.
 func _do_event() -> void:
 	var p: PlayerProgress = PlayerProfile.data
@@ -206,6 +224,8 @@ func _do_event() -> void:
 	game.world.crown._give(me, game.world.crown.holder_body())
 	await _wait(0.12)
 	await _shot("event_mine")
+	await _wait(0.6)
+	await _shot("event_mine_glow")
 	me.crown_time = 15.5
 	await _wait(0.5)
 	await _shot("event_warning")
@@ -236,6 +256,7 @@ func _do_event() -> void:
 	await _shot("event_home_closed")
 
 
+## Day 1 with real taps from the title screen, then every other day.
 func _do_gifts() -> void:
 	var p: PlayerProgress = PlayerProfile.data
 	p.gifts_claimed = 0

@@ -853,3 +853,13 @@ The Android export loaded `default_tuning.tres` with `abilities = null` (the edi
 - A skin shows its own winner pose, or its standing picture if it has none, never the plain hero's.
 - No symbol that can be taken for a swastika, in any art. Three of Void's runes are painted over.
 **Consequences:** New winner art goes through `tools/art/import_win_poses.py` (heroes) or `import_skin.py` (skins) and needs a row in `WINNER_STANCES`. Check with `--ui-tour --screens=winners`. The app grows by the 41 new pictures.
+
+## D-099: Blue means you, gold means the crown
+**Date:** 2026-12-25 · **Status:** Accepted · **Decided by:** Conor (both must stand out, your own stone in all modes), Claude (how)
+**Context:** Conor lost track of himself and of the crown in a busy Crown Rush. YOU was written in the same gold as the crown, and every token had a ring in its own colour.
+**Decision:**
+- Your own token has one fixed mark in every mode, whatever the hero: a white and blue ring, blue light, an arrow and a blue name plate (`OwnMark`). No other token gets that ring or arrow, so it also works for blue heroes.
+- The crown holder shines in gold (`CrownView`). Holding it yourself shows both, the gold ring outside the blue one.
+- In Crown Rush the other fighters have no name over the token.
+- All light fades to nothing, never a straight edge. Reduced motion stops the turning, pulsing and bobbing.
+**Consequences:** New rings and effects on tokens should stay clear of white and blue rings around the whole token.

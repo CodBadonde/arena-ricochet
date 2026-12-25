@@ -246,6 +246,7 @@ Open Friday to Sunday from a card on the title screen. You and three bots; peopl
 - The crown starts in the middle. Touch it to pick it up; you score for every second you hold it. Launching with it is fine, and ramming others while you hold it keeps it.
 - A real hit on the holder by someone faster takes it. Knocking the holder out takes it too; a holder who falls on their own drops it.
 - 20 seconds with the crown wins. After 60 seconds the most crown time wins, then the most health. Being the last one standing also wins.
+- The holder shines in gold. Only you and the holder have a name over the stone. Your own stone has a blue ring and an arrow, as in every mode (D-099).
 - Damage is at 50%. Abilities, power-ups and the rule against sitting still work as always.
 - Arenas: Twin Shrines and Brassworks in turn, a new one every weekend.
 - Seconds add up over the weekend and pay at 20, 60, 150, 270 and 400 (ECONOMY.md).

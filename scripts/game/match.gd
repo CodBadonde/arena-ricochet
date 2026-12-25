@@ -217,6 +217,11 @@ func _build() -> void:
 		views[b.id] = v
 		if not b.alive:  # already out when we came back to a running online match
 			v.on_eliminated()
+	if player != null:
+		var mark := OwnMark.new()
+		mark.view = views[player.id]
+		_content.add_child(mark)
+		_content.move_child(mark, _tokens.get_index())
 
 	world.launched.connect(_on_launched)
 	world.impact.connect(_on_impact)
