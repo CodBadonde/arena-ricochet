@@ -4,6 +4,7 @@ extends Node
 ##   godot --path . --resolution 2340x1080 -- --ui-tour --screens=menu,shop --shots=/tmp/shots
 ## Screens: menu drop shop progress season leave settings match capture emotes results online
 ##   traps (every arena with its traps, plus the arena picker), podiums (all 36 on the results podium),
+##   winners (every hero and skin in their winner pose; `--part=0` to `5` for eight at a time; D-098),
 ##   rules (countdown beacon, steady ring, idle warning; D-046, D-047),
 ##   victory (the results screen's counting, level-up, claims with real taps, and that every number agrees; D-087),
 ##   victoryquiet (a loss with nothing to claim, a skipped show, the last levels, reduced motion),
@@ -19,6 +20,7 @@ extends Node
 ##   account (the account screen; needs `--account --account-server=127.0.0.1:7778` and a server running;
 ##       add `--fake-google=nobody` for the Google Play part, with the server set up as in tools/net/google_test.sh),
 ##   reminders (the notification question and its settings; D-065),
+##   insights (the question about crash reports and its switch, needs `--account-server=127.0.0.1:7778`; D-096),
 ##   tumble (the daily side game, played with real touches: intro, aiming, smashes, results),
 ##   epic (a smash, a knockout and the last knockout, shot moment by moment; D-068),
 ##   reroll (swapping a daily challenge: the warning, BACK, RE-ROLL; D-076),
@@ -34,6 +36,8 @@ extends Node
 ##   clips (scenes for short upright videos, see clip_tour.gd),
 ##   light (no hard edges in the light behind heroes),
 ##   lobby (looking for players, a room, picks and last look for 2, 4 and 8 players, then a real one with taps; D-086),
+##   safety (names, player rules, reporting and blocking, the desk for reports; D-094),
+##   event (Crown Rush: the card, its page, claims with real taps, a match, its results; D-097),
 ##   faces (token expressions, once there is art for them)
 
 var _dir: String = "user://shots"
@@ -143,6 +147,115 @@ func _pick_gift_hero(screen: GiftScreen) -> void:
 	print("day 7 gave toxic: ", PlayerProfile.data.is_owned("toxic"))
 
 
+## Your own token must be easy to pick out among eight, on every floor and in both
+## modes, also for heroes whose own colour is close to the marker's.
+func _do_own() -> void:
+	var arena_before: String = GameSettings.arena_id
+	var mode_before: int = GameSettings.paint_mode
+	var heroes: Array[String] = ["rammer", "tide", "frost", "volt", "shark", "candy", "dash", "knight"]
+	var arenas: Array[ArenaLayout] = ArenaLayout.all()
+	for i: int in arenas.size():
+		GameSettings.arena_id = arenas[i].id
+		GameSettings.paint_mode = GameSettings.PAINT_CAPTURE if i % 3 == 2 else GameSettings.PAINT_OFF
+		var game: Match = await _start(7, heroes[i % heroes.size()])
+		var marks: Array[Node] = game.find_children("*", "OwnMark", true, false)
+		_expect(marks.size() == 1 and (marks[0] as OwnMark).view.body == game.player, "%s: one marker, on the player" % arenas[i].id)
+		await _wait(2.0)
+		await _shot("own_" + arenas[i].id)
+	GameSettings.arena_id = arena_before
+	GameSettings.paint_mode = mode_before
+
+
+## The weekend event from the title screen to the results and back, whatever day it is.
+func _do_event() -> void:
+	var p: PlayerProgress = PlayerProfile.data
+	p.tour = TourSteps.CHAPTERS.size()
+	p.event_test = true
+	_main.show_menu()
+	await _wait(2.5)
+	await _shot("event_home")
+	p.pass_xp = SeasonCatalog.total_xp(2)  # the tallest this column gets
+	_main.current_screen()._refresh()
+	await _wait(0.3)
+	await _shot("event_home_full")
+	var column: VBoxContainer = _main.current_screen()._right
+	var last: Control = column.get_child(-1) as Control
+	_expect(last.get_global_rect().end.y < _main.current_screen()._nav.get_global_rect().position.y, "every card fits above the tabs")
+	_expect(Attention.tab("home", p) > 0, "a weekend not played yet has a red dot")
+	await _tap(_main.current_screen(), "Event")
+	await _wait(5.0)
+	_expect(_main.current_screen() is EventScreen, "the card opens the event")
+	await _shot("event_page")
+	PlayerProfile.debug_add_crown_time(160)
+	(_main.current_screen() as EventScreen)._rebuild()
+	await _wait(0.5)
+	await _shot("event_claims")
+	var coins: int = p.coins
+	await _tap(_main.current_screen(), "Claim0")
+	await _wait(1.2)
+	_expect(p.coins == coins + 100, "the first reward pays 100 Coins")
+	await _tap(_main.current_screen(), "Claim1")
+	await _wait(1.5)
+	await _shot("event_drop")
+	_main._handle_back()
+	await _wait(0.8)
+	await _shot("event_claimed")
+	await _tap(_main.current_screen(), "Play")
+	await _wait(2.6)
+	var game: Match = _main.current_screen() as Match
+	_expect(game != null and game.event, "PLAY starts a Crown Rush match")
+	await _shot("event_count")
+	await _wait(2.6)
+	await _shot("event_go")
+	var got: Array[bool] = [false]
+	for i: int in 400:
+		if game.world.crown.holder >= 0 and not got[0]:
+			got[0] = true
+			await _wait(0.15)
+			await _shot("event_taken")
+			await _wait(1.0)
+			await _shot("event_held")
+		if got[0] or game.world.finished:
+			break
+		await _wait(0.1)
+	# The player takes it and is about to win
+	game.bots_active = false
+	var me: SimBody = game.player
+	game.world.crown._give(me, game.world.crown.holder_body())
+	await _wait(0.12)
+	await _shot("event_mine")
+	await _wait(0.6)
+	await _shot("event_mine_glow")
+	me.crown_time = 15.5
+	await _wait(0.5)
+	await _shot("event_warning")
+	me.crown_time = 19.8
+	await _wait(0.7)
+	await _shot("event_crowned")
+	await _wait(1.3)
+	await _shot("event_winner")
+	await _wait(8.0)
+	for i: int in 6:  # past the level-up pages
+		if not get_tree().get_nodes_in_group("popup").is_empty():
+			_main._handle_back()
+		await _wait(0.8)
+	await _shot("event_results")
+	_expect(p.crown_battles == 1 and p.crown_seconds == 180, "the match's 20 seconds count (%d)" % p.crown_seconds)
+	await _tap(_main.current_screen(), "Rematch")
+	await _wait(2.0)
+	_expect(_main.current_screen() is Match and (_main.current_screen() as Match).event, "REMATCH stays in the event")
+	_main._on_match_exit("event")
+	await _wait(1.5)
+	_expect(_main.current_screen() is EventScreen, "EVENT leads back to its page")
+	PlayerProfile.debug_toggle_event()
+	p.gifts_claimed = LoginGifts.DAYS
+	await _wait(1.5)
+	await _shot("event_closed")
+	_main.show_menu()
+	await _wait(2.0)
+	await _shot("event_home_closed")
+
+
 ## Day 1 with real taps from the title screen, then every other day.
 func _do_gifts() -> void:
 	var p: PlayerProgress = PlayerProfile.data
@@ -219,6 +332,44 @@ func _do_reminders() -> void:
 	await _shot("reminders_settings")
 	_main.close_settings()
 	Reminders.demo = false
+
+
+func _do_insights() -> void:
+	Insights.start()
+	_main._show_loading(_main._make_menu)
+	var ask: InsightsAsk = null
+	while ask == null:
+		await _wait(0.2)
+		for n: Node in get_tree().get_nodes_in_group("popup"):
+			if n is InsightsAsk:
+				ask = n
+	await _wait(1.0)
+	await _shot("insights_ask")
+	await _tap(_main.current_screen(), "Yes")
+	await _wait(2.0)
+	print("after YES: menu %s, on %s, asks again %s" % [_main.current_screen() is MainMenu, Insights.is_on(), Insights.should_ask()])
+	_main.open_settings()
+	await _wait(1.0)
+	var row: ScrollContainer = _main._settings_layer.find_children("*", "ScrollContainer", true, false)[0]
+	row.ensure_control_visible(_main._settings_layer.get_child(0)._rows["insights"]["check"])
+	await _wait(0.3)
+	await _shot("insights_settings")
+	_main.close_settings()
+	# The first go of the tutorial is counted step by step, and leaving a battle too
+	GameSettings.tutorial_done = false
+	_main.start_tutorial()
+	await _wait(5.0)
+	var coach: TutorialCoach = (_main.current_screen() as Match)._coach
+	coach._feed("launch")
+	await _wait(2.0)
+	_main.current_screen().exit_requested.emit("menu")
+	await _wait(2.0)
+	_main.start_match()
+	await _wait(5.0)
+	_main.current_screen().exit_requested.emit("menu")
+	await _wait(1.0)
+	var counts: Dictionary = Insights._d["counts"].merged(Insights._d.get("sending", {}).get("counts", {}))
+	print("counted: ", counts.values())
 
 
 ## Presses every button on the title screen with a real tap and prints where it
@@ -1026,6 +1177,21 @@ func _do_skins() -> void:
 	heroes._select("rammer", true)
 	await _wait(0.8)
 	await _shot("skins_heroes_rammer")
+	# From here on Rammer wears the one with its own drawings
+	heroes._try_skin("skin_rammer_iron_bull")
+	await _wait(1.0)
+	await _shot("skins_drawn")
+	heroes._on_start()
+	await _wait(0.8)
+	await _shot("skins_drawn_popup")
+	(heroes.find_child("Back", true, false) as Button).pressed.emit()
+	PlayerProfile.data.items["skin_rammer_iron_bull"] = true
+	PlayerProfile.wear_skin("rammer", "skin_rammer_iron_bull")
+	_main.show_shop()
+	await _wait(1.2)
+	(_main.current_screen() as ShopScreen).show_tab(1)
+	await _wait(0.4)
+	await _shot("skins_drawn_shop")
 	_main.show_menu()
 	await _wait(1.5)
 	await _shot("skins_home")
@@ -1792,6 +1958,41 @@ func _do_podiums() -> void:
 	layer.queue_free()
 
 
+## Every hero and skin as the winner, with whom they beat (D-098). Eight at a time
+## with `--part=0` to `--part=5`, so several can run side by side.
+func _do_winners() -> void:
+	var shows: Array[Array] = []
+	for id: String in CharacterRoster.ids():
+		shows.append([id, ""])
+	for skin: String in SkinCatalog.available():
+		shows.append([String(SkinCatalog.entry(skin)["hero"]), skin])
+	var part: int = -1
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--part="):
+			part = int(arg.trim_prefix("--part="))
+	var layer := CanvasLayer.new()
+	layer.layer = 50
+	add_child(layer)
+	var ids: Array[String] = CharacterRoster.ids()
+	for i: int in shows.size():
+		if part >= 0 and i / 8 != part:
+			continue
+		var world := SimWorld.new(ArenaLayout.arena_03(), SimTuning.new())
+		for k: int in 3:
+			var id: String = shows[i][0] if k == 0 else ids[(ids.find(shows[i][0]) + k) % ids.size()]
+			var b: SimBody = world.add_body(id, k > 0, CharacterRoster.display_name(id), k)
+			b.placement = k + 1
+			b.damage_dealt = 100.0 - 20.0 * k
+		world.winner = world.bodies[0]
+		var looks: Dictionary = {} if shows[i][1] == "" else {world.bodies[0].id: PlayerLook.clean({"skin": shows[i][1]})}
+		var screen := ResultsScreen.new(world, world.bodies[0], looks)
+		layer.add_child(screen)
+		await _wait(2.6)
+		await _shot("winner_%s" % (shows[i][1] if shows[i][1] != "" else shows[i][0]))
+		screen.queue_free()
+	layer.queue_free()
+
+
 ## All fighters' tokens side by side in every expression, then mid-spin, then a
 ## real launch and hit by the player.
 func _do_faces() -> void:
@@ -1995,6 +2196,143 @@ func _do_traps() -> void:
 
 
 ## Walks the account screen with real taps, against a real server.
+## Names, rules, a player's card from the lobby and the results, the lists, a
+## notice, and the desk with made-up answers.
+func _do_safety() -> void:
+	GameSettings.rules_agreed = 0
+	var p: PlayerProgress = PlayerProfile.data
+	p.player_name = "CONOR"
+	_main.show_profile()
+	await _wait(1.8)
+	var screen: Node = _main.current_screen()
+	await _tap(screen, "NameEdit")
+	await _wait(0.6)
+	await _shot("safety_1_rules")
+	await _tap(screen, "Agree")
+	await _wait(0.6)
+	var edit: NameEdit = screen.find_child("NameEdit", true, false)
+	if not GameSettings.rules_agreed == RulesPopup.VERSION or not edit.has_focus():
+		printerr("SCRIPT ERROR: safety: agreeing should lead back to the name")
+	for typed: String in ["S", "SM", "MODERATOR"]:
+		edit.text = typed
+		edit.text_changed.emit(typed)
+	await _wait(0.2)
+	await _shot("safety_2_name")
+	edit.release_focus()
+	if p.player_name != "CONOR" or edit.text != "CONOR":
+		printerr("SCRIPT ERROR: safety: the name before a rude one should stay, got ", p.player_name)
+
+	var look: Dictionary = PlayerLook.clean({"avatar": "boom", "border": "border_gold", "title": "title_rookie", "tag": AccountProtocol.tag_of("ben")})
+	_main.show_online()
+	await _wait(1.5)
+	Online.client.peer_id = 1
+	Online.lobby_changed.emit({"phase": "pick", "quick": true, "mode": 0, "arena": "stone_ruins", "time": 15.0, "players": [
+		{"peer": 1, "name": "CONOR", "character": "rammer", "look": PlayerLook.clean({}), "locked": false},
+		{"peer": 2, "name": "BEN", "character": "boom", "look": look, "locked": false}]})
+	await _wait(0.8)
+	var lobby: MatchLobby = _main.current_screen()._lobby
+	lobby._seats[1].name = "BenSeat"
+	await _tap(lobby, "BenSeat")
+	await _wait(0.6)
+	await _shot("safety_3_lobby_card")
+	await _tap(lobby, "Report")
+	await _wait(0.3)
+	await _shot("safety_4_reasons")
+	Online.client.is_welcomed = true
+	await _tap(lobby, "Reason_cheat")
+	await _wait(0.2)
+	Online.client.reported.emit(look["tag"], true)
+	await _wait(0.3)
+	await _shot("safety_5_thanks")
+	Online.client.is_welcomed = false
+	Online.client.peer_id = 0
+
+	await _safety_results(look, false)
+	await _safety_results(look, true)
+
+	PlayerProfile.block(look["tag"], "BEN")
+	Online.recent.assign([{"tag": AccountProtocol.tag_of("1"), "name": "MIDNIGHT MOOSE", "look": look}, {"tag": AccountProtocol.tag_of("2"), "name": "CAL", "look": look}])
+	Account._a = {"id": "a", "key": "b", "rev": 3, "admin": true}
+	PlayerProfile.ledger = Ledger.new()
+	Account.state = Account.State.SAVED
+	p.unseen.clear()
+	_main.show_menu()
+	await _wait(2.0)
+	_main.current_screen()._root.add_child(NoticePopup.new(PackedStringArray(["Players reported your name, so you have a new one: PLAYER4821. You can choose another from 26 December. Please keep it friendly."])))
+	await _wait(0.6)
+	await _shot("safety_7_notice")
+	_main._handle_back()
+	_main.open_settings()
+	await _wait(0.6)
+	var settings: Node = _main._settings_layer.get_child(0)
+	var row: Control = settings.find_child("Players", true, false)
+	(settings.find_children("*", "ScrollContainer", true, false)[0] as ScrollContainer).ensure_control_visible(row)
+	await _wait(0.4)
+	await _shot("safety_8_settings")
+	await _tap(settings, "Players")
+	await _wait(0.6)
+	await _shot("safety_9_players")
+	await _tap(settings, "Unblock_" + str(look["tag"]))
+	await _wait(0.3)
+	if not p.blocked.is_empty():
+		printerr("SCRIPT ERROR: safety: UNBLOCK did nothing")
+	_main._handle_back()
+	await _wait(0.2)
+	var desk := AdminPopup.new()
+	settings.add_child(desk)
+	await _wait(0.3)
+	desk._busy = false
+	desk._message = ""
+	for n: int in 5:
+		desk._cases.append({"tag": AccountProtocol.tag_of(str(n)), "name": ["MR RUDE", "WWWWWWWWWWWWWW", "FASTFINGERS", "BEN", "PLAYER2041"][n], "people": 5 - n, "reasons": {"name": 5 - n, "cheat": 1},
+			"names": ["MR RUDE", "MR RUDER"], "last": 0, "ban": {} if n else {"until": 1799000000, "why": "name"}, "renames": 1, "created": 1798000000, "level": 7,
+			"coins": 4300, "gems": 120, "trophies": 310, "matches": 61, "wins": 20})
+	desk.rebuild()
+	await _wait(0.3)
+	await _shot("safety_10_desk")
+	for n: int in 2:
+		desk._case = desk._cases[n]
+		desk.rebuild()
+		await _wait(0.3)
+		await _shot("safety_11_case_%d" % n)
+	Account.state = Account.State.NO_SERVER
+	Account._a = {}
+	PlayerProfile.ledger = null
+
+
+## The scoreboard with seven people to report; everything has to fit.
+func _safety_results(look: Dictionary, capture: bool) -> void:
+	GameSettings.paint_mode = GameSettings.PAINT_CAPTURE if capture else GameSettings.PAINT_OFF
+	var game: Match = await _start(7, "dash")
+	var looks: Dictionary = {}
+	for b: SimBody in game.world.bodies:
+		b.damage_dealt = 188.0
+		b.biggest_hit = 88.0
+		looks[b.id] = look.merged({"tag": AccountProtocol.tag_of(str(b.id))}, true)
+		if b != game.player:
+			b.display_name = ["BEN", "MIDNIGHT MOOSE", "WWWWWWWWWWWWWW"][b.id % 3]
+	var results := ResultsScreen.new(game.world, game.player, looks, true)
+	var on_top := CanvasLayer.new()
+	on_top.layer = 50
+	add_child(on_top)
+	on_top.add_child(results)
+	for t: Node in results.find_children("*", "Button", true, false):
+		if (t as Button).text == "SCOREBOARD":
+			(t as Button).button_pressed = true
+			(t as Button).pressed.emit()
+	await _wait(2.8)
+	await _shot("safety_6_results" + ("_capture" if capture else ""))
+	var found: Array[Node] = results.find_children("Report_*", "Button", true, false)
+	found.append_array(results.find_children("Rematch", "Button", true, false))
+	for t: Node in results.find_children("*", "Button", true, false):
+		if (t as Button).text == "MENU":
+			found.append(t)
+	if found.size() < 9 or not found.all(func(b: Node) -> bool: return get_viewport().get_visible_rect().encloses((b as Button).get_global_rect())):
+		printerr("SCRIPT ERROR: safety: the results don't fit")
+	on_top.queue_free()
+	GameSettings.paint_mode = GameSettings.PAINT_OFF
+
+
 func _do_account() -> void:
 	_main.show_menu()
 	await _wait(3.0)

@@ -793,3 +793,73 @@ The Android export loaded `default_tuning.tres` with `abilities = null` (the edi
 **Decision:** Every effect is rebuilt as a mix of several recordings, and the music is new, original and played on sampled instruments. Only material that may be sold in a game and sit in a public repo is used: CC0 recordings (kept in `tools/audio/sources/`) and an MIT orchestra. Each of the 36 heroes gets an ability sound of their own, often-heard sounds get several takes, and the battle music gets a second layer for close fights. How it works: `docs/AUDIO.md`.
 **Why:** The old sounds were bare tones and noise, and the heavy ones were mostly bass that a phone speaker cannot play (the big explosion lost 13 dB there).
 **Consequences:** Nothing to pay and no credit needed on screen; sources are listed in `assets/audio/CREDITS.md`. A new hero needs an `ab_<id>` recipe. If Conor later wants music by a composer, only the `music_*.ogg` files change; the two battle layers must stay equally long.
+
+## D-094: Players can report and block, and Conor handles it from his phone
+**Date:** 2026-12-24 · **Status:** Accepted · **Decided by:** Conor (go ahead), Claude (how), issue #81
+**Context:** Google Play wants rules, reporting and blocking wherever players see something other players made. For us that is only the player name: chat stays set emotes. Conor works alone and mostly on a phone.
+**Decision:**
+- A name filter on the phone and the server. A refused name leaves the old one in place.
+- Rules are agreed to once, before choosing a name or playing on our server.
+- Every account has a public player ID, which can't be turned back into the account.
+- Reports count only for people who really met, once per player. Three for the same name change it at once; everything else waits for Conor.
+- Conor's tools are inside the game, only for player IDs listed in a file on the server, and the server checks every request.
+- Matches on our server need an account. Bans stop online play, not play against bots, and follow the Google Play account.
+**Alternatives considered:** A paid moderation service (cost, and names would leave our server); banning by phone (needs a device ID, which we don't collect); a web page for the desk (one more thing to secure); automatic bans (too easy to abuse).
+**Consequences:** `NetProtocol.VERSION` is 16. No filter catches everything, so somebody has to look at the reports. Anything new that players can write or draw needs the same treatment.
+
+## D-095: One look for every phone, made cheaper, with a LOW setting as the safety net
+**Date:** 2026-12-24 · **Status:** Accepted, except 32-bit phones (Proposed) · **Decided by:** Conor (go ahead), Claude (how), issue #82
+**Context:** Everything was tuned on a top phone. A busy battle needed over 1,500 draw calls a frame, and the game held on to every big picture it had ever shown.
+**Decision:**
+- Make the full look cheaper first. Shapes in battles are drawn with `Brush`, not `draw_circle`, `draw_arc` or smooth `draw_line`, which each cost a draw call.
+- Graphics is AUTO, HIGH or LOW. LOW halves sparks and smoke, stops at 60 pictures a second on 120 Hz screens, draws the live window in the match menu at half size, and lets go of big pictures that aren't on screen. Nothing a player needs to read is ever left out.
+- AUTO chooses LOW for phones with 4 GB or less, and after about 16 seconds of battle under 45 pictures a second. Choosing AUTO again gives the phone a fresh chance.
+- Phones under about 6 GB let go of big pictures on any setting.
+- Proposed: no 32-bit version for now. Google Play only insists on 64-bit, and 32-bit would be a second build to test on phones we don't have.
+**Alternatives considered:** Drawing battles at a lower resolution (Godot can't do that for 2D without blurring names and buttons); compressed textures (visibly worse on the painted art); more levels (nobody could tell them apart).
+**Consequences:** New battle effects should use `Brush` and `Graphics.sparks()`. The limits are guesses until a real cheaper phone is tried.
+
+## D-096: Crash reports and play counts, only with a yes and never per player
+**Date:** 2026-12-24 · **Status:** Accepted · **Decided by:** Conor (go ahead, and to ask each player once), Claude (how), issue #79
+**Context:** Before strangers play we need to see crashes and where players stop. Players can be 13. UK guidance allows usage counts without asking if there is a way to switch them off, but it isn't clear that crash reports are covered, and EU countries are often stricter.
+**Decision:**
+- The game asks once, before the first screen, with two equal buttons. Before a yes nothing is written down or sent. The switch stays in Settings.
+- Nothing at all happens until our server is on.
+- Our own server collects it. It keeps daily totals and a list of problems, and nothing that tells one player from another. Phones work out themselves whether a player came back.
+- Values are cut out of error messages, so no player's name can slip through.
+**Alternatives considered:** On from the start with a switch (more data, riskier outside the UK); a ready-made service such as Firebase or Sentry (nicer charts, but another company gets the data); only Google Play's own figures (nothing about the tutorial or battles).
+**Consequences:** We only see players who say yes, so the figures are shares and not totals, and we can't follow one player's path. Mistakes in our scripts are only reported by test builds, because Godot leaves those checks out of the Google Play build. How to read it: `docs/INSIGHTS.md`.
+
+## D-097: The weekend event is Crown Rush
+**Date:** 2026-12-24 · **Status:** Accepted (Conor asked for a weekend event; Claude chose the idea and numbers, which are to be tuned from play) · **Decided by:** Conor (build one), Claude (what)
+**Context:** Players need a reason to come back every week. It has to work with the art there is, and against bots until the server is on. Conor put the race mode aside until after launch.
+**Decision:**
+- Friday to Sunday, local time, every week. One crown: hold it to score, ram the holder to steal it. 20 seconds wins, a match lasts a minute at most, and damage is halved so the crown decides.
+- A steal needs a real hit (the same speed that counts as a knock) by the faster side, and can't be answered for 0.8 seconds.
+- Only arenas with an open middle: Twin Shrines and Brassworks take turns.
+- Rewards follow the seconds held over the weekend, not wins, so every match counts and nobody has to win. A step reached is never lost.
+- It pays Trophies, Coins and XP like any battle of four, and counts as neither Elimination nor Paint Capture for achievements about those.
+- The rules live in the simulation (`SimCrown`), so the server can run them later.
+**Alternatives considered:** A race (Conor: not now); a boss battle (needs new art); double rewards on a normal mode (nothing new to play).
+**Consequences:** About 300 Coins, a Drop, 10 Gems and once a title for roughly an hour of play each weekend. New `event` and `crown` fields in battle summaries, so the server must be updated before the app.
+
+## D-098: Only the winner gets a winner pose, sized by the body
+**Date:** 2026-12-24 · **Status:** Accepted · **Decided by:** Conor (the art), Claude (how)
+**Context:** Conor painted a winner pose for all 36 heroes and for IRON BULL. Raised arms, swords and glows make the pictures much taller than the hero, and some effects ran into the border.
+**Decision:**
+- First place shows the winner pose; second and third stay as they were, so the winner stands out.
+- `CharacterRoster.WINNER_STANCES` holds the feet, head and highest point of each pose. The podium sizes the winner by body height, limited by the highest point so tags stay clear of the banner.
+- Pictures keep their whole canvas and fade before the border, so nothing ends in a straight edge. Effects on the ground stay, as in the standing poses.
+- A skin shows its own winner pose, or its standing picture if it has none, never the plain hero's.
+- No symbol that can be taken for a swastika, in any art. Three of Void's runes are painted over.
+**Consequences:** New winner art goes through `tools/art/import_win_poses.py` (heroes) or `import_skin.py` (skins) and needs a row in `WINNER_STANCES`. Check with `--ui-tour --screens=winners`. The app grows by the 41 new pictures.
+
+## D-099: Blue means you, gold means the crown
+**Date:** 2026-12-25 · **Status:** Accepted · **Decided by:** Conor (both must stand out, your own stone in all modes), Claude (how)
+**Context:** Conor lost track of himself and of the crown in a busy Crown Rush. YOU was written in the same gold as the crown, and every token had a ring in its own colour.
+**Decision:**
+- Your own token has one fixed mark in every mode, whatever the hero: a white and blue ring, blue light, an arrow and a blue name plate (`OwnMark`). No other token gets that ring or arrow, so it also works for blue heroes.
+- The crown holder shines in gold (`CrownView`). Holding it yourself shows both, the gold ring outside the blue one.
+- In Crown Rush the other fighters have no name over the token.
+- All light fades to nothing, never a straight edge. Reduced motion stops the turning, pulsing and bobbing.
+**Consequences:** New rings and effects on tokens should stay clear of white and blue rings around the whole token.

@@ -30,6 +30,9 @@ var tutorial: bool = false
 ## The battle right after the tutorial (D-069): Easy opponents in the arena the
 ## tutorial used, whatever the match setup says. Counts and pays like any other.
 var first_battle: bool = false
+## The weekend event (D-097): a Crown Rush match in this weekend's arena,
+## whatever the match setup says. Works in attract mode too.
+var event: bool = false
 ## Bots only think while this is on (the tutorial dummy waits for the last step).
 var bots_active: bool = true
 ## Online match (D-037): the phone's copy of the server's match. When set, the
@@ -45,6 +48,10 @@ var views: Dictionary = {}  # body id -> TokenView
 var paused: bool = false
 
 var _content: Node2D
+var _backdrop: Sprite2D
+var _art_rect: Rect2  # what the arena picture and its side strips cover
+var _slow_watch := SlowWatch.new()
+var _last_frame: int = 0  # Time.get_ticks_usec
 var _tokens: Node2D
 var _camera: Camera2D
 var _fx: FxLayer
@@ -52,6 +59,8 @@ var _emotes: EmoteBank  # offline only; online the server decides
 var _emote_view: EmoteView
 var _paint_view: PaintView
 var _trap_view: TrapView
+var _crown_view: CrownView  # null outside Crown Rush
+var _crown_warned: int = -1  # body id last announced as about to win
 var _ability_view: AbilityView
 var _ability_fx: AbilityFx
 var _aim: AimView
@@ -87,6 +96,7 @@ var _rng := RandomNumberGenerator.new()
 ## When the player's ability last fired (Time.get_ticks_msec), to drop duplicate taps.
 var _last_ability_ms: int = -100000
 var _recorded: bool = false  # this match already counted for rewards or Trophies
+var _counted: String = ""  # how far this match got in the play counts
 
 
 func _ready() -> void:
@@ -103,12 +113,14 @@ func _build() -> void:
 		arena = attract_arena if attract_arena != "" else "random"
 	elif tutorial or first_battle:
 		arena = TutorialSteps.ARENA
+	if event:
+		arena = EventCatalog.arena(PlayerProfile.data.week)
 	if net != null:
 		layout = net.layout
 		world = net.world
 	else:
 		layout = ArenaLayout.by_id(arena)
-		if (GameSettings.traps_on or first_battle) and not tutorial:
+		if (GameSettings.traps_on or first_battle or event) and not tutorial:
 			layout.enable_traps()
 		world = SimWorld.new(layout, _beginner_tuning() if tutorial or first_battle else GameSettings.tuning)
 	_camera.position = Vector2(layout.size.x / 2.0, layout.bounds.get_center().y)
@@ -122,6 +134,7 @@ func _build() -> void:
 	var tex: Texture2D = load(layout.background_path)
 	var art_scale: Vector2 = layout.size / tex.get_size()
 	var backdrop := Sprite2D.new()
+	_backdrop = backdrop
 	backdrop.texture = tex
 	backdrop.position = layout.size / 2.0
 	backdrop.scale = art_scale * 1.6
@@ -139,6 +152,7 @@ func _build() -> void:
 		wing.scale = art_scale
 		wing.position = Vector2(-strip_w * art_scale.x if side < 0 else layout.size.x, 0)
 		_content.add_child(wing)
+	_art_rect = Rect2(Vector2.ZERO, layout.size).grow_individual(strip_w * art_scale.x, 0, strip_w * art_scale.x, 0)
 	var bg := Sprite2D.new()
 	bg.texture = tex
 	bg.centered = false
@@ -160,6 +174,8 @@ func _build() -> void:
 	_content.add_child(_ability_fx)
 	_marks = ImpactMarks.new()
 	_content.add_child(_marks)
+	if event:
+		_crown_view = CrownView.new()  # goes in once there is a crown
 	_tokens = Node2D.new()
 	_content.add_child(_tokens)
 	_aim = AimView.new()
@@ -177,7 +193,19 @@ func _build() -> void:
 		_setup_online_bodies()
 	else:
 		_setup_local_bodies()
+	if not attract:
+		var faces: Array[String] = []
+		for b: SimBody in world.bodies:
+			faces.append("res://assets/emotes/%s.webp" % b.character_id)
+		GameArt.warm(faces)
 
+	if _crown_view != null:
+		_crown_view.world = world
+		_crown_view.views = views
+		_content.add_child(_crown_view)
+		_content.move_child(_crown_view, _tokens.get_index())
+		world.crown.taken.connect(_on_crown_taken)
+		world.crown.dropped.connect(func(point: Vector2) -> void: _fx.ring(point, UiKit.ACCENT, 20.0, 150.0, 0.4, 10.0))
 	_ability_fx.player = player
 	_emote_view.player = player
 	var worn: Dictionary = looks()
@@ -189,6 +217,11 @@ func _build() -> void:
 		views[b.id] = v
 		if not b.alive:  # already out when we came back to a running online match
 			v.on_eliminated()
+	if player != null:
+		var mark := OwnMark.new()
+		mark.view = views[player.id]
+		_content.add_child(mark)
+		_content.move_child(mark, _tokens.get_index())
 
 	world.launched.connect(_on_launched)
 	world.impact.connect(_on_impact)
@@ -237,6 +270,11 @@ func _build() -> void:
 			_coach = TutorialCoach.new()
 			_coach.game = self
 			add_child(_coach)
+	if _counted == "":
+		if net != null and world.running:
+			_counted = "start"  # back in a battle that was counted before
+		else:
+			_count_battle("start")
 
 
 ## The tutorial and first battle play on a copy of the player's tuning with Easy
@@ -272,6 +310,8 @@ func _setup_local_bodies() -> void:
 	var opponents: int = attract_bots if attract else clampi(GameSettings.opponent_count, 1, 7)
 	if first_battle:
 		opponents = TutorialSteps.first_opponents(GameSettings.player_character).size()
+	elif event:
+		opponents = EventCatalog.SEATS - (0 if attract else 1)
 	if not tutorial:
 		layout.use_starts(opponents if attract else opponents + 1)
 	var spawn_order: Array = range(layout.spawns.size())
@@ -302,6 +342,9 @@ func _setup_local_bodies() -> void:
 		next_spawn += 1
 		bots.append(BotBrain.new(world, b.id, _rng.randi()))
 
+	if event:
+		world.start_crown()
+		return
 	var mode: int = attract_mode if attract else GameSettings.paint_mode
 	if tutorial or first_battle:
 		mode = GameSettings.PAINT_OFF
@@ -332,6 +375,8 @@ func _teardown() -> void:
 	_recorded = false
 	_end_timer = -1.0
 	_finale = null  # freed with _content
+	_crown_view = null
+	_crown_warned = -1
 	_last_knock.clear()
 	_last_out = null
 	_streak = 0
@@ -355,6 +400,8 @@ func resume_online(mirror: NetMirror) -> void:
 
 
 func restart() -> void:
+	if net == null:  # online it is the same match, after a lost connection
+		_counted = ""
 	_teardown()
 	_build()
 
@@ -493,8 +540,31 @@ func _process(delta: float) -> void:
 		_follow_finale()
 	if not paused:
 		_slow_views()
+	_hide_backdrop()
+	_watch_speed()
 	if _flash != null and _flash.color.a > 0.0:
 		_flash.color.a = maxf(0.0, _flash.color.a - delta * 2.5)
+
+
+## The far backdrop fills the whole screen, so it only costs time while the arena
+## art covers it.
+func _hide_backdrop() -> void:
+	var half: Vector2 = get_viewport_rect().size / _camera.zoom / 2.0
+	var seen := Rect2(_camera.position + _camera.offset - half, half * 2.0)
+	_backdrop.visible = not _art_rect.encloses(seen)
+
+
+## Graphics on AUTO drop to LOW if real battles run slowly on this phone (D-095).
+func _watch_speed() -> void:
+	var now: int = Time.get_ticks_usec()
+	var took: float = (now - _last_frame) / 1000000.0
+	_last_frame = now
+	if attract or paused or not world.running or GameSettings.graphics != Graphics.AUTO or Graphics.is_low():
+		return
+	if _slow_watch.frame(took):
+		GameSettings.graphics_slow = true
+		GameSettings.save_settings()
+		Graphics.apply()
 
 
 func _flash_screen(color: Color) -> void:
@@ -509,6 +579,8 @@ func _slow_views() -> void:
 		v.speed_scale = speed
 	_fx.speed = speed
 	_ability_fx.speed = speed
+	if _crown_view != null:
+		_crown_view.speed = speed
 
 
 ## Moves in on the knockout and then the winner, never past the edge of the
@@ -621,7 +693,7 @@ func send_emote(index: int) -> void:
 
 
 func _on_emoted(body: SimBody, index: int) -> void:
-	if body != player and not GameSettings.show_emotes:
+	if body != player and (not GameSettings.show_emotes or Online.is_blocked(looks().get(body.id, {}))):
 		return
 	_emote_view.show_emote(body, index)
 	if body.is_hidden() and body != player:
@@ -1025,6 +1097,41 @@ func _on_eliminated(body: SimBody, by: SimBody) -> void:
 		Haptics.knockout()
 
 
+## The crown changed hands: everyone sees where it went, and hears more about it
+## when it was yours or is now.
+func _on_crown_taken(body: SimBody, from: SimBody) -> void:
+	var at: Vector2 = body.position
+	_fx.ring(at, UiKit.ACCENT, 40.0, 190.0, 0.4, 12.0)
+	_fx.sparks(at, UiKit.ACCENT, Color.WHITE, 0.7)
+	if not _feedback_on():
+		return
+	if body == player:
+		_ability_fx.callout(at, "CROWN STOLEN!" if from != null else "GOT THE CROWN!", UiKit.ACCENT, true)
+		Sound.play("trophies", 0.9)
+		Haptics.pulse(60, 0.7)
+	elif from == player:
+		_ability_fx.callout(from.position, "CROWN LOST!", UiKit.DANGER, false)
+		Sound.play("ui_denied", 0.9)
+		Haptics.pulse(40, 0.6)
+	else:
+		Sound.play("trophies", 0.35, 0.85)
+
+
+## The holder is about to win: said once each time the crown brings someone this close.
+func _warn_crown() -> void:
+	var holder: SimBody = world.crown.holder_body()
+	if holder == null or world.crown.time_to_goal(holder) > world.tuning.crown_warning:
+		_crown_warned = -1
+		return
+	if _crown_warned == holder.id or _hud == null:
+		return
+	_crown_warned = holder.id
+	var secs: int = ceili(world.crown.time_to_goal(holder))
+	_hud.flash_message("HOLD ON!  %d SECONDS" % secs if holder == player else "%s WINS IN %d!" % [holder.display_name, secs],
+		UiKit.ACCENT if holder == player else UiKit.DANGER, 0.8, 0.45)
+	Sound.play("clock_tick", 0.9, 1.26)
+
+
 ## What the outer walls and blocks of this arena sound like.
 func _wall_sound() -> String:
 	match layout.id:
@@ -1049,9 +1156,14 @@ func _update_soundscape(delta: float) -> void:
 	for b: SimBody in alive:
 		weakest = minf(weakest, b.health / maxf(1.0, b.max_health))
 	if world.running and not tutorial:
-		Sound.heat(not world.finished and BattleFeel.is_close(world.tuning, alive.size(), world.bodies.size(), weakest, clock))
+		var ends_in: float = clock
+		if world.crown != null and world.crown.holder_body() != null:
+			ends_in = minf(clock, world.crown.time_to_goal(world.crown.holder_body()) + world.tuning.crown_warning)
+		Sound.heat(not world.finished and BattleFeel.is_close(world.tuning, alive.size(), world.bodies.size(), weakest, ends_in))
 	if not playing:
 		return
+	if world.crown != null:
+		_warn_crown()
 	if clock <= 10.0 and ceili(clock) != _last_clock and clock > 0.0:
 		_last_clock = ceili(clock)
 		Sound.play("clock_tick", 0.8, 1.0 if _last_clock > 3 else 1.26)
@@ -1087,6 +1199,7 @@ func _on_match_over(winner: SimBody) -> void:
 		var summary: Dictionary = _match_summary()
 		PlayerStats.record_match(summary)
 		PlayerProfile.record_match(summary, _receipt())
+		_count_battle("end")
 
 
 func player_won() -> bool:
@@ -1095,9 +1208,12 @@ func player_won() -> bool:
 
 func _start_finale(champion: TokenView) -> void:
 	var on_time: bool = world.time_limit > 0.0 and world.time_left() <= 0.0
+	var crowned: bool = world.crown != null and not on_time and world.alive_bodies().size() > 1
+	if _crown_view != null:
+		_crown_view.champion = champion
 	_finale = Finale.new()
 	_finale.tuning = world.tuning
-	_finale.by_ko = not on_time and _last_out != null
+	_finale.by_ko = not on_time and not crowned and _last_out != null
 	_finale.winner = champion
 	_finale.yours = champion != null and champion.body == player
 	_finale.spot = _camera.position
@@ -1114,7 +1230,7 @@ func _start_finale(champion: TokenView) -> void:
 	_slowmo = 0.0
 	Sound.duck(true, -14.0)
 	if not _finale.by_ko:
-		_hud.start_finale("TIME!", UiKit.ACCENT, 0.5)
+		_hud.start_finale("CROWNED!" if crowned else "TIME!", UiKit.ACCENT, 0.5)
 		return
 	var fling: Vector2 = _fling(_last_out, true)
 	var loser: TokenView = views[_last_out.id]
@@ -1140,7 +1256,9 @@ func _on_winner_shown() -> void:
 	_fx.ring(champion.position, champion.accent.lightened(0.3), 60.0, 420.0, 0.6, 18.0)
 	var text: String = "%s WINS" % champion.body.display_name
 	if _finale.yours:
-		text = "MOST FLOOR!" if not _finale.by_ko else "LAST ONE STANDING!"
+		text = "LAST ONE STANDING!"
+		if not _finale.by_ko:
+			text = "THE CROWN IS YOURS!" if world.crown != null else "MOST FLOOR!"
 	_hud.show_finale_winner(text, UiKit.ACCENT if _finale.yours else champion.accent.lightened(0.35),
 		champion.position.y > _camera.position.y + 60.0)
 	if _finale.yours:
@@ -1151,11 +1269,24 @@ func _on_winner_shown() -> void:
 
 
 func _match_summary() -> Dictionary:
-	var s: Dictionary = PlayerProgress.summary_from_match(world, player, world.time_limit > 0.0)
+	var s: Dictionary = PlayerProgress.summary_from_match(world, player, world.is_capture())
 	s["ranked"] = is_ranked()
 	s["private"] = is_private()
 	s["real_share"] = real_share()
 	return s
+
+
+## For the play counts (Insights): how this battle is played, "" if it isn't one.
+func battle_kind() -> String:
+	if attract or tutorial or player == null:
+		return ""
+	return "solo" if net == null else ("private" if is_private() else "online")
+
+
+## For the play counts: a tutorial step, the first time through only.
+func note_step(key: String) -> void:
+	if not GameSettings.tutorial_done:
+		Insights.count_once(key)
 
 
 func is_private() -> bool:
@@ -1186,6 +1317,8 @@ func leaving_forfeits() -> bool:
 ## Leaving counts as last place without Trophies while you are still in; once you
 ## are out, your place pays as usual.
 func _record_leaving() -> void:
+	if _counted == "start" and not world.finished:
+		_count_battle("left" if player.placement <= 0 else "end")  # knocked out already: that was the battle
 	if attract or tutorial or player == null or _recorded or is_private() or countdown_active():
 		return
 	_recorded = true
@@ -1194,6 +1327,12 @@ func _record_leaving() -> void:
 		s["placement"] = world.bodies.size()
 		s["took_part"] = false
 	PlayerProfile.record_leave(s, _receipt())
+
+
+func _count_battle(step: String) -> void:
+	if battle_kind() != "":
+		_counted = step
+		Insights.battle(battle_kind(), step)
 
 
 ## The number under which our server wrote down this battle's result, "" if it

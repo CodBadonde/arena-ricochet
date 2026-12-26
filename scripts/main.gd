@@ -9,6 +9,9 @@ var _transition: ScreenTransition
 
 
 func _ready() -> void:
+	if "--insights-report" in OS.get_cmdline_user_args():
+		_print_insights()
+		return
 	if is_server_build():
 		_run_server()
 		return
@@ -17,6 +20,7 @@ func _ready() -> void:
 			add_child(load("res://tests/load_clients.gd").new())  # tools/net/load_test.sh
 			return
 	get_tree().root.theme = UiKit.theme()
+	Graphics.apply()
 	# Every button in the app gets the same squash, click sound and haptic tick
 	get_tree().node_added.connect(func(n: Node) -> void:
 		TouchScroll.adopt(n)
@@ -25,7 +29,7 @@ func _ready() -> void:
 	_transition = ScreenTransition.new()
 	add_child(_transition)
 	var args: PackedStringArray = OS.get_cmdline_user_args()
-	var debug_tour: bool = "--tour" in args or "--ability-tour" in args or "--tutorial-tour" in args or "--net-bot" in args or "--ui-tour" in args or "--account" in args
+	var debug_tour: bool = "--tour" in args or "--ability-tour" in args or "--tutorial-tour" in args or "--net-bot" in args or "--ui-tour" in args or "--account" in args or "--perf" in args
 	MainMenu.offer_gifts = not debug_tour
 	var first: Callable = _make_menu
 	if "--tutorial" in args or (not GameSettings.tutorial_done and not debug_tour):
@@ -45,6 +49,8 @@ func _ready() -> void:
 		add_child(load("res://tests/ui_tour.gd").new())
 	elif "--account" in args:
 		add_child(load("res://tests/account_bot.gd").new())
+	elif "--perf" in args:
+		add_child(load("res://tests/perf_bench.gd").new())
 	elif "--net-bot" in args:
 		add_child(load("res://tests/net_bot.gd").new())
 	Tour.enabled = not debug_tour or "--tutorial-tour" in args
@@ -58,6 +64,7 @@ func _ready() -> void:
 			show_menu())  # shows the new numbers
 	if not debug_tour or "--account" in args or "--rewards" in args:
 		Account.start()
+		Insights.start()
 
 
 ## Key art and a loading bar while the menu art loads, then the first screen.
@@ -65,6 +72,11 @@ func _show_loading(first: Callable) -> void:
 	var loading := LoadingScreen.new()
 	loading.theme = UiKit.theme()
 	var go_on: Callable = func() -> void:
+		if Insights.should_ask() and not Online.has_saved_match():
+			var ask := InsightsAsk.new()
+			loading.add_child(ask)
+			# Whoever comes back to their progress isn't a new player
+			Insights.set_answer(await ask.answered, not GameSettings.tutorial_done)
 		# Google Play may have brought a returning player's progress back meanwhile
 		_set_screen(_make_menu if first == _make_tutorial and GameSettings.tutorial_done and "--tutorial" not in OS.get_cmdline_user_args() else first)
 		Online.resume_saved_match()
@@ -123,6 +135,20 @@ func _run_server() -> void:
 	server.accounts = accounts.store
 
 
+## `-- --insights-report [--accounts-dir=DIR] [--days=N]`: what players' phones
+## sent, in words (D-096). Works beside a running server.
+func _print_insights() -> void:
+	var dir: String = "user://accounts"
+	var days: int = 28
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--accounts-dir="):
+			dir = arg.trim_prefix("--accounts-dir=")
+		elif arg.begins_with("--days="):
+			days = clampi(int(arg.trim_prefix("--days=")), 1, 365)
+	print(InsightStore.new(AccountServer.insights_dir(dir)).report(int(Time.get_unix_time_from_system()), days))
+	get_tree().quit()
+
+
 ## Swaps screens behind the diamond-wipe transition. `build` makes the new screen.
 func _set_screen(build: Callable) -> void:
 	close_settings()
@@ -133,10 +159,21 @@ func _set_screen(build: Callable) -> void:
 func _set_screen_now(node: Node) -> void:
 	if _screen != null:
 		_screen.queue_free()
+	if Graphics.tight_memory():
+		GameArt.trim()
 	_screen = node
 	add_child(node)
+	Insights.at_screen(_describe(node), node is Match)
 	Sound.duck(false)
 	Sound.music("battle" if node is Match else ("tumble" if node is TumbleScreen else "menu"))
+
+
+## For crash reports: "battle solo stone_ruins", "ShopScreen".
+static func _describe(node: Node) -> String:
+	var game := node as Match
+	if game == null:
+		return (node.get_script() as Script).get_global_name()
+	return "battle %s %s" % [game.battle_kind(), game.layout.id] if game.battle_kind() != "" else "tutorial"
 
 
 func current_screen() -> Node:
@@ -201,6 +238,7 @@ func _make_menu() -> Node:
 	menu.gifts_pressed.connect(func() -> void:
 		if _screen == menu and not _transition.busy and _settings_layer == null:  # it can open by itself
 			show_gifts())
+	menu.event_pressed.connect(show_event)
 	if Tour.due():
 		start_tour.call_deferred()
 	return menu
@@ -281,6 +319,8 @@ func show_heroes() -> void:
 func show_goal(item: String) -> void:
 	if PlayerProgress.mastery_of_item(item) > 0:
 		show_progress(ProgressScreen.MASTERY, item.get_slice("_", 1))
+	elif item == EventCatalog.STEPS[-1].get("item", ""):
+		show_event()
 	elif SeasonCatalog.is_season_item(item):
 		show_season(SeasonScreen.Tab.RANK if SeasonCatalog.rank_of_title(item) >= 0 else SeasonScreen.Tab.PASS)
 	else:
@@ -323,6 +363,25 @@ func show_gifts() -> void:
 		var screen := GiftScreen.new()
 		screen.back_requested.connect(show_menu)
 		return screen)
+
+
+## The weekend event (D-097).
+func show_event() -> void:
+	_set_screen(func() -> Node:
+		var screen := EventScreen.new()
+		screen.play_requested.connect(start_event_match)
+		screen.back_requested.connect(show_menu)
+		return screen)
+
+
+func start_event_match() -> void:
+	GameSettings.save_settings()
+	_set_screen(func() -> Node:
+		var game := Match.new()
+		game.event = true
+		game.exit_requested.connect(_on_match_exit)
+		game.settings_requested.connect(open_settings)
+		return game)
 
 
 func show_online(action: String = "") -> void:
@@ -422,7 +481,13 @@ func _on_match_exit(target: String) -> void:
 		GameSettings.finish_tutorial()
 	# Easy again until it is won; after that, whatever the match setup says
 	var first_again: bool = _screen is Match and (_screen as Match).first_battle and not (_screen as Match).player_won()
+	# Once the weekend is over its page says so, so a rematch goes there
+	var was_event: bool = _screen is Match and (_screen as Match).event
+	if was_event:
+		PlayerProfile.refresh()
 	match target:
+		"event":
+			show_event()
 		"tour":
 			show_tour()
 		"rematch":
@@ -430,6 +495,10 @@ func _on_match_exit(target: String) -> void:
 				start_tutorial()
 			elif first_again:
 				start_first_battle()
+			elif was_event and PlayerProfile.data.event_on():
+				start_event_match()
+			elif was_event:
+				show_event()
 			else:
 				start_match()
 		"select":
@@ -489,7 +558,7 @@ func _handle_back() -> void:
 		show_menu()
 	elif _screen is LoadingScreen:
 		pass  # nothing to go back to yet
-	elif _screen is ProgressScreen or _screen is ShopScreen or _screen is SeasonScreen or _screen is ProfileScreen or _screen is GiftScreen:
+	elif _screen is ProgressScreen or _screen is ShopScreen or _screen is SeasonScreen or _screen is ProfileScreen or _screen is GiftScreen or _screen is EventScreen:
 		show_menu()
 	else:
 		get_tree().quit()

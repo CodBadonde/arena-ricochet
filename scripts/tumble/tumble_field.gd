@@ -559,7 +559,7 @@ func _embers(add: CanvasItemMaterial) -> CPUParticles2D:
 	var embers := CPUParticles2D.new()
 	embers.texture = _soft
 	embers.material = add
-	embers.amount = 30
+	embers.amount = Graphics.sparks(30)
 	embers.lifetime = 8.0
 	embers.preprocess = 8.0
 	embers.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE

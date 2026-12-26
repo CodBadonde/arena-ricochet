@@ -2,7 +2,7 @@
 # Rewards test (D-091): two headless phones with accounts play a real online
 # match on a real server. Passes when both get paid from the result the server
 # wrote down, the phones had worked out the same by themselves, and nobody shows
-# a border they don't own.
+# a border they don't own. ANA also reports and blocks BEN (D-094).
 #   tools/net/rewards_test.sh [path/to/godot]
 set -u
 GODOT="${1:-godot}"
@@ -12,10 +12,10 @@ SERVER=$!
 trap 'kill $SERVER 2>/dev/null; wait 2>/dev/null' EXIT
 for _ in $(seq 60); do grep -q "\[accounts\] listening" "$DIR/server.log" && break; sleep 0.25; done
 phone() {  # phone NAME LOOK
-  XDG_DATA_HOME="$DIR/$1" "$GODOT" --headless --path . -- --net-bot --rewards --name="$1" --look="$2" --quit-after=170 \
+  XDG_DATA_HOME="$DIR/$1" "$GODOT" --headless --path . -- --net-bot --rewards --name="$1" --look="$2" ${3:-} --quit-after=170 \
     --account-server=127.0.0.1:7778 --official-server=127.0.0.1 > "$DIR/$1.log" 2>&1
 }
-phone ANA shark,border_gold,title_tycoon & A=$!
+phone ANA shark,border_gold,title_tycoon --report & A=$!
 phone BEN robo,border_none,title_rookie & B=$!
 wait $A; RA=$?
 wait $B; RB=$?
@@ -31,4 +31,7 @@ for NAME in ANA BEN; do
   grep -q "look ANA=robo,border_none,title_rookie$" "$DIR/$NAME.log" || fail "ANA should not be able to show what isn't theirs"
 done
 grep -h "server says matches" "$DIR/ANA.log" "$DIR/BEN.log" | grep -q "trophies=[1-9]" || fail "nobody got Trophies"
-echo "PASS: both were paid what the server saw, and the phones had it right"
+[ "$(grep -o "report [a-z]*$" "$DIR/ANA.log" | tr '\n' ' ')" == "report refused report taken " ] || fail "the server should take a report about BEN, but not about someone ANA never met"
+grep -q '"reason": "cheat"' "$DIR"/accounts/reports/*.cfg || fail "the report was not kept"
+grep -q "met BEN, blocked 1" "$DIR/ANA.log" && grep -rqs '"blocked": {$' "$DIR/accounts/accounts" || fail "the block was not saved with the account"
+echo "PASS: both were paid what the server saw, the phones had it right, and the report and block arrived"

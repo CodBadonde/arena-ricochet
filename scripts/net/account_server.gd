@@ -17,9 +17,12 @@ const LIMITS: Dictionary = {
 	AccountProtocol.NEW_CODE: 40,
 	AccountProtocol.DELETE: 40,
 	AccountProtocol.GOOGLE: 120,
+	AccountProtocol.ADMIN: 600,
+	AccountProtocol.INSIGHTS: 600,
 }
 
 var store: AccountStore
+var insights: InsightStore
 ## See AccountStore.
 var imports: bool = true
 var test_tools: bool = false
@@ -44,6 +47,10 @@ func start(port: int, dir: String, tls_dir: String) -> Error:
 	if not store.open():
 		_log("can't use the folder %s" % dir)
 		return ERR_CANT_CREATE
+	insights = InsightStore.new(insights_dir(dir))
+	if not insights.open():
+		_log("can't use the folder %s" % insights.dir)
+		return ERR_CANT_CREATE
 	_enet = ENetMultiplayerPeer.new()
 	var err: Error = _enet.create_server(port, MAX_PEERS, 1)
 	if err == OK:
@@ -65,6 +72,11 @@ func start(port: int, dir: String, tls_dir: String) -> Error:
 	return OK
 
 
+## Beside the accounts, so one backup holds everything.
+static func insights_dir(accounts_dir: String) -> String:
+	return accounts_dir.path_join("insights")
+
+
 func _exit_tree() -> void:
 	if _enet != null:
 		_enet.close()
@@ -78,6 +90,7 @@ func _process(delta: float) -> void:
 		_window_ends = _clock + WINDOW
 		_tries.clear()
 	_enet.poll()
+	insights.tick(int(Time.get_unix_time_from_system()))
 	while _enet.get_available_packet_count() > 0:
 		var peer: int = _enet.get_packet_peer()
 		_answer(peer, _enet.get_packet())
@@ -100,11 +113,14 @@ func _answer(peer: int, bytes: PackedByteArray) -> void:
 				reply = await _google(msg[2])
 				if not _peers.has(peer):
 					return  # hung up while Google was answering
+			elif action == AccountProtocol.INSIGHTS:
+				if insights.add(msg[2], int(Time.get_unix_time_from_system())):
+					reply = [AccountProtocol.DONE, {}]
 			else:
 				reply = store.handle(action, msg[2], int(Time.get_unix_time_from_system()))
 		else:
 			reply = [AccountProtocol.BUSY, {}]
-		if action != AccountProtocol.SYNC or reply[0] != AccountProtocol.OK_SAVED:
+		if action not in [AccountProtocol.SYNC, AccountProtocol.INSIGHTS] or reply[0] not in [AccountProtocol.OK_SAVED, AccountProtocol.DONE]:
 			_log("%s: %s" % [action, reply[0]])
 	_enet.transfer_channel = 0
 	_enet.transfer_mode = MultiplayerPeer.TRANSFER_MODE_RELIABLE

@@ -11,7 +11,8 @@ var port: int = NetProtocol.DEFAULT_PORT
 var rooms: Dictionary = {}  # code -> NetRoom
 ## peer id -> {"name", "character", "look", "heroes": int (HeroDraft.mask), "hello": bool, "room": String, "queue": int (mode or -1), "seats": int,
 ## "queued_at": float, "budget": float (commands), "packets": float (any packet),
-## "since": float, "token": String, "sent_look": as the phone claims it, "account": String ("" = none), "progress": PlayerProgress of that account}
+## "since": float, "token": String, "sent_look": as the phone claims it, "account": String ("" = none), "progress": PlayerProgress of that account,
+## "tag": the player id of that account ("" = none), "ban": SafetyDesk.ban_of}
 var peers: Dictionary = {}
 ## Tickets for getting back into a match: token -> {"peer": int, "room": String}.
 var sessions: Dictionary = {}
@@ -30,6 +31,10 @@ var accounts: AccountStore:
 
 ## Looking up an account reads the disk, so it counts as this many commands.
 const ACCOUNT_COST: float = 6.0
+## Who met whom, so only they can be reported: player id -> {player id: when (_clock)}.
+var _met: Dictionary = {}
+var _met_sweep: float = 0.0
+const MET_FOR: float = 86400.0
 ## Results waiting to be written down, one a tick so the disk never holds up matches.
 var _receipts: Array[Dictionary] = []
 var _enet: ENetMultiplayerPeer
@@ -152,7 +157,7 @@ func _close_room(code: String) -> void:
 func _on_peer_connected(peer: int) -> void:
 	peers[peer] = {"name": "PLAYER", "character": "rammer", "look": {}, "heroes": 0, "hello": false, "room": "", "queue": -1, "seats": NetProtocol.QUICK_DEFAULT,
 		"queued_at": 0.0, "budget": float(NetProtocol.MAX_COMMANDS_PER_SEC),
-		"packets": float(NetProtocol.MAX_PACKETS_PER_SEC), "since": _clock, "token": "", "sent_look": {}, "account": "", "progress": null}
+		"packets": float(NetProtocol.MAX_PACKETS_PER_SEC), "since": _clock, "token": "", "sent_look": {}, "account": "", "progress": null, "tag": "", "ban": {}}
 	_enet.get_peer(peer).set_timeout(32, NetProtocol.DROP_MIN_MS, NetProtocol.DROP_MAX_MS)
 	_log("peer %d connected (%d online)" % [peer, peers.size()])
 
@@ -243,6 +248,8 @@ func _handle(peer: int, bytes: PackedByteArray) -> void:
 				room.pick(peer, msg[1], msg[2], msg[3])
 		NetProtocol.C_QUICK:
 			_leave_room(peer)
+			if not _may_play(peer, info):
+				return
 			info["queue"] = NetProtocol.valid_mode(msg[1] if msg.size() > 1 else 0)
 			info["arena"] = _arena_from(msg)
 			info["seats"] = NetProtocol.valid_seats(msg[3] if msg.size() > 3 else 0)
@@ -250,6 +257,8 @@ func _handle(peer: int, bytes: PackedByteArray) -> void:
 			_send_queue_state()
 		NetProtocol.C_CREATE:
 			_leave_room(peer)
+			if not _may_play(peer, info):
+				return
 			var room: NetRoom = _new_room()
 			room.mode = NetProtocol.valid_mode(msg[1] if msg.size() > 1 else 0)
 			room.arena_id = _arena_from(msg)
@@ -265,6 +274,10 @@ func _handle(peer: int, bytes: PackedByteArray) -> void:
 				_error(peer, "That match has already started")
 			elif room.is_full():
 				_error(peer, "That room is full")
+			elif room.members.any(func(m: Dictionary) -> bool: return _keep_apart(peer, int(m["peer"]))):
+				_error(peer, "You can't join that room")
+			elif not _may_play(peer, info):
+				return
 			else:
 				_leave_room(peer)
 				_join(peer, room)
@@ -277,8 +290,8 @@ func _handle(peer: int, bytes: PackedByteArray) -> void:
 		NetProtocol.C_LEAVE:
 			_leave_room(peer)
 		NetProtocol.C_PROFILE:
-			info["name"] = NetProtocol.clean_name(msg[1] if msg.size() > 1 else "")
-			info["look"] = PlayerLook.clean(msg[2] if msg.size() > 2 else {})
+			info["name"] = NameFilter.safe(msg[1] if msg.size() > 1 else "")
+			info["look"] = _look_from(msg[2] if msg.size() > 2 else {})
 			info["sent_look"] = info["look"]
 			info["heroes"] = HeroDraft.clean_mask(msg[3] if msg.size() > 3 else 0)
 			_check_owned(peer, info)
@@ -289,6 +302,7 @@ func _handle(peer: int, bytes: PackedByteArray) -> void:
 				if progress != null:
 					info["account"] = msg[1]
 					info["progress"] = progress
+					info["tag"] = AccountProtocol.tag_of(msg[1])
 					_check_owned(peer, info)
 		NetProtocol.C_CHARACTER:
 			var cid: String = str(msg[1]) if msg.size() > 1 else ""
@@ -297,6 +311,13 @@ func _handle(peer: int, bytes: PackedByteArray) -> void:
 				var room: NetRoom = rooms.get(info["room"], null)
 				if room != null:
 					room.set_character(peer, cid)
+		NetProtocol.C_REPORT:
+			if accounts != null and msg.size() >= 3 and float(info["budget"]) >= ACCOUNT_COST:
+				info["budget"] = float(info["budget"]) - ACCOUNT_COST
+				var known: bool = info["tag"] != "" and AccountProtocol.is_tag(msg[1]) and _met.get(info["tag"], {}).has(msg[1])
+				var taken: bool = known and accounts.desk.report(msg[1], info["tag"], msg[2], int(Time.get_unix_time_from_system()))
+				_send(peer, NetProtocol.CHANNEL_RELIABLE, [NetProtocol.S_REPORTED, str(msg[1]), taken])
+				_log("report %s" % ("taken" if taken else "refused"))
 
 
 func _hello(peer: int, info: Dictionary, msg: Array) -> void:
@@ -317,10 +338,10 @@ func _hello(peer: int, info: Dictionary, msg: Array) -> void:
 	info["hello"] = true
 	info["token"] = NetSecurity.make_token()
 	sessions[info["token"]] = {"peer": peer, "was": peer, "room": ""}
-	info["name"] = NetProtocol.clean_name(msg[2] if msg.size() > 2 else "")
+	info["name"] = NameFilter.safe(msg[2] if msg.size() > 2 else "")
 	var cid: String = str(msg[3]) if msg.size() > 3 else ""
 	info["character"] = cid if CharacterRoster.ids().has(cid) else "rammer"
-	info["look"] = PlayerLook.clean(msg[5] if msg.size() > 5 else {})
+	info["look"] = _look_from(msg[5] if msg.size() > 5 else {})
 	info["sent_look"] = info["look"]
 	info["heroes"] = HeroDraft.clean_mask(msg[6] if msg.size() > 6 else 0)
 	_send(peer, NetProtocol.CHANNEL_RELIABLE, [NetProtocol.S_WELCOME, peer, info["token"], false])
@@ -347,6 +368,8 @@ func _resume(peer: int, info: Dictionary, token: String) -> bool:
 		info["character"] = before["character"]
 		info["account"] = before["account"]
 		info["progress"] = before["progress"]
+		info["tag"] = before["tag"]
+		info["ban"] = before["ban"]
 		before["room"] = ""
 		before["token"] = ""
 		_kick.append(old)
@@ -395,6 +418,7 @@ func _join(peer: int, room: NetRoom) -> void:
 	if room.add_member(peer, info["name"], info["character"], info["look"], info["heroes"], info["account"], _items_of(info)):
 		info["room"] = room.code
 		info["queue"] = -1
+		_note_met(info["tag"], room)
 	_send_outbox(room)
 
 
@@ -436,6 +460,12 @@ func _check_owned(peer: int, info: Dictionary) -> void:
 		info["heroes"] = RewardRules.heroes_of(p if p != null else PlayerProgress.create(), int(Time.get_unix_time_from_system()))
 		info["look"] = RewardRules.look_of(p, info["sent_look"])
 		_send(peer, NetProtocol.CHANNEL_RELIABLE, [NetProtocol.S_HEROES, info["heroes"]])
+	if info["tag"] != "":
+		info["look"] = info["look"].merged({"tag": info["tag"]}, true)
+		var standing: Dictionary = accounts.desk.standing(info["account"], int(Time.get_unix_time_from_system()))
+		info["ban"] = standing["ban"]
+		if standing["name"] != "":
+			info["name"] = standing["name"]
 	var room: NetRoom = rooms.get(info["room"], null)
 	if room != null:
 		room.set_look(peer, info["look"], info["heroes"], info["account"], _items_of(info))
@@ -453,6 +483,80 @@ func _on_account_played(id: String, progress: PlayerProgress) -> void:
 		if peers[peer]["account"] == id:
 			peers[peer]["progress"] = progress
 			_check_owned(peer, peers[peer])
+			if not peers[peer]["ban"].is_empty():
+				_stop_waiting(peer)
+
+
+# --- Player safety (D-094) -----------------------------------------------------------------
+
+## A phone's look, without the player id: only we say whose it is.
+func _look_from(sent: Variant) -> Dictionary:
+	var look: Dictionary = PlayerLook.clean(sent)
+	look.erase("tag")
+	return look
+
+
+## Matches on our own server need an account that isn't banned. Says why not.
+func _may_play(peer: int, info: Dictionary) -> bool:
+	if not _checks_owned():
+		return true
+	if info["account"] == "":
+		_error(peer, "Your account isn't ready yet. Try again in a moment.")
+		return false
+	if not info["ban"].is_empty():
+		_error(peer, SafetyDesk.ban_text(info["ban"]))
+		return false
+	return true
+
+
+## Banned while looking for a match or waiting in a room. A running match is played out.
+func _stop_waiting(peer: int) -> void:
+	var info: Dictionary = peers[peer]
+	var room: NetRoom = rooms.get(info["room"], null)
+	if int(info["queue"]) >= 0 or (room != null and room.state == NetRoom.State.LOBBY):
+		_leave_room(peer)
+		_error(peer, SafetyDesk.ban_text(info["ban"]))
+
+
+## One of them has blocked the other.
+func _keep_apart(a: int, b: int) -> bool:
+	if not peers.has(a) or not peers.has(b):
+		return false
+	for pair: Array in [[peers[a], peers[b]], [peers[b], peers[a]]]:
+		if pair[0]["progress"] != null and pair[1]["tag"] != "" and pair[0]["progress"].blocked.has(pair[1]["tag"]):
+			return true
+	return false
+
+
+## The next `seats` players for one match, longest waiting first, without anyone
+## who has blocked, or is blocked by, someone already in it.
+func _pick_group(waiting: Array[int], seats: int) -> Array[int]:
+	var out: Array[int] = []
+	for peer: int in waiting:
+		if out.size() < seats and not out.any(_keep_apart.bind(peer)):
+			out.append(peer)
+	return out
+
+
+func _note_met(tag: String, room: NetRoom) -> void:
+	if tag == "":
+		return
+	for m: Dictionary in room.members:
+		var other: String = PlayerLook.tag_of(m["look"])
+		if other != "" and other != tag:
+			for pair: Array in [[tag, other], [other, tag]]:
+				if not _met.has(pair[0]):
+					_met[pair[0]] = {}
+				_met[pair[0]][pair[1]] = _clock
+	if _clock < _met_sweep:
+		return
+	_met_sweep = _clock + 3600.0
+	for who: String in _met.keys():
+		for other: String in _met[who].keys():
+			if _clock - float(_met[who][other]) > MET_FOR:
+				_met[who].erase(other)
+		if _met[who].is_empty():
+			_met.erase(who)
 
 
 func _collect_receipts(room: NetRoom) -> void:
@@ -494,13 +598,14 @@ func _update_queues(delta: float) -> void:
 		if waiting.is_empty():
 			continue
 		var waited: float = _clock - float(peers[waiting[0]]["queued_at"])
-		if waiting.size() >= seats or waited >= NetProtocol.quick_wait(seats):
+		var group: Array[int] = _pick_group(waiting, seats)
+		if group.size() >= seats or waited >= NetProtocol.quick_wait(seats):
 			var room: NetRoom = _new_room()
 			room.quick = true
 			room.mode = mode
 			rooms[room.code] = room
 			var votes: Array[String] = []
-			for peer: int in waiting.slice(0, seats):
+			for peer: int in group:
 				votes.append(str(peers[peer].get("arena", "random")))
 				_join(peer, room)
 			room.arena_id = votes[_rng.randi_range(0, votes.size() - 1)]
@@ -518,13 +623,14 @@ func _send_queue_state() -> void:
 		if waiting.is_empty():
 			continue
 		var left: float = maxf(0.0, NetProtocol.quick_wait(line[1]) - (_clock - float(peers[waiting[0]]["queued_at"])))
-		var players: Array = []
 		for peer: int in waiting:
-			players.append({"peer": peer, "name": peers[peer]["name"], "character": peers[peer]["character"],
-				"look": peers[peer]["look"], "host": false})
-		var info: Dictionary = {"code": "", "phase": "queue", "quick": true, "mode": line[0], "seats": line[1], "players": players,
-			"wait": left, "max": NetProtocol.MAX_PLAYERS}
-		for peer: int in waiting:
+			var players: Array = []
+			for other: int in waiting:
+				if other == peer or not _keep_apart(peer, other):
+					players.append({"peer": other, "name": peers[other]["name"], "character": peers[other]["character"],
+						"look": peers[other]["look"], "host": false})
+			var info: Dictionary = {"code": "", "phase": "queue", "quick": true, "mode": line[0], "seats": line[1], "players": players,
+				"wait": left, "max": NetProtocol.MAX_PLAYERS}
 			_send(peer, NetProtocol.CHANNEL_RELIABLE, [NetProtocol.S_LOBBY, info])
 
 

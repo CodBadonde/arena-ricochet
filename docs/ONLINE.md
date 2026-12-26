@@ -11,6 +11,7 @@
 - **Launches feel instant.** Your own fighter flies the moment you let go, even on a slow connection. The phone works out the flight (walls and all) with the same rules as the server and plays it slightly slow until the server's version catches up. Hits are never guessed: if you reach someone first, your fighter waits at the point of contact until the server says what happened.
 - **Everything is encrypted**, and the app refuses an internet server that can't prove it is ours.
 - **Your progress is saved online (D-057)**, once there is a server. See [Accounts](#accounts-d-057).
+- **Crash reports and play counts (D-096)** from players who say yes, once there is a server. See [INSIGHTS.md](INSIGHTS.md).
 - **Without paying for hosting** you can already play online: with no server address set, your phone becomes the server by itself. Friends on the same Wi-Fi type the address shown under **WI-FI PLAY**. Or run the server on a computer (below).
 
 ## What is built (and what is not yet)
@@ -96,7 +97,7 @@ Every test build release now includes `arena-ricochet-server-0.1.N.pck`. It runs
 2. Open **UDP ports 7777** (matches) **and 7778** (accounts) in the provider's firewall.
 3. Install the server with Docker (`server/Dockerfile`) or systemd (`server/arena-ricochet.service`).
 4. Trust it: on first start the server makes its own key and certificate in `--tls-dir`. Copy **`server.crt`** (public) into the repo as `resources/net/server.crt`; the app then only talks to that server. **`server.key`** is secret: it stays on the server, with one backup kept by Conor. Losing it means every player has to update the app.
-   Then set `SERVER` in `scripts/net/account_protocol.gd` to the server's address: that one line switches on accounts, rewards on the server and the official matches in the app.
+   Then set `SERVER` in `scripts/net/account_protocol.gd` to the server's address: that one line switches on accounts, rewards on the server, the official matches, and the question about crash reports in the app.
    Back up the accounts folder (`--accounts-dir`) every day, somewhere other than the server: it is every player's progress.
 5. Run `tools/net/load_test.sh` style clients against it (`-- --load-clients=50 --addr=...`) and set `--max-players`.
 6. Later: a domain name instead of the number, e.g. `play.<domain>`.
@@ -150,6 +151,27 @@ For developers:
 - `tools/net/rewards_test.sh <godot>` plays a real match with two accounts and compares phone and server (in CI).
 - Measured on the development machine: 1 to 2 ms for a normal save, about 9 ms for 100 battles at once.
 - For real purchases (#87): grant them from Google's receipt and keep them outside `seal`, or deleting an account and starting again could bring spent Gems back.
+
+## Player safety (D-094)
+
+- **Names** go through a filter on the phone (it says so while you type) and again on the server.
+- **PLAY FAIR:** the rules, agreed to once before choosing a name or playing on our server.
+- **REPORT and BLOCK:** next to each person on the scoreboard, by tapping them in the lobby, or in Settings, PLAYERS. Only people met in the last 24 hours can be reported. Blocked players are never put in the same quick match or room, and the list is saved with the account.
+- **Three different players reporting the same name** change it without waiting for anyone: PLAYER1234, kept for 1 day, then 7, then 30 if it happens again. The player is told.
+- **Conor's desk:** Settings, PLAYERS, REPORTS. Shows who was reported and why, most reported first. Give a new name, ban from online play (1 day, 7 days, for good), lift a ban, close the case, or give or take back Coins and Gems. FIND works with any player ID (players see theirs in Settings, ACCOUNT). Every tap asks SURE?, and everything is written to `admin_log.txt` on the server.
+- **Bans** stop online play only. A ban follows the Google Play account to a new game account. Someone without Google can start again, but with nothing.
+- **Playing on our server needs an account**, or bans and reports would mean nothing. It is made by itself.
+- Wi-Fi play has the name filter but no report or block: there is no server, and you know who you're playing.
+
+**Switch-on:** all of it starts with the server. To open the desk, put Conor's player ID in `admins.txt` in the accounts folder, one ID a line:
+
+```
+echo "K7QXM-2AB9C  # Conor" >> /home/game/accounts/admins.txt
+```
+
+Whoever has Conor's recovery code can use the desk too, so keep it private.
+
+For developers: `name_filter.gd` (word lists, in ROT13), `safety_desk.gd` (reports, bans, the desk), `NetServer` "Player safety", `player_card.gd`, `players_popup.gd`, `admin_popup.gd`, `rules_popup.gd`. The player id (`AccountProtocol.tag_of`) travels in a player's look as `tag`; only our server puts it there. `load_test.sh` style clients have no accounts, so test a server with `--test-tools`. Pictures: `--ui-tour --screens=safety`.
 
 ## How it fits together (for developers)
 

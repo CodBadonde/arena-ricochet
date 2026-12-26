@@ -64,6 +64,31 @@ static func pose_anchor(id: String) -> Vector2:
 	return POSE_ANCHORS.get(id, Vector2(0.5, 1.0))
 
 
+## Where the hero is in their winner pose (assets/poses/win, D-098), as fractions of
+## the picture: x the middle between the feet, y the top of everything solid (raised
+## arms, swords), z the top of the head, w the soles. A skin with its own drawing has
+## its own row, named by the skin's id; other skins share their hero's.
+const WINNER_STANCES: Dictionary = {
+	"rammer": Vector4(0.52, 0.067, 0.18, 0.935), "dash": Vector4(0.48, 0.075, 0.11, 0.945), "spike": Vector4(0.48, 0.052, 0.16, 0.929),
+	"volt": Vector4(0.50, 0.094, 0.16, 0.970), "blaze": Vector4(0.52, 0.115, 0.15, 0.919), "frost": Vector4(0.50, 0.055, 0.21, 0.949),
+	"toxic": Vector4(0.48, 0.047, 0.22, 0.939), "robo": Vector4(0.51, 0.047, 0.23, 0.956), "gravity": Vector4(0.51, 0.043, 0.18, 0.974),
+	"boom": Vector4(0.51, 0.039, 0.13, 0.980), "shadow": Vector4(0.48, 0.062, 0.08, 0.970), "magnet": Vector4(0.48, 0.022, 0.24, 0.970),
+	"champ": Vector4(0.50, 0.022, 0.05, 0.980), "saw": Vector4(0.47, 0.058, 0.08, 0.943), "quake": Vector4(0.50, 0.046, 0.13, 0.873),
+	"spore": Vector4(0.45, 0.096, 0.10, 0.929), "tide": Vector4(0.45, 0.053, 0.08, 0.903), "void": Vector4(0.48, 0.088, 0.13, 0.974),
+	"fang": Vector4(0.48, 0.028, 0.09, 0.966), "steam": Vector4(0.49, 0.034, 0.10, 0.966), "pharaoh": Vector4(0.51, 0.037, 0.13, 0.974),
+	"storm": Vector4(0.50, 0.033, 0.11, 0.935), "thorn": Vector4(0.52, 0.057, 0.16, 0.966), "disco": Vector4(0.47, 0.062, 0.08, 0.966),
+	"draco": Vector4(0.48, 0.054, 0.17, 0.842), "jester": Vector4(0.52, 0.038, 0.20, 0.970), "candy": Vector4(0.46, 0.050, 0.10, 0.949),
+	"shogun": Vector4(0.53, 0.038, 0.13, 0.970), "alien": Vector4(0.50, 0.068, 0.18, 0.923), "knight": Vector4(0.49, 0.046, 0.27, 0.966),
+	"hive": Vector4(0.49, 0.052, 0.12, 0.966), "chilli": Vector4(0.45, 0.054, 0.12, 0.923), "wizard": Vector4(0.52, 0.051, 0.25, 0.970),
+	"biker": Vector4(0.45, 0.066, 0.15, 0.929), "target": Vector4(0.52, 0.035, 0.10, 0.976), "shark": Vector4(0.52, 0.071, 0.14, 0.899),
+	"skin_rammer_iron_bull": Vector4(0.52, 0.067, 0.19, 0.936),
+}
+
+
+static func winner_stance(id: String, skin: String = "") -> Vector4:
+	return WINNER_STANCES.get(skin, WINNER_STANCES.get(id, Vector4(0.5, 0.05, 0.1, 0.96)))
+
+
 static var _textures: Dictionary = {}
 
 

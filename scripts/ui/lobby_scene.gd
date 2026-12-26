@@ -95,7 +95,7 @@ func _particles(amount: int, life: float, spread: float) -> CPUParticles2D:
 	var p := CPUParticles2D.new()
 	p.texture = _soft
 	p.material = _add
-	p.amount = amount
+	p.amount = Graphics.sparks(amount)
 	p.lifetime = life
 	p.preprocess = life
 	p.direction = Vector2(0, -1)

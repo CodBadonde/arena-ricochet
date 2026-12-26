@@ -99,8 +99,51 @@ func start() -> void:
 	_schedule(0.0)
 
 
+## Our server, "" while there is none.
+func server_address() -> String:
+	return _address
+
+
+func server_port() -> int:
+	return _port
+
+
 func ledger() -> Ledger:
 	return PlayerProfile.ledger
+
+
+## The desk for reports is open to this player (SafetyDesk). The server checks it every time.
+func is_admin() -> bool:
+	return is_on() and bool(_a.get("admin", false))
+
+
+## Asks the desk for something; `on_done` gets (status, info).
+func ask_desk(what: String, args: Dictionary, on_done: Callable) -> void:
+	_ask_now(AccountProtocol.ADMIN, args.merged({"id": _a["id"], "key": _a["key"], "do": what}), on_done)
+
+
+## The player id others can be told, "" without an account.
+func tag() -> String:
+	return AccountProtocol.tag_of(_a["id"]) if is_on() and int(_a.get("rev", 0)) > 0 else ""
+
+
+## Unix time until which the name can't be changed, 0 if it can.
+func name_locked_until() -> int:
+	var until: int = int(_a.get("name_locked", 0)) if is_on() else 0
+	return until if until > int(Time.get_unix_time_from_system()) else 0
+
+
+## Messages from us the player hasn't seen yet, once.
+func take_notices() -> PackedStringArray:
+	var out: PackedStringArray = []
+	for n: Array in _a.get("notices", []):
+		if int(n[0]) > int(_a.get("notice", 0)):
+			out.append(str(n[1]))
+			_a["notice"] = int(n[0])
+	if not out.is_empty():
+		_store()
+		_schedule(SAVE_DELAY)  # so the server can forget them
+	return out
 
 
 ## The account to play online matches for: [id, key], [] if there is none yet.
@@ -332,6 +375,8 @@ func _send(action: String, args: Dictionary) -> void:
 	var now: Dictionary = _choices()
 	var digest: String = SaveData.digest(now)
 	args["choices"] = now if digest != str(_a.get("digest", "")) and not args["more"] else {}
+	if not _a.get("notices", []).is_empty() and int(_a.get("notice", 0)) > 0:
+		args["notice"] = int(_a["notice"])
 	_ask(action, args)
 	_sent["digest"] = digest
 
@@ -406,6 +451,7 @@ func _take_answer(status: String, info: Dictionary) -> void:
 				return
 			_a["rev"] = info["rev"]
 			_a["saved_at"] = int(Time.get_unix_time_from_system())
+			_a.merge({"notices": info.get("notices", []), "name_locked": info.get("name_locked", 0), "admin": info.get("admin", false)}, true)
 			_settle(info)
 			_store()
 			if action == AccountProtocol.CREATE:

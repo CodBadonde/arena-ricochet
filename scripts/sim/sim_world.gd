@@ -33,7 +33,9 @@ var finished: bool = false
 var winner: SimBody = null
 ## Floor paint (paint and capture modes, D-012). Null when paint is off.
 var paint: SimPaint = null
-## Capture mode: seconds of play before the match ends on coverage. 0 = no limit.
+## The crown (Crown Rush, D-097). Null in every other mode.
+var crown: SimCrown = null
+## Capture and Crown Rush: seconds of play before the match ends on points. 0 = no limit.
 var time_limit: float = 0.0
 ## Multiplies all damage (Capture lowers it so KOs only come late; D-033).
 var damage_mult: float = 1.0
@@ -115,11 +117,23 @@ func start_capture() -> void:
 	damage_mult = tuning.capture_damage
 
 
+## Crown Rush (D-097): one crown in the middle, a match clock, and lower damage.
+func start_crown() -> void:
+	crown = SimCrown.new(self)
+	time_limit = tuning.crown_time
+	damage_mult = tuning.crown_damage
+
+
+## Whether this is a match for the floor, won on coverage when the clock runs out.
+func is_capture() -> bool:
+	return paint != null and time_limit > 0.0
+
+
 func coverage(body: SimBody) -> float:
 	return paint.coverage(body.id) if paint != null else 0.0
 
 
-## Seconds left in a timed (capture) match, or -1 when there is no limit.
+## Seconds left in a timed match, or -1 when there is no limit.
 func time_left() -> float:
 	return maxf(0.0, time_limit - match_time) if time_limit > 0.0 else -1.0
 
@@ -218,8 +232,12 @@ func step(dt: float) -> void:
 		for body: SimBody in bodies:
 			if body.alive:
 				_collide_static(body)
+		if crown != null and running:
+			crown.pick_up()
 	_update_rest()
 	_resolve_eliminations()
+	if crown != null and running and not finished:
+		crown.score(dt)
 	_check_time_limit()
 
 
@@ -322,10 +340,11 @@ func _collide_bodies() -> void:
 			_apply_impact_damage(a, b, s_a, s_b, damage_speed, a.position + n * a.radius)
 			# The slower side of a real hit is the one that got knocked
 			if approach > tuning.knock_speed:
-				if s_a >= s_b:
-					knock(b)
-				else:
-					knock(a)
+				var fast: SimBody = a if s_a >= s_b else b
+				var slow: SimBody = b if s_a >= s_b else a
+				knock(slow)
+				if crown != null:
+					crown.on_hit(fast, slow)
 			abilities.on_contact(a, b, va, vb, n)
 			abilities.on_contact(b, a, vb, va, -n)
 
@@ -508,6 +527,8 @@ func _resolve_eliminations() -> void:
 			if _last_hit_bank.get(body.id, false):
 				by.bank_kos += 1
 		eliminated.emit(body, by)
+		if crown != null:
+			crown.on_out(body, by)
 	if remaining <= 1:
 		finished = true
 		running = false
@@ -537,24 +558,30 @@ func _ranks_above(x: SimBody, y: SimBody) -> bool:
 	return x.eliminations > y.eliminations
 
 
-## Capture mode: when time runs out, survivors are ranked by floor coverage,
-## then health. Only an exact tie on both is a draw.
+## When time runs out, survivors are ranked by floor coverage (Capture) or time
+## with the crown (Crown Rush), then health. Only an exact tie on both is a draw.
+## Crown Rush also ends as soon as somebody has held the crown long enough.
 func _check_time_limit() -> void:
-	if finished or not running or time_limit <= 0.0 or match_time < time_limit:
+	if finished or not running or time_limit <= 0.0:
+		return
+	var crowned: bool = crown != null and crown.holder_body() != null and crown.time_to_goal(crown.holder_body()) <= 0.0
+	if match_time < time_limit and not crowned:
 		return
 	finished = true
 	running = false
 	var survivors: Array[SimBody] = alive_bodies()
-	survivors.sort_custom(_capture_ranks_above)
+	survivors.sort_custom(_points_rank_above)
 	for i: int in survivors.size():
 		survivors[i].placement = i + 1
 	winner = null
-	if survivors.size() == 1 or (survivors.size() > 1 and _capture_ranks_above(survivors[0], survivors[1])):
+	if survivors.size() == 1 or (survivors.size() > 1 and _points_rank_above(survivors[0], survivors[1])):
 		winner = survivors[0]
 	match_over.emit(winner)
 
 
-func _capture_ranks_above(x: SimBody, y: SimBody) -> bool:
+func _points_rank_above(x: SimBody, y: SimBody) -> bool:
+	if crown != null and not is_equal_approx(x.crown_time, y.crown_time):
+		return x.crown_time > y.crown_time
 	var cx: int = paint.cells_owned(x.id) if paint != null else 0
 	var cy: int = paint.cells_owned(y.id) if paint != null else 0
 	if cx != cy:
@@ -576,17 +603,22 @@ func cast_circle(from: Vector2, dir: Vector2, max_dist: float, radius: float, ig
 	var via: Array[Vector2] = []
 	# Starting on a pad does not trigger it, and one trip closes the pair
 	var vortexes: bool = use_traps and not traps.list.is_empty() and traps.open_vortex_at(from) < 0
+	var near: Array = _near_sweep(from, from + d * max_dist, radius, ignore, hit_bodies)
+	vortexes = vortexes and traps.vortex_near(from, from + d * max_dist)
+	var low: Vector2 = layout.bounds.position + Vector2(radius, radius)
+	var high: Vector2 = layout.bounds.end - Vector2(radius, radius)
 	while travelled < max_dist:
 		travelled = minf(travelled + CAST_STEP, max_dist)
 		var p: Vector2 = origin + d * travelled
-		var hit: Dictionary = _overlap_at(p, radius, ignore, hit_bodies)
-		if not hit.is_empty():
-			hit["point"] = prev
-			hit["distance"] = maxf(0.0, travelled - CAST_STEP)
-			hit["hit"] = true
-			if not via.is_empty():
-				hit["via"] = via
-			return hit
+		if not near.is_empty() or p.x < low.x or p.x > high.x or p.y < low.y or p.y > high.y:
+			var hit: Dictionary = _overlap_at(p, radius, near)
+			if not hit.is_empty():
+				hit["point"] = prev
+				hit["distance"] = maxf(0.0, travelled - CAST_STEP)
+				hit["hit"] = true
+				if not via.is_empty():
+					hit["via"] = via
+				return hit
 		prev = p
 		if vortexes:
 			var index: int = traps.open_vortex_at(p)
@@ -596,10 +628,32 @@ func cast_circle(from: Vector2, dir: Vector2, max_dist: float, radius: float, ig
 				via = [p, out]
 				origin += out - p
 				prev = out
+				near = _near_sweep(origin, origin + d * max_dist, radius, ignore, hit_bodies)
 	var miss: Dictionary = {"hit": false, "point": origin + d * max_dist, "normal": Vector2.ZERO, "distance": max_dist, "body": null}
 	if not via.is_empty():
 		miss["via"] = via
 	return miss
+
+
+## Everything a sweep from `a` to `b` could touch, in the order it is checked: the
+## solids (dictionaries), then the bodies. Leaves the steps along it little to do.
+func _near_sweep(a: Vector2, b: Vector2, radius: float, ignore: SimBody, hit_bodies: bool) -> Array:
+	var out: Array = []
+	for cap: Dictionary in layout.capsules:
+		var ends: PackedVector2Array = Geometry2D.get_closest_points_between_segments(a, b, cap["a"], cap["b"])
+		if ends[0].distance_to(ends[1]) < radius + float(cap["r"]) + 1.0:
+			out.append(cap)
+	for circ: Dictionary in layout.circles:
+		var c: Vector2 = circ["c"]
+		if c.distance_to(Geometry2D.get_closest_point_to_segment(c, a, b)) < radius + float(circ["r"]) + 1.0:
+			out.append(circ)
+	if hit_bodies:
+		for body: SimBody in bodies:
+			if body == ignore or not body.alive:
+				continue
+			if body.position.distance_to(Geometry2D.get_closest_point_to_segment(body.position, a, b)) < radius + body.radius + 1.0:
+				out.append(body)
+	return out
 
 
 ## What a sweep reports for a solid; empty if it has been smashed. "break" is
@@ -612,7 +666,7 @@ func _solid_hit(solid: Dictionary, away: Vector2) -> Dictionary:
 	return {"normal": away.normalized(), "body": null, "break": int(solid["break"])}
 
 
-func _overlap_at(p: Vector2, radius: float, ignore: SimBody, hit_bodies: bool) -> Dictionary:
+func _overlap_at(p: Vector2, radius: float, near: Array) -> Dictionary:
 	var rect: Rect2 = layout.bounds
 	if p.x < rect.position.x + radius:
 		return {"normal": Vector2.RIGHT, "body": null}
@@ -622,21 +676,16 @@ func _overlap_at(p: Vector2, radius: float, ignore: SimBody, hit_bodies: bool) -
 		return {"normal": Vector2.DOWN, "body": null}
 	if p.y > rect.end.y - radius:
 		return {"normal": Vector2.UP, "body": null}
-	for cap: Dictionary in layout.capsules:
-		var c: Vector2 = Geometry2D.get_closest_point_to_segment(p, cap["a"], cap["b"])
-		if p.distance_to(c) < radius + float(cap["r"]):
-			var found: Dictionary = _solid_hit(cap, p - c)
-			if not found.is_empty():
-				return found
-	for circ: Dictionary in layout.circles:
-		if p.distance_to(circ["c"]) < radius + float(circ["r"]):
-			var found: Dictionary = _solid_hit(circ, p - Vector2(circ["c"]))
-			if not found.is_empty():
-				return found
-	if hit_bodies:
-		for b: SimBody in bodies:
-			if b == ignore or not b.alive:
-				continue
+	for thing: Variant in near:
+		if thing is SimBody:
+			var b: SimBody = thing
 			if p.distance_to(b.position) < radius + b.radius:
 				return {"normal": (p - b.position).normalized(), "body": b}
+			continue
+		var solid: Dictionary = thing
+		var c: Vector2 = solid["c"] if solid.has("c") else Geometry2D.get_closest_point_to_segment(p, solid["a"], solid["b"])
+		if p.distance_to(c) < radius + float(solid["r"]):
+			var found: Dictionary = _solid_hit(solid, p - c)
+			if not found.is_empty():
+				return found
 	return {}

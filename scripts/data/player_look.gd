@@ -3,6 +3,7 @@ extends RefCounted
 ## How a player looks to everyone else (D-062): {"avatar", "border", "title",
 ## "skin"}, all ids. "skin" is the one their hero wears (D-071), "" for none. Phones send theirs to the server, which passes on only ids the game
 ## knows, so nobody can put their own text or pictures on other screens.
+## Our own server adds "tag", the player id to report or block them by (D-094).
 ## An empty look means "no player": bots have none.
 
 const NO_BORDER: String = "border_none"
@@ -26,12 +27,20 @@ static func clean(value: Variant) -> Dictionary:
 	var border: String = _text(sent, "border")
 	var title: String = _text(sent, "title")
 	var skin: String = _text(sent, "skin")
-	return {
+	var out: Dictionary = {
 		"avatar": avatar if CharacterRoster.ids().has(avatar) else EconomyCatalog.STARTERS[0],
 		"border": border if is_known(border, "border") else NO_BORDER,
 		"title": title if is_known(title, "title") else "",
 		"skin": skin if not SkinCatalog.entry(skin).is_empty() else "",
 	}
+	if AccountProtocol.is_tag(sent.get("tag")):
+		out["tag"] = sent["tag"]
+	return out
+
+
+## The player id in a look, "" where nobody can be reported (bots, Wi-Fi play).
+static func tag_of(look: Dictionary) -> String:
+	return str(look.get("tag", ""))
 
 
 ## Whether `id` is a border or title that exists in the game.

@@ -4,6 +4,7 @@ extends RefCounted
 ## the UI kit (logo, currency, chests, frames). One place that knows the paths,
 ## caches the textures and falls back to the old token art if a file is missing.
 ##   assets/poses/<id>.png       full-body character art (character select, results)
+##   assets/poses/win/<id>.webp  the winner's pose on the results podium (D-098)
 ##   assets/portraits/<id>.png   head-and-shoulders crop of the pose (tiles, cards)
 ##   assets/abilities/<id>.png   round ability icon (ability button, select, HUD)
 ##   assets/ui/<name>.png        logo, coin, gem, star, trophy, lock, drop_closed,
@@ -25,7 +26,44 @@ extends RefCounted
 static var _cache: Dictionary = {}
 
 
+## Loading in the background, asked for by warm().
+static var _coming: Dictionary = {}
+## Pictures of these are big and there are many: see trim().
+const BIG: Array[String] = ["res://assets/poses/", "res://assets/emotes/", "res://assets/token_faces/", "res://assets/skins/", "res://assets/arenas/"]
+
+
+## Starts loading pictures a battle will need, so none of them holds up a frame
+## when it is first shown.
+static func warm(paths: Array[String]) -> void:
+	for path: String in paths:
+		if not _cache.has(path) and not _coming.has(path) and ResourceLoader.exists(path):
+			if ResourceLoader.load_threaded_request(path) == OK:
+				_coming[path] = true
+
+
+## On phones with little memory: lets go of the big pictures. Those on screen stay,
+## because what shows them holds on to them; the rest load again when needed.
+static func trim() -> void:
+	for path: String in _coming.keys():  # asked for and never shown
+		if ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_LOADED:
+			_coming.erase(path)
+			ResourceLoader.load_threaded_get(path)
+	for path: String in _cache.keys():
+		for folder: String in BIG:
+			if path.begins_with(folder):
+				_cache.erase(path)
+				break
+
+
+## Small version of an arena's art for the picker.
+static func arena_thumb(background_path: String) -> Texture2D:
+	return _load(background_path.replace("/arenas/", "/arenas/thumbs/"))
+
+
 static func _load(path: String) -> Texture2D:
+	if _coming.has(path):
+		_coming.erase(path)
+		_cache[path] = ResourceLoader.load_threaded_get(path)
 	if not _cache.has(path):
 		_cache[path] = load(path) if ResourceLoader.exists(path) else null
 	return _cache[path]
@@ -42,6 +80,15 @@ static func pose(id: String, skin: String = "") -> Texture2D:
 	if tex == null:
 		tex = _load("res://assets/poses/%s.png" % id)
 	return tex if tex != null else CharacterRoster.texture(id)
+
+
+## The winner's pose for the results podium, see CharacterRoster.winner_stance().
+## Null if there is none for what the hero wears: then show pose(), as the plain
+## hero's picture would change their clothes.
+static func win_pose(id: String, skin: String = "") -> Texture2D:
+	if SkinCatalog.fits(skin, id) and SkinCatalog.has_art(skin):
+		return _skin_art(id, skin, "win")
+	return _load("res://assets/poses/win/%s.webp" % id)
 
 
 static func portrait(id: String, skin: String = "") -> Texture2D:
@@ -82,7 +129,7 @@ static func token_icon(id: String, skin: String = "", face: int = TokenFace.NORM
 static func preload_paths() -> Array[String]:
 	var out: Array[String] = []
 	for name: String in ["coin", "gem", "star", "trophy", "lock", "drop_closed", "drop_open", "button", "button_dark",
-			"button_green", "panel", "badge_pill", "window_frame", "hud_card", "ability_ring", "coach"]:
+			"button_green", "panel", "badge_pill", "window_frame", "crown", "hud_card", "ability_ring", "coach"]:
 		out.append("res://assets/ui/%s.png" % name)
 	out.append_array(["res://assets/ui/logo.png", "res://assets/ui/lobby.jpg", "res://assets/ui/button_battle.png"])
 	for rarity: String in ["common", "rare", "epic", "legendary"]:
@@ -92,8 +139,9 @@ static func preload_paths() -> Array[String]:
 	out.append("res://assets/poses/%s.png" % GameSettings.player_character)
 	if PlayerProfile.skin_of(GameSettings.player_character) != "":
 		out.append(SkinCatalog.art_path(PlayerProfile.skin_of(GameSettings.player_character), "pose"))
-	for layout: Dictionary in ArenaLayout.ARENAS:
-		out.append(ArenaLayout.by_id(String(layout["id"])).background_path)
+	if not Graphics.tight_memory():  # 15 MB each
+		for layout: Dictionary in ArenaLayout.ARENAS:
+			out.append(ArenaLayout.by_id(String(layout["id"])).background_path)
 	return out.filter(func(p: String) -> bool: return ResourceLoader.exists(p))
 
 

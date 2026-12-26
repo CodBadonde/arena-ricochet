@@ -28,6 +28,7 @@ Online="*res://scripts/autoload/online.gd"
 GooglePlay="*res://scripts/autoload/google_play.gd"
 Account="*res://scripts/autoload/account.gd"
 Reminders="*res://scripts/autoload/reminders.gd"
+Insights="*res://scripts/autoload/insights.gd"
 
 [editor_plugins]
 

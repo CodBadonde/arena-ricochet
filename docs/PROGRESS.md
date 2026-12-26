@@ -19,6 +19,164 @@ Template:
 
 ---
 
+## 2026-12-25: The crown and your own stone are easy to spot
+**By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** #136, into the combined PR #140
+
+**Done**
+- After Conor's first go at Crown Rush ("very hectic and hard to see who you or the crown are"): the crown holder shines, with turning rays, gold light over the stone, a gold trail, a bigger crown and a bright gold ring.
+- Your own stone is marked in every mode: a white and blue ring with blue light, an arrow over your name, YOU on a blue plate, a blue trail and a blue chip.
+- In Crown Rush only you and the holder have a name over the stone. The chips along the edge still say who is who.
+- Checked in pictures on all seven arenas with eight players (`--ui-tour --screens=own`), in Crown Rush, and with reduced motion. Not on a phone yet, and not in an online match.
+
+**Decisions** (also add to DECISIONS.md)
+- D-099.
+
+**Next up**
+- Conor tries the new preview build.
+
+**Blockers / questions for Conor**
+- None.
+
+---
+
+## 2026-12-24: Winner poses for all 36 heroes
+**By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** combined PR with IRON BULL, on top of #138
+
+**Done**
+- The winner on the victory screen celebrates in Conor's new winner pose. Second and third place keep their standing pose.
+- Skins win in their own clothes: IRON BULL has its own drawing, the four recoloured skins got recoloured winner poses.
+- Every winner is sized by the body and stands with the soles on the stone, however high the arms go.
+- Changed on the art: Void's beam, Quake's floor cracks and faint glows at the border fade out instead of being cut. Three small runes near Void that could be taken for a swastika are painted out, also in Void's standing picture and portrait, which were already in the game.
+- Looked at all 41 winners in pictures (`--ui-tour --screens=winners`). Not on a phone yet.
+
+**Decisions** (also add to DECISIONS.md)
+- D-098.
+
+**Next up**
+- Conor tries the preview build.
+
+**Blockers / questions for Conor**
+- None.
+
+---
+
+## 2026-12-24: IRON BULL, the first drawn skin
+**By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** follows #106, goes to main in the combined PR with the winner poses
+
+**Done**
+- Conor's IRON BULL for Rammer is in the game: hero picture, portrait, token with all six faces, and its winner pose for the victory screen. Epic, 12,000 Coins or 1,000 Gems, as planned in D-071 and D-073.
+- `tools/art/import_skin.py` takes a winner pose as an optional last picture.
+- Checked in pictures on HEROES, the shop, the lobby and in battle. Not on a phone yet.
+
+**Decisions** (also add to DECISIONS.md)
+- None.
+
+**Next up**
+- GOLDEN KING, CACTUS and HAZMAT when Conor's pictures arrive.
+
+**Blockers / questions for Conor**
+- None.
+
+## 2026-12-24: Name filter, report and block
+**By:** Claude (Conor's main account) · **Milestone:** M4 (release stage R2) · **PRs/Issues:** #81
+
+**Done**
+- Rude names, adverts and phone numbers are refused, also with the usual tricks (numbers for letters, spaces, Cyrillic look-alikes). Invisible characters are removed.
+- Players agree to short rules once, before choosing a name or playing on our server (Google Play asks for this).
+- REPORT and BLOCK on the scoreboard, in the lobby and in Settings. Blocked players are never matched.
+- A page for Conor on his own phone: see reports, change a name, ban, lift, give or take back Coins and Gems.
+- Three players reporting the same name change it by themselves.
+- Tests for the rules; the online rewards test now also reports and blocks for real.
+- Drafts updated: player rules, privacy policy, Play Console answers.
+
+**Decisions** (also add to DECISIONS.md)
+- D-094.
+
+**Next up**
+- With the server: put Conor's player ID in `admins.txt` (docs/ONLINE.md).
+
+**Blockers / questions for Conor**
+- None. The report and block buttons show once there is a server; the name filter works now.
+
+---
+
+## 2026-12-24: Weekend event, Crown Rush
+**By:** Claude (Conor's main account) · **Milestone:** M4 (release stage R2) · **PRs/Issues:** #136, follow-up #137
+
+**Done**
+- **Crown Rush**, open every Friday to Sunday: one crown lies in the middle, whoever holds it scores a second a second, and ramming the holder steals it. First to 20 seconds wins, or the most when the minute is up.
+- Four fighters, you against three bots, in Twin Shrines one weekend and Brassworks the next.
+- Seconds with the crown add up over the weekend and pay five rewards (Coins, a Drop, Gems, the title CROWN KEEPER). Rewards not collected are handed over on Monday.
+- Its own page with a live match, a card on the title screen, red dots, a Friday notification, and progress on the results screen.
+- The crown is cut out of Conor's Champion badge, no new art needed.
+- Test tool in Settings: WEEKEND EVENT ANY DAY.
+- Checked with rule and reward tests, a tour with real taps (`--ui-tour --screens=event`), and simulated matches (docs/BALANCE.md).
+
+**Decisions** (also add to DECISIONS.md)
+- D-097.
+
+**Next up**
+- Crown Rush against other players once the server is on (#137).
+
+**Blockers / questions for Conor**
+- Play a few on the phone: is 20 seconds right, and do the bots fight hard enough for the crown?
+
+---
+
+## 2026-12-24: Crash reports and play counts
+**By:** Claude (Conor's main account) · **Milestone:** M4 (release stage R2) · **PRs/Issues:** #79
+
+**Done**
+- The game can tell us when it crashes, freezes or runs out of memory, and count things like tutorial steps, battles and players coming back. Off until our server is on.
+- Players are asked once, before the first screen. Without a yes nothing is kept or sent. There is a switch in Settings.
+- The server adds everything up and prints a report. How to read it: `docs/INSIGHTS.md`.
+- The privacy policy, delete-account and Google answer drafts say so too.
+- Tested with a real server and copies of the game that were killed in a battle. Not tried on a phone: that needs the server.
+
+**Decisions** (also add to DECISIONS.md)
+- D-096. Conor chose to ask each player first.
+
+**Next up**
+- When the server is on: crash the game on purpose on a real phone and check that it arrives.
+
+**Blockers / questions for Conor**
+- None.
+
+---
+
+## 2026-12-24: Smoother on cheaper phones
+**By:** Claude (Conor's main account) · **Milestone:** M4 (release stage R2) · **PRs/Issues:** #82
+
+**Done**
+- Battles are much lighter to draw, on every phone, with the same look. Circles, rings and lines now go to the graphics chip together (`Brush`). Names, health bars and player chips are redrawn only when they change.
+- The aim line and the bots' shot planning do the same sums about six times faster, with identical results.
+- Emote pictures load at the start of a battle, not when first shown.
+- Settings has Graphics: AUTO, HIGH, LOW. AUTO starts on HIGH, or LOW on phones with 4 GB of memory or less, and moves to LOW when battles run slowly.
+- `tests/perf_bench.gd` measures it all again (how to run it is at the top of the file).
+
+| Measured on our test computer, 8 fighters | Before | After |
+|---|---|---|
+| Draw calls a frame, calm battle | 336 | 171 |
+| Draw calls a frame, everyone using abilities | 1,575 | 275 |
+| Time a frame, calm battle (1600x720, no graphics chip) | 35 ms | 26 ms |
+| Time a frame, abilities (same) | 75 ms | 46 ms |
+| Longest bot shot planning, elimination / capture | 5.1 / 6.5 ms | 1.4 / 2.5 ms |
+| Picture memory on the title screen after a long sitting | not measured on the old build | 463 MB on HIGH, 89 MB on LOW |
+
+**Not measured:** a real cheaper phone. Frame rate, heat and battery there are unknown; the times above only compare before with after.
+
+**Decisions** (also add to DECISIONS.md)
+- D-095.
+
+**Next up**
+- Play one 8-player battle with abilities on a cheap phone (4 GB, 2 to 4 years old), with the FPS counter on (developer tools). Keep #82 open until then.
+- Tumble, the results screen and the title screen still use Godot's own circles; convert them if they prove slow.
+
+**Blockers / questions for Conor**
+- Does anyone you know have a cheap Android phone we can try?
+
+---
+
 ## 2026-12-24: Community starter kit
 **By:** Claude (Conor's main account) · **Milestone:** M4 (release stage R2) · **PRs/Issues:** #131
 

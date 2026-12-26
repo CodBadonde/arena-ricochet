@@ -9,6 +9,7 @@ var layout: ArenaLayout
 var views: Dictionary = {}  # body id -> TokenView
 var player: SimBody
 
+var _drawn: bool = false
 var _live: Dictionary = {}  # body id -> {"index": int, "t": float}
 
 
@@ -26,7 +27,9 @@ func _process(delta: float) -> void:
 		_live[id]["t"] = float(_live[id]["t"]) + delta
 		if float(_live[id]["t"]) >= Emotes.SHOW_TIME:
 			_live.erase(id)
-	queue_redraw()
+	if not _live.is_empty() or _drawn:
+		queue_redraw()
+	_drawn = not _live.is_empty()
 
 
 func _draw() -> void:

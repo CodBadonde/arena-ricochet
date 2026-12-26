@@ -170,6 +170,7 @@ func _show_step() -> void:
 	var step: Dictionary = _steps.current()
 	if step.is_empty():
 		return
+	game.note_step("tutorial_%s" % step["id"])
 	_count_label.text = "TUTORIAL %d/%d" % [_steps.number(), _steps.total()]
 	_title_label.text = step["title"]
 	_text_label.text = _steps.text(game.player.character_id)
@@ -400,6 +401,7 @@ func show_complete() -> void:
 	if _complete_shown:
 		return
 	_complete_shown = true
+	game.note_step("tutorial_done")
 	GameSettings.finish_tutorial()  # closing the app here carries on at the tour
 	Sound.play("victory")
 	_root.add_child(UiKit.dim_layer(0.6))

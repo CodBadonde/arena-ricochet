@@ -4,7 +4,7 @@ extends Control
 ## three, full standings with counting-up stats, match awards and next steps.
 ## Reads the finished SimWorld; never changes it.
 
-signal choice_made(target: String)  # "rematch", "select" or "menu"
+signal choice_made(target: String)  # "rematch", "select", "event" or "menu"
 
 const MVP_INK := Color("2a1300")
 const MVP_EDGE := Color(1.0, 0.93, 0.65, 0.7)
@@ -17,6 +17,9 @@ var looks: Dictionary
 var fanfare_played: bool = false
 ## A new player's first battle: one clear way on (D-082).
 var first_battle: bool = false
+
+## A Crown Rush match: the way on leads to the event's page (D-097).
+var event: bool = false
 
 var _t: float = 0.0
 var _rewards: ResultsRewards
@@ -144,7 +147,10 @@ func _ready() -> void:
 		buttons.add_child(again)
 		Shine.put(again, 2.6, 4.0)
 		ButtonGlow.put(again, Color("ff9a2e"))
-		buttons.add_child(UiKit.button("HEROES", func() -> void: choice_made.emit("select"), 300))
+		if event:
+			buttons.add_child(UiKit.button("EVENT", func() -> void: choice_made.emit("event"), 300))
+		else:
+			buttons.add_child(UiKit.button("HEROES", func() -> void: choice_made.emit("select"), 300))
 		buttons.add_child(UiKit.with_sound(UiKit.button("MENU", func() -> void: choice_made.emit("menu"), 170), "ui_back"))
 	for b: Button in buttons.get_children():
 		b.custom_minimum_size.y = 104
@@ -206,7 +212,7 @@ func _banner(headline: String, col: Color, won: bool) -> Control:
 	holder.add_child(ribbon)
 	var sub_text: String = "PLACED #%d OF %d  •  %s" % [maxi(player.placement, 1), world.bodies.size(), _format_time(world.match_time)]
 	if world.time_limit > 0.0 and world.time_left() <= 0.0:
-		sub_text = "TIME UP: MOST FLOOR WINS  •  " + sub_text
+		sub_text = "TIME UP: MOST %s WINS  •  " % ("CROWN TIME" if world.crown != null else "FLOOR") + sub_text
 	var sub := UiKit.label(sub_text, 26, UiKit.TEXT_DIM, 4)
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	holder.add_child(sub)
@@ -221,7 +227,8 @@ func _banner(headline: String, col: Color, won: bool) -> Control:
 	return holder
 
 
-## Most valuable player: damage, plus 30 a knockout, plus floor in Capture.
+## Most valuable player: damage, plus 30 a knockout, plus floor in Capture or
+## time with the crown in Crown Rush.
 func _pick_mvp() -> SimBody:
 	var best: SimBody = null
 	var best_score: float = -1.0
@@ -237,6 +244,8 @@ func _mvp_score(b: SimBody) -> float:
 	var score: float = b.damage_dealt + 30.0 * b.eliminations
 	if world.paint != null:
 		score += world.coverage(b) * 300.0
+	if world.crown != null:
+		score += b.crown_time * 10.0
 	return score
 
 
@@ -278,6 +287,9 @@ func _summary(ranked: Array[SimBody]) -> Control:
 	]
 	if world.paint != null:
 		stats.append(["FLOOR", world.coverage(player), ResultsData.floor_share])
+	if world.crown != null:
+		stats[1] = ["STEALS", float(player.crown_steals), ResultsData.whole]
+		stats.push_front(["CROWN TIME", player.crown_time, ResultsData.seconds])
 	var i: int = 0
 	for st: Array in stats:
 		var tile := PanelContainer.new()
@@ -368,9 +380,13 @@ func _standings(ranked: Array[SimBody]) -> Control:
 	var headers: Array[String] = ["#", "PLAYER", "DAMAGE", "HITS", "KOs", "BIGGEST HIT"]
 	if with_paint:
 		headers.append("FLOOR")
+	if world.crown != null:
+		headers.append("CROWN")
 	var grid := GridContainer.new()
 	grid.columns = headers.size()
-	grid.add_theme_constant_override("h_separation", 26)
+	# The REPORT buttons have to fit on a 16:9 phone too
+	var reports: bool = looks.keys().any(func(id: int) -> bool: return id != player.id and PlayerLook.tag_of(looks[id]) != "")
+	grid.add_theme_constant_override("h_separation", 14 if reports else 26)
 	var big: bool = ranked.size() <= 6
 	grid.add_theme_constant_override("v_separation", 12 if big else 4)
 	for h: String in headers:
@@ -396,7 +412,7 @@ func _standings(ranked: Array[SimBody]) -> Control:
 			names.alignment = BoxContainer.ALIGNMENT_CENTER
 			names.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			names.add_theme_constant_override("separation", -6)
-			nm.add_theme_font_size_override("font_size", UiKit.fit_size(nm.text, fs, 200.0 if with_paint else 260.0))
+			nm.add_theme_font_size_override("font_size", UiKit.fit_size(nm.text, fs, (200.0 if with_paint else 260.0) - (60.0 if reports else 0.0)))
 			names.add_child(nm)
 			var title: String = PlayerLook.title_of(looks[b.id])
 			if title != "":
@@ -405,6 +421,8 @@ func _standings(ranked: Array[SimBody]) -> Control:
 			var fighter: TextureRect = GameArt.rect(GameArt.portrait(b.character_id, _skin(b)), Vector2(fs + 16, fs + 16))
 			fighter.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			who.add_child(fighter)
+			if not mine and PlayerLook.tag_of(looks[b.id]) != "":
+				who.add_child(_report_button(b))
 		else:
 			who.add_child(nm)
 		cells.append(who)
@@ -415,6 +433,8 @@ func _standings(ranked: Array[SimBody]) -> Control:
 		cells.append(_count_label(b.biggest_hit, col, delay, fs))
 		if with_paint:
 			cells.append(_count_label(world.coverage(b), col, delay, fs, ResultsData.floor_share))
+		if world.crown != null:
+			cells.append(_count_label(b.crown_time, col, delay, fs, ResultsData.seconds))
 		for c: Control in cells:
 			grid.add_child(c)
 			UiKit.animate_in(c, delay, Vector2(40, 0), 0.3)
@@ -427,6 +447,16 @@ func _standings(ranked: Array[SimBody]) -> Control:
 	center.add_child(grid)
 	scroll.add_child(center)
 	return scroll
+
+
+## Opens the player's card, to report or block them (D-094).
+func _report_button(b: SimBody) -> Button:
+	var open: Button = SafetyPopup.named("Report_%d" % b.id, UiKit.button("REPORT", func() -> void:
+		add_child(PlayerCard.new(PlayerLook.tag_of(looks[b.id]), b.display_name, looks[b.id])), 0))
+	open.custom_minimum_size = Vector2(92, 50)
+	open.add_theme_font_size_override("font_size", 14)
+	open.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	return open
 
 
 ## A number that counts up from zero once its row appears; `text` words it.
@@ -449,6 +479,8 @@ func _awards() -> Control:
 	]
 	if world.paint != null:
 		picks.append(["FLOOR BOSS", func(b: SimBody) -> float: return world.coverage(b), ResultsData.floor_share])
+	if world.crown != null:
+		picks[2] = ["CROWN HOLDER", func(b: SimBody) -> float: return b.crown_time, ResultsData.seconds]
 	var i: int = 0
 	for pick: Array in picks:
 		var best: SimBody = null
@@ -565,6 +597,10 @@ class Podium extends Control:
 	## The stone top is seen at a slant; soles stand this far down from the top
 	## edge of the picture (fraction of the podium's width).
 	const TOP_DEPTH: float = 0.074
+	## The winner from soles to head, and to the top of a raised fist or sword, as
+	## shares of the stage height. Whichever is reached first decides the size.
+	const WINNER_BODY: float = 0.53
+	const WINNER_REACH: float = 0.57
 	## When the MVP ribbon is stamped on.
 	const MVP_AT: float = 1.3
 	var ranked: Array[SimBody] = []
@@ -709,7 +745,9 @@ class Podium extends Control:
 			if tk <= 0.0:
 				continue
 			var bounce: float = absf(sin(tk * PI * 1.5)) * (1.0 - tk) * 60.0
-			var pose: Texture2D = GameArt.pose(b.character_id, PlayerLook.skin_for(looks.get(b.id, {}), b.character_id))
+			var skin: String = PlayerLook.skin_for(looks.get(b.id, {}), b.character_id)
+			var win: Texture2D = GameArt.win_pose(b.character_id, skin) if idx == 0 else null
+			var pose: Texture2D = win if win != null else GameArt.pose(b.character_id, skin)
 			var ph: float = size.y * (0.55 if idx == 0 else 0.47)
 			var pw: float = ph * pose.get_width() / pose.get_height()
 			if pw > w * 1.1:
@@ -717,6 +755,14 @@ class Podium extends Control:
 				ph = pw * pose.get_height() / pose.get_width()
 			# Body over the middle of the podium, soles on the stone (D-041)
 			var anchor: Vector2 = CharacterRoster.pose_anchor(b.character_id)
+			var top: float = 0.0  # of the art, as a fraction of the picture
+			if win != null:
+				# Sized by the body, not the picture: arms are up and glows have room
+				var stance: Vector4 = CharacterRoster.winner_stance(b.character_id, skin)
+				anchor = Vector2(stance.x, stance.w)
+				top = stance.y
+				ph = size.y * minf(WINNER_BODY / (stance.w - stance.z), WINNER_REACH / (stance.w - stance.y))
+				pw = ph * win.get_width() / win.get_height()
 			var feet := Vector2(cx, base_y - h + (bw * TOP_DEPTH if block_art != null else 6.0) - bounce)
 			var breathe: float = 1.0 + 0.012 * sin(_t * 2.3 + s)
 			var tall: float = ph * breathe
@@ -728,7 +774,7 @@ class Podium extends Control:
 			draw_texture_rect(pose, Rect2(feet.x - pw * anchor.x, feet.y - tall * anchor.y, pw, tall), false)
 
 			# Tags over the head
-			var tag_y: float = feet.y - ph * anchor.y - 10.0
+			var tag_y: float = feet.y - ph * (anchor.y - top) - 10.0
 			# YOU and MVP share one row, so they stay clear of the banner
 			var both: bool = b == mvp and b == player
 			if b == mvp:

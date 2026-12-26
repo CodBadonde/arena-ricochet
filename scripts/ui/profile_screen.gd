@@ -86,22 +86,11 @@ func _build_card() -> Control:
 	_look.add_theme_constant_override("separation", 4)
 	_card.add_child(_look)
 
-	var edit := LineEdit.new()
-	edit.name = "NameEdit"
-	edit.text = PlayerProfile.data.player_name
-	edit.placeholder_text = "YOUR NAME"
-	edit.max_length = 14
-	edit.alignment = HORIZONTAL_ALIGNMENT_CENTER
-	edit.custom_minimum_size.y = 76
-	edit.select_all_on_focus = true
-	edit.add_theme_font_size_override("font_size", 38)
-	edit.add_theme_stylebox_override("normal", UiKit.box(Color(0, 0, 0, 0.5), 16, Color(UiKit.ACCENT_2, 0.45), 3))
-	edit.add_theme_stylebox_override("focus", UiKit.box(Color(0, 0, 0, 0.0), 16, UiKit.ACCENT, 3))
-	edit.text_changed.connect(PlayerProfile.rename)
+	var hint: Label = _centered(_card, "TAP YOUR NAME TO CHANGE IT", 18, UiKit.TEXT_DIM)
+	_card.move_child(hint, 0)
+	var edit := NameEdit.new(hint, 76.0)
 	_card.add_child(edit)
 	_card.move_child(edit, 0)
-	_centered(_card, "TAP YOUR NAME TO CHANGE IT", 18, UiKit.TEXT_DIM)
-	_card.move_child(_card.get_child(-1), 1)
 
 	var p: PlayerProgress = PlayerProfile.data
 	var rank := HBoxContainer.new()

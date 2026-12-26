@@ -13,7 +13,6 @@ signal fighter_requested
 ## "create" opens a room, "" shows the choices.
 var action: String = ""
 
-var _name_edit: LineEdit
 var _server_edit: LineEdit
 var _code_edit: LineEdit
 var _home: VBoxContainer
@@ -124,10 +123,7 @@ func _build_you() -> Control:
 	var cap := UiKit.label("YOUR NAME", 20, UiKit.TEXT_DIM)
 	cap.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(cap)
-	_name_edit = _edit(PlayerProfile.data.player_name, "YOUR NAME")
-	_name_edit.max_length = 14
-	_name_edit.text_changed.connect(PlayerProfile.rename)
-	box.add_child(_name_edit)
+	box.add_child(NameEdit.new(cap, 84.0))
 	return card
 
 
@@ -264,6 +260,14 @@ func _open_wifi() -> void:
 func _go(command: Array) -> void:
 	GameSettings.save_settings()
 	var address: String = Online.play_address()
+	if address != "" and address == Online.official_server and "--net-bot" not in OS.get_cmdline_user_args():
+		# Strangers meet there: the rules first, and an account to report or block (D-094)
+		if not RulesPopup.agreed():
+			RulesPopup.ask(self, _go.bind(command))
+			return
+		if not Account.is_on():
+			_on_failed("Online battles need an account. Switch on SAVE ONLINE in Settings, under ACCOUNT.")
+			return
 	if address != "":
 		Online.request(address, command)
 

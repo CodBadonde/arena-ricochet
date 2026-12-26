@@ -11,6 +11,10 @@ const LEVELS: Array[Dictionary] = [
 
 ## A shot meant to break a crate is planned as if it were this long, so it is near full power.
 const SMASH_LENGTH: float = 850.0
+## Crown Rush: how often a bot plays for the crown and not just the nearest
+## rival, by level, and how many ways out a holder looks at.
+const CROWN_FOCUS: Array[float] = [0.55, 0.75, 0.9]
+const ESCAPE_RUNS: int = 12
 
 var body_id: int
 var world: SimWorld
@@ -64,11 +68,15 @@ func update(dt: float) -> void:
 func choose_shot(body: SimBody) -> Dictionary:
 	# In paint modes bots sometimes go for floor instead of a hit (more often in capture)
 	if world.paint != null:
-		var paint_chance: float = 0.55 if world.time_limit > 0.0 else 0.3
+		var paint_chance: float = 0.55 if world.is_capture() else 0.3
 		if rng.randf() < paint_chance:
 			var paint_shot: Dictionary = _plan_paint(body)
 			if not paint_shot.is_empty():
 				return paint_shot
+	if world.crown != null:
+		var crown_shot: Dictionary = _plan_crown(body)
+		if not crown_shot.is_empty():
+			return crown_shot
 	var targets: Array[SimBody] = []
 	for other: SimBody in world.alive_bodies():
 		if other != body and not other.is_hidden():
@@ -103,6 +111,48 @@ func choose_shot(body: SimBody) -> Dictionary:
 		err += deg_to_rad(8.0)  # Spore's cloud hides the aim line
 	dir = dir.rotated(rng.randfn(0.0, err))
 	return {"dir": dir, "power": power, "attack": not best.is_empty(), "target": best.get("target")}
+
+
+## Crown Rush: fetch a loose crown, ram whoever has it, and run once it is
+## yours. Empty means an ordinary shot, so there is still a fight around it.
+func _plan_crown(me: SimBody) -> Dictionary:
+	var crown: SimCrown = world.crown
+	if rng.randf() > float(CROWN_FOCUS[clampi(world.tuning.bot_difficulty, 0, CROWN_FOCUS.size() - 1)]):
+		return {}
+	var err: float = rng.randfn(0.0, deg_to_rad(level()["aim_error_deg"]))
+	if crown.holder == me.id:
+		return _plan_escape(me, err)
+	var holder: SimBody = crown.holder_body()
+	if holder != null:
+		var ram: Dictionary = {} if holder.is_hidden() else _plan_to(me, holder)
+		if ram.is_empty():
+			return {}
+		return {"dir": Vector2(ram["dir"]).rotated(err), "power": clampf(0.6 + float(ram["length"]) / 1700.0, 0.65, 1.0), "attack": true, "target": holder}
+	var to: Vector2 = crown.position - me.position
+	if world.cast_circle(me.position, to, to.length(), me.radius, me, false)["hit"]:
+		return {}
+	return {"dir": to.normalized().rotated(err), "power": clampf(0.45 + to.length() / 1500.0, 0.5, 1.0), "attack": false, "target": null}
+
+
+## The straight run that ends farthest from every rival.
+func _plan_escape(me: SimBody, err: float) -> Dictionary:
+	var best: Dictionary = {}
+	var best_room: float = -INF
+	var offset: float = rng.randf() * TAU
+	for i: int in ESCAPE_RUNS:
+		var dir: Vector2 = Vector2.RIGHT.rotated(offset + TAU * i / ESCAPE_RUNS)
+		var power: float = rng.randf_range(0.5, 0.9)
+		var reach: float = world.tuning.travel_distance(world.launch_speed(me, power), world.layout.floor_grip)
+		var cast: Dictionary = world.cast_circle(me.position, dir, reach, me.radius, me)
+		var end: Vector2 = me.position + dir * float(cast["distance"])
+		var room: float = INF
+		for other: SimBody in world.alive_bodies():
+			if other != me:
+				room = minf(room, end.distance_to(other.position))
+		if room > best_room:
+			best_room = room
+			best = {"dir": dir.rotated(err), "power": power, "attack": false, "target": null}
+	return best
 
 
 func _target_score(me: SimBody, t: SimBody) -> float:

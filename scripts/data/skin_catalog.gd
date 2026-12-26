@@ -7,7 +7,8 @@ extends RefCounted
 ##
 ## Art: assets/skins/<id>_pose.png, <id>_portrait.png and <id>_tokens.webp, made
 ## by tools/art/import_skin.py (own drawings) or recolor_skins.py (new colours).
-## A skin listed here stays out of the game until its art is there.
+## A skin listed here stays out of the game until its art is there. <id>_win.png,
+## the winner pose, is optional.
 ##
 ## Tiers use the names and colours in EconomyCatalog.RARITY_COLORS: RARE is new
 ## colours, EPIC a new costume, LEGENDARY the showpieces.
@@ -54,7 +55,7 @@ static func price(id: String, with_gems: bool = false) -> int:
 
 
 static func art_path(id: String, part: String) -> String:
-	return "res://assets/skins/%s_%s" % [id, {"pose": "pose.png", "portrait": "portrait.png", "tokens": "tokens.webp"}[part]]
+	return "res://assets/skins/%s_%s" % [id, {"pose": "pose.png", "portrait": "portrait.png", "tokens": "tokens.webp", "win": "win.webp"}[part]]
 
 
 static func has_art(id: String) -> bool:

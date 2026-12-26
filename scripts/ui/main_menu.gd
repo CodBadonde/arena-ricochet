@@ -19,6 +19,8 @@ signal fighter_pressed
 signal season_pressed(tab: int)
 ## The login gifts: tapped, or opened by themselves on a new day.
 signal gifts_pressed
+## The weekend event's card.
+signal event_pressed
 
 ## Whether today's gift may open by itself; screenshot tours switch it off.
 static var offer_gifts: bool = true
@@ -80,7 +82,8 @@ func _ready() -> void:
 	_version = UiKit.label("v%s" % ProjectSettings.get_setting("application/config/version", "0.1"), 16, Color(UiKit.TEXT_DIM, 0.7))
 	_version.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_root.add_child(_version)
-	_show_missions = _missions_done() < PlayerProfile.data.daily.size()
+	# The event's card needs the room: the count then leads to MISSIONS
+	_show_missions = _missions_done() < PlayerProfile.data.daily.size() and not _event_shown()
 	_refresh()
 	_root.resized.connect(_place)
 	_place()
@@ -106,7 +109,11 @@ func _show_waiting() -> void:
 	if not is_queued_for_deletion() and not _ask_which_save():
 		var reveal: RewardReveal = RewardReveal.open_waiting(self)
 		if reveal != null:
-			reveal.closed.connect(func(_action: String) -> void: _after_reveal())
+			reveal.closed.connect(func(action: String) -> void:
+				if action == "open_drop":
+					_open_drops()
+				else:
+					_after_reveal())
 		else:
 			_what_next()
 
@@ -129,7 +136,12 @@ func _after_reveal() -> void:
 ## Today's login gift first (the guided tour shows a new player theirs), then the
 ## notification question on the way back.
 func _what_next() -> void:
-	if offer_gifts and not Tour.due() and not Tour.is_running() and _offered_on != PlayerProfile.data.day and PlayerProfile.data.gift_ready() \
+	var notices: PackedStringArray = Account.take_notices() if get_tree().get_nodes_in_group("popup").all(func(n: Node) -> bool: return n.is_queued_for_deletion()) else PackedStringArray()
+	if not notices.is_empty():
+		var popup := NoticePopup.new(notices)
+		popup.closed.connect(_what_next, CONNECT_DEFERRED)
+		_root.add_child(popup)
+	elif offer_gifts and not Tour.due() and not Tour.is_running() and _offered_on != PlayerProfile.data.day and PlayerProfile.data.gift_ready() \
 			and int(PlayerProfile.data.counters.get("matches", 0)) > 0:
 		_offered_on = PlayerProfile.data.day
 		gifts_pressed.emit()
@@ -213,6 +225,9 @@ func _refresh() -> void:
 			c.queue_free()
 	_top.add_child(UiKit.full_rect(_top_bar()))
 	_drop_holder.add_child(_drop_card())
+	if _event_shown():
+		_right.add_child(_event_card())
+	_right.add_theme_constant_override("separation", 14 if _event_shown() else 20)
 	_right.add_child(_missions_card())
 	_right.add_child(_season_card())
 	if PlayerProfile.data.gifts_left():
@@ -645,6 +660,9 @@ func _missions_card() -> Control:
 	count_box.shine = 0.0
 	count_box.rim_width = 2.0
 	var count: Button = _box_button("", count_box, 20, UiKit.TEXT, func() -> void:
+		if _event_shown():
+			missions_pressed.emit()
+			return
 		_show_missions = not _show_missions
 		_refresh())
 	count.custom_minimum_size.y = 62
@@ -658,6 +676,7 @@ func _missions_card() -> Control:
 	row.add_child(text)
 	var arrow := Chevron.new()
 	arrow.up = _show_missions
+	arrow.visible = not _event_shown()
 	row.add_child(arrow)
 	box.add_child(count)
 
@@ -747,6 +766,39 @@ func _season_card() -> Control:
 	open.focus_mode = Control.FOCUS_NONE
 	open.pressed.connect(func() -> void: season_pressed.emit(SeasonScreen.Tab.PASS))
 	card.add_child(open)
+	return card
+
+
+## The weekend event: all weekend, and between weekends once the login gifts are
+## done and there is room. Not before the guided tour has shown the rest.
+func _event_shown() -> bool:
+	var p: PlayerProgress = PlayerProfile.data
+	return p.tour_done and (p.event_on() or not p.gifts_left())
+
+
+func _event_card() -> Control:
+	var p: PlayerProgress = PlayerProfile.data
+	var on: bool = p.event_on()
+	var waiting: int = p.event_rewards_ready().size()
+	var box: LobbyBox = LobbyBox.make(Color("7a5316f5"), Color("2a180bf5"), UiKit.ACCENT if on else Color("8a6a35"))
+	if on:
+		box.glow = Color(UiKit.ACCENT, 0.3)
+	var card: Button = _box_button("", box, 20, UiKit.TEXT, func() -> void: event_pressed.emit())
+	card.name = "Event"
+	card.custom_minimum_size.y = 120
+	card.set_meta("sfx", "ui_confirm")
+	var row: HBoxContainer = _row_in(card, Vector2(14, 0), 14)
+	var crown: TextureRect = GameArt.rect(GameArt.ui("crown"), Vector2(122, 100))
+	crown.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(crown)
+	var line: String = "Opens on Friday"
+	if waiting > 0:
+		line = "%d REWARD%s READY!" % [waiting, "" if waiting == 1 else "S"]
+	elif on:
+		line = EventScreen.time_left()
+	row.add_child(_text_stack([UiKit.label("WEEKEND EVENT", 19, UiKit.TEXT, 4), UiKit.label(EventCatalog.TITLE, 35, UiKit.ACCENT, 7),
+		UiKit.label(line, 23, UiKit.GOOD if waiting > 0 else UiKit.TEXT, 4)], -2))
+	RedDot.put(card, func() -> bool: return Attention.event(PlayerProfile.data) > 0, Vector2(6, 6))
 	return card
 
 

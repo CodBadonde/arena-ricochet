@@ -74,6 +74,7 @@ func _ready() -> void:
 	_root.add_child(_center_label)
 
 	_hint = UiKit.label("Break crates to charge your ability. Cross a glowing spring to heal." if game.first_battle
+		else ("Hold the crown for %d seconds to win. Ram whoever has it to steal it!" % roundi(game.world.tuning.crown_goal)) if game.event
 		else "Touch anywhere, pull back to aim, release to launch. Round button = your ability", 30, UiKit.TEXT, 10)
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	# Over the bottom wall, below whoever starts at the south
@@ -105,14 +106,16 @@ func _ready() -> void:
 
 
 func _process(_delta: float) -> void:
-	_status.queue_redraw()
+	_status.refresh()
 	_connection.visible = game.is_online() and not _results_shown and Online.is_stalled()
 	_keep_buttons_over_arena()
 	if _timer.visible:
 		var left: float = game.world.time_left()
 		var secs: int = ceili(left)
-		_timer.text = "%d:%02d" % [secs / 60, secs % 60]
-		_timer.add_theme_color_override("font_color", UiKit.DANGER if left <= 10.0 else UiKit.TEXT)
+		var clock: String = "%d:%02d" % [secs / 60, secs % 60]
+		if _timer.text != clock:
+			_timer.text = clock
+			_timer.add_theme_color_override("font_color", UiKit.DANGER if left <= 10.0 else UiKit.TEXT)
 	_debug.visible = GameSettings.show_debug
 	if GameSettings.show_debug:
 		var p: SimBody = game.player
@@ -333,6 +336,7 @@ func show_results() -> void:
 	_clear_overlay()
 	var results := ResultsScreen.new(game.world, game.player, game.looks(), game.world.winner == game.player)
 	results.first_battle = game.first_battle
+	results.event = game.event
 	results.choice_made.connect(func(target: String) -> void: game.exit_requested.emit(target))
 	_overlay = results
 	_root.add_child(results)

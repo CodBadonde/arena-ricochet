@@ -212,7 +212,7 @@ What is in the build now, on top of the table above:
   3. **ARENA:** a card per arena with its art, name and twist (Classic bounce, Slippery floor, Grippy floor, Extra bouncy walls), plus RANDOM; a summary line and FIGHT!.
 - **Rewards (D-056):** a new fighter, rank, title or border gets a full page with USE FIGHTER or EQUIP; everything else is shown as tiles. Coins and Gems fly to the balance at the top, which counts up.
 - **Achievements and mastery (D-085):** each achievement states its goal and what Bronze, Silver and Gold give, and is claimed by hand. Each hero has a mastery page with the hero full size and the two titles and border to earn.
-- **Results:** headline (light rays on a win), podium for the top three, standings with numbers that count up (damage, hits, KOs, biggest hit, floor %), awards (heaviest hit, most damage, most KOs, floor boss), a rewards box, and REMATCH / HEROES / MENU. The box has three rows: EARNED (Coins, XP, Trophies and the full list), PROGRESS (level, mastery, rank, season tier) and READY TO CLAIM (Drops, season tiers, achievements), or the achievement you are closest to when nothing is waiting (D-087).
+- **Results:** headline (light rays on a win), podium for the top three (first place in their own winner pose, in the skin they wear, D-098), standings with numbers that count up (damage, hits, KOs, biggest hit, floor %), awards (heaviest hit, most damage, most KOs, floor boss), a rewards box, and REMATCH / HEROES / MENU. The box has three rows: EARNED (Coins, XP, Trophies and the full list), PROGRESS (level, mastery, rank, season tier) and READY TO CLAIM (Drops, season tiers, achievements), or the achievement you are closest to when nothing is waiting (D-087).
 - Lifetime stats are stored on the device (`user://stats.cfg`), per character.
 - **Tutorial (D-038):** the first launch opens a guided match against a practice dummy instead of the menu: aim and launch, bounce off a wall, smash the dummy, use your ability, knock it out. The robot coach explains each step on a card that closes on a tap; a slim goal line stays on the top wall. Skippable; replay from Settings → HOW TO PLAY.
 - **Guided tour (D-082, D-083):** straight after the tutorial, however it is left, the robot coach shows the menus, one lit button at a time: claim the day 1 gift, notifications, how to unlock heroes, shop, level road, season tiers, ranks, missions, BATTLE!. Skippable, carries on after a restart, replay from Settings, HOW TO PLAY.
@@ -234,6 +234,22 @@ Monetisation and progression (currencies, character unlocks, season pass, shop, 
 ## Login gifts (D-081)
 
 One gift a day for 14 days: a Rare hero of your choice on day 7 (D-084), and a free Rare skin at the end. A missed day loses nothing. Amounts: `docs/ECONOMY.md`, section 6.
+
+## Player safety (D-094)
+
+The only thing players write is their name, so there is no chat to police. Names go through a filter on the phone and the server. Before choosing a name or playing on our server, players agree once to short rules. Anyone they met online can be reported (name, cheating, spoiling matches) or blocked, from the scoreboard, the lobby or Settings. Conor deals with reports inside the game.
+
+## Weekend event: Crown Rush (D-097)
+
+Open Friday to Sunday from a card on the title screen. You and three bots; people later (#137).
+
+- The crown starts in the middle. Touch it to pick it up; you score for every second you hold it. Launching with it is fine, and ramming others while you hold it keeps it.
+- A real hit on the holder by someone faster takes it. Knocking the holder out takes it too; a holder who falls on their own drops it.
+- 20 seconds with the crown wins. After 60 seconds the most crown time wins, then the most health. Being the last one standing also wins.
+- The holder shines in gold. Only you and the holder have a name over the stone. Your own stone has a blue ring and an arrow, as in every mode (D-099).
+- Damage is at 50%. Abilities, power-ups and the rule against sitting still work as always.
+- Arenas: Twin Shrines and Brassworks in turn, a new one every weekend.
+- Seconds add up over the weekend and pay at 20, 60, 150, 270 and 400 (ECONOMY.md).
 
 ## Daily side game: Token Tumble (D-063)
 

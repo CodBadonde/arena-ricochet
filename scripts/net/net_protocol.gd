@@ -7,7 +7,7 @@ extends RefCounted
 ## server owns the simulation and sends back snapshots and events.
 
 ## Bump when packets change shape. Phones on a different version are refused.
-const VERSION: int = 15  # 2: emotes; 3: encryption, rejoin, launch replies, packed zones (D-043); 4: traps; 5: steady power; 6: start zones and power-ups (D-047); 7: Brassworks (D-049), breakables (D-050); 8: balance and 3-player starts (D-059); 9: balance, round two (D-060); 10: arena votes in quick matches (D-061); 11: player looks (D-062); 12: Dash (D-072); 13: 1v1 and 8-player quick matches (D-078); 14: hero picks (D-086); 15: accounts in matches (D-091)
+const VERSION: int = 16  # 2: emotes; 3: encryption, rejoin, launch replies, packed zones (D-043); 4: traps; 5: steady power; 6: start zones and power-ups (D-047); 7: Brassworks (D-049), breakables (D-050); 8: balance and 3-player starts (D-059); 9: balance, round two (D-060); 10: arena votes in quick matches (D-061); 11: player looks (D-062); 12: Dash (D-072); 13: 1v1 and 8-player quick matches (D-078); 14: hero picks (D-086); 15: accounts in matches (D-091); 16: player ids and reports (D-094)
 const DEFAULT_PORT: int = 7777
 ## Address of our public server. Empty until it is open; filling it in (in
 ## AccountProtocol) also makes Trophies online only (D-078).
@@ -83,6 +83,7 @@ const C_PROFILE: int = 11       # [C_PROFILE, name, look, heroes] (changed while
 const C_PICK: int = 12          # [C_PICK, character_id, lock: bool, skin_id] (while heroes are picked: looking at it, or locking it in)
 ## [C_ACCOUNT, id, key]: whose rewards these are (D-091). Only ever sent to our own server.
 const C_ACCOUNT: int = 13
+const C_REPORT: int = 14         # [C_REPORT, player id, reason] (SafetyDesk.REASONS; someone met in a match today)
 
 # Server → phone
 const S_WELCOME: int = 101      # [S_WELCOME, peer_id, token, resumed: bool]
@@ -93,6 +94,7 @@ const S_SNAPSHOT: int = 105     # [S_SNAPSHOT, tick, flags (running, finished, t
 const S_EVENTS: int = 106       # [S_EVENTS, events: Array] each event [tick, kind, ...]
 const S_OVER: int = 107         # [S_OVER, tick, winner_id, bodies (full incl. stats)]
 const S_REFUSED: int = 108      # [S_REFUSED, seq] that launch was not allowed
+const S_REPORTED: int = 110     # [S_REPORTED, player id, taken: bool]
 const S_HEROES: int = 109       # [S_HEROES, heroes] what this player may pick, when the server checks that (HeroDraft.mask)
 
 const MODE_ELIMINATION: int = 0
@@ -273,11 +275,25 @@ static func real_share(bodies: Array) -> float:
 	return clampf(float(people - 1) / float(bodies.size() - 1), 0.0, 1.0)
 
 
-## Player names: printable, short, never empty.
+## Characters nobody can see, or that spill over or turn round the text next to
+## them, as [first, last]. Names can't have them.
+const UNSEEN: Array[Array] = [[0, 31], [127, 159], [0xAD, 0xAD], [0x300, 0x36F], [0x61C, 0x61C], [0x115F, 0x1160], [0x180B, 0x180F],
+	[0x200B, 0x200F], [0x2028, 0x202E], [0x2060, 0x206F], [0x20D0, 0x20FF], [0x2800, 0x2800], [0x3164, 0x3164], [0xD800, 0xF8FF],
+	[0xFDFD, 0xFDFD], [0xFE00, 0xFE2F], [0xFEFF, 0xFEFF], [0xFFA0, 0xFFA0], [0xFFF0, 0xFFFF], [0x12000, 0x1254F], [0xE0000, 0x10FFFF]]
+const NAME_LENGTH: int = 14
+
+
+## Player names: printable, short, never empty. Whether others may see it is up to NameFilter.
 static func clean_name(value: Variant) -> String:
 	var text: String = str(value) if typeof(value) == TYPE_STRING else ""
 	var out: String = ""
-	for ch: String in text.strip_edges():
-		if ch.unicode_at(0) >= 32 and out.length() < 14:
+	for ch: String in text.left(200):
+		var c: int = ch.unicode_at(0)
+		if c in [0xA0, 0x202F, 0x205F, 0x3000] or (c >= 0x2000 and c <= 0x200A):
+			ch = " "
+		elif UNSEEN.any(func(r: Array) -> bool: return c >= r[0] and c <= r[1]):
+			continue
+		if ch != " " or not (out == "" or out.ends_with(" ")):
 			out += ch
+	out = out.left(NAME_LENGTH).strip_edges()
 	return out if out != "" else "PLAYER"

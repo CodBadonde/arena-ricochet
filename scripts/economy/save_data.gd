@@ -66,6 +66,8 @@ static func clean(save: Dictionary) -> Dictionary:
 		else:  # made again by PlayerProgress.refresh
 			progress.erase(key)
 			progress.erase("day" if key == "daily" else "week")
+	if progress.has("player_name") and not NameFilter.is_ok(NetProtocol.clean_name(progress["player_name"])):
+		progress["player_name"] = ""
 	progress.erase("unseen")  # reveals belong to the phone the rewards were won on
 	progress.erase("season_report")
 	var stats: Dictionary = {}
@@ -82,7 +84,7 @@ static func clean(save: Dictionary) -> Dictionary:
 		"format": save["format"],
 		"progress": progress,
 		"stats": stats,
-		"name": NetProtocol.clean_name(save.get("name")) if str(save.get("name", "")) != "" else "",
+		"name": NameFilter.safe(save.get("name")) if str(save.get("name", "")) != "" else "",
 		"fighter": fighter if CharacterRoster.ids().has(fighter) else "",
 	}
 

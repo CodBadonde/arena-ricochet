@@ -26,11 +26,18 @@ func _initialize() -> void:
 	_test_arena_ids_round_trip()
 	_test_arena_traits()
 	_test_paint_trail_and_steal()
+	_test_crown_rules()
+	_test_crown_ends()
+	_test_crown_bots()
+	_test_event_calendar()
+	_test_event_rewards()
 	_test_capture_match_ends_on_time()
 	_test_capture_lowers_damage()
 	_test_mutual_ko_has_winner()
 	_test_exact_mutual_ko_tiebreak()
 	_test_audio_assets()
+	_test_sweeps()
+	_test_graphics()
 	_test_battle_feel()
 	_test_featured_character_picks()
 	_test_bank_shot_tracking()
@@ -74,6 +81,7 @@ func _initialize() -> void:
 	_test_emote_art_complete()
 	_test_emote_rules()
 	_test_token_faces()
+	_test_winner_poses()
 	_test_shop_fighter_of_the_day()
 	_test_tutorial_steps()
 	_test_tutorial_hit_is_reachable()
@@ -123,6 +131,8 @@ func _online_tests() -> void:
 	_test_predicted_match_stays_true()
 	_test_predicted_traps()
 	_test_predicted_smash()
+	_test_insight_rules()
+	_test_insight_store()
 	_test_account_codes()
 	_test_account_store()
 	_test_account_google()
@@ -133,6 +143,10 @@ func _online_tests() -> void:
 	_test_rewards_receipts()
 	_test_rewards_opening()
 	_test_rewards_owned_online()
+	_test_name_filter()
+	_test_safety_names_and_blocks()
+	_test_safety_reports()
+	_test_safety_matching()
 
 
 func _finish() -> void:
@@ -598,6 +612,160 @@ func _test_paint_trail_and_steal() -> void:
 
 
 ## Capture (D-033): same hit, much less damage, so knockouts only come late.
+func _crown_world(count: int = 3) -> SimWorld:
+	var w := SimWorld.new(ArenaLayout.by_id("twin_shrines"), SimTuning.new())
+	for i: int in count:
+		w.add_body("rammer", true, "B%d" % i, i)
+	w.start_crown()
+	w.running = true
+	return w
+
+
+## Rams body `a` into body `b` at `speed`, away from the walls.
+func _ram(w: SimWorld, a: int, b: int, speed: float) -> void:
+	w.bodies[b].position = Vector2(960, 400)
+	w.bodies[b].velocity = Vector2.ZERO
+	w.bodies[a].position = Vector2(960 - 100, 400)
+	w.bodies[a].velocity = Vector2(speed, 0)
+	w.bodies[a].at_rest = false
+	_run(w, 0.05)
+
+
+func _test_crown_rules() -> void:
+	var w := _crown_world()
+	var taken: Array = []
+	w.crown.taken.connect(func(b: SimBody, from: SimBody) -> void: taken.append([b.id, from.id if from != null else -1]))
+	_check(w.crown.holder == SimCrown.NOBODY and w.crown.position == w.layout.bounds.get_center(), "crown: starts loose in the middle")
+	for id: String in EventCatalog.ARENAS:
+		var there := SimWorld.new(ArenaLayout.by_id(id), SimTuning.new())
+		_check(not there.cast_circle(there.layout.bounds.get_center(), Vector2.UP, 1.0, there.tuning.token_radius)["hit"], "crown: %s has an open middle" % id)
+	_run(w, 0.5)
+	_check(w.bodies.all(func(b: SimBody) -> bool: return b.crown_time == 0.0), "crown: nobody scores while it is loose")
+	w.bodies[0].position = w.crown.position + Vector2(70, 0)
+	_run(w, 1.0)
+	_check(taken == [[0, -1]] and absf(w.bodies[0].crown_time - 1.0) < 0.05, "crown: touching it takes it, a second is a second (%.2f)" % w.bodies[0].crown_time)
+	_ram(w, 1, 0, 100.0)
+	_check(w.crown.holder == 0, "crown: a nudge doesn't steal it")
+	_ram(w, 0, 1, 1500.0)
+	_check(w.crown.holder == 0, "crown: the holder keeps it when ramming someone")
+	_ram(w, 1, 0, 1500.0)
+	_check(w.crown.holder == 1 and taken[-1] == [1, 0] and w.bodies[1].crown_steals == 1, "crown: ramming the holder steals it")
+	_ram(w, 2, 1, 1500.0)
+	_check(w.crown.holder == 1, "crown: it can't be stolen again straight away")
+	_run(w, w.tuning.crown_guard)
+	_ram(w, 2, 1, 1500.0)
+	_check(w.crown.holder == 2, "crown: a moment later it can")
+	w.bodies[2].health = 0.0
+	w._last_hitter[2] = 0
+	w.step(1.0 / 60.0)
+	_check(w.crown.holder == 0, "crown: knocking out the holder takes it")
+	var d := _crown_world()
+	d.crown._give(d.bodies[0], null)
+	d.bodies[0].health = 0.0
+	d.step(1.0 / 60.0)
+	_check(d.crown.holder == SimCrown.NOBODY and d.crown.position == d.bodies[0].position, "crown: it stays where a holder fell on their own")
+
+
+func _test_crown_ends() -> void:
+	var w := _crown_world()
+	w.crown._give(w.bodies[1], null)
+	w.bodies[0].crown_time = 5.0
+	w.bodies[1].crown_time = w.tuning.crown_goal - 0.5
+	_run(w, 0.4)
+	_check(not w.finished, "crown: not before the goal")
+	_run(w, 0.2)
+	_check(w.finished and w.winner == w.bodies[1] and w.bodies[0].placement == 2 and w.bodies[2].placement == 3, "crown: reaching the goal wins, the rest are ranked by crown time")
+	var s: Dictionary = PlayerProgress.summary_from_match(w, w.bodies[1], w.is_capture())
+	_check(s["event"] and s["crown"] == EventCatalog.MAX_SECONDS and s["took_part"] and not s["capture"], "crown: the summary counts all %d seconds, and not as Capture" % EventCatalog.MAX_SECONDS)
+	_check(EventCatalog.MAX_SECONDS == roundi(SimTuning.new().crown_goal) and is_equal_approx(_shipped_tuning().crown_goal, SimTuning.new().crown_goal), "crown: rewards and rules agree on the goal")
+	var t := _crown_world()
+	t.bodies[2].crown_time = 3.0
+	t.match_time = t.time_limit - 0.01
+	t.step(1.0 / 60.0)
+	_check(t.finished and t.winner == t.bodies[2], "crown: the most crown time wins when the clock runs out")
+
+
+## The tuning the game ships with.
+func _shipped_tuning() -> SimTuning:
+	return load("res://resources/default_tuning.tres") as SimTuning
+
+
+func _test_crown_bots() -> void:
+	var decided: int = 0
+	var steals: int = 0
+	for m: int in 6:
+		var layout: ArenaLayout = ArenaLayout.by_id(EventCatalog.arena(m))
+		layout.enable_traps()
+		layout.use_starts(EventCatalog.SEATS)
+		var w := SimWorld.new(layout, SimTuning.new())
+		var bots: Array[BotBrain] = []
+		for i: int in EventCatalog.SEATS:
+			w.add_body("rammer", true, "B", i)
+			bots.append(BotBrain.new(w, i, m * 10 + i))
+		w.start_crown()
+		w.running = true
+		while not w.finished and w.match_time < 90.0:
+			for b: BotBrain in bots:
+				b.update(1.0 / 60.0)
+			w.step(1.0 / 60.0)
+		decided += int(w.winner != null and w.winner.crown_time > 5.0)
+		for b: SimBody in w.bodies:
+			steals += b.crown_steals
+	_check(decided == 6, "crown: bots play for it and somebody wins (%d of 6)" % decided)
+	_check(steals > 30, "crown: it keeps changing hands (%d times in 6 matches)" % steals)
+
+
+func _test_event_calendar() -> void:
+	var on: Array = range(21, 28).map(func(d: int) -> bool: return EventCatalog.is_on("2026-12-%d" % d))
+	_check(on == [false, false, false, false, true, true, true], "event: open Friday, Saturday and Sunday")
+	_check(EventCatalog.time_left("2026-12-25", 0) == "3d 0h" and EventCatalog.time_left("2026-12-27", 86400 - 90) == "2m" and EventCatalog.time_left("2026-12-27", 3600 * 20) == "4h 0m", "event: closes on Sunday at midnight")
+	var week: int = PlayerProgress.week_of("2026-12-25")
+	_check(PlayerProgress.week_of("2026-12-27") == week and EventCatalog.arena(week) != EventCatalog.arena(week + 1), "event: one arena a weekend, another the next")
+	var seconds: Array = EventCatalog.STEPS.map(func(s: Dictionary) -> int: return s["seconds"])
+	var sorted: Array = seconds.duplicate()
+	sorted.sort()
+	_check(seconds == sorted and seconds[0] <= EventCatalog.MAX_SECONDS, "event: every step takes longer, and one good match reaches the first")
+	var p := PlayerProgress.create()
+	p.refresh("2026-12-23")
+	var note: Dictionary = ReminderPlan.build("2026-12-23", 18, p, true, true)[1]
+	_check(note["at"].begins_with("2026-12-25") and "Crown Rush" in note["title"] and note["channel"] == ReminderPlan.EVENTS, "event: a reminder on Friday")
+
+
+func _crown_match(seconds: int, extra: Dictionary = {}) -> Dictionary:
+	return _summary(false, 0, {"event": true, "crown": seconds}.merged(extra))
+
+
+func _test_event_rewards() -> void:
+	var p := PlayerProgress.create()
+	p.tour = TourSteps.CHAPTERS.size()
+	p.refresh("2026-12-24")
+	p.record_match(_crown_match(20), "2026-12-24")
+	_check(p.crown_seconds == 0 and Attention.event(p) == 0, "event: nothing counts on a Thursday")
+	p.refresh("2026-12-25")
+	_check(Attention.event(p) == 1 and Attention.tab("home", p) == 2, "event: a dot until it is played once")
+	p.record_match(_crown_match(12), "2026-12-25")
+	_check(p.crown_seconds == 12 and Attention.event(p) == 0 and p.claim_event(0).is_empty(), "event: then no dot, and nothing to claim yet")
+	p.record_match(_crown_match(10), "2026-12-26")
+	var coins: int = p.coins
+	_check(p.crown_seconds == 22 and p.event_next_step() == 1 and Attention.event(p) == 1, "event: seconds add up over the weekend, and a reward brings the dot back")
+	_check(p.claim_event(0)["amount"] == 100 and p.coins == coins + 100 and p.claim_event(0).is_empty() and p.claim_event(9).is_empty() and p.claim_event(-1).is_empty(), "event: a reward pays once")
+	p.crown_seconds = 400
+	var drops: int = p.drops_pending
+	p.claim_event(1)
+	_check(p.drops_pending == drops + 1 and p.claim_event(3)["amount"] == 10 and p.gems == 10, "event: Drops and Gems too")
+	coins = p.coins
+	p.unseen = []
+	p.refresh("2026-12-28")
+	_check(p.coins == coins + 200 and p.has_item("title_crown_keeper") and p.unseen.size() == 2, "event: rewards not collected are handed over on Monday")
+	_check(p.crown_seconds == 0 and p.crown_claimed.is_empty() and p.crown_battles == 0 and not p.event_on(), "event: and the next weekend starts from zero")
+	p.refresh("2027-01-01")
+	p.crown_seconds = 400
+	_check(p.claim_event(4) == {"kind": "coins", "amount": 500}, "event: Coins for whoever has the title")
+	var sent: Dictionary = Ledger.unpack(RewardRules.phone_battle(Ledger.pack(_crown_match(5000, {"field": 4}))))
+	_check(sent["crown"] == EventCatalog.MAX_SECONDS and sent["event"], "event: the server believes one match's worth of seconds")
+	_check(Ledger.unpack(RewardRules.phone_battle(Ledger.pack(_summary(true, 0, {"crown": 20}))))["crown"] == 0, "event: and none from other modes")
+
+
 func _test_capture_lowers_damage() -> void:
 	var hits: Array[float] = []
 	for capture: bool in [false, true]:
@@ -689,6 +857,57 @@ func _scripts_in(dir: String) -> Array[String]:
 	for d: String in DirAccess.get_directories_at(dir):
 		out.append_array(_scripts_in(dir + "/" + d))
 	return out
+
+
+## The aim line and the bots skip what a sweep can't reach. Every step along it
+## must still agree with checking everything on the floor.
+func _test_sweeps() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 95
+	var wrong: int = 0
+	var hits: int = 0
+	for layout: ArenaLayout in ArenaLayout.all():
+		layout.enable_traps()
+		var w := SimWorld.new(layout, SimTuning.new())
+		for i: int in 8:
+			w.add_body("rammer", true, "", i)
+		var everything: Array = []
+		everything.append_array(layout.capsules)
+		everything.append_array(layout.circles)
+		everything.append_array(w.bodies.slice(1))
+		for i: int in 60:
+			for b: SimBody in w.bodies:
+				b.position = Vector2(rng.randf_range(150.0, 1770.0), rng.randf_range(150.0, 930.0))
+			var from: Vector2 = w.bodies[0].position
+			var dir: Vector2 = Vector2.from_angle(rng.randf() * TAU)
+			var cast: Dictionary = w.cast_circle(from, dir, 900.0, 46.0, w.bodies[0], true, false)
+			var at: float = 0.0
+			var slow: Dictionary = {}
+			while at < 900.0 and slow.is_empty():
+				at = minf(at + SimWorld.CAST_STEP, 900.0)
+				slow = w._overlap_at(from + dir * at, 46.0, everything)
+			hits += int(cast["hit"])
+			if cast["hit"] == slow.is_empty() or (cast["hit"] and (not is_equal_approx(float(cast["distance"]), maxf(0.0, at - SimWorld.CAST_STEP)) or cast["body"] != slow["body"])):
+				wrong += 1
+	_check(wrong == 0 and hits > 100, "sweeps find the same first hit as checking everything (%d wrong)" % wrong)
+
+
+## The graphics setting and how AUTO decides (D-095).
+func _test_graphics() -> void:
+	_check(GraphicsRules.auto_level(12_000_000_000, false) == GraphicsRules.HIGH, "a big phone starts on high graphics")
+	_check(GraphicsRules.auto_level(3_800_000_000, false) == GraphicsRules.LOW, "a 4 GB phone starts on low")
+	_check(GraphicsRules.auto_level(0, false) == GraphicsRules.HIGH and GraphicsRules.auto_level(12_000_000_000, true) == GraphicsRules.LOW, "a phone that proves slow moves to low")
+	_check(GraphicsRules.fps_cap(false, 120.0) == 0 and GraphicsRules.fps_cap(true, 120.0) == 60 and GraphicsRules.fps_cap(true, 90.0) == 0, "only low graphics hold a 120 Hz screen to 60")
+	var smooth := SlowWatch.new()
+	var tripped: bool = false
+	for i: int in 3600:
+		tripped = smooth.frame(0.2 if i % 60 == 0 else 1.0 / 60.0) or tripped
+	_check(not tripped, "a hiccup every second does not lower the graphics")
+	var slow := SlowWatch.new()
+	var seconds: float = 0.0
+	while seconds < 60.0 and not slow.frame(1.0 / 30.0):
+		seconds += 1.0 / 30.0
+	_check(seconds > 12.0 and seconds < 20.0, "30 pictures a second lowers them after two stretches (%.0f s)" % seconds)
 
 
 func _test_audio_assets() -> void:
@@ -2172,10 +2391,25 @@ func _test_emote_rules() -> void:
 	_check(not bank.request(ana, Emotes.CRY), "emotes: knocked out fighters cannot emote")
 
 
+func _stance_ok(s: Vector4) -> bool:
+	return s.x > 0.3 and s.x < 0.7 and s.y >= 0.0 and s.y <= s.z + 0.02 and s.z < 0.35 and s.w > 0.8 and s.w <= 1.0
+
+
+## Without its own picture a skin shows its standing pose, so this is not a crash,
+## but every skin so far has one.
+func _test_winner_poses() -> void:
+	for skin: String in SkinCatalog.available():
+		var hero: String = SkinCatalog.entry(skin)["hero"]
+		_check(ResourceLoader.exists(SkinCatalog.art_path(skin, "win")), "%s has a winner pose" % skin)
+		_check(_stance_ok(CharacterRoster.winner_stance(hero, skin)), "%s stands on the podium" % skin)
+
+
 func _test_token_faces() -> void:
 	for id: String in CharacterRoster.ids():
 		var anchor: Vector2 = CharacterRoster.POSE_ANCHORS.get(id, Vector2.ZERO)
 		_check(anchor.x > 0.3 and anchor.x < 0.7 and anchor.y > 0.85 and anchor.y <= 1.0, "%s has a podium anchor" % id)
+		_check(CharacterRoster.WINNER_STANCES.has(id) and ResourceLoader.exists("res://assets/poses/win/%s.webp" % id), "%s has a winner pose" % id)
+		_check(_stance_ok(CharacterRoster.winner_stance(id)), "%s's winner pose has a sensible stance" % id)
 		var strip: Texture2D = load("res://assets/token_faces/%s.webp" % id)
 		_check(strip != null and strip.get_width() == strip.get_height() * TokenFace.COUNT, "%s has all six token faces" % id)
 	var f := TokenFace.new()
@@ -2720,6 +2954,70 @@ func _test_start_spots(arena: String) -> void:
 		_check(ok and longest / shortest < 1.2, "%s, %d start zones: mirrored, with the nearest rival about equally far for all (%d to %d)" % [arena, count, shortest, longest])
 
 
+# --- Crash reports and play counts (D-096) ------------------------------------------
+
+func _insight_report(what: String, at: String, more: Dictionary = {}) -> Dictionary:
+	return {"kind": "error", "what": what, "at": at, "where": "ShopScreen", "app": "0.1.1", "system": "Android 15", "phone": "Pixel 9"}.merged(more, true)
+
+
+func _test_insight_rules() -> void:
+	_check(InsightRules.scrub("Invalid access to property or key 'DANA' on a base object of type 'Dictionary'.")
+		== "Invalid access to property or key '…' on a base object of type 'Dictionary'.", "insights: a name in an error message is taken out")
+	_check(not "DANA" in InsightRules.scrub('Bad "DANA" in base \'Node (DANA)\'.'), "insights: also in double quotes and node names")
+	var keys: Array[String] = InsightRules.keys()
+	_check("tutorial_win" in keys and "tour_7" in keys and "battles_100" in keys and "back_30" in keys and "online_left" in keys, "insights: the counts we need exist")
+	var clean: Dictionary = InsightRules.clean_counts({"2026-12-24": {"active": 1, "name": 1, "install": -3, "minutes": 1000000000, "solo_start": "x"}, 5: {"active": 1}, "x": 3})
+	_check(clean == {"2026-12-24": {"active": 1, "minutes": InsightRules.MAX_COUNT}}, "insights: unknown and impossible counts are dropped")
+	var reports: Array[Dictionary] = InsightRules.clean_reports([_insight_report("a".repeat(5000), "x", {"player": "DANA", "phone": 7}), {"kind": "hello"}, 3])
+	_check(reports.size() == 1 and reports[0]["what"].length() == 200 and not reports[0].has("player") and reports[0]["phone"] == "", "insights: reports keep only known fields, cut to length")
+	var one: String = InsightRules.signature(_insight_report("Oops", "res://a.gd:10 f\nres://b.gd:3 g"))
+	_check(one == InsightRules.signature(_insight_report("Oops", "res://a.gd:12 f\nres://c.gd:9 h", {"app": "0.1.2", "phone": "Other"})), "insights: the same mistake in another version is the same problem")
+	_check(one != InsightRules.signature(_insight_report("Oops", "res://b.gd:10 f")), "insights: another place is another problem")
+	var ends: Dictionary = {"native 11": "crash", "java": "crash", "frozen": "freeze", "memory": "memory", "": "stopped"}
+	for exit: String in ends:
+		_check(_how_it_ended(exit, true)[0] == ends[exit], "insights: '%s' is reported as %s" % [exit, ends[exit]])
+	_check(_how_it_ended("other", true).is_empty() and _how_it_ended("none", true).is_empty() and _how_it_ended("memory", false).is_empty() and _how_it_ended("", false).is_empty(),
+		"insights: being closed, or cleared away in the background, is no crash")
+
+
+func _how_it_ended(exit: String, front: bool) -> Array:
+	return load("res://scripts/autoload/insights.gd").how_it_ended(exit, front)
+
+
+func _test_insight_store() -> void:
+	var store := InsightStore.new("user://test_insights_%d" % randi())
+	_check(store.open(), "insights: the server can make its folders")
+	var today: String = Time.get_date_string_from_unix_time(NOW)
+	var message: Dictionary = {"batch": AccountProtocol.make_id(), "counts": {today: {"active": 1, "solo_start": 2}, "2031-01-01": {"active": 1}},
+		"reports": [_insight_report("Signal 11", "", {"kind": "crash", "where": "battle solo ice_temple"})]}
+	_check(store.add(message, NOW) and store.add(message, NOW), "insights: a message sent twice is accepted twice")
+	_check(not store.add({"batch": "x", "counts": {}, "reports": []}, NOW) and not store.add({}, NOW), "insights: nonsense is refused")
+	store.flush()
+	var day: Dictionary = SafeFile.load_newest(store._day_path(today))
+	_check(day == {"active": 1, "solo_start": 2, "crash_battle": 1}, "insights: but counted once")
+	message["batch"] = AccountProtocol.make_id()
+	store.add(message, NOW)
+	store.flush()
+	day = SafeFile.load_newest(store._day_path(today))
+	_check(day["solo_start"] == 4 and day["crash_battle"] == 2, "insights: days add up")
+	var problem: Dictionary = SafeFile.load_newest(store._problem_path(store._known.keys()[0]))
+	_check(store._known.size() == 1 and problem["count"] == 2 and problem["phone"] == {"Pixel 9": 2}, "insights: the same crash is one problem")
+	var text: String = store.report(NOW)
+	_check("ended by a crash: 2 of 4 (50.0%)" in text and "2x crash: Signal 11" in text, "insights: the report says how often it crashes")
+	# 10 new players yesterday, 4 of them back today, seen a day later
+	store._add_up(store._day("2026-01-10"), {"install": 10})
+	store._add_up(store._day("2026-01-11"), {"back_1": 4})
+	store.flush()
+	_check("1 day later: 4 of 10 (40.0%)" in store.report(int(Time.get_unix_time_from_datetime_string("2026-01-12T12:00:00"))), "insights: the report says who comes back")
+	store.tick(NOW + 91 * 86400)
+	_check(store._known.is_empty() and DirAccess.get_files_at(store.dir.path_join("problems")).is_empty(), "insights: old problems are deleted")
+	for sub: String in ["days", "problems"]:
+		for file: String in DirAccess.get_files_at(store.dir.path_join(sub)):
+			DirAccess.remove_absolute(store.dir.path_join(sub).path_join(file))
+		DirAccess.remove_absolute(store.dir.path_join(sub))
+	DirAccess.remove_absolute(store.dir)
+
+
 # --- Accounts (D-057) --------------------------------------------------------------
 
 func _test_account_codes() -> void:
@@ -2918,8 +3216,8 @@ func _test_rewards_same_on_both() -> void:
 	var kinds: Dictionary = {}
 	for i: int in 400:
 		var date: String = Time.get_date_string_from_unix_time(NOW - (13 - i / 30) * 86400)
-		var todo: Array[Array] = [["match", [Ledger.pack(_battle({"placement": 1 + i % 3, "wins": int(i % 3 == 0), "kos": i % 4, "bank_kos": mini(1, i % 4), "health_ratio": 0.5 * (i % 3), "triple_ko": int(i % 4 == 3), "character": EconomyCatalog.STARTERS[i % 4]}))]],
-			["drop", []], ["tier", [i / 8 + 1]], ["gift", ["volt" if p.gifts_claimed == 6 else ""]], ["tumble", [i * 40, i % 2 == 0]], ["reroll", [i % 3]],
+		var todo: Array[Array] = [["match", [Ledger.pack(_battle({"placement": 1 + i % 3, "wins": int(i % 3 == 0), "kos": i % 4, "bank_kos": mini(1, i % 4), "health_ratio": 0.5 * (i % 3), "triple_ko": int(i % 4 == 3), "character": EconomyCatalog.STARTERS[i % 4], "event": i % 2 == 0, "crown": 20 * int(i % 2 == 0)}))]],
+			["drop", []], ["tier", [i / 8 + 1]], ["gift", ["volt" if p.gifts_claimed == 6 else ""]], ["tumble", [i * 40, i % 2 == 0]], ["reroll", [i % 3]], ["event", [i % 5]],
 			["achievement", [EconomyCatalog.ACHIEVEMENTS[i % EconomyCatalog.ACHIEVEMENTS.size()]["id"]]], ["unlock", [EconomyCatalog.PRICES.keys()[i % 20]]],
 			["buy", ["title_pocket_change"]], ["pick", ["boom"]], ["skin", [SkinCatalog.available()[i % SkinCatalog.available().size()], true]], ["leave", [Ledger.pack(_battle({"placement": 4, "wins": 0}))]]]
 		for t: Array in todo:
@@ -2927,7 +3225,7 @@ func _test_rewards_same_on_both() -> void:
 				kinds[t[0]] = true
 				ledger.last += 1
 				ledger.entries.append([ledger.last, p.day, t[0], t[1]])
-	_check(kinds.size() == 12, "rewards: the test does every kind of thing (%s)" % ", ".join(kinds.keys()))
+	_check(kinds.size() == 13, "rewards: the test does every kind of thing (%s)" % ", ".join(kinds.keys()))
 	var reply: Array = []
 	while not ledger.entries.is_empty():
 		var more: bool = ledger.entries.size() > RewardRules.MAX_BATCH
@@ -2958,7 +3256,7 @@ func _test_rewards_cheats() -> void:
 	var start: Dictionary = opened[2]["save"]["progress"]
 	var log: Array = []
 	for t: Array in [["debug", ["coins", 5000]], ["unlock", ["shark"]], ["buy", ["border_gold"]], ["skin", [SkinCatalog.available()[0], true]], ["skin", [SkinCatalog.available()[0], false]],
-			["drop", []], ["tier", [50]], ["tier", [-1]], ["achievement", ["a_wins"]], ["achievement", ["nothing"]], ["pick", ["boom"]], ["reroll", [99]], ["reroll", [-1]], ["online", ["x", Ledger.pack(_battle())]],
+			["drop", []], ["tier", [50]], ["tier", [-1]], ["event", [0]], ["event", [99]], ["event", [-1]], ["achievement", ["a_wins"]], ["achievement", ["nothing"]], ["pick", ["boom"]], ["reroll", [99]], ["reroll", [-1]], ["online", ["x", Ledger.pack(_battle())]],
 			["coins", [5]], ["match", []], ["match", [[1, 2]]], ["match", [Ledger.pack(_battle({"character": "shark"}))]], ["match", [Ledger.pack(_battle({"character": "../x"}))]], ["tumble", ["a", 1]], ["gift", [5]]]:
 		log.append([log.size() + 1, "2026-12-23", t[0], t[1]])
 	var fake: PlayerProgress = PlayerProgress.create()
@@ -3349,3 +3647,159 @@ func _test_results_numbers() -> void:
 		adds_up = adds_up and sum == int(r["coins_total"]) and p.coins - coins == sum
 		adds_up = adds_up and int(r["pass_xp_before"]) + int(r["xp"]) == p.pass_xp
 	_check(adds_up, "results: every reward in the list adds up to the total")
+
+# --- Player safety (D-094) ----------------------------------------------------------
+
+## In ROT13, like the lists in NameFilter.
+const BAD_NAMES: Array[String] = ["SHPX", "shhhhpx", "S.H.P.X", "S H P X", "SH PX", "FU1G", "5UVG", "$u!g", "kKFU1GKk", "FUVG99", "OVT Q1PX", "N F F", "NFF", "88NFF", "GVG4", "O1GPU", "JU0ER", "süpx", "XVYY LBHEFRYS", "XLF", "A1TTRE", "A1663E", "UVGYRE 88", "NQZ1A", "FYNZ FGBARF", "ZBQRENGBE", "WBVA.TT", "JJJ.K.PB", "K@L.PBZ", "07700 900123", "QVFP0EQ ZR", "chgnva", "XHEJN"]
+const BAD_CYRILLIC: Array[String] = ["сука", "fuсk", "ѕhіt", "блять"]
+const GOOD_NAMES: Array[String] = ["CONOR", "PLAYER1234", "MASS HIT", "MASS HIT 8", "BIG MASS HIT 1", "SCUNTHORPE", "ESSEX LAD", "GRAPE", "PEACOCK", "SALTWATER", "SHIITAKE", "CUMBRIA", "TITAN", "TITANIC", "ANALYST", "CANAL", "ASSASSIN", "CLASS ACT", "BASS", "COCKTAIL", "DICKENS", "RACCOON", "SPICE", "MOBY 2012", "ANNA 2011", "MIDNIGHT MOOSE", "WWWWWWWWWWWWWW", "ÁNGEL", "ИВАН", "МАША", "アキラ", "NIGEL", "NIGERIA", "UNIQUE", "MONIQUE", "PAKISTAN", "SWANKY", "HOMER", "THERAPIST", "ST. JOHN", "K7", "A B", "MR T", "SEXTON", "DRAPES", "PUTNAM", "HUTCH", "DR WHO", "J.J.", "G G", "BUTT3RFLY", "SUSSEX"]
+
+
+func _test_name_filter() -> void:
+	for secret: String in BAD_NAMES:
+		var plain: String = ""
+		for ch: String in secret:
+			var c: int = ch.unicode_at(0)
+			var base: int = 65 if c >= 65 and c <= 90 else (97 if c >= 97 and c <= 122 else 0)
+			plain += char((c - base + 13) % 26 + base) if base > 0 else ch
+		_check(not NameFilter.is_ok(plain) and NameFilter.safe(plain) == NameFilter.INSTEAD, "names: %s (ROT13) is not allowed" % secret)
+	for bad: String in BAD_CYRILLIC:
+		_check(not NameFilter.is_ok(bad), "names: %s is not allowed" % bad)
+	for good: String in GOOD_NAMES:
+		_check(NameFilter.safe(good) == good, "names: %s is fine" % good)
+	for id: String in CharacterRoster.ids():
+		_check(NameFilter.is_ok(CharacterRoster.display_name(id)), "names: %s is fine" % id)
+	_check(NetProtocol.clean_name("A" + char(0x200B) + "N" + char(0x202E) + "A" + char(0x301)) == "ANA", "names: invisible and text-turning characters are left out")
+	_check(NetProtocol.clean_name(" A   B" + char(0xA0) + " ") == "A B" and NetProtocol.clean_name(char(0x3164)) == "PLAYER", "names: no blank names or long gaps")
+
+
+## A store with `count` accounts: [store, [[who, tag], ...]].
+func _open_players(count: int) -> Array:
+	var store := AccountStore.new("user://test_safety_%d" % randi())
+	store.open()
+	var out: Array = []
+	for i: int in count:
+		var who: Dictionary = {"id": AccountProtocol.make_id(), "key": AccountProtocol.make_key()}
+		_account_ask(store, "create", who.merged({"code": AccountProtocol.make_code(), "choices": _named_save("P%d" % i)}))
+		out.append([who, AccountProtocol.tag_of(who["id"])])
+	return [store, out]
+
+
+func _named_save(player_name: String, blocked: Dictionary = {}) -> Dictionary:
+	var p := PlayerProgress.create()
+	p.player_name = player_name
+	p.blocked = blocked
+	return SaveData.choices(p, "", "")
+
+
+func _test_safety_names_and_blocks() -> void:
+	var made: Array = _open_players(2)
+	var store: AccountStore = made[0]
+	var who: Dictionary = made[1][0][0]
+	var tag: String = made[1][1][1]
+	_check(AccountProtocol.is_tag(tag) and tag != made[1][0][1] and not AccountProtocol.is_tag("../../x") and not AccountProtocol.is_tag(5), "safety: every account has its own player id")
+	var reply: Dictionary = _account_ask(store, "sync", who.merged({"choices": _named_save("SH1T")}))[1]
+	_check(reply["save"]["progress"]["player_name"] == "P0", "safety: the server keeps the old name if a phone sends a rude one")
+	reply = _account_ask(store, "sync", who.merged({"choices": _named_save("ANA", {tag: "KURWA", "x": "y", 5: 6})}))[1]
+	_check(reply["save"]["progress"]["player_name"] == "ANA" and reply["save"]["progress"]["blocked"] == {tag: "PLAYER"}, "safety: blocked players are saved with the account, only real ids")
+	var p := PlayerProgress.create()
+	for i: int in PlayerProgress.MAX_BLOCKED + 3:
+		p.block(AccountProtocol.tag_of(str(i)), "X")
+	_check(p.blocked.size() == PlayerProgress.MAX_BLOCKED and not p.block(AccountProtocol.tag_of("50"), "X"), "safety: the block list has an end")
+	var look: Dictionary = PlayerLook.clean({"avatar": "robo", "tag": tag})
+	_check(PlayerLook.tag_of(look) == tag and PlayerLook.tag_of(PlayerLook.clean({"tag": "/etc"})) == "", "safety: a look carries the player id")
+	_drop_store(store)
+
+
+func _test_safety_reports() -> void:
+	var made: Array = _open_players(5)
+	var store: AccountStore = made[0]
+	var desk: SafetyDesk = store.desk
+	var all: Array = made[1]
+	var bad: Dictionary = all[4][0]
+	var tag: String = all[4][1]
+	_check(not desk.report(tag, tag, "name", NOW) and not desk.report("AAAAAAAAAA", all[0][1], "name", NOW) and not desk.report(tag, all[0][1], "smells", NOW) and not desk.report(tag, all[0][1], 7, NOW), "safety: reports need a real player and reason")
+	for i: int in 6:
+		desk.report(tag, all[0][1], "name", NOW)
+	desk.report(tag, all[1][1], "name", NOW)
+	desk.report(tag, all[2][1], "cheat", NOW)
+	_check(desk.standing(bad["id"], NOW)["name"] == "" and desk._reports(tag).size() == 3, "safety: one player reporting again and again counts once")
+	desk.report(tag, all[2][1], "name", NOW)
+	var given: String = desk.standing(bad["id"], NOW)["name"]
+	_check(given.begins_with("PLAYER") and given.length() == 10, "safety: three players reporting a name get it changed")
+	var reply: Dictionary = _account_ask(store, "sync", bad.merged({"choices": _named_save("P4")}))[1]
+	_check(reply["save"]["progress"]["player_name"] == given and reply["name_locked"] == NOW + 86400 and reply["notices"].size() == 1, "safety: it stays for a day, and the player is told")
+	_check(_account_ask(store, "sync", bad.merged({"notice": 1}))[1]["notices"].is_empty() and _account_ask(store, "sync", bad)[1]["notices"].is_empty(), "safety: and told once")
+	reply = _account_ask(store, "sync", bad.merged({"choices": _named_save("NICE")}), NOW + 86401)[1]
+	_check(reply["save"]["progress"]["player_name"] == "NICE", "safety: after that they choose a new one")
+
+	# The desk
+	var boss: Dictionary = all[3][0]
+	_check(_desk(store, boss, "list")[0] == "refused", "safety: only admins can use the desk")
+	var f := FileAccess.open(store.dir.path_join("admins.txt"), FileAccess.WRITE)
+	f.store_string("# who\n%s  # Conor\n" % AccountProtocol.pretty_tag(all[3][1]))
+	f.close()
+	_check(_account_ask(store, "sync", boss)[1]["admin"] and not _account_ask(store, "sync", bad)[1]["admin"], "safety: the phone knows who is one")
+	_check(_desk(store, {"id": boss["id"], "key": bad["key"]}, "list")[0] == "signed_out", "safety: and they need their own key")
+	var cases: Array = _desk(store, boss, "list")[1]["cases"]
+	_check(cases.size() == 1 and cases[0]["people"] == 3 and cases[0]["reasons"] == {"name": 3, "cheat": 1} and cases[0]["names"] == ["P4"], "safety: the desk shows who reported what")
+	for wrong: Dictionary in [{"days": "x", "why": "cheat"}, {"days": -5, "why": "cheat"}, {"days": 3, "why": "x"}]:
+		_check(_desk(store, boss, "ban", wrong.merged({"tag": tag}))[0] == "bad", "safety: a malformed ban is refused")
+	_check(_desk(store, boss, "look", {"tag": "AAAAAAAAAA"})[0] == "no_match" and _desk(store, boss, "explode", {"tag": tag})[0] == "bad", "safety: so are unknown players and orders")
+	var heard: Array = []
+	store.played.connect(func(id: String, _p: PlayerProgress) -> void: heard.append(id))
+	_desk(store, boss, "ban", {"tag": tag, "days": 7, "why": "cheat"})
+	_check(heard == [bad["id"]], "safety: the game server hears of a ban at once")
+	_check(not desk.standing(bad["id"], NOW + 6 * 86400)["ban"].is_empty() and desk.standing(bad["id"], NOW + 8 * 86400)["ban"].is_empty(), "safety: a ban ends by itself")
+	_check(SafetyDesk.ban_text({"until": 1798934400, "why": "cheat"}).contains("until 3 January") and SafetyDesk.ban_text({"until": 0, "why": "name"}).contains("any more"), "safety: and says until when")
+	_desk(store, boss, "ban", {"tag": tag, "days": 0, "why": "cheat"})
+	_check(desk.standing(bad["id"], NOW)["ban"].is_empty(), "safety: or is lifted")
+	reply = _desk(store, boss, "give", {"tag": tag, "coins": 500, "gems": 20})[1]["case"]
+	var before: int = reply["coins"]
+	reply = _desk(store, boss, "give", {"tag": tag, "coins": -99999, "gems": 0})[1]["case"]
+	_check(before >= 500 and reply["coins"] == 0 and reply["gems"] >= 20, "safety: Coins and Gems can be given and taken back, never below 0")
+	_desk(store, boss, "dismiss", {"tag": tag})
+	_check(_desk(store, boss, "list")[1]["cases"].is_empty(), "safety: a case can be closed")
+	_check(FileAccess.get_file_as_string(store.dir.path_join("admin_log.txt")).count("\n") == 6, "safety: everything done is written down")
+
+	# A ban goes with the Google player, not just the account
+	store.google({"id": bad["id"], "key": bad["key"]}, "g-player")
+	_desk(store, boss, "ban", {"tag": tag, "days": SafetyDesk.FOR_GOOD, "why": "cheat"})
+	desk.report(tag, all[0][1], "cheat", NOW)
+	_account_ask(store, "delete", bad)
+	_check(not FileAccess.file_exists(store.tag_path(tag)) and desk._reports(tag).is_empty(), "safety: deleting an account deletes its reports")
+	var again: Dictionary = {"id": AccountProtocol.make_id(), "key": AccountProtocol.make_key()}
+	_account_ask(store, "create", again.merged({"code": AccountProtocol.make_code()}))
+	_check(desk.standing(again["id"], NOW)["ban"].is_empty(), "safety: a new account starts clean")
+	store.google({"id": again["id"], "key": again["key"]}, "g-player")
+	_check(not desk.standing(again["id"], NOW)["ban"].is_empty(), "safety: until a banned Google player is linked to it")
+	_drop_store(store)
+
+
+func _desk(store: AccountStore, who: Dictionary, what: String, args: Dictionary = {}) -> Array:
+	return _account_ask(store, "admin", who.merged({"do": what}).merged(args))
+
+
+## Who may play, and with whom, on our own server.
+func _test_safety_matching() -> void:
+	var made: Array = _open_players(3)
+	var server := NetServer.new()
+	server.accounts = made[0]
+	var infos: Array = []
+	for i: int in 3:
+		var p := PlayerProgress.create()
+		var info: Dictionary = {"account": made[1][i][0]["id"], "tag": made[1][i][1], "progress": p, "ban": {}, "queue": -1, "room": "", "queued_at": float(i)}
+		infos.append(info)
+		server.peers[i + 1] = info
+	var line: Array[int] = [1, 2, 3]
+	_check(server._pick_group(line, 2) == [1, 2], "safety: players are matched in the order they came")
+	infos[1]["progress"].block(infos[0]["tag"], "X")
+	_check(server._pick_group(line, 3) == [1, 3] and server._keep_apart(1, 2) and not server._keep_apart(1, 3), "safety: but never with someone they blocked, whoever did it")
+	_check(server._may_play(1, infos[0]), "safety: an account can play")
+	infos[0]["ban"] = {"until": 0, "why": "cheat"}
+	infos[2]["account"] = ""
+	_check(not server._may_play(1, infos[0]) and not server._may_play(3, infos[2]), "safety: not while banned, or without one")
+	_check(server._look_from({"tag": infos[0]["tag"]}).get("tag", "") == "", "safety: a phone can't say it is someone else")
+	server.free()
+	_drop_store(made[0])

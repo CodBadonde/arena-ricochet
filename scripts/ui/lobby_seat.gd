@@ -20,6 +20,9 @@ var show_status: bool = true
 ## Where MatchLobby wants this seat; it glides there.
 var target: Rect2
 
+## The player was tapped; only for people who can be reported.
+signal tapped(info: Dictionary)
+
 var _t: float = 0.0
 var _pop: float = 0.0  # 1 -> 0 after someone sits down or locks in
 var _in: float = 1.0  # 0 -> 1 while a new hero steps in
@@ -42,12 +45,22 @@ func set_player(info: Dictionary) -> void:
 	if str(info.get("character", "")) != str(who.get("character", "")):
 		_in = 1.0 if GameSettings.reduced_motion else 0.0
 	who = info
+	mouse_filter = Control.MOUSE_FILTER_STOP if _can_open() else Control.MOUSE_FILTER_IGNORE
 	if locked:
 		_pop = 1.0
 		Sound.play("lock_in", 0.9 if info.get("you", false) else 0.5)
 	elif joined:
 		_pop = 0.6
 		Sound.play("ui_confirm", 0.8)
+
+
+func _can_open() -> bool:
+	return not who.get("you", false) and PlayerLook.tag_of(who.get("look", {})) != ""
+
+
+func _gui_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT and not event.is_pressed() and _can_open():
+		tapped.emit(who)
 
 
 func place(rect: Rect2) -> void:
