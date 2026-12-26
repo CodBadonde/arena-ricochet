@@ -350,5 +350,5 @@ func send_emote(index: int) -> void:
 	client.send_emote(index)
 
 
-func send_ability() -> void:
-	client.send_ability()
+func send_ability(next_shot: bool = false) -> void:
+	client.send_ability(next_shot)

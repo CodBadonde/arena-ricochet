@@ -863,3 +863,14 @@ The Android export loaded `default_tuning.tres` with `abilities = null` (the edi
 - In Crown Rush the other fighters have no name over the token.
 - All light fades to nothing, never a straight edge. Reduced motion stops the turning, pulsing and bobbing.
 **Consequences:** New rings and effects on tokens should stay clear of white and blue rings around the whole token.
+
+## D-100: A power pressed while aiming belongs to the shot being aimed
+**Date:** 2026-12-26 · **Status:** Accepted · **Decided by:** Conor ("I'd like to activate whilst aiming"), Claude (how)
+**Context:** Players line up the next shot while still rolling. A power pressed then was spent on the end of the old roll (D-031), so the aimed shot left without it.
+**Decision:**
+- While a shot is being aimed, launch powers and flight powers (Nitro, Blink, Swerve) are saved for that shot, moving or not. The button shows ARMED.
+- Without an aim, a tap in mid-roll still boosts the current roll. Instant powers always go off at once.
+- A touch the phone takes away (a system swipe) drops the aim instead of launching.
+- A finger held on a round button is one press, although Android reports it twice.
+**Alternatives considered:** Keep flight powers immediate while aiming (two rules to learn, and the boost goes the old way, not where you aim).
+**Consequences:** Amends D-031. To boost the current roll, tap before starting to aim. The ability message carries the choice, so the protocol is now 17 and the server must be updated with the app. Check with `--touch-tour`.

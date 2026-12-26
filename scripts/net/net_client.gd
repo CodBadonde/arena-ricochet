@@ -244,6 +244,6 @@ func send_report(tag: String, reason: String) -> void:
 		_put([NetProtocol.C_REPORT, tag, reason])
 
 
-func send_ability() -> void:
+func send_ability(next_shot: bool = false) -> void:
 	if is_welcomed:
-		_put([NetProtocol.C_ABILITY])
+		_put([NetProtocol.C_ABILITY, next_shot])
