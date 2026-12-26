@@ -41,7 +41,9 @@ func can_use(body: SimBody) -> bool:
 	return body.ability_ready() and not body.armed
 
 
-func use(body: SimBody) -> bool:
+## `next_shot`: the player is lining up a launch, so a launch or flight ability
+## waits for that one instead of being spent on the roll before it (D-100).
+func use(body: SimBody, next_shot: bool = false) -> bool:
 	if not can_use(body):
 		return false
 	body.ability_wait = body.ability_cooldown
@@ -49,13 +51,13 @@ func use(body: SimBody) -> bool:
 	var t: AbilityTuning = _t()
 	var trigger: int = CharacterAbility.trigger(body.character_id)
 	if trigger == CharacterAbility.FLIGHT:
-		if body.at_rest:
+		if body.at_rest or next_shot:
 			body.armed = true  # goes off the moment you launch
 		else:
 			_fire_flight(body)
 		world.ability_used.emit(body)
 		return true
-	if trigger == CharacterAbility.ARMED and not body.at_rest:
+	if trigger == CharacterAbility.ARMED and not body.at_rest and not next_shot:
 		# Already flying: this flight carries the effect straight away
 		_start_flight_effect(body)
 		world.ability_used.emit(body)

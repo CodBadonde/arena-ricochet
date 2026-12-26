@@ -157,8 +157,9 @@ func can_launch(body: SimBody) -> bool:
 
 
 ## Triggers the body's signature ability. Returns false if it is not allowed now.
-func use_ability(body_id: int) -> bool:
-	return abilities.use(get_body(body_id))
+## With `next_shot` it is saved for the launch being aimed (see SimAbilities.use).
+func use_ability(body_id: int, next_shot: bool = false) -> bool:
+	return abilities.use(get_body(body_id), next_shot)
 
 
 func can_use_ability(body: SimBody) -> bool:

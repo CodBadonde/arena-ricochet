@@ -79,6 +79,8 @@ var _aim_step: int = 0
 var _last_count: int = -1
 var _countdown: float = 0.0
 var _aim_touch: int = -1
+## Finger holding a round button, until it lifts.
+var _button_touch: int = -1
 var _was_settled: bool = true
 var _heart: float = 0.0  # seconds to the next heartbeat
 var _last_clock: int = 0
@@ -666,6 +668,14 @@ func countdown_active() -> bool:
 ## Buttons are checked before anything else so a second finger can press them
 ## while the first holds the aim joystick.
 func _input(event: InputEvent) -> void:
+	# Android reports a finger held still for half a second as pressed again,
+	# without lifting. On a button that is still the same press.
+	var held := event as InputEventScreenTouch
+	if held != null and held.index == _button_touch:
+		if held.pressed:
+			get_viewport().set_input_as_handled()
+			return
+		_button_touch = -1
 	if _finale != null and not _finale.ended and event is InputEventScreenTouch and (event as InputEventScreenTouch).pressed:
 		skip_finale()
 		return
@@ -678,9 +688,11 @@ func _input(event: InputEvent) -> void:
 			if int(picked["emote"]) >= 0:
 				send_emote(int(picked["emote"]))
 			if picked["used"]:
+				_button_touch = touch.index
 				get_viewport().set_input_as_handled()
 				return
 		if touch.index != _aim_touch and _hud.ability_hit(touch.position):
+			_button_touch = touch.index
 			use_player_ability()
 			get_viewport().set_input_as_handled()
 
@@ -711,12 +723,15 @@ func use_player_ability() -> void:
 	if now - _last_ability_ms < 500:
 		return
 	_hud.ability_pressed()
+	# Pressed while lining up a shot: it belongs to that shot, even if the token is
+	# still rolling from the last one (D-100)
+	var next_shot: bool = _aim.active and not _aim.cancelled
 	if net != null and world.can_use_ability(player):
 		# The server decides; its "ability" event brings the banner and effects
-		Online.send_ability()
+		Online.send_ability(next_shot)
 		_last_ability_ms = now
 		return
-	if net == null and world.use_ability(player.id):
+	if net == null and world.use_ability(player.id, next_shot):
 		_last_ability_ms = now
 		return
 	# Say why nothing happened, so a press never feels ignored
@@ -744,6 +759,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			_aim.active = true
 			_joystick.show_at(touch.position)
 			_update_aim()
+		elif touch.canceled and touch.index == _aim_touch:
+			_cancel_aim()  # the phone took the touch away (a system swipe): don't launch
 		elif not touch.pressed and touch.index == _aim_touch:
 			_joystick.move_to(touch.position)
 			_update_aim()

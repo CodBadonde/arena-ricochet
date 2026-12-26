@@ -19,6 +19,25 @@ Template:
 
 ---
 
+## 2026-12-26: Powers work while aiming
+**By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** PR from `claude/project-thread-2vxh7n`
+
+**Done**
+- Conor: the power button and moving clash. Cause: a power pressed while lining up the next shot, still rolling, was spent on the old roll. It is now saved for the aimed shot, offline and online.
+- An aim the phone interrupts no longer launches by itself. Holding the power or emote button no longer counts as a second press.
+- New `--touch-tour` plays a real match with two fingers and checks all of this. Not on a phone yet.
+
+**Decisions** (also add to DECISIONS.md)
+- D-100.
+
+**Next up**
+- Conor tries the preview build.
+
+**Blockers / questions for Conor**
+- None.
+
+---
+
 ## 2026-12-25: The crown and your own stone are easy to spot
 **By:** Claude (Conor's main account) · **Milestone:** M4 · **PRs/Issues:** #136, into the combined PR #140
 

@@ -1632,6 +1632,14 @@ func _test_ability_rules() -> void:
 	frost.ability_wait = 0.0
 	frost.flight_effect = false
 	_check(w.use_ability(frost.id) and frost.flight_effect, "Deep Freeze tapped mid-flight powers the current flight")
+	# Pressed while the next shot is being aimed (D-100)
+	for b: SimBody in [frost, dash] as Array[SimBody]:
+		b.ability_wait = 0.0
+		b.flight_effect = false
+		var rolling: Vector2 = b.velocity
+		_check(not b.at_rest and w.use_ability(b.id, true) and b.armed and not b.flight_effect and b.velocity == rolling,
+			"%s pressed while aiming mid-roll waits for the aimed shot" % b.character_id)
+		b.armed = false
 	var before: float = dash.ability_wait
 	var robo: SimBody = w.add_body("robo", true, "r", 0)
 	w._deal(robo, dash, 20.0)

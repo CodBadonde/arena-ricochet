@@ -241,7 +241,7 @@ func _handle(peer: int, bytes: PackedByteArray) -> void:
 				if not room.launch(peer, msg[1], msg[2]) and msg.size() >= 4 and typeof(msg[3]) == TYPE_INT:
 					_send(peer, NetProtocol.CHANNEL_RELIABLE, [NetProtocol.S_REFUSED, msg[3]])
 			elif kind == NetProtocol.C_ABILITY:
-				room.use_ability(peer)
+				room.use_ability(peer, msg[1] if msg.size() >= 2 else false)
 			elif kind == NetProtocol.C_EMOTE and msg.size() >= 2:
 				room.emote(peer, msg[1])
 			elif kind == NetProtocol.C_PICK and msg.size() >= 4:

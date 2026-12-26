@@ -347,9 +347,9 @@ func launch(peer: int, dir: Variant, power: Variant) -> bool:
 	return world.launch(body.id, d.normalized(), clampf(p, 0.0, 1.0))
 
 
-func use_ability(peer: int) -> bool:
+func use_ability(peer: int, next_shot: Variant = false) -> bool:
 	var body: SimBody = _body_of(peer)
-	return body != null and world.use_ability(body.id)
+	return body != null and world.use_ability(body.id, typeof(next_shot) == TYPE_BOOL and next_shot)
 
 
 ## Shown to everyone in the room. Refused while on cooldown or knocked out.

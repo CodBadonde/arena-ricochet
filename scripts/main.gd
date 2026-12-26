@@ -29,7 +29,7 @@ func _ready() -> void:
 	_transition = ScreenTransition.new()
 	add_child(_transition)
 	var args: PackedStringArray = OS.get_cmdline_user_args()
-	var debug_tour: bool = "--tour" in args or "--ability-tour" in args or "--tutorial-tour" in args or "--net-bot" in args or "--ui-tour" in args or "--account" in args or "--perf" in args
+	var debug_tour: bool = "--touch-tour" in args or "--tour" in args or "--ability-tour" in args or "--tutorial-tour" in args or "--net-bot" in args or "--ui-tour" in args or "--account" in args or "--perf" in args
 	MainMenu.offer_gifts = not debug_tour
 	var first: Callable = _make_menu
 	if "--tutorial" in args or (not GameSettings.tutorial_done and not debug_tour):
@@ -41,6 +41,8 @@ func _ready() -> void:
 	if "--tour" in args:
 		var tour: Node = load("res://tests/screenshot_tour.gd").new()
 		add_child(tour)
+	elif "--touch-tour" in args:
+		add_child(load("res://tests/touch_tour.gd").new())
 	elif "--ability-tour" in args:
 		add_child(load("res://tests/ability_tour.gd").new())
 	elif "--tutorial-tour" in args:

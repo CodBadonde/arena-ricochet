@@ -7,7 +7,7 @@ extends RefCounted
 ## server owns the simulation and sends back snapshots and events.
 
 ## Bump when packets change shape. Phones on a different version are refused.
-const VERSION: int = 16  # 2: emotes; 3: encryption, rejoin, launch replies, packed zones (D-043); 4: traps; 5: steady power; 6: start zones and power-ups (D-047); 7: Brassworks (D-049), breakables (D-050); 8: balance and 3-player starts (D-059); 9: balance, round two (D-060); 10: arena votes in quick matches (D-061); 11: player looks (D-062); 12: Dash (D-072); 13: 1v1 and 8-player quick matches (D-078); 14: hero picks (D-086); 15: accounts in matches (D-091); 16: player ids and reports (D-094)
+const VERSION: int = 17  # 2: emotes; 3: encryption, rejoin, launch replies, packed zones (D-043); 4: traps; 5: steady power; 6: start zones and power-ups (D-047); 7: Brassworks (D-049), breakables (D-050); 8: balance and 3-player starts (D-059); 9: balance, round two (D-060); 10: arena votes in quick matches (D-061); 11: player looks (D-062); 12: Dash (D-072); 13: 1v1 and 8-player quick matches (D-078); 14: hero picks (D-086); 15: accounts in matches (D-091); 16: player ids and reports (D-094); 17: powers saved for the aimed shot (D-100)
 const DEFAULT_PORT: int = 7777
 ## Address of our public server. Empty until it is open; filling it in (in
 ## AccountProtocol) also makes Trophies online only (D-078).
@@ -76,7 +76,7 @@ const C_JOIN: int = 4           # [C_JOIN, code]
 const C_START: int = 5          # [C_START, bots] (room host only; goes on to the hero picks)
 const C_LEAVE: int = 6          # [C_LEAVE]
 const C_LAUNCH: int = 7         # [C_LAUNCH, dir: Vector2, power: float, seq: int]
-const C_ABILITY: int = 8        # [C_ABILITY]
+const C_ABILITY: int = 8        # [C_ABILITY, next_shot: bool] (true while aiming: save it for that launch)
 const C_CHARACTER: int = 9      # [C_CHARACTER, character_id]
 const C_EMOTE: int = 10         # [C_EMOTE, index] (see Emotes)
 const C_PROFILE: int = 11       # [C_PROFILE, name, look, heroes] (changed while connected; used from the next room or queue)

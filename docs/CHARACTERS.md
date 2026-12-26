@@ -70,8 +70,8 @@ Weight uses the existing damage rule: the lighter body takes the bigger share of
 
 | Trigger | How it works |
 |---|---|
-| **Armed launch** | Best tapped while aiming or stopped: your next launch carries the effect. Tapped while already moving, the current flight carries it (D-031). |
-| **Mid-flight** | Best tapped while moving: triggers immediately. Tapped while stopped, it goes off the moment you launch (D-031). |
+| **Armed launch** | Best tapped while aiming or stopped: your next launch carries the effect. Tapped while already moving, the current flight carries it (D-031), unless you are aiming: then it waits for the shot you are lining up (D-100). |
+| **Mid-flight** | Best tapped while moving: triggers immediately. Tapped while stopped, or while aiming, it goes off the moment you launch (D-031, D-100). |
 | **Instant** | Tap any time it is charged, moving or stopped. Triggers immediately. |
 | **Context** | Does something different depending on whether you are stopped or moving. |
 
